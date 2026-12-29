@@ -4,10 +4,7 @@ class AttachmentValidationResult {
   final bool isValid;
   final String error;
 
-  const AttachmentValidationResult({
-    required this.isValid,
-    this.error = '',
-  });
+  const AttachmentValidationResult({required this.isValid, this.error = ''});
 }
 
 /// Validates chat photos, documents, voice notes, and receipt attachments
@@ -73,14 +70,16 @@ class MessagingAttachmentService {
       final kb = (maxRawInlineBytes / 1024).round();
       return AttachmentValidationResult(
         isValid: false,
-        error: 'Attachment exceeds maximum allowed size (${kb}KB raw / 820KB encoded).',
+        error:
+            'Attachment exceeds maximum allowed size (${kb}KB raw / 820KB encoded).',
       );
     }
 
     if (base64Payload != null && base64Payload.length > maxEncodedBase64Chars) {
       return const AttachmentValidationResult(
         isValid: false,
-        error: 'Encoded attachment exceeds Firestore-safe payload limit (820KB).',
+        error:
+            'Encoded attachment exceeds Firestore-safe payload limit (820KB).',
       );
     }
 
@@ -125,6 +124,9 @@ class MessagingAttachmentService {
       return const AttachmentValidationResult(isValid: true);
     }
 
-    return const AttachmentValidationResult(isValid: false, error: 'Invalid attachment type.');
+    return const AttachmentValidationResult(
+      isValid: false,
+      error: 'Invalid attachment type.',
+    );
   }
 }

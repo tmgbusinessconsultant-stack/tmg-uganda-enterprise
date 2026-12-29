@@ -1,4 +1,4 @@
-﻿import '../../core/governance/tenant_data_context.dart';
+import '../../core/governance/tenant_data_context.dart';
 import '../../core/ontology/business_ontology.dart';
 import '../../core/ontology/money.dart';
 
@@ -53,13 +53,15 @@ class UnifiedRecord {
     this.unmappedAttributes = const {},
   });
 
-  DateTime? get transactionDate => canonicalValues[CanonicalField.transactionDate] as DateTime?;
+  DateTime? get transactionDate =>
+      canonicalValues[CanonicalField.transactionDate] as DateTime?;
   Money? get revenue => canonicalValues[CanonicalField.revenue] as Money?;
   Money? get expense => canonicalValues[CanonicalField.expense] as Money?;
   Money? get cogs => canonicalValues[CanonicalField.cogs] as Money?;
   Money? get tax => canonicalValues[CanonicalField.tax] as Money?;
   Money? get discount => canonicalValues[CanonicalField.discount] as Money?;
-  double? get quantity => (canonicalValues[CanonicalField.quantity] as num?)?.toDouble();
+  double? get quantity =>
+      (canonicalValues[CanonicalField.quantity] as num?)?.toDouble();
   String? get product => canonicalValues[CanonicalField.product]?.toString();
   String? get sku => canonicalValues[CanonicalField.sku]?.toString();
   String? get category => canonicalValues[CanonicalField.category]?.toString();
@@ -68,7 +70,8 @@ class UnifiedRecord {
   String? get employee => canonicalValues[CanonicalField.employee]?.toString();
   String? get branch => canonicalValues[CanonicalField.branch]?.toString();
   String? get invoice => canonicalValues[CanonicalField.invoice]?.toString();
-  String? get paymentMethod => canonicalValues[CanonicalField.paymentMethod]?.toString();
+  String? get paymentMethod =>
+      canonicalValues[CanonicalField.paymentMethod]?.toString();
 }
 
 class UnifiedDataset {

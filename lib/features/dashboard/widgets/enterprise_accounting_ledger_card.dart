@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/accounting/enterprise_accounting_engine.dart';
 
+import '../../../widgets/tmg_messenger.dart';
+
 class EnterpriseAccountingLedgerCard extends StatefulWidget {
   final String businessId;
   final String bossName;
@@ -43,15 +45,15 @@ class _EnterpriseAccountingLedgerCardState
     const labels = ['Trial DR', 'Assets', 'Net P&L', 'Net Cash'];
     const colors = [
       TmgColors.primaryNavy,
-      Colors.indigo,
+      TmgColors.info,
       TmgColors.statusGreen,
-      Colors.teal,
+      TmgColors.positive,
     ];
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
+        color: TmgColors.background,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: SizedBox(
@@ -75,8 +77,8 @@ class _EnterpriseAccountingLedgerCardState
                   getTitlesWidget: (v, _) => Text(
                     fmt.format(v),
                     style: const TextStyle(
-                      fontSize: 9.5,
-                      color: Colors.black54,
+                      fontSize: 11,
+                      color: TmgColors.textSecondary,
                     ),
                   ),
                 ),
@@ -94,9 +96,9 @@ class _EnterpriseAccountingLedgerCardState
                       child: Text(
                         labels[i],
                         style: const TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F294A),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: TmgColors.brand,
                         ),
                       ),
                     );
@@ -151,11 +153,9 @@ class _EnterpriseAccountingLedgerCardState
       key: const Key('enterprise_accounting_ledger_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFF0F294A).withValues(alpha: 0.14),
-        ),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: TmgColors.brand.withValues(alpha: 0.14)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,33 +164,38 @@ class _EnterpriseAccountingLedgerCardState
             children: [
               const Icon(
                 Icons.account_balance_outlined,
-                size: 18,
-                color: Color(0xFF0F294A),
+                size: 20,
+                color: TmgColors.brand,
               ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'General Ledger, Trial Balance & Financial Statements',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F294A),
+                    color: TmgColors.brand,
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: (tb.isBalanced ? const Color(0xFF16A34A) : Colors.red)
-                      .withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  color:
+                      (tb.isBalanced
+                              ? const Color(0xFF16A34A)
+                              : TmgColors.negative)
+                          .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   tb.isBalanced ? 'GL BALANCED' : 'UNBALANCED',
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: tb.isBalanced ? const Color(0xFF16A34A) : Colors.red,
+                    color: tb.isBalanced
+                        ? const Color(0xFF16A34A)
+                        : TmgColors.negative,
                   ),
                 ),
               ),
@@ -204,22 +209,24 @@ class _EnterpriseAccountingLedgerCardState
               _kpiPill(
                 'Trial Balance DR',
                 '${widget.currencyCode} ${tb.totalDebits.toStringAsFixed(0)}',
-                const Color(0xFF0F294A),
+                TmgColors.brand,
               ),
               _kpiPill(
                 'Net Profit (P&L)',
                 '${widget.currencyCode} ${pnl.netIncome.toStringAsFixed(0)}',
-                pnl.netIncome >= 0 ? const Color(0xFF16A34A) : Colors.red,
+                pnl.netIncome >= 0
+                    ? const Color(0xFF16A34A)
+                    : TmgColors.negative,
               ),
               _kpiPill(
                 'Total Assets (BS)',
                 '${widget.currencyCode} ${bs.totalAssets.toStringAsFixed(0)}',
-                Colors.indigo,
+                TmgColors.info,
               ),
               _kpiPill(
                 'Net Cash Flow',
                 '${widget.currencyCode} ${cf.netCashFlow.toStringAsFixed(0)}',
-                Colors.teal,
+                TmgColors.positive,
               ),
               _kpiPill(
                 'Gross / Net Margin',
@@ -229,7 +236,7 @@ class _EnterpriseAccountingLedgerCardState
               _kpiPill(
                 'Current Ratio / ROA',
                 '${ratios.currentRatio}x / ${ratios.returnOnAssetsPercent}%',
-                Colors.purple,
+                TmgColors.info,
               ),
             ],
           ),
@@ -248,8 +255,8 @@ class _EnterpriseAccountingLedgerCardState
               ElevatedButton.icon(
                 key: const ValueKey('post_sample_gl_sale_btn'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F294A),
-                  foregroundColor: Colors.white,
+                  backgroundColor: TmgColors.brand,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () async {
                   final je = await EnterpriseAccountingEngine.postJournalEntry(
@@ -276,10 +283,10 @@ class _EnterpriseAccountingLedgerCardState
                         'Posted balanced journal ${je.reference} (${widget.currencyCode} 1,500).';
                   });
                 },
-                icon: const Icon(Icons.post_add, size: 15),
+                icon: const Icon(Icons.post_add, size: 16),
                 label: const Text(
                   'Post Balanced Sales Journal',
-                  style: TextStyle(fontSize: 11.5),
+                  style: TextStyle(fontSize: 12),
                 ),
               ),
               OutlinedButton.icon(
@@ -298,10 +305,10 @@ class _EnterpriseAccountingLedgerCardState
                         : 'Closed FY2026 to Retained Earnings (${closed.reference}).';
                   });
                 },
-                icon: const Icon(Icons.lock_clock_outlined, size: 15),
+                icon: const Icon(Icons.lock_clock_outlined, size: 16),
                 label: const Text(
                   'Close Fiscal Period',
-                  style: TextStyle(fontSize: 11.5),
+                  style: TextStyle(fontSize: 12),
                 ),
               ),
               OutlinedButton.icon(
@@ -313,10 +320,10 @@ class _EnterpriseAccountingLedgerCardState
                     );
                   });
                 },
-                icon: const Icon(Icons.assessment_outlined, size: 15),
+                icon: const Icon(Icons.assessment_outlined, size: 16),
                 label: const Text(
                   'Financial Statements Summary',
-                  style: TextStyle(fontSize: 11.5),
+                  style: TextStyle(fontSize: 12),
                 ),
               ),
             ],
@@ -326,9 +333,9 @@ class _EnterpriseAccountingLedgerCardState
             const Text(
               'ACTIVE CHART OF ACCOUNTS BALANCES',
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF64748B),
+                color: TmgColors.statusGrey,
               ),
             ),
             const SizedBox(height: 4),
@@ -341,7 +348,7 @@ class _EnterpriseAccountingLedgerCardState
                 child: Text(
                   '\u2022 ${r.accountCode} ${r.accountName} [${r.category.code}]: ${widget.currencyCode} $amt',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: Color(0xFF1E293B),
                   ),
                 ),
@@ -355,7 +362,7 @@ class _EnterpriseAccountingLedgerCardState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: TmgColors.positive.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -365,9 +372,9 @@ class _EnterpriseAccountingLedgerCardState
                     child: Text(
                       _statusBanner!,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF0F294A),
+                        color: TmgColors.brand,
                       ),
                     ),
                   ),
@@ -381,17 +388,13 @@ class _EnterpriseAccountingLedgerCardState
                     icon: const Icon(
                       Icons.copy_rounded,
                       size: 16,
-                      color: Color(0xFF0F294A),
+                      color: TmgColors.brand,
                     ),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: _statusBanner!));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Financial statement copied to clipboard.',
-                          ),
-                          duration: Duration(seconds: 2),
-                        ),
+                      TmgMessenger.info(
+                        context,
+                        'Financial statement copied to clipboard.',
                       );
                     },
                   ),
@@ -418,7 +421,7 @@ class _EnterpriseAccountingLedgerCardState
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 11, color: TmgColors.statusGrey),
           ),
           Text(
             value,

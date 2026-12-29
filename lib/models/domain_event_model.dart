@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 enum TmgDomainEventType {
   saleCreated('SALE_CREATED'),
@@ -28,13 +28,14 @@ class LedgerJournalLine {
   });
 
   Map<String, dynamic> toJson() => {
-        'accountCode': accountCode,
-        'accountName': accountName,
-        'debitMinor': debitMinor,
-        'creditMinor': creditMinor,
-      };
+    'accountCode': accountCode,
+    'accountName': accountName,
+    'debitMinor': debitMinor,
+    'creditMinor': creditMinor,
+  };
 
-  factory LedgerJournalLine.fromJson(Map<String, dynamic> json) => LedgerJournalLine(
+  factory LedgerJournalLine.fromJson(Map<String, dynamic> json) =>
+      LedgerJournalLine(
         accountCode: json['accountCode']?.toString() ?? '',
         accountName: json['accountName']?.toString() ?? '',
         debitMinor: (json['debitMinor'] as num?)?.toInt() ?? 0,
@@ -86,38 +87,43 @@ class DomainEvent {
   }
 
   Map<String, dynamic> toJson() => {
-        'eventId': eventId,
-        'businessId': businessId,
-        'branchId': branchId,
-        'actorUid': actorUid,
-        'actorRole': actorRole,
-        'deviceId': deviceId,
-        'eventType': eventType,
-        'currencyCode': currencyCode,
-        'totalAmountMinor': totalAmountMinor,
-        'journalLines': journalLines.map((e) => e.toJson()).toList(),
-        'payload': payload,
-        'occurredAtUtc': occurredAtUtc.toUtc().toIso8601String(),
-        'syncedToCloud': syncedToCloud,
-      };
+    'eventId': eventId,
+    'businessId': businessId,
+    'branchId': branchId,
+    'actorUid': actorUid,
+    'actorRole': actorRole,
+    'deviceId': deviceId,
+    'eventType': eventType,
+    'currencyCode': currencyCode,
+    'totalAmountMinor': totalAmountMinor,
+    'journalLines': journalLines.map((e) => e.toJson()).toList(),
+    'payload': payload,
+    'occurredAtUtc': occurredAtUtc.toUtc().toIso8601String(),
+    'syncedToCloud': syncedToCloud,
+  };
 
   factory DomainEvent.fromJson(Map<String, dynamic> json) => DomainEvent(
-        eventId: json['eventId']?.toString() ?? '',
-        businessId: json['businessId']?.toString() ?? '',
-        branchId: json['branchId']?.toString() ?? 'ALL',
-        actorUid: json['actorUid']?.toString() ?? '',
-        actorRole: json['actorRole']?.toString() ?? 'CASHIER',
-        deviceId: json['deviceId']?.toString() ?? '',
-        eventType: json['eventType']?.toString() ?? '',
-        currencyCode: json['currencyCode']?.toString() ?? 'USD',
-        totalAmountMinor: (json['totalAmountMinor'] as num?)?.toInt() ?? 0,
-        journalLines: (json['journalLines'] as List<dynamic>? ?? [])
-            .map((e) => LedgerJournalLine.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-        payload: Map<String, dynamic>.from(json['payload'] as Map? ?? {}),
-        occurredAtUtc: DateTime.tryParse(json['occurredAtUtc']?.toString() ?? '') ?? DateTime.now().toUtc(),
-        syncedToCloud: json['syncedToCloud'] == true,
-      );
+    eventId: json['eventId']?.toString() ?? '',
+    businessId: json['businessId']?.toString() ?? '',
+    branchId: json['branchId']?.toString() ?? 'ALL',
+    actorUid: json['actorUid']?.toString() ?? '',
+    actorRole: json['actorRole']?.toString() ?? 'CASHIER',
+    deviceId: json['deviceId']?.toString() ?? '',
+    eventType: json['eventType']?.toString() ?? '',
+    currencyCode: json['currencyCode']?.toString() ?? 'USD',
+    totalAmountMinor: (json['totalAmountMinor'] as num?)?.toInt() ?? 0,
+    journalLines: (json['journalLines'] as List<dynamic>? ?? [])
+        .map(
+          (e) =>
+              LedgerJournalLine.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(),
+    payload: Map<String, dynamic>.from(json['payload'] as Map? ?? {}),
+    occurredAtUtc:
+        DateTime.tryParse(json['occurredAtUtc']?.toString() ?? '') ??
+        DateTime.now().toUtc(),
+    syncedToCloud: json['syncedToCloud'] == true,
+  );
 
   String toRawJson() => jsonEncode(toJson());
 }

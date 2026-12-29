@@ -1,4 +1,7 @@
 import 'dart:convert';
+
+import '../../../../core/localization/language_governance_engine.dart';
+
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -71,12 +74,14 @@ class MarketingExportService {
     required MarketingCampaign campaign,
     required MarketingBrandProfile brand,
     required MarketConfig marketConfig,
+    SupportedLanguage language = SupportedLanguage.english,
   }) {
     final content = formatCampaignBrief(campaign: campaign, brand: brand);
     return AiDocumentPdfService.buildDocumentPdfBytes(
       toolTitle: 'Marketing Campaign Brief - ${campaign.title}',
       content: content,
       marketConfig: marketConfig,
+      language: language,
     );
   }
 
@@ -102,6 +107,7 @@ class MarketingExportService {
     required MarketingBrandProfile brand,
     required MarketConfig marketConfig,
     bool previewScaleGraphics = false,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
     if (campaign.businessId.trim() != brand.businessId.trim()) {
       throw StateError(
@@ -113,6 +119,7 @@ class MarketingExportService {
       campaign: campaign,
       brand: brand,
       marketConfig: marketConfig,
+      language: language,
     );
     final jsonBytes = Uint8List.fromList(
       utf8.encode(buildCampaignJson(campaign: campaign, brand: brand)),

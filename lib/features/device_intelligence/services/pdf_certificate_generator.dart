@@ -3,9 +3,14 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
 
+import '../../../core/localization/language_governance_engine.dart';
+import '../../../core/localization/tmg_doc_labels.dart';
 import '../connectors/device_connector_contract.dart';
 import '../domain/device_intelligence_models.dart';
+
+import '../../../services/exports/tmg_pdf_design.dart';
 
 class DevicePdfCertificateGenerator {
   static pw.ThemeData? _cachedTheme;
@@ -60,7 +65,9 @@ class DevicePdfCertificateGenerator {
   static Future<Uint8List> buildCertificatePdf({
     required DeviceCertificateRecord certificate,
     required DiagnosticScanResult scan,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
+    final L = TmgCertificateLabels.of(language);
     final theme = await _resolveUnicodeTheme();
     final doc = pw.Document(theme: theme);
     doc.addPage(
@@ -75,8 +82,8 @@ class DevicePdfCertificateGenerator {
                   angle: -0.45,
                   child: pw.Opacity(
                     opacity: 0.08,
-                    child: pw.Text(
-                      'TMG CERTIFIED',
+                    child: TmgText(
+                      L.certified,
                       style: pw.TextStyle(
                         fontSize: 64,
                         fontWeight: pw.FontWeight.bold,
@@ -91,7 +98,7 @@ class DevicePdfCertificateGenerator {
                   pw.Container(
                     padding: const pw.EdgeInsets.all(14),
                     decoration: const pw.BoxDecoration(
-                      color: PdfColor.fromInt(0xFF0A1628),
+                      color: TmgPdfColors.brand,
                     ),
                     child: pw.Row(
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -99,19 +106,19 @@ class DevicePdfCertificateGenerator {
                         pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            pw.Text(
+                            TmgText(
                               certificate.companyName.toUpperCase(),
                               style: pw.TextStyle(
-                                color: PdfColors.white,
+                                color: TmgPdfColors.onBrand,
                                 fontSize: 16,
                                 fontWeight: pw.FontWeight.bold,
                               ),
                             ),
                             pw.SizedBox(height: 3),
-                            pw.Text(
-                              'TMG DEVICE INTELLIGENCE - ${certificate.docType.label.toUpperCase()}',
+                            TmgText(
+                              '${L.deviceIntel} - ${certificate.docType.label.toUpperCase()}',
                               style: const pw.TextStyle(
-                                color: PdfColors.amber200,
+                                color: TmgPdfColors.amber200,
                                 fontSize: 10,
                               ),
                             ),
@@ -123,13 +130,13 @@ class DevicePdfCertificateGenerator {
                             vertical: 6,
                           ),
                           decoration: pw.BoxDecoration(
-                            color: PdfColors.green700,
-                            borderRadius: pw.BorderRadius.circular(6),
+                            color: TmgPdfColors.green700,
+                            borderRadius: pw.BorderRadius.circular(8),
                           ),
-                          child: pw.Text(
-                            'HEALTH SCORE: ${certificate.healthScore}/100',
+                          child: TmgText(
+                            '${L.healthScore}: ${certificate.healthScore}/100',
                             style: pw.TextStyle(
-                              color: PdfColors.white,
+                              color: TmgPdfColors.onBrand,
                               fontWeight: pw.FontWeight.bold,
                               fontSize: 11,
                             ),
@@ -146,24 +153,21 @@ class DevicePdfCertificateGenerator {
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            _kv('Certificate ID', certificate.certificateId),
-                            _kv('Station ID', certificate.stationId),
+                            _kv(L.certId, certificate.certificateId),
+                            _kv(L.stationId, certificate.stationId),
                             _kv(
-                              'Device Model',
+                              L.deviceModel,
                               '${scan.model} (${scan.os.label})',
                             ),
-                            _kv('IMEI / Serial', scan.imeiOrSerial),
-                            _kv('Operating System', scan.osVersion),
+                            _kv(L.imei, scan.imeiOrSerial),
+                            _kv(L.os, scan.osVersion),
                             _kv(
-                              'CPU / RAM / Storage',
+                              L.cpu,
                               '${scan.cpuSpec} - ${scan.ramSpec} - ${scan.storageSpec}',
                             ),
+                            _kv(L.battery, '${scan.batteryHealthPercent}%'),
                             _kv(
-                              'Battery Health',
-                              '${scan.batteryHealthPercent}%',
-                            ),
-                            _kv(
-                              'Issued At (UTC)',
+                              L.issuedAt,
                               certificate.issuedAtUtc.toIso8601String(),
                             ),
                           ],
@@ -180,8 +184,8 @@ class DevicePdfCertificateGenerator {
                             height: 96,
                           ),
                           pw.SizedBox(height: 4),
-                          pw.Text(
-                            'Scan to Verify Online',
+                          TmgText(
+                            L.scanVerify,
                             style: const pw.TextStyle(fontSize: 8),
                           ),
                         ],
@@ -189,8 +193,8 @@ class DevicePdfCertificateGenerator {
                     ],
                   ),
                   pw.Divider(height: 22),
-                  pw.Text(
-                    'HARDWARE DIAGNOSTIC MATRIX',
+                  TmgText(
+                    L.matrix,
                     style: pw.TextStyle(
                       fontWeight: pw.FontWeight.bold,
                       fontSize: 11,
@@ -211,19 +215,19 @@ class DevicePdfCertificateGenerator {
                             decoration: pw.BoxDecoration(
                               border: pw.Border.all(
                                 color: e.value
-                                    ? PdfColors.green700
-                                    : PdfColors.red700,
+                                    ? TmgPdfColors.green700
+                                    : TmgPdfColors.red700,
                               ),
                               borderRadius: pw.BorderRadius.circular(4),
                             ),
-                            child: pw.Text(
-                              '${e.key}: ${e.value ? "PASS" : "FAIL"}',
+                            child: TmgText(
+                              '${e.key}: ${e.value ? L.pass : L.fail}',
                               style: pw.TextStyle(
                                 fontSize: 9,
                                 fontWeight: pw.FontWeight.bold,
                                 color: e.value
-                                    ? PdfColors.green900
-                                    : PdfColors.red900,
+                                    ? TmgPdfColors.green900
+                                    : TmgPdfColors.red900,
                               ),
                             ),
                           ),
@@ -238,27 +242,27 @@ class DevicePdfCertificateGenerator {
                       pw.Column(
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
-                          pw.Text(
-                            'Technician Signature: ${certificate.technicianSignature}',
+                          TmgText(
+                            '${L.techSig}: ${certificate.technicianSignature}',
                             style: pw.TextStyle(
                               fontWeight: pw.FontWeight.bold,
                               fontSize: 10,
                             ),
                           ),
-                          pw.Text(
-                            'Digital Signature Hash: ${certificate.digitalSignatureHash}',
+                          TmgText(
+                            '${L.digitalSig}: ${certificate.digitalSignatureHash}',
                             style: const pw.TextStyle(
                               fontSize: 9,
-                              color: PdfColors.grey700,
+                              color: TmgPdfColors.grey700,
                             ),
                           ),
                         ],
                       ),
-                      pw.Text(
-                        'Verify: ${certificate.qrVerificationUrl}',
+                      TmgText(
+                        '${L.verify}: ${certificate.qrVerificationUrl}',
                         style: const pw.TextStyle(
                           fontSize: 8,
-                          color: PdfColors.blue900,
+                          color: TmgPdfColors.blue900,
                         ),
                       ),
                     ],
@@ -280,13 +284,13 @@ class DevicePdfCertificateGenerator {
         children: [
           pw.SizedBox(
             width: 125,
-            child: pw.Text(
+            child: TmgText(
               '$k:',
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
             ),
           ),
           pw.Expanded(
-            child: pw.Text(v, style: const pw.TextStyle(fontSize: 10)),
+            child: TmgText(v, style: const pw.TextStyle(fontSize: 10)),
           ),
         ],
       ),

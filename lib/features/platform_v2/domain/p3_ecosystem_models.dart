@@ -29,29 +29,30 @@ class MarketplaceTemplateListing {
     List<String>? tags,
     this.isPublished = true,
     DateTime? createdAtUtc,
-  })  : tags = tags ?? <String>[],
-        createdAtUtc = (createdAtUtc ?? DateTime.now()).toUtc();
+  }) : tags = tags ?? <String>[],
+       createdAtUtc = (createdAtUtc ?? DateTime.now()).toUtc();
 
   bool get isFree => priceUsd <= 0.0;
 
   Map<String, dynamic> toJson() => {
-        'listingId': listingId,
-        'title': title,
-        'category': category,
-        'description': description,
-        'authorName': authorName,
-        'authorWorkspaceId': authorWorkspaceId,
-        'priceUsd': priceUsd,
-        'deltaJson': deltaJson,
-        'plainText': plainText,
-        'downloadsCount': downloadsCount,
-        'rating': rating,
-        'tags': tags,
-        'isPublished': isPublished,
-        'createdAtUtc': createdAtUtc.toIso8601String(),
-      };
+    'listingId': listingId,
+    'title': title,
+    'category': category,
+    'description': description,
+    'authorName': authorName,
+    'authorWorkspaceId': authorWorkspaceId,
+    'priceUsd': priceUsd,
+    'deltaJson': deltaJson,
+    'plainText': plainText,
+    'downloadsCount': downloadsCount,
+    'rating': rating,
+    'tags': tags,
+    'isPublished': isPublished,
+    'createdAtUtc': createdAtUtc.toIso8601String(),
+  };
 
-  factory MarketplaceTemplateListing.fromJson(Map<String, dynamic> map) => MarketplaceTemplateListing(
+  factory MarketplaceTemplateListing.fromJson(Map<String, dynamic> map) =>
+      MarketplaceTemplateListing(
         listingId: (map['listingId'] ?? '').toString(),
         title: (map['title'] ?? '').toString(),
         category: (map['category'] ?? 'Operations').toString(),
@@ -61,11 +62,15 @@ class MarketplaceTemplateListing {
         priceUsd: double.tryParse((map['priceUsd'] ?? '0').toString()) ?? 0.0,
         deltaJson: (map['deltaJson'] ?? '[{"insert":"\\n"}]').toString(),
         plainText: (map['plainText'] ?? '').toString(),
-        downloadsCount: int.tryParse((map['downloadsCount'] ?? '1').toString()) ?? 1,
+        downloadsCount:
+            int.tryParse((map['downloadsCount'] ?? '1').toString()) ?? 1,
         rating: double.tryParse((map['rating'] ?? '4.9').toString()) ?? 4.9,
         tags: (map['tags'] as List? ?? []).map((e) => e.toString()).toList(),
         isPublished: map['isPublished'] != false,
-        createdAtUtc: (DateTime.tryParse((map['createdAtUtc'] ?? '').toString()) ?? DateTime.now()).toUtc(),
+        createdAtUtc:
+            (DateTime.tryParse((map['createdAtUtc'] ?? '').toString()) ??
+                    DateTime.now())
+                .toUtc(),
       );
 }
 
@@ -87,21 +92,27 @@ class ReferralAffiliateAccount {
   });
 
   Map<String, dynamic> toJson() => {
-        'uid': uid,
-        'referralCode': referralCode,
-        'referredSignups': referredSignups,
-        'paidConversions': paidConversions,
-        'commissionPercent': commissionPercent,
-        'earningsUsd': earningsUsd,
-      };
+    'uid': uid,
+    'referralCode': referralCode,
+    'referredSignups': referredSignups,
+    'paidConversions': paidConversions,
+    'commissionPercent': commissionPercent,
+    'earningsUsd': earningsUsd,
+  };
 
-  factory ReferralAffiliateAccount.fromJson(Map<String, dynamic> map) => ReferralAffiliateAccount(
+  factory ReferralAffiliateAccount.fromJson(Map<String, dynamic> map) =>
+      ReferralAffiliateAccount(
         uid: (map['uid'] ?? '').toString(),
         referralCode: (map['referralCode'] ?? '').toString(),
-        referredSignups: int.tryParse((map['referredSignups'] ?? '0').toString()) ?? 0,
-        paidConversions: int.tryParse((map['paidConversions'] ?? '0').toString()) ?? 0,
-        commissionPercent: double.tryParse((map['commissionPercent'] ?? '20.0').toString()) ?? 20.0,
-        earningsUsd: double.tryParse((map['earningsUsd'] ?? '0.0').toString()) ?? 0.0,
+        referredSignups:
+            int.tryParse((map['referredSignups'] ?? '0').toString()) ?? 0,
+        paidConversions:
+            int.tryParse((map['paidConversions'] ?? '0').toString()) ?? 0,
+        commissionPercent:
+            double.tryParse((map['commissionPercent'] ?? '20.0').toString()) ??
+            20.0,
+        earningsUsd:
+            double.tryParse((map['earningsUsd'] ?? '0.0').toString()) ?? 0.0,
       );
 }
 
@@ -125,22 +136,25 @@ class EnterpriseWhiteLabelConfig {
   });
 
   Map<String, dynamic> toJson() => {
-        'workspaceId': workspaceId,
-        'brandName': brandName,
-        'customDomain': customDomain,
-        'logoUrl': logoUrl,
-        'primaryColorHex': primaryColorHex,
-        'customPdfWatermark': customPdfWatermark,
-        'hideTmgBranding': hideTmgBranding,
-      };
+    'workspaceId': workspaceId,
+    'brandName': brandName,
+    'customDomain': customDomain,
+    'logoUrl': logoUrl,
+    'primaryColorHex': primaryColorHex,
+    'customPdfWatermark': customPdfWatermark,
+    'hideTmgBranding': hideTmgBranding,
+  };
 
-  factory EnterpriseWhiteLabelConfig.fromJson(Map<String, dynamic> map) => EnterpriseWhiteLabelConfig(
+  factory EnterpriseWhiteLabelConfig.fromJson(Map<String, dynamic> map) =>
+      EnterpriseWhiteLabelConfig(
         workspaceId: (map['workspaceId'] ?? '').toString(),
         brandName: (map['brandName'] ?? 'TMG Global Enterprise').toString(),
         customDomain: (map['customDomain'] ?? '').toString(),
         logoUrl: (map['logoUrl'] ?? '').toString(),
         primaryColorHex: (map['primaryColorHex'] ?? '#0F294A').toString(),
-        customPdfWatermark: (map['customPdfWatermark'] ?? 'CONFIDENTIAL - Internal Use Only').toString(),
+        customPdfWatermark:
+            (map['customPdfWatermark'] ?? 'CONFIDENTIAL - Internal Use Only')
+                .toString(),
         hideTmgBranding: map['hideTmgBranding'] == true,
       );
 }

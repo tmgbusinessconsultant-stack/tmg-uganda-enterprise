@@ -1,7 +1,10 @@
 import 'package:tmg_app/models/partners/partner_job.dart';
+
 import '../../models/business_model.dart';
 import '../../models/message_model.dart';
+
 import 'package:tmg_app/models/partners/partner_profile.dart';
+
 import '../firebase/firebase_auth_guard.dart';
 
 class MessagingActor {
@@ -21,7 +24,8 @@ class MessagingActor {
     this.partnerId,
   });
 
-  bool get isModerator => const {'BOSS', 'OWNER', 'ADMIN', 'MANAGER'}.contains(role.toUpperCase());
+  bool get isModerator =>
+      const {'BOSS', 'OWNER', 'ADMIN', 'MANAGER'}.contains(role.toUpperCase());
 }
 
 /// Enforces trusted sender identity, conversation membership, deletion ownership,
@@ -36,11 +40,13 @@ class ConversationAuthorizationService {
     PartnerProfile? activePartnerSession,
     String? overrideAuthUid,
   }) {
-    final verifiedUid = (overrideAuthUid ?? FirebaseAuthGuard.currentUid ?? '').trim();
+    final verifiedUid = (overrideAuthUid ?? FirebaseAuthGuard.currentUid ?? '')
+        .trim();
 
     // Partner session path
     if (activePartnerSession != null) {
-      if (activePartnerSession.isBlacklisted || !activePartnerSession.isVerified) {
+      if (activePartnerSession.isBlacklisted ||
+          !activePartnerSession.isVerified) {
         return null;
       }
       if (verifiedUid.isNotEmpty &&
@@ -49,7 +55,9 @@ class ConversationAuthorizationService {
         return null;
       }
       return MessagingActor(
-        uid: verifiedUid.isNotEmpty ? verifiedUid : 'partner:${activePartnerSession.partnerId}',
+        uid: verifiedUid.isNotEmpty
+            ? verifiedUid
+            : 'partner:${activePartnerSession.partnerId}',
         businessId: activeBusiness.id,
         branchId: 'PARTNER',
         role: 'PARTNER',
@@ -70,7 +78,9 @@ class ConversationAuthorizationService {
       return MessagingActor(
         uid: verifiedUid.isNotEmpty ? verifiedUid : 'boss:${activeBusiness.id}',
         businessId: activeBusiness.id,
-        branchId: (loggedInBranchId ?? '').trim().isEmpty ? 'ALL' : (loggedInBranchId ?? '').trim(),
+        branchId: (loggedInBranchId ?? '').trim().isEmpty
+            ? 'ALL'
+            : (loggedInBranchId ?? '').trim(),
         role: role,
         displayName: name,
       );
@@ -82,7 +92,8 @@ class ConversationAuthorizationService {
     for (final br in activeBusiness.branches) {
       for (final w in br.workers) {
         if (w.id == workerId) {
-          final resolvedRole = const {'MANAGER', 'SUPERVISOR'}.contains(w.role.toUpperCase())
+          final resolvedRole =
+              const {'MANAGER', 'SUPERVISOR'}.contains(w.role.toUpperCase())
               ? w.role.toUpperCase()
               : 'WORKER';
           return MessagingActor(
@@ -105,8 +116,10 @@ class ConversationAuthorizationService {
     if (actor == null) return false;
     if (message.businessId.trim() != actor.businessId.trim()) return false;
     if (actor.isModerator) return true;
-    return message.senderName.trim().toLowerCase() == actor.displayName.trim().toLowerCase() &&
-        message.senderRole.trim().toUpperCase() == actor.role.trim().toUpperCase();
+    return message.senderName.trim().toLowerCase() ==
+            actor.displayName.trim().toLowerCase() &&
+        message.senderRole.trim().toUpperCase() ==
+            actor.role.trim().toUpperCase();
   }
 
   static bool canAccessPartnerJob({
@@ -132,6 +145,8 @@ class ConversationAuthorizationService {
     if (role == 'ADMIN' || role == 'BOSS' || role == 'OWNER') return true;
     final wId = (activeWorkerId ?? '').trim();
     if (wId.isEmpty) return false;
-    return targetBusiness.branches.any((br) => br.workers.any((w) => w.id == wId));
+    return targetBusiness.branches.any(
+      (br) => br.workers.any((w) => w.id == wId),
+    );
   }
 }

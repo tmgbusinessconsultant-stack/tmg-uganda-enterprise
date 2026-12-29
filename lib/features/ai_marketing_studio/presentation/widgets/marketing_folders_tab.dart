@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import '../../data/services/marketing_folders_service.dart';
 import '../../data/services/marketing_home_media_service.dart';
 
+import '../../../../core/theme/app_theme.dart';
+
 class MarketingFoldersTab extends StatefulWidget {
   final ValueChanged<List<String>> onSendToStudio;
   final ValueChanged<List<String>> onSendToMerge;
@@ -159,7 +161,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                     ListTile(
                       title: Text(current.name),
                       subtitle: Text(
-                        '${index + 1} / ${images.length}  Ã¢â‚¬Â¢  ${(current.sizeBytes / 1024).toStringAsFixed(1)} KB',
+                        '${index + 1} / ${images.length}  \u2022  ${(current.sizeBytes / 1024).toStringAsFixed(1)} KB',
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -173,7 +175,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
                                   ? Icons.check_circle
                                   : Icons.radio_button_unchecked,
                               color: _selected.contains(current.path)
-                                  ? Colors.green
+                                  ? TmgColors.positive
                                   : null,
                             ),
                             onPressed: () {
@@ -260,7 +262,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, 'delete'),
             child: const ListTile(
-              leading: Icon(Icons.delete, color: Colors.red),
+              leading: Icon(Icons.delete, color: TmgColors.negative),
               title: Text('Delete'),
             ),
           ),
@@ -353,7 +355,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
     ].any(lower.endsWith);
     if (!e.isFolder && isImage) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         child: Image.file(
           File(e.path),
           width: size,
@@ -390,7 +392,7 @@ class _MarketingFoldersTabState extends State<MarketingFoldersTab> {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           border: Border.all(
-            color: _dragging ? Colors.blue : Colors.transparent,
+            color: _dragging ? TmgColors.info : TmgColors.transparent,
             width: 2,
           ),
           borderRadius: BorderRadius.circular(8),

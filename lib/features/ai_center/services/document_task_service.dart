@@ -44,7 +44,9 @@ class DocumentTaskService {
     if (title.trim().isEmpty) return;
     final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return;
-    final cleanAssignee = assigneeLabel.trim().isEmpty ? 'Branch Team' : assigneeLabel.trim();
+    final cleanAssignee = assigneeLabel.trim().isEmpty
+        ? 'Branch Team'
+        : assigneeLabel.trim();
     doc.tasks.add(
       DocumentTask(
         id: 'tsk_${DateTime.now().microsecondsSinceEpoch}',
@@ -77,7 +79,8 @@ class DocumentTaskService {
           user: user,
           document: doc,
           action: t.completed ? 'TaskCompleted' : 'TaskReopened',
-          details: '${user.userName} marked task "${t.title}" ${t.completed ? "completed" : "open"}',
+          details:
+              '${user.userName} marked task "${t.title}" ${t.completed ? "completed" : "open"}',
         );
       }
     }

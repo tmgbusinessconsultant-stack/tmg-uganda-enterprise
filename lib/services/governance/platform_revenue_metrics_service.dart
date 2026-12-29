@@ -49,7 +49,8 @@ class PlatformRevenueMetricsService {
     int activePaidCount = 0;
 
     for (final b in clients) {
-      final hasVerifiedPayment = b.momoPayments.any((p) => p.isVerified) || b.amountPaidUGX > 0;
+      final hasVerifiedPayment =
+          b.momoPayments.any((p) => p.isVerified) || b.amountPaidUGX > 0;
       if (!b.isBlocked && hasVerifiedPayment) {
         activePaidCount++;
         final matchedPlan = plansById[b.planName.trim().toLowerCase()];

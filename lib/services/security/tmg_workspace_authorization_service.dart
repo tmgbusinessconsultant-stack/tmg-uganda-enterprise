@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:hive/hive.dart';
+
 import '../../features/platform_v2/domain/platform_v2_models.dart';
 import '../../models/business_model.dart';
 
@@ -42,16 +44,16 @@ class SignedWorkspaceLicense {
       '$licenseId|$tenantId|$uid|${planId.toLowerCase()}|${issuedAtUtc.toUtc().toIso8601String()}|${expiresAtUtc.toUtc().toIso8601String()}|$offlineGraceDays|$maxMonthlyReceipts';
 
   Map<String, dynamic> toJson() => {
-        'licenseId': licenseId,
-        'tenantId': tenantId,
-        'uid': uid,
-        'planId': planId,
-        'issuedAtUtc': issuedAtUtc.toUtc().toIso8601String(),
-        'expiresAtUtc': expiresAtUtc.toUtc().toIso8601String(),
-        'offlineGraceDays': offlineGraceDays,
-        'maxMonthlyReceipts': maxMonthlyReceipts,
-        'signatureBase64': signatureBase64,
-      };
+    'licenseId': licenseId,
+    'tenantId': tenantId,
+    'uid': uid,
+    'planId': planId,
+    'issuedAtUtc': issuedAtUtc.toUtc().toIso8601String(),
+    'expiresAtUtc': expiresAtUtc.toUtc().toIso8601String(),
+    'offlineGraceDays': offlineGraceDays,
+    'maxMonthlyReceipts': maxMonthlyReceipts,
+    'signatureBase64': signatureBase64,
+  };
 
   static SignedWorkspaceLicense? fromJson(Map<String, dynamic> map) {
     try {
@@ -62,8 +64,10 @@ class SignedWorkspaceLicense {
         planId: (map['planId'] ?? '').toString(),
         issuedAtUtc: DateTime.parse(map['issuedAtUtc'].toString()).toUtc(),
         expiresAtUtc: DateTime.parse(map['expiresAtUtc'].toString()).toUtc(),
-        offlineGraceDays: int.tryParse((map['offlineGraceDays'] ?? '7').toString()) ?? 7,
-        maxMonthlyReceipts: int.tryParse((map['maxMonthlyReceipts'] ?? '30').toString()) ?? 30,
+        offlineGraceDays:
+            int.tryParse((map['offlineGraceDays'] ?? '7').toString()) ?? 7,
+        maxMonthlyReceipts:
+            int.tryParse((map['maxMonthlyReceipts'] ?? '30').toString()) ?? 30,
         signatureBase64: (map['signatureBase64'] ?? '').toString(),
       );
     } catch (_) {
@@ -128,13 +132,16 @@ vwIDAQAB
     SignedWorkspaceLicense license, {
     String? overridePublicKeyPem,
   }) {
-    if (license.signatureBase64.trim().isEmpty || license.tenantId.trim().isEmpty) {
+    if (license.signatureBase64.trim().isEmpty ||
+        license.tenantId.trim().isEmpty) {
       return false;
     }
     try {
       final parser = enc.RSAKeyParser();
       final dynamic pubKey = parser.parse(overridePublicKeyPem ?? publicKeyPem);
-      final signer = enc.Signer(enc.RSASigner(enc.RSASignDigest.SHA256, publicKey: pubKey));
+      final signer = enc.Signer(
+        enc.RSASigner(enc.RSASignDigest.SHA256, publicKey: pubKey),
+      );
       final sigBytes = base64Decode(license.signatureBase64.trim());
       return signer.verifyBytes(
         Uint8List.fromList(utf8.encode(license.canonicalPayload())),
@@ -149,12 +156,16 @@ vwIDAQAB
     SignedWorkspaceLicense license, {
     String? overridePublicKeyPem,
   }) async {
-    if (!verifyLicenseSignature(license, overridePublicKeyPem: overridePublicKeyPem)) {
+    if (!verifyLicenseSignature(
+      license,
+      overridePublicKeyPem: overridePublicKeyPem,
+    )) {
       return false;
     }
     final cleanTenant = license.tenantId.trim();
     final existing = await getStoredLicenseAsync(cleanTenant);
-    if (existing != null && license.issuedAtUtc.isBefore(existing.issuedAtUtc)) {
+    if (existing != null &&
+        license.issuedAtUtc.isBefore(existing.issuedAtUtc)) {
       return false;
     }
 
@@ -167,7 +178,10 @@ vwIDAQAB
     final box = await _openStorageBox();
     if (box != null) {
       await box.put(cleanTenant, jsonEncode(license.toJson()));
-      await box.put('clock::$cleanTenant', _highestClockPerTenant[cleanTenant]!.toIso8601String());
+      await box.put(
+        'clock::$cleanTenant',
+        _highestClockPerTenant[cleanTenant]!.toIso8601String(),
+      );
     }
     return true;
   }
@@ -194,7 +208,9 @@ vwIDAQAB
     return null;
   }
 
-  static Future<SignedWorkspaceLicense?> getStoredLicenseAsync(String tenantId) async {
+  static Future<SignedWorkspaceLicense?> getStoredLicenseAsync(
+    String tenantId,
+  ) async {
     final inMem = getStoredLicense(tenantId);
     if (inMem != null) return inMem;
     final box = await _openStorageBox();
@@ -262,7 +278,8 @@ vwIDAQAB
         canEnterWorkspace: true,
         canCreateTransactions: false,
         isReadOnlyMode: true,
-        denialReason: 'Workspace is suspended. Contact TMG Support or renew billing.',
+        denialReason:
+            'Workspace is suspended. Contact TMG Support or renew billing.',
       );
     }
 
@@ -276,7 +293,6 @@ vwIDAQAB
       );
     }
 
-
     final license = getStoredLicense(tenantId);
     if (license == null) {
       return const WorkspaceEntitlementDecision(
@@ -289,7 +305,10 @@ vwIDAQAB
     }
 
     if (license.tenantId.trim() != tenantId ||
-        !verifyLicenseSignature(license, overridePublicKeyPem: overridePublicKeyPem)) {
+        !verifyLicenseSignature(
+          license,
+          overridePublicKeyPem: overridePublicKeyPem,
+        )) {
       return const WorkspaceEntitlementDecision(
         status: WorkspaceLicenseStatus.invalid,
         canEnterWorkspace: true,
@@ -308,7 +327,8 @@ vwIDAQAB
         canEnterWorkspace: true,
         canCreateTransactions: false,
         isReadOnlyMode: true,
-        denialReason: 'Workspace license is bound to a different authorized user.',
+        denialReason:
+            'Workspace license is bound to a different authorized user.',
       );
     }
 
@@ -322,7 +342,9 @@ vwIDAQAB
       );
     }
 
-    final offlineLeaseEnd = license.issuedAtUtc.add(Duration(days: license.offlineGraceDays));
+    final offlineLeaseEnd = license.issuedAtUtc.add(
+      Duration(days: license.offlineGraceDays),
+    );
     if (now.isAfter(offlineLeaseEnd)) {
       return const WorkspaceEntitlementDecision(
         status: WorkspaceLicenseStatus.expired,
@@ -335,7 +357,9 @@ vwIDAQAB
 
     final plan = license.planId.trim().toLowerCase();
     if (plan == 'free') {
-      final limit = license.maxMonthlyReceipts > 0 ? license.maxMonthlyReceipts : 30;
+      final limit = license.maxMonthlyReceipts > 0
+          ? license.maxMonthlyReceipts
+          : 30;
       if (currentMonthReceipts >= limit) {
         return WorkspaceEntitlementDecision(
           status: WorkspaceLicenseStatus.free,
@@ -343,7 +367,8 @@ vwIDAQAB
           canCreateTransactions: false,
           isReadOnlyMode: true,
           maxMonthlyReceipts: limit,
-          denialReason: 'Free-tier monthly receipt limit ($limit) reached. Upgrade plan to continue.',
+          denialReason:
+              'Free-tier monthly receipt limit ($limit) reached. Upgrade plan to continue.',
         );
       }
       return WorkspaceEntitlementDecision(

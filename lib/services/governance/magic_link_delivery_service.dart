@@ -25,18 +25,18 @@ class MagicLinkEmailDispatch {
     this.status = 'sent',
   });
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'tenantId': tenantId,
-        'documentId': documentId,
-        'documentTitle': documentTitle,
-        'recipientEmail': recipientEmail,
-        'recipientName': recipientName,
-        'reviewUrl': reviewUrl,
-        'expiresAt': expiresAt.toIso8601String(),
-        'queuedAt': queuedAt.toIso8601String(),
-        'providerName': providerName,
-        'status': status,
-      };
+    'id': id,
+    'tenantId': tenantId,
+    'documentId': documentId,
+    'documentTitle': documentTitle,
+    'recipientEmail': recipientEmail,
+    'recipientName': recipientName,
+    'reviewUrl': reviewUrl,
+    'expiresAt': expiresAt.toIso8601String(),
+    'queuedAt': queuedAt.toIso8601String(),
+    'providerName': providerName,
+    'status': status,
+  };
 }
 
 /// Pluggable mail delivery interface for SendGrid, Postmark, AWS SES, or Microsoft Graph.

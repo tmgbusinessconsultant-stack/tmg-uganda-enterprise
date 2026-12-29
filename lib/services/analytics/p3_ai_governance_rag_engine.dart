@@ -29,7 +29,12 @@ class TenantAiGovernancePolicy {
     this.workflowAutomationEnabled = true,
     this.retentionDays = 30,
     this.allowedProviders = const ['google'],
-    this.allowedModels = const ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+    this.allowedModels = const [
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-pro',
+      'gemini-2.0-flash',
+    ],
     this.updatedBy = 'SYSTEM',
     required this.updatedAt,
   });
@@ -213,8 +218,16 @@ class AiGovernancePolicyService {
     required String actorName,
   }) async {
     final normalizedRole = actorRole.trim().toUpperCase();
-    if (!const {'ADMIN', 'BOSS', 'OWNER', 'MANAGER', 'SYSTEM'}.contains(normalizedRole)) {
-      throw StateError('Unauthorized role ($actorRole) cannot modify tenant AI governance policy.');
+    if (!const {
+      'ADMIN',
+      'BOSS',
+      'OWNER',
+      'MANAGER',
+      'SYSTEM',
+    }.contains(normalizedRole)) {
+      throw StateError(
+        'Unauthorized role ($actorRole) cannot modify tenant AI governance policy.',
+      );
     }
     final cleanId = policy.businessId.trim();
     final normalized = policy.copyWith(
@@ -281,9 +294,7 @@ class AiGovernancePolicyService {
     if (effectiveAllowed.contains(preferred)) {
       return preferred;
     }
-    return effectiveAllowed.isNotEmpty
-        ? effectiveAllowed.first
-        : preferred;
+    return effectiveAllowed.isNotEmpty ? effectiveAllowed.first : preferred;
   }
 
   static Future<AiGatewayPolicyCheck> evaluateGatewayCall({

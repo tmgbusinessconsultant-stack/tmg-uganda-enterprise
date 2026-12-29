@@ -1,8 +1,10 @@
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+
 import '../../../firebase_options.dart';
 import '../../ai_center/domain/document_permissions.dart';
 import '../../ai_center/domain/enterprise_document.dart';
@@ -12,24 +14,35 @@ import '../domain/platform_v2_models.dart';
 import 'tmg_platform_v2_service.dart';
 
 class TmgP3EcosystemService extends ChangeNotifier {
-  static final TmgP3EcosystemService instance = TmgP3EcosystemService.internal();
+  static final TmgP3EcosystemService instance =
+      TmgP3EcosystemService.internal();
   TmgP3EcosystemService.internal() {
     _seedGlobalMarketplace();
   }
 
   static const String _boxName = 'tmg_platform_p3_ecosystem_v1';
-  final List<MarketplaceTemplateListing> _listings = <MarketplaceTemplateListing>[];
-  final Map<String, ReferralAffiliateAccount> _referrals = <String, ReferralAffiliateAccount>{};
-  final Map<String, EnterpriseWhiteLabelConfig> _whiteLabels = <String, EnterpriseWhiteLabelConfig>{};
+  final List<MarketplaceTemplateListing> _listings =
+      <MarketplaceTemplateListing>[];
+  final Map<String, ReferralAffiliateAccount> _referrals =
+      <String, ReferralAffiliateAccount>{};
+  final Map<String, EnterpriseWhiteLabelConfig> _whiteLabels =
+      <String, EnterpriseWhiteLabelConfig>{};
   bool _hydrated = false;
 
-  bool get _cloudReady => DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
+  bool get _cloudReady =>
+      DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
-  List<MarketplaceTemplateListing> searchListings({String query = '', String category = 'ALL'}) {
+  List<MarketplaceTemplateListing> searchListings({
+    String query = '',
+    String category = 'ALL',
+  }) {
     final q = query.trim().toLowerCase();
     return _listings.where((item) {
       if (!item.isPublished) return false;
-      if (category != 'ALL' && item.category.toLowerCase() != category.toLowerCase()) return false;
+      if (category != 'ALL' &&
+          item.category.toLowerCase() != category.toLowerCase()) {
+        return false;
+      }
       if (q.isEmpty) return true;
       return item.title.toLowerCase().contains(q) ||
           item.description.toLowerCase().contains(q) ||
@@ -103,16 +116,21 @@ class TmgP3EcosystemService extends ChangeNotifier {
       ),
     ]);
   }
+
   Future<void> ensureHydrated() async {
     if (_hydrated) return;
     _hydrated = true;
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       final rawListings = box.get('customListings');
       if (rawListings is String && rawListings.isNotEmpty) {
         final decoded = jsonDecode(rawListings) as List<dynamic>;
         for (final m in decoded.whereType<Map>()) {
-          final parsed = MarketplaceTemplateListing.fromJson(Map<String, dynamic>.from(m));
+          final parsed = MarketplaceTemplateListing.fromJson(
+            Map<String, dynamic>.from(m),
+          );
           if (!_listings.any((x) => x.listingId == parsed.listingId)) {
             _listings.insert(0, parsed);
           }
@@ -122,14 +140,22 @@ class TmgP3EcosystemService extends ChangeNotifier {
       if (rawRefs is String && rawRefs.isNotEmpty) {
         final decoded = jsonDecode(rawRefs) as Map<String, dynamic>;
         decoded.forEach((k, v) {
-          if (v is Map) _referrals[k] = ReferralAffiliateAccount.fromJson(Map<String, dynamic>.from(v));
+          if (v is Map) {
+            _referrals[k] = ReferralAffiliateAccount.fromJson(
+              Map<String, dynamic>.from(v),
+            );
+          }
         });
       }
       final rawWl = box.get('whiteLabels');
       if (rawWl is String && rawWl.isNotEmpty) {
         final decoded = jsonDecode(rawWl) as Map<String, dynamic>;
         decoded.forEach((k, v) {
-          if (v is Map) _whiteLabels[k] = EnterpriseWhiteLabelConfig.fromJson(Map<String, dynamic>.from(v));
+          if (v is Map) {
+            _whiteLabels[k] = EnterpriseWhiteLabelConfig.fromJson(
+              Map<String, dynamic>.from(v),
+            );
+          }
         });
       }
     } on Exception catch (e) {
@@ -139,11 +165,22 @@ class TmgP3EcosystemService extends ChangeNotifier {
 
   Future<void> _persist() async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
-      final customOnly = _listings.where((l) => !l.listingId.startsWith('mkt_tpl_')).map((e) => e.toJson()).toList();
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
+      final customOnly = _listings
+          .where((l) => !l.listingId.startsWith('mkt_tpl_'))
+          .map((e) => e.toJson())
+          .toList();
       await box.put('customListings', jsonEncode(customOnly));
-      await box.put('referrals', jsonEncode(_referrals.map((k, v) => MapEntry(k, v.toJson()))));
-      await box.put('whiteLabels', jsonEncode(_whiteLabels.map((k, v) => MapEntry(k, v.toJson()))));
+      await box.put(
+        'referrals',
+        jsonEncode(_referrals.map((k, v) => MapEntry(k, v.toJson()))),
+      );
+      await box.put(
+        'whiteLabels',
+        jsonEncode(_whiteLabels.map((k, v) => MapEntry(k, v.toJson()))),
+      );
     } on Exception catch (e) {
       debugPrint('P3 ecosystem persist warning: $e');
     }
@@ -177,7 +214,10 @@ class TmgP3EcosystemService extends ChangeNotifier {
     _listings.insert(0, listing);
     if (_cloudReady) {
       try {
-        await FirebaseFirestore.instance.collection('public_templates').doc(listing.listingId).set(listing.toJson());
+        await FirebaseFirestore.instance
+            .collection('public_templates')
+            .doc(listing.listingId)
+            .set(listing.toJson());
       } on Exception catch (e) {
         debugPrint('Public template cloud sync queued: $e');
       }
@@ -187,7 +227,8 @@ class TmgP3EcosystemService extends ChangeNotifier {
   }
 
   /// Clone a Marketplace Template into the user's Document Workspace (100% currency-neutral)
-  ({String? error, EnterpriseDocument? document}) cloneMarketplaceTemplateToWorkspace({
+  ({String? error, EnterpriseDocument? document})
+  cloneMarketplaceTemplateToWorkspace({
     required TmgUserContext user,
     required MarketplaceTemplateListing listing,
     required String activeCurrencyCode,
@@ -195,12 +236,14 @@ class TmgP3EcosystemService extends ChangeNotifier {
     final v2 = TmgPlatformV2Service.instance;
     if (!listing.isFree && v2.activePlan.tier == TmgPlanTier.free) {
       return (
-        error: 'Premium Marketplace Template (\$${listing.priceUsd.toStringAsFixed(0)} USD). Upgrade to Personal, Business, or Enterprise to unlock all paid templates.',
+        error:
+            'Premium Marketplace Template (\$${listing.priceUsd.toStringAsFixed(0)} USD). Upgrade to Personal, Business, or Enterprise to unlock all paid templates.',
         document: null,
       );
     }
     listing.downloadsCount += 1;
-    final localizedHeader = 'Active Currency: ${activeCurrencyCode.toUpperCase()}\n\n';
+    final localizedHeader =
+        'Active Currency: ${activeCurrencyCode.toUpperCase()}\n\n';
     final res = DocumentRepository.instance.createDocument(
       user: user,
       title: '${listing.title} (${user.userName})',
@@ -208,7 +251,9 @@ class TmgP3EcosystemService extends ChangeNotifier {
       documentType: listing.title,
       templateId: listing.listingId,
       description: 'Cloned from TMG Global Marketplace (${listing.authorName})',
-      contentDeltaJson: DocumentMigrationEngine.plainTextToDeltaJson(localizedHeader + listing.plainText),
+      contentDeltaJson: DocumentMigrationEngine.plainTextToDeltaJson(
+        localizedHeader + listing.plainText,
+      ),
       contentPlainText: localizedHeader + listing.plainText,
       tags: [...listing.tags, 'Marketplace'],
       autoApprove: user.hasPermission(DocumentPermission.approveDocuments),
@@ -224,12 +269,12 @@ class TmgP3EcosystemService extends ChangeNotifier {
   }) {
     final cleanUid = uid.isEmpty ? 'guest_partner' : uid;
     return _referrals.putIfAbsent(cleanUid, () {
-      final suffix = cleanUid.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '').toUpperCase();
-      final code = 'TMG-${suffix.length >= 6 ? suffix.substring(suffix.length - 6) : suffix.padRight(6, 'X')}';
-      return ReferralAffiliateAccount(
-        uid: cleanUid,
-        referralCode: code,
-      );
+      final suffix = cleanUid
+          .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
+          .toUpperCase();
+      final code =
+          'TMG-${suffix.length >= 6 ? suffix.substring(suffix.length - 6) : suffix.padRight(6, 'X')}';
+      return ReferralAffiliateAccount(uid: cleanUid, referralCode: code);
     });
   }
 
@@ -247,7 +292,10 @@ class TmgP3EcosystemService extends ChangeNotifier {
         }
         if (_cloudReady) {
           try {
-            await FirebaseFirestore.instance.collection('referrals').doc(acc.referralCode).set(acc.toJson(), SetOptions(merge: true));
+            await FirebaseFirestore.instance
+                .collection('referrals')
+                .doc(acc.referralCode)
+                .set(acc.toJson(), SetOptions(merge: true));
           } on Exception catch (e) {
             debugPrint('Referral cloud sync queued: $e');
           }
@@ -260,7 +308,10 @@ class TmgP3EcosystemService extends ChangeNotifier {
 
   /// Enterprise White-Label Configuration
   EnterpriseWhiteLabelConfig whiteLabelFor(String workspaceId) {
-    return _whiteLabels.putIfAbsent(workspaceId, () => EnterpriseWhiteLabelConfig(workspaceId: workspaceId));
+    return _whiteLabels.putIfAbsent(
+      workspaceId,
+      () => EnterpriseWhiteLabelConfig(workspaceId: workspaceId),
+    );
   }
 
   Future<String?> saveWhiteLabelConfig({
@@ -302,7 +353,10 @@ class TmgP3EcosystemService extends ChangeNotifier {
     );
     if (_cloudReady) {
       try {
-        await FirebaseFirestore.instance.collection('white_label_configs').doc(workspaceId).set(config.toJson());
+        await FirebaseFirestore.instance
+            .collection('white_label_configs')
+            .doc(workspaceId)
+            .set(config.toJson());
       } on Exception catch (e) {
         debugPrint('White-label cloud sync queued: $e');
       }

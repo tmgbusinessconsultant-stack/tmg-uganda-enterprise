@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import '../../models/pos_receipt_model.dart';
 
 class TaxBreakdown {
@@ -84,7 +86,9 @@ class PosReceiptSecurityService {
       createdAt.toUtc().toIso8601String(),
     ].join('|');
 
-    final digest = sha256.convert(utf8.encode('TMG_POS_SIG_V1:$canonical')).toString();
+    final digest = sha256
+        .convert(utf8.encode('TMG_POS_SIG_V1:$canonical'))
+        .toString();
     return digest.substring(0, 24).toUpperCase();
   }
 
@@ -109,7 +113,9 @@ class PosReceiptSecurityService {
     final raw = (phone ?? '').trim();
     if (raw.isEmpty) return '';
     if (raw.length <= 4) return '****';
-    final prefix = raw.startsWith('+') && raw.length >= 6 ? raw.substring(0, 4) : '';
+    final prefix = raw.startsWith('+') && raw.length >= 6
+        ? raw.substring(0, 4)
+        : '';
     final suffix = raw.substring(raw.length - 4);
     return prefix.isNotEmpty ? '$prefix **** $suffix' : '**** $suffix';
   }

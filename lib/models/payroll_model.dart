@@ -23,23 +23,28 @@ class AttendanceRecordModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'workerId': workerId,
-        'workerName': workerName,
-        'clockIn': clockIn.toIso8601String(),
-        'clockOut': clockOut?.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'workerId': workerId,
+    'workerName': workerName,
+    'clockIn': clockIn.toIso8601String(),
+    'clockOut': clockOut?.toIso8601String(),
+  };
 
-  factory AttendanceRecordModel.fromMap(Map<String, dynamic> m) => AttendanceRecordModel(
+  factory AttendanceRecordModel.fromMap(Map<String, dynamic> m) =>
+      AttendanceRecordModel(
         id: m['id'] as String,
         businessId: (m['businessId'] as String?) ?? 'biz_001',
         branchId: (m['branchId'] as String?) ?? 'br_001',
         workerId: (m['workerId'] as String?) ?? '',
         workerName: (m['workerName'] as String?) ?? 'Staff',
-        clockIn: m['clockIn'] != null ? DateTime.parse(m['clockIn'] as String) : DateTime.now(),
-        clockOut: m['clockOut'] != null ? DateTime.tryParse(m['clockOut'] as String) : null,
+        clockIn: m['clockIn'] != null
+            ? DateTime.parse(m['clockIn'] as String)
+            : DateTime.now(),
+        clockOut: m['clockOut'] != null
+            ? DateTime.tryParse(m['clockOut'] as String)
+            : null,
       );
 }
 
@@ -74,37 +79,41 @@ class PayslipModel {
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  double get netPayUGX => (baseSalaryUGX + allowancesUGX - advancesDeductedUGX - otherDeductionsUGX).clamp(0, double.infinity);
+  double get netPayUGX =>
+      (baseSalaryUGX + allowancesUGX - advancesDeductedUGX - otherDeductionsUGX)
+          .clamp(0, double.infinity);
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'workerId': workerId,
-        'workerName': workerName,
-        'monthLabel': monthLabel,
-        'baseSalaryUGX': baseSalaryUGX,
-        'allowancesUGX': allowancesUGX,
-        'advancesDeductedUGX': advancesDeductedUGX,
-        'otherDeductionsUGX': otherDeductionsUGX,
-        'currencyCode': currencyCode,
-        'isPaid': isPaid,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'workerId': workerId,
+    'workerName': workerName,
+    'monthLabel': monthLabel,
+    'baseSalaryUGX': baseSalaryUGX,
+    'allowancesUGX': allowancesUGX,
+    'advancesDeductedUGX': advancesDeductedUGX,
+    'otherDeductionsUGX': otherDeductionsUGX,
+    'currencyCode': currencyCode,
+    'isPaid': isPaid,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory PayslipModel.fromMap(Map<String, dynamic> m) => PayslipModel(
-        id: m['id'] as String,
-        businessId: (m['businessId'] as String?) ?? 'biz_001',
-        branchId: (m['branchId'] as String?) ?? 'br_001',
-        workerId: (m['workerId'] as String?) ?? '',
-        workerName: (m['workerName'] as String?) ?? 'Staff',
-        monthLabel: (m['monthLabel'] as String?) ?? 'Current Month',
-        baseSalaryUGX: (m['baseSalaryUGX'] as num?)?.toDouble() ?? 0,
-        allowancesUGX: (m['allowancesUGX'] as num?)?.toDouble() ?? 0,
-        advancesDeductedUGX: (m['advancesDeductedUGX'] as num?)?.toDouble() ?? 0,
-        otherDeductionsUGX: (m['otherDeductionsUGX'] as num?)?.toDouble() ?? 0,
-        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
-        isPaid: (m['isPaid'] as bool?) ?? true,
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
-      );
+    id: m['id'] as String,
+    businessId: (m['businessId'] as String?) ?? 'biz_001',
+    branchId: (m['branchId'] as String?) ?? 'br_001',
+    workerId: (m['workerId'] as String?) ?? '',
+    workerName: (m['workerName'] as String?) ?? 'Staff',
+    monthLabel: (m['monthLabel'] as String?) ?? 'Current Month',
+    baseSalaryUGX: (m['baseSalaryUGX'] as num?)?.toDouble() ?? 0,
+    allowancesUGX: (m['allowancesUGX'] as num?)?.toDouble() ?? 0,
+    advancesDeductedUGX: (m['advancesDeductedUGX'] as num?)?.toDouble() ?? 0,
+    otherDeductionsUGX: (m['otherDeductionsUGX'] as num?)?.toDouble() ?? 0,
+    currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+    isPaid: (m['isPaid'] as bool?) ?? true,
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+  );
 }

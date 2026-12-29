@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
 import 'package:printing/printing.dart';
+
 import '../../core/localization/language_governance_engine.dart';
+import '../../core/localization/tmg_doc_labels.dart';
 import '../analytics/enterprise_effectiveness_scorecard.dart';
 import '../exports/pdf_font_service.dart';
 import '../resilience/self_healing_resilience_engine.dart';
@@ -42,41 +46,42 @@ class ExecutiveGovernanceExportBundle {
   });
 
   Map<String, dynamic> toMap() => {
-        'schemaVersion': 'v3.66.0',
-        'businessId': businessId,
-        'bossName': bossName,
-        'currencyCode': currencyCode,
-        'generatedAt': generatedAt.toIso8601String(),
-        if (healthScore != null) 'governanceHealth': healthScore!.toMap(),
-        if (windowTrends.isNotEmpty)
-          'windowTrends': {
-            for (final entry in windowTrends.entries) entry.key.name: entry.value.toMap(),
-          },
-        'languageGovernance': {
-          'defaultLanguageCode': defaultLanguage.code,
-          'defaultNativeLabel': defaultLanguage.nativeLabel,
-          'isRtl': defaultLanguage.isRtl,
-          'strictVerifiedOnly': strictVerifiedOnly,
-        },
-        'resilience': {
-          'selfHealingEnabled': selfHealingEnabled,
-          'selfHealingRecoveryCount': scorecard.selfHealingRecoveryCount,
-          'selfHealingSuccessPercent': scorecard.selfHealingSuccessPercent,
-        },
-        'effectivenessScorecard': {
-          'dashboardOpens': scorecard.dashboardOpens,
-          'layoutProposalsAccepted': scorecard.layoutProposalsAccepted,
-          'layoutProposalsRejected': scorecard.layoutProposalsRejected,
-          'layoutAcceptancePercent': scorecard.layoutAcceptancePercent,
-          'englishAdoptionPercent': scorecard.englishAdoptionPercent,
-          'arabicAdoptionPercent': scorecard.arabicAdoptionPercent,
-          'swahiliAdoptionPercent': scorecard.swahiliAdoptionPercent,
-          'lugandaAdoptionPercent': scorecard.lugandaAdoptionPercent,
-          'rtlSuccessRatePercent': scorecard.rtlSuccessRatePercent,
-          'outboundCustomerCommsCount': scorecard.outboundCustomerCommsCount,
-        },
-        'recentAuditCount': recentAuditEntries.length,
-      };
+    'schemaVersion': 'v3.66.0',
+    'businessId': businessId,
+    'bossName': bossName,
+    'currencyCode': currencyCode,
+    'generatedAt': generatedAt.toIso8601String(),
+    if (healthScore != null) 'governanceHealth': healthScore!.toMap(),
+    if (windowTrends.isNotEmpty)
+      'windowTrends': {
+        for (final entry in windowTrends.entries)
+          entry.key.name: entry.value.toMap(),
+      },
+    'languageGovernance': {
+      'defaultLanguageCode': defaultLanguage.code,
+      'defaultNativeLabel': defaultLanguage.nativeLabel,
+      'isRtl': defaultLanguage.isRtl,
+      'strictVerifiedOnly': strictVerifiedOnly,
+    },
+    'resilience': {
+      'selfHealingEnabled': selfHealingEnabled,
+      'selfHealingRecoveryCount': scorecard.selfHealingRecoveryCount,
+      'selfHealingSuccessPercent': scorecard.selfHealingSuccessPercent,
+    },
+    'effectivenessScorecard': {
+      'dashboardOpens': scorecard.dashboardOpens,
+      'layoutProposalsAccepted': scorecard.layoutProposalsAccepted,
+      'layoutProposalsRejected': scorecard.layoutProposalsRejected,
+      'layoutAcceptancePercent': scorecard.layoutAcceptancePercent,
+      'englishAdoptionPercent': scorecard.englishAdoptionPercent,
+      'arabicAdoptionPercent': scorecard.arabicAdoptionPercent,
+      'swahiliAdoptionPercent': scorecard.swahiliAdoptionPercent,
+      'lugandaAdoptionPercent': scorecard.lugandaAdoptionPercent,
+      'rtlSuccessRatePercent': scorecard.rtlSuccessRatePercent,
+      'outboundCustomerCommsCount': scorecard.outboundCustomerCommsCount,
+    },
+    'recentAuditCount': recentAuditEntries.length,
+  };
 
   String toJsonString() => const JsonEncoder.withIndent('  ').convert(toMap());
 
@@ -89,23 +94,71 @@ class ExecutiveGovernanceExportBundle {
       ['Metadata', 'Currency', currencyCode],
       ['Metadata', 'Generated At', generatedAt.toIso8601String()],
       if (healthScore != null)
-        ['Health Score', 'Total Score (0-100)', '${healthScore!.totalScore} (${healthScore!.band.label})'],
-      ['Language Policy', 'Default Language', defaultLanguage.code.toUpperCase()],
+        [
+          'Health Score',
+          'Total Score (0-100)',
+          '${healthScore!.totalScore} (${healthScore!.band.label})',
+        ],
+      [
+        'Language Policy',
+        'Default Language',
+        defaultLanguage.code.toUpperCase(),
+      ],
       ['Language Policy', 'Native Label', defaultLanguage.nativeLabel],
-      ['Language Policy', 'Strict Verified Only', strictVerifiedOnly.toString()],
+      [
+        'Language Policy',
+        'Strict Verified Only',
+        strictVerifiedOnly.toString(),
+      ],
       ['Resilience', 'Self-Healing Enabled', selfHealingEnabled.toString()],
-      ['Resilience', 'Self-Healing Recoveries', scorecard.selfHealingRecoveryCount.toString()],
-      ['Resilience', 'Self-Healing Success %', '${scorecard.selfHealingSuccessPercent}%'],
+      [
+        'Resilience',
+        'Self-Healing Recoveries',
+        scorecard.selfHealingRecoveryCount.toString(),
+      ],
+      [
+        'Resilience',
+        'Self-Healing Success %',
+        '${scorecard.selfHealingSuccessPercent}%',
+      ],
       ['Scorecard', 'Dashboard Opens', scorecard.dashboardOpens.toString()],
-      ['Scorecard', 'Layout Acceptance %', '${scorecard.layoutAcceptancePercent}%'],
-      ['Scorecard', 'English Adoption %', '${scorecard.englishAdoptionPercent}%'],
+      [
+        'Scorecard',
+        'Layout Acceptance %',
+        '${scorecard.layoutAcceptancePercent}%',
+      ],
+      [
+        'Scorecard',
+        'English Adoption %',
+        '${scorecard.englishAdoptionPercent}%',
+      ],
       ['Scorecard', 'Arabic Adoption %', '${scorecard.arabicAdoptionPercent}%'],
-      ['Scorecard', 'Swahili Adoption %', '${scorecard.swahiliAdoptionPercent}%'],
-      ['Scorecard', 'Luganda Adoption %', '${scorecard.lugandaAdoptionPercent}%'],
+      [
+        'Scorecard',
+        'Swahili Adoption %',
+        '${scorecard.swahiliAdoptionPercent}%',
+      ],
+      [
+        'Scorecard',
+        'Luganda Adoption %',
+        '${scorecard.lugandaAdoptionPercent}%',
+      ],
       ['Scorecard', 'RTL PDF Success %', '${scorecard.rtlSuccessRatePercent}%'],
-      ['Scorecard', 'Outbound Customer Comms', scorecard.outboundCustomerCommsCount.toString()],
+      [
+        'Scorecard',
+        'Outbound Customer Comms',
+        scorecard.outboundCustomerCommsCount.toString(),
+      ],
     ];
-    return rows.map((r) => r.map(esc).join(',')).join('\n');
+    return rows
+        .map(
+          (r) => [
+            TmgGovernanceLabels.tr(r[0], defaultLanguage),
+            TmgGovernanceLabels.tr(r[1], defaultLanguage),
+            r[2],
+          ].map(esc).join(','),
+        )
+        .join('\n');
   }
 }
 
@@ -130,17 +183,27 @@ class ExecutiveGovernanceExportService {
     required String bossName,
     String currencyCode = 'UGX',
   }) async {
-    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(businessId);
+    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(
+      businessId,
+    );
     final logs = await AuditLogService.all(businessId: businessId);
-    final health = await GovernanceTrendAndHealthEngine.computeHealthScore(businessId: businessId);
-    final trends = await GovernanceTrendAndHealthEngine.evaluateAllWindows(businessId: businessId);
+    final health = await GovernanceTrendAndHealthEngine.computeHealthScore(
+      businessId: businessId,
+    );
+    final trends = await GovernanceTrendAndHealthEngine.evaluateAllWindows(
+      businessId: businessId,
+    );
     return ExecutiveGovernanceExportBundle(
       businessId: businessId,
       bossName: bossName,
       currencyCode: currencyCode,
       generatedAt: DateTime.now().toUtc(),
-      defaultLanguage: LanguageGovernancePolicyStore.defaultLanguageForBusiness(businessId),
-      strictVerifiedOnly: LanguageGovernancePolicyStore.isStrictVerifiedOnly(businessId),
+      defaultLanguage: LanguageGovernancePolicyStore.defaultLanguageForBusiness(
+        businessId,
+      ),
+      strictVerifiedOnly: LanguageGovernancePolicyStore.isStrictVerifiedOnly(
+        businessId,
+      ),
       selfHealingEnabled: SelfHealingResilienceEngine.isSelfHealingEnabled,
       scorecard: scorecard,
       recentAuditEntries: logs.take(15).toList(),
@@ -149,76 +212,79 @@ class ExecutiveGovernanceExportService {
     );
   }
 
-  static Future<Uint8List> buildPdfBytes(ExecutiveGovernanceExportBundle bundle) async {
+  static Future<Uint8List> buildPdfBytes(
+    ExecutiveGovernanceExportBundle bundle,
+  ) async {
     final pdf = await PdfFontService.createUnicodeDocument();
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     final s = bundle.scorecard;
+    final G = TmgGovernanceLabels.of(bundle.defaultLanguage);
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (ctx) => [
-          pw.Text(
-            'TMG ENTERPRISE — EXECUTIVE GOVERNANCE & TELEMETRY BRIEF',
+          TmgText(
+            G.title,
             style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
-          pw.Text(
-            'Business: ${bundle.businessId} • Executive: ${bundle.bossName} • Generated: ${fmt.format(bundle.generatedAt)} UTC',
-            style: const pw.TextStyle(fontSize: 9.5),
+          TmgText(
+            '${G.business}: ${bundle.businessId} | ${G.executive}: ${bundle.bossName} | ${G.generated}: ${fmt.format(bundle.generatedAt)} UTC',
+            style: const pw.TextStyle(fontSize: 11),
           ),
           pw.Divider(),
-          pw.Text(
-            '1. ACTIVE LANGUAGE GOVERNANCE & RESILIENCE POLICY',
+          TmgText(
+            G.sec1,
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
-          pw.Text(
-            'Default Language: ${bundle.defaultLanguage.code.toUpperCase()} (${bundle.defaultLanguage.nativeLabel}) • RTL: ${bundle.defaultLanguage.isRtl ? "ENABLED" : "LTR"}',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${G.defaultLang}: ${bundle.defaultLanguage.code.toUpperCase()} (${bundle.defaultLanguage.nativeLabel}) | ${bundle.defaultLanguage.isRtl ? "RTL" : "LTR"}',
+            style: const pw.TextStyle(fontSize: 11),
           ),
-          pw.Text(
-            'Strict Verified Templates Only: ${bundle.strictVerifiedOnly ? "YES" : "NO"} • Self-Healing Engine: ${bundle.selfHealingEnabled ? "ACTIVE" : "PAUSED"}',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${G.strict}: ${bundle.strictVerifiedOnly ? G.yes : G.no} | ${G.selfHealing}: ${bundle.selfHealingEnabled ? G.active : G.paused}',
+            style: const pw.TextStyle(fontSize: 11),
           ),
           pw.SizedBox(height: 10),
-          pw.Text(
-            '2. ENTERPRISE EFFECTIVENESS SCORECARD & HEALTH SCORE',
+          TmgText(
+            G.sec2,
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           if (bundle.healthScore != null)
-            pw.Text(
-              'Governance Health Score: ${bundle.healthScore!.totalScore}/100 (${bundle.healthScore!.band.label}) • Active Risks: ${bundle.healthScore!.activeRisks.length}',
-              style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+            TmgText(
+              '${G.health}: ${bundle.healthScore!.totalScore}/100 (${TmgGovernanceLabels.tr(bundle.healthScore!.band.label, bundle.defaultLanguage)}) | ${G.activeRisks}: ${bundle.healthScore!.activeRisks.length}',
+              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
             ),
           pw.SizedBox(height: 4),
-          pw.Text(
-            'Dashboard Opens: ${s.dashboardOpens} • Layout Acceptance: ${s.layoutAcceptancePercent}% (${s.layoutProposalsAccepted} accepted / ${s.layoutProposalsRejected} rejected)',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${G.dashboardOpens}: ${s.dashboardOpens} | ${G.layoutAcceptance}: ${s.layoutAcceptancePercent}% (${s.layoutProposalsAccepted} ${G.accepted} / ${s.layoutProposalsRejected} ${G.rejected})',
+            style: const pw.TextStyle(fontSize: 11),
           ),
-          pw.Text(
-            '4-Language Adoption (${s.totalLanguageSamples}): EN ${s.englishAdoptionPercent}% (${s.englishSamples}) | AR ${s.arabicAdoptionPercent}% (${s.arabicSamples}) | SW ${s.swahiliAdoptionPercent}% (${s.swahiliSamples}) | LG ${s.lugandaAdoptionPercent}% (${s.lugandaSamples})',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${G.adoption} (${s.totalLanguageSamples}): EN ${s.englishAdoptionPercent}% (${s.englishSamples}) | AR ${s.arabicAdoptionPercent}% (${s.arabicSamples}) | SW ${s.swahiliAdoptionPercent}% (${s.swahiliSamples}) | LG ${s.lugandaAdoptionPercent}% (${s.lugandaSamples})',
+            style: const pw.TextStyle(fontSize: 11),
           ),
-          pw.Text(
-            'RTL PDF Render Success: ${s.rtlSuccessRatePercent}% • Self-Healing Success: ${s.selfHealingSuccessPercent}% (${s.selfHealingRecoveryCount} recoveries)',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${G.rtlSuccess}: ${s.rtlSuccessRatePercent}% | ${G.selfHealing}: ${s.selfHealingSuccessPercent}% (${s.selfHealingRecoveryCount} ${G.recoveries})',
+            style: const pw.TextStyle(fontSize: 11),
           ),
           pw.SizedBox(height: 10),
-          pw.Text(
-            '3. RECENT GOVERNANCE AUDIT TRAIL (${bundle.recentAuditEntries.length})',
+          TmgText(
+            '${G.sec3} (${bundle.recentAuditEntries.length})',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
           if (bundle.recentAuditEntries.isEmpty)
-            pw.Text('No governance audit events recorded yet.', style: const pw.TextStyle(fontSize: 9.5))
+            TmgText(G.noAudit, style: const pw.TextStyle(fontSize: 11))
           else
             ...bundle.recentAuditEntries.map(
               (e) => pw.Padding(
                 padding: const pw.EdgeInsets.only(bottom: 4),
-                child: pw.Text(
-                  '[${DateFormat('yyyy-MM-dd HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) — ${e.action}: ${e.details}',
-                  style: const pw.TextStyle(fontSize: 9),
+                child: TmgText(
+                  '[${DateFormat('yyyy-MM-dd HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) - ${e.action}: ${e.details}',
+                  style: const pw.TextStyle(fontSize: 11),
                 ),
               ),
             ),
@@ -227,6 +293,7 @@ class ExecutiveGovernanceExportService {
     );
     return pdf.save();
   }
+
   static Future exportPdf(ExecutiveGovernanceExportBundle bundle) async {
     final bytes = await buildPdfBytes(bundle);
     await Printing.sharePdf(
@@ -234,12 +301,17 @@ class ExecutiveGovernanceExportService {
       filename: 'TMG_Governance_Scorecard_${bundle.businessId}.pdf',
     );
   }
+
   static Future syncLanguagePolicyAcrossDevices({
     required String businessId,
     required String actorName,
   }) async {
-    final lang = LanguageGovernancePolicyStore.defaultLanguageForBusiness(businessId);
-    final strict = LanguageGovernancePolicyStore.isStrictVerifiedOnly(businessId);
+    final lang = LanguageGovernancePolicyStore.defaultLanguageForBusiness(
+      businessId,
+    );
+    final strict = LanguageGovernancePolicyStore.isStrictVerifiedOnly(
+      businessId,
+    );
     final payload = <String, dynamic>{
       'businessId': businessId,
       'defaultLanguage': lang.code,
@@ -275,7 +347,8 @@ class ExecutiveGovernanceExportService {
       actorName: actorName,
       actorRole: 'BOSS',
       action: 'LANGUAGE_POLICY_CLOUD_SYNCED',
-      details: 'Synced ${lang.code.toUpperCase()} (${lang.nativeLabel}) policy • cloud=$cloudOk',
+      details:
+          'Synced ${lang.code.toUpperCase()} (${lang.nativeLabel}) policy • cloud=$cloudOk',
     );
     return LanguagePolicySyncResult(
       syncedToCloud: cloudOk,
@@ -285,6 +358,7 @@ class ExecutiveGovernanceExportService {
           : 'Language policy (${lang.code.toUpperCase()}) saved locally and queued for cloud sync.',
     );
   }
+
   static Future hydrateLocalPolicy(String businessId) async {
     try {
       final box = Hive.isBoxOpen(policyBoxName)

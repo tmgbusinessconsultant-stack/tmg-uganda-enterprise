@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/developer/developer_identity_model.dart';
 import '../../repositories/marketplace/marketplace_persistence_repository.dart';
@@ -93,10 +94,16 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
         final auth = FirebaseAuth.instance;
         UserCredential cred;
         if (_isRegisterMode) {
-          cred = await auth.createUserWithEmailAndPassword(email: email, password: pass);
+          cred = await auth.createUserWithEmailAndPassword(
+            email: email,
+            password: pass,
+          );
           await cred.user?.sendEmailVerification();
         } else {
-          cred = await auth.signInWithEmailAndPassword(email: email, password: pass);
+          cred = await auth.signInWithEmailAndPassword(
+            email: email,
+            password: pass,
+          );
         }
         uid = cred.user?.uid ?? uid;
         emailVerified = cred.user?.emailVerified ?? false;
@@ -108,13 +115,19 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
           ? _companyCtrl.text.trim()
           : email.split('@').first;
 
-      final existingDevs = EnterpriseP2Engine.developers.where((d) => d.developerId == devId);
+      final existingDevs = EnterpriseP2Engine.developers.where(
+        (d) => d.developerId == devId,
+      );
       if (existingDevs.isEmpty) {
         EnterpriseP2Engine.registerDeveloperWithId(
           developerId: devId,
           companyName: companyName,
-          taxId: _taxIdCtrl.text.trim().isEmpty ? 'PENDING-TAX' : _taxIdCtrl.text.trim(),
-          country: _countryCtrl.text.trim().isEmpty ? 'Global' : _countryCtrl.text.trim(),
+          taxId: _taxIdCtrl.text.trim().isEmpty
+              ? 'PENDING-TAX'
+              : _taxIdCtrl.text.trim(),
+          country: _countryCtrl.text.trim().isEmpty
+              ? 'Global'
+              : _countryCtrl.text.trim(),
           payoutAccount: 'Pending Payout Setup',
         );
       }
@@ -134,7 +147,9 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
       await MarketplacePersistenceRepository.saveDeveloperIdentity(identity);
       await MarketplacePersistenceRepository.recordDeveloperAudit(
         developerId: devId,
-        action: _isRegisterMode ? 'DEVELOPER_REGISTERED' : 'DEVELOPER_SIGNED_IN',
+        action: _isRegisterMode
+            ? 'DEVELOPER_REGISTERED'
+            : 'DEVELOPER_SIGNED_IN',
         details: 'Authenticated session initialized for $email',
       );
       if (!mounted) return;
@@ -157,7 +172,10 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
     final session = DeveloperSessionManager.currentSession;
     final fbUser = FirebaseAuth.instance.currentUser;
     if (session == null || fbUser == null || !fbUser.emailVerified) {
-      setState(() => _errorText = 'Verified Firebase account is required before MFA verification.');
+      setState(
+        () => _errorText =
+            'Verified Firebase account is required before MFA verification.',
+      );
       return;
     }
     final tokenRes = await fbUser.getIdTokenResult(true);
@@ -166,7 +184,9 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
         : null;
     final enrolledFactors = await fbUser.multiFactor.getEnrolledFactors();
     if (signInSecondFactor == null && enrolledFactors.isEmpty) {
-      setState(() => _errorText = 'Multi-factor authentication (MFA) must be enrolled and verified on your Firebase account before entering the Developer Portal.');
+      setState(
+        () => _errorText = 'Multi-factor authentication (MFA) must be enrolled and verified on your Firebase account before entering the Developer Portal.',
+      );
       return;
     }
     final verifiedSession = DeveloperIdentity(
@@ -202,8 +222,11 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
-        title: const Text('TMG Developer Identity & MFA Gate', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+        foregroundColor: TmgColors.onBrand,
+        title: const Text(
+          'TMG Developer Identity & MFA Gate',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -217,29 +240,53 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Step 2 of 2: Developer MFA Verification',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy)),
+                        const Text(
+                          'Step 2 of 2: Developer MFA Verification',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
                         const SizedBox(height: 6),
-                        Text('Signed in as ${session.email} (${session.developerId}). Enter your 6-digit authenticator code to unlock sandbox keys & app publishing.',
-                            style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                        Text(
+                          'Signed in as ${session.email} (${session.developerId}). Enter your 6-digit authenticator code to unlock sandbox keys & app publishing.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: TmgColors.textSecondary,
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         TextField(
                           key: const Key('dev_mfa_code_input'),
                           controller: _mfaCodeCtrl,
                           keyboardType: TextInputType.number,
                           maxLength: 6,
-                          decoration: const InputDecoration(labelText: '6-Digit MFA Code', border: OutlineInputBorder()),
+                          decoration: const InputDecoration(
+                            labelText: '6-Digit MFA Code',
+                            border: OutlineInputBorder(),
+                          ),
                         ),
                         if (_errorText != null)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(_errorText!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                            child: Text(
+                              _errorText!,
+                              style: const TextStyle(
+                                color: TmgColors.negative,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         FilledButton(
                           key: const Key('dev_mfa_verify_btn'),
-                          style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                          ),
                           onPressed: _verifyMfaAndEnter,
-                          child: const Text('Verify MFA & Open Developer Portal'),
+                          child: const Text(
+                            'Verify MFA & Open Developer Portal',
+                          ),
                         ),
                       ],
                     )
@@ -249,58 +296,99 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            _isRegisterMode ? 'Create TMG Developer Account' : 'TMG Developer Portal Sign In',
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: TmgColors.primaryNavy),
+                            _isRegisterMode
+                                ? 'Create TMG Developer Account'
+                                : 'TMG Developer Portal Sign In',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: TmgColors.primaryNavy,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           const Text(
                             'Authenticated developer identity & organization ownership are required before accessing API keys, sandboxes, or marketplace submissions.',
-                            style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: TmgColors.textSecondary,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           TextField(
                             key: const Key('dev_auth_email_input'),
                             controller: _emailCtrl,
                             keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(labelText: 'Developer Work Email', border: OutlineInputBorder(), isDense: true),
+                            decoration: const InputDecoration(
+                              labelText: 'Developer Work Email',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
                           ),
                           const SizedBox(height: 10),
                           TextField(
                             key: const Key('dev_auth_password_input'),
                             controller: _passwordCtrl,
                             obscureText: true,
-                            decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder(), isDense: true),
+                            decoration: const InputDecoration(
+                              labelText: 'Password',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
                           ),
                           if (_isRegisterMode) ...[
                             const SizedBox(height: 10),
                             TextField(
                               key: const Key('dev_auth_company_input'),
                               controller: _companyCtrl,
-                              decoration: const InputDecoration(labelText: 'Organization / Studio Legal Name', border: OutlineInputBorder(), isDense: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Organization / Studio Legal Name',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             TextField(
                               controller: _countryCtrl,
-                              decoration: const InputDecoration(labelText: 'Country / Jurisdiction', border: OutlineInputBorder(), isDense: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Country / Jurisdiction',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             TextField(
                               controller: _taxIdCtrl,
-                              decoration: const InputDecoration(labelText: 'Tax ID / Registration Number', border: OutlineInputBorder(), isDense: true),
+                              decoration: const InputDecoration(
+                                labelText: 'Tax ID / Registration Number',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
                             ),
                           ],
                           if (_errorText != null) ...[
                             const SizedBox(height: 8),
-                            Text(_errorText!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                            Text(
+                              _errorText!,
+                              style: const TextStyle(
+                                color: TmgColors.negative,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                           const SizedBox(height: 14),
                           FilledButton(
                             key: const Key('dev_auth_submit_btn'),
-                            style: FilledButton.styleFrom(backgroundColor: TmgColors.primaryNavy),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: TmgColors.primaryNavy,
+                            ),
                             onPressed: _busy ? null : _submitAuth,
-                            child: Text(_busy
-                                ? 'Authenticating...'
-                                : (_isRegisterMode ? 'Register Developer Organization' : 'Continue to MFA')),
+                            child: Text(
+                              _busy
+                                  ? 'Authenticating...'
+                                  : (_isRegisterMode
+                                        ? 'Register Developer Organization'
+                                        : 'Continue to MFA'),
+                            ),
                           ),
                           TextButton(
                             key: const Key('dev_auth_toggle_mode_btn'),
@@ -308,9 +396,9 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
                               _isRegisterMode = !_isRegisterMode;
                               _errorText = null;
                             }),
-                            child: Text(_isRegisterMode
-                                ? 'Already registered? Sign in'
-                                : 'New external developer? Create organization account'),
+                            child: Text(
+                              _isRegisterMode ? 'Already registered? Sign in' : 'New external developer? Create organization account',
+                            ),
                           ),
                         ],
                       ),

@@ -1,4 +1,4 @@
-﻿import '../models/water_billing_models.dart';
+import '../models/water_billing_models.dart';
 import '../models/water_customer_model.dart';
 
 class WaterBillingEngine {
@@ -19,16 +19,19 @@ class WaterBillingEngine {
     required String branchId,
     required double arrears,
   }) {
-    final exists = existingBills.any((b) =>
-        b.companyId == customer.companyId &&
-        b.customerId == customer.id &&
-        b.billingPeriod == approvedReading.billingPeriod);
+    final exists = existingBills.any(
+      (b) =>
+          b.companyId == customer.companyId &&
+          b.customerId == customer.id &&
+          b.billingPeriod == approvedReading.billingPeriod,
+    );
     if (exists) return null;
     final charge = chargeFor(approvedReading.consumption, tariff.pricePerUnit);
     final total = charge + arrears;
     return WaterBillModel(
       id: 'wbill_${DateTime.now().microsecondsSinceEpoch}_${existingBills.length}',
-      billNumber: 'WBILL-${approvedReading.billingPeriod}-${customer.customerCode}',
+      billNumber:
+          'WBILL-${approvedReading.billingPeriod}-${customer.customerCode}',
       companyId: customer.companyId,
       branchId: branchId,
       customerId: customer.id,

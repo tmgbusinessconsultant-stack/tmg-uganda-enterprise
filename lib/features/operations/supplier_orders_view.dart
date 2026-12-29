@@ -1,4 +1,5 @@
 import 'supplier_audit_export_sheet.dart';
+import '../../core/localization/language_governance_engine.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -18,6 +19,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
 import '../../services/offline/tmg_store.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class SupplierOrdersViewStateHelper {
   static double haversineKm(
@@ -151,9 +154,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
     );
     if (err != null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)),
-      );
+      TmgMessenger.error(context, err);
       return;
     }
     final lowerName = file.name.trim().toLowerCase();
@@ -169,10 +170,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
   void _openCreateOrderDialog({String? prefillItem}) {
     final suppliers = widget.store.suppliers;
     if (suppliers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please add a Supplier first in the Suppliers tab.'),
-        ),
+      TmgMessenger.info(
+        context,
+        'Please add a Supplier first in the Suppliers tab.',
       );
       return;
     }
@@ -269,8 +269,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       Text(
                         'New Supplier Order (${widget.store.currencyCode})',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
                         ),
                       ),
                       IconButton(
@@ -327,9 +327,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
+                      color: TmgColors.infoSurface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue.shade200),
+                      border: Border.all(color: TmgColors.infoSurface),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +339,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             const Icon(
                               Icons.location_on,
                               color: TmgColors.primaryNavy,
-                              size: 18,
+                              size: 20,
                             ),
                             const SizedBox(width: 6),
                             const Expanded(
@@ -347,7 +347,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                 'Delivery Drop-Off Location (Shared with Supplier)',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                   color: TmgColors.primaryNavy,
                                 ),
                               ),
@@ -386,10 +386,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                         () => capturingDropPin = false,
                                       );
                                     },
-                              icon: const Icon(Icons.my_location, size: 15),
+                              icon: const Icon(Icons.my_location, size: 16),
                               label: Text(
                                 capturingDropPin ? 'Pinning...' : 'Auto GPS',
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: 12),
                               ),
                             ),
                           ],
@@ -450,7 +450,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   const SizedBox(height: 12),
                   const Text(
                     'Order Items',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   const SizedBox(height: 6),
                   Row(
@@ -498,7 +498,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
                       onPressed: addLineItem,
-                      icon: const Icon(Icons.add_circle_outline, size: 17),
+                      icon: const Icon(Icons.add_circle_outline, size: 16),
                       label: const Text('+ Add Item Line'),
                     ),
                   ),
@@ -522,14 +522,14 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                 widget.store.currencyCode,
                               ),
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             IconButton(
                               tooltip: 'Edit Item',
                               icon: const Icon(
                                 Icons.edit,
-                                size: 17,
+                                size: 16,
                                 color: TmgColors.primaryNavy,
                               ),
                               onPressed: () => setModalState(() {
@@ -543,7 +543,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                               tooltip: 'Delete Item',
                               icon: const Icon(
                                 Icons.delete_outline,
-                                size: 17,
+                                size: 16,
                                 color: TmgColors.statusRed,
                               ),
                               onPressed: () =>
@@ -559,7 +559,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         'Total Order Value: ${CurrencyService.format(draftItems.fold<double>(0, (s, x) => s + x.lineTotal), widget.store.currencyCode)}',
                         textAlign: TextAlign.right,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           color: TmgColors.primaryNavy,
                         ),
                       ),
@@ -572,7 +572,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         child: OutlinedButton.icon(
                           onPressed: () =>
                               _pickPhotoOnly(bossPhotos, setModalState),
-                          icon: const Icon(Icons.photo_camera, size: 17),
+                          icon: const Icon(Icons.photo_camera, size: 16),
                           label: Text(
                             'Attach Photo (${bossPhotos.length}/5 \u2022 JPG/PNG)',
                           ),
@@ -625,7 +625,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.executiveGreen,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     onPressed: _isSubmittingOrder
@@ -653,22 +653,17 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             );
                             if (err != null) {
                               setModalState(() => _isSubmittingOrder = false);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: TmgColors.statusRed,
-                                  content: Text(err),
-                                ),
-                              );
+                              TmgMessenger.error(context, err);
                               return;
                             }
                             _isSubmittingOrder = false;
                             Navigator.pop(ctx);
                             setState(() {});
                           },
-                    icon: const Icon(Icons.send, size: 17),
+                    icon: const Icon(Icons.send, size: 16),
                     label: const Text(
                       'SEND ORDER TO SUPPLIER',
-                      style: TextStyle(fontWeight: FontWeight.w900),
+                      style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
@@ -720,8 +715,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
                           ),
                         ),
                       ),
@@ -750,15 +745,15 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   Text(
                     'Deliver To: ${current.branchName} \u2022 Total: ${CurrencyService.format(current.totalAmount, current.currencyCode)} (${current.paymentMethod})',
                     style: const TextStyle(
-                      fontSize: 12.5,
-                      color: Colors.black87,
+                      fontSize: 13,
+                      color: TmgColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const Divider(height: 18),
                   const Text(
                     'Items Ordered',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   ...current.items.map((it) {
                     final metaParts = <String>[
@@ -799,7 +794,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                     metaParts.join(' \u2022 '),
                                     style: const TextStyle(
                                       fontSize: 11,
-                                      color: Colors.black54,
+                                      color: TmgColors.textSecondary,
                                     ),
                                   ),
                               ],
@@ -821,9 +816,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     Text(
                       'Owner Reference Photos (${current.bossPhotoUrls.length})',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black87,
+                        color: TmgColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -845,9 +840,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                     Text(
                       'Supplier Delivery Photos (${current.supplierPhotoUrls.length})',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black87,
+                        color: TmgColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -884,8 +879,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           const Text(
                             'DELIVERY LOCATION TRACKING (ACTIVE ON_THE_WAY ONLY)',
                             style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
                               color: TmgColors.executiveGreen,
                             ),
                           ),
@@ -895,7 +890,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                 ? 'Last Pin: ${current.lastLat!.toStringAsFixed(4)}, ${current.lastLng!.toStringAsFixed(4)} \u2022 Updated ${DateFormat('HH:mm').format(current.lastLocationAt!)} \u2022 ${_formatDistanceLabel(current)}'
                                 : 'Awaiting Supplier location pin share...',
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -906,7 +901,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                 current.lastLat!,
                                 current.lastLng!,
                               ),
-                              icon: const Icon(Icons.map, size: 17),
+                              icon: const Icon(Icons.map, size: 16),
                               label: Text(
                                 'Open Map Pin \u2022 ${_formatDistanceLabel(current)}',
                               ),
@@ -916,7 +911,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: TmgColors.executiveGreen,
-                                foregroundColor: Colors.white,
+                                foregroundColor: TmgColors.onBrand,
                               ),
                               onPressed: _fetchingGps
                                   ? null
@@ -935,16 +930,10 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                                     .deniedForever) {
                                           if (!mounted) return;
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context)
-                                                .showSnackBar(
-                                                  const SnackBar(
-                                                    backgroundColor:
-                                                        TmgColors.statusRed,
-                                                    content: Text(
-                                                      'GPS permission denied \u2014 enter coordinates manually below.',
-                                                    ),
-                                                  ),
-                                                );
+                                            TmgMessenger.error(
+                                              context,
+                                              'GPS permission denied \u2014 enter coordinates manually below.',
+                                            );
                                           }
                                         } else {
                                           final pos =
@@ -961,28 +950,19 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                               );
                                           if (!mounted) return;
                                           if (mounted) {
-                                            ScaffoldMessenger.of(
+                                            TmgMessenger.info(
                                               context,
-                                            ).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Location shared via GPS!',
-                                                ),
-                                              ),
+                                              'Location shared via GPS!',
                                             );
                                           }
                                         }
                                       } catch (_) {
                                         if (!mounted) return;
                                         if (mounted) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                                const SnackBar(
-                                                  content: Text(
-                                                    'GPS unavailable \u2014 use manual coordinates below.',
-                                                  ),
-                                                ),
-                                              );
+                                          TmgMessenger.info(
+                                            context,
+                                            'GPS unavailable \u2014 use manual coordinates below.',
+                                          );
                                         }
                                       } finally {
                                         setModalState(
@@ -991,7 +971,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                         setState(() {});
                                       }
                                     },
-                              icon: const Icon(Icons.my_location, size: 17),
+                              icon: const Icon(Icons.my_location, size: 16),
                               label: Text(
                                 current.lastLat == null
                                     ? 'Share Current Location (GPS)'
@@ -1055,7 +1035,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   // Timeline
                   const Text(
                     'Order Timeline',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   ...current.timeline.map(
                     (step) => Padding(
@@ -1064,7 +1044,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         ' $step',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Colors.black87,
+                          color: TmgColors.textPrimary,
                         ),
                       ),
                     ),
@@ -1081,7 +1061,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () => _pickPhotoOnly(extraPhotos, setModalState),
-                    icon: const Icon(Icons.photo_camera, size: 17),
+                    icon: const Icon(Icons.photo_camera, size: 16),
                     label: Text(
                       'Add Photo Proof (${extraPhotos.length} \u2022 JPG/PNG only)',
                     ),
@@ -1097,7 +1077,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.executiveGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () {
                               widget.store.updateSupplierOrderStatus(
@@ -1144,7 +1124,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.executiveGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () {
                               widget.store.updateSupplierOrderStatus(
@@ -1170,7 +1150,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () {
                               widget.store.updateSupplierOrderStatus(
@@ -1199,7 +1179,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.executiveGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () {
                               final err = widget.store
@@ -1209,25 +1189,20 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                                     confirmationPhotos: extraPhotos,
                                   );
                               if (err != null) {
-                                ScaffoldMessenger.of(context)
-                                    .showSnackBar(SnackBar(content: Text(err)));
+                                TmgMessenger.info(context, err);
                                 return;
                               }
                               Navigator.pop(ctx);
                               setState(() {});
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: TmgColors.executiveGreen,
-                                  content: Text(
-                                    'Order ${current.id} confirmed! Inventory increased, Expense & Supplier Balance updated.',
-                                  ),
-                                ),
+                              TmgMessenger.info(
+                                context,
+                                'Order ${current.id} confirmed! Inventory increased, Expense & Supplier Balance updated.',
                               );
                             },
-                            icon: const Icon(Icons.verified, size: 17),
+                            icon: const Icon(Icons.verified, size: 16),
                             label: const Text(
                               'Confirm Received (Sync Stock & Expense)',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         if (current.status == SupplierOrderStatus.pending)
@@ -1299,8 +1274,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             ? 'SUPPLIER PORTAL VIEW (SAME APP)'
                             : 'OWNER SUPPLIER ORDERS (${widget.store.currencyCode})',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
+                          color: TmgColors.onBrand,
+                          fontWeight: FontWeight.w800,
                           fontSize: 13,
                         ),
                       ),
@@ -1309,13 +1284,13 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.executiveGreen,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: () => _openCreateOrderDialog(),
-                        icon: const Icon(Icons.add_shopping_cart, size: 17),
+                        icon: const Icon(Icons.add_shopping_cart, size: 16),
                         label: const Text(
                           '+ New Order',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                   ],
@@ -1330,7 +1305,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                       label: const Text(
                         'Owner View',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -1338,11 +1313,11 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                           setState(() => _supplierPortalMode = false),
                     ),
                     ActionChip(
-                      avatar: const Icon(Icons.history, size: 15),
+                      avatar: const Icon(Icons.history, size: 16),
                       label: Text(
                         'Audit Log (${widget.store.supplierAuditLogs.length})',
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -1387,9 +1362,9 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   f[1],
                   style: TextStyle(
                     color: _statusFilter == f[0]
-                        ? Colors.white
-                        : Colors.black87,
-                    fontWeight: FontWeight.bold,
+                        ? TmgColors.onBrand
+                        : TmgColors.textPrimary,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
@@ -1405,15 +1380,15 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.indigo.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.indigo.shade200),
+                color: TmgColors.infoSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: TmgColors.infoSurface),
               ),
               child: Text(
                 'DELIVERY KPIs: On-Time ${kpi.onTimePercent.toStringAsFixed(0)}% \u2022 Delivered ${kpi.deliveredOrders}/${kpi.totalOrders} \u2022 In Transit: ${kpi.inTransit} \u2022 SLA Delayed: ${kpi.slaDelayed}',
                 style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
                   color: TmgColors.primaryNavy,
                 ),
               ),
@@ -1429,27 +1404,30 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                   const Icon(
                     Icons.inventory_2_outlined,
                     size: 42,
-                    color: Colors.black45,
+                    color: TmgColors.textSecondary,
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'No supplier orders yet.',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                   const SizedBox(height: 4),
                   const Text(
                     'Tap + New Order to send a stock order with photos to any supplier.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black54, fontSize: 12.5),
+                    style: TextStyle(
+                      color: TmgColors.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.executiveGreen,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () => _openCreateOrderDialog(),
-                    icon: const Icon(Icons.add, size: 17),
+                    icon: const Icon(Icons.add, size: 16),
                     label: const Text('Create First Supplier Order'),
                   ),
                 ],
@@ -1470,7 +1448,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         '${order.id} \u2022 ${order.supplierName}',
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 14.5,
+                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -1506,8 +1484,8 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                         'Pin: ${order.lastLat!.toStringAsFixed(4)}, ${order.lastLng!.toStringAsFixed(4)} (${DateFormat('HH:mm').format(order.lastLocationAt!)})',
                         style: const TextStyle(
                           color: TmgColors.executiveGreen,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
                         ),
                       ),
                     const SizedBox(height: 6),
@@ -1521,28 +1499,31 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
                             await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
                               order: order,
                               supplierPhone: phone,
+                              language: SupportedLanguage.fromCode(
+                                widget.store.preferredLanguageCode,
+                              ),
                             );
                         if (!launched && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                phone.trim().isEmpty
-                                    ? 'No phone for this supplier \u2014 sharing PO PDF instead.'
-                                    : 'WhatsApp unavailable \u2014 sharing PO PDF instead.',
-                              ),
-                            ),
+                          TmgMessenger.info(
+                            context,
+                            phone.trim().isEmpty
+                                ? 'No phone for this supplier \u2014 sharing PO PDF instead.'
+                                : 'WhatsApp unavailable \u2014 sharing PO PDF instead.',
                           );
                           await VoucherPrintService.sharePurchaseOrderPdf(
                             business: widget.store.activeBusiness,
                             order: order,
                             supplierPhone: phone,
+                            language: SupportedLanguage.fromCode(
+                              widget.store.preferredLanguageCode,
+                            ),
                           );
                         }
                       },
-                      icon: const Icon(Icons.share, size: 15),
+                      icon: const Icon(Icons.share, size: 16),
                       label: const Text(
                         'Send PO (WhatsApp / PDF)',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   ],
@@ -1607,12 +1588,12 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
         showDialog<void>(
           context: context,
           builder: (dCtx) => AlertDialog(
-            title: Text(title, style: const TextStyle(fontSize: 15)),
+            title: Text(title, style: const TextStyle(fontSize: 16)),
             content: SizedBox(
               width: 300,
               height: 300,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 child: FittedBox(fit: BoxFit.contain, child: imageWidget),
               ),
             ),
@@ -1656,7 +1637,7 @@ class _SupplierOrdersViewState extends State<SupplierOrdersView> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 8.5, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 11, color: Color(0xFF334155)),
           ),
         ],
       ),

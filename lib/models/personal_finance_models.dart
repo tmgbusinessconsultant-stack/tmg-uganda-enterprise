@@ -35,17 +35,25 @@ class PersonalWallet {
 
   String get subtitleLabel {
     if (provider == 'paypal') {
-      final handle = accountHandle.isNotEmpty ? accountHandle : 'Linked Account';
+      final handle = accountHandle.isNotEmpty
+          ? accountHandle
+          : 'Linked Account';
       return 'PayPal \u2022 $handle${isVerified ? " \u2022 Verified" : ""}';
     }
     if (provider == 'bank') {
-      final inst = institutionName.isNotEmpty ? institutionName : 'Bank Account';
-      final mask = accountMask.isNotEmpty ? ' \u2022\u2022\u2022\u2022 $accountMask' : '';
+      final inst = institutionName.isNotEmpty
+          ? institutionName
+          : 'Bank Account';
+      final mask = accountMask.isNotEmpty
+          ? ' \u2022\u2022\u2022\u2022 $accountMask'
+          : '';
       return '$inst$mask';
     }
     if (provider == 'card') {
       final brand = cardBrand.isNotEmpty ? cardBrand : 'Card';
-      final mask = accountMask.isNotEmpty ? ' \u2022\u2022\u2022\u2022 $accountMask' : '';
+      final mask = accountMask.isNotEmpty
+          ? ' \u2022\u2022\u2022\u2022 $accountMask'
+          : '';
       final exp = expiryLabel.isNotEmpty ? ' ($expiryLabel)' : '';
       return '$brand$mask$exp';
     }
@@ -84,40 +92,40 @@ class PersonalWallet {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'userId': userId,
-        'name': name,
-        'type': type,
-        'currencyCode': currencyCode,
-        'balance': balance,
-        'provider': provider,
-        'institutionName': institutionName,
-        'accountMask': accountMask,
-        'accountHandle': accountHandle,
-        'cardBrand': cardBrand,
-        'expiryLabel': expiryLabel,
-        'isVerified': isVerified,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'userId': userId,
+    'name': name,
+    'type': type,
+    'currencyCode': currencyCode,
+    'balance': balance,
+    'provider': provider,
+    'institutionName': institutionName,
+    'accountMask': accountMask,
+    'accountHandle': accountHandle,
+    'cardBrand': cardBrand,
+    'expiryLabel': expiryLabel,
+    'isVerified': isVerified,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory PersonalWallet.fromMap(Map<String, dynamic> m) => PersonalWallet(
-        id: (m['id'] as String?) ?? '',
-        userId: (m['userId'] as String?) ?? 'local_user',
-        name: (m['name'] as String?) ?? 'Main Wallet',
-        type: (m['type'] as String?) ?? 'Cash',
-        currencyCode: (m['currencyCode'] as String?) ?? 'USD',
-        balance: (m['balance'] as num?)?.toDouble() ?? 0.0,
-        provider: (m['provider'] as String?) ?? 'manual',
-        institutionName: (m['institutionName'] as String?) ?? '',
-        accountMask: (m['accountMask'] as String?) ?? '',
-        accountHandle: (m['accountHandle'] as String?) ?? '',
-        cardBrand: (m['cardBrand'] as String?) ?? '',
-        expiryLabel: (m['expiryLabel'] as String?) ?? '',
-        isVerified: (m['isVerified'] as bool?) ?? false,
-        createdAt: m['createdAt'] != null
-            ? DateTime.tryParse(m['createdAt'] as String)
-            : null,
-      );
+    id: (m['id'] as String?) ?? '',
+    userId: (m['userId'] as String?) ?? 'local_user',
+    name: (m['name'] as String?) ?? 'Main Wallet',
+    type: (m['type'] as String?) ?? 'Cash',
+    currencyCode: (m['currencyCode'] as String?) ?? 'USD',
+    balance: (m['balance'] as num?)?.toDouble() ?? 0.0,
+    provider: (m['provider'] as String?) ?? 'manual',
+    institutionName: (m['institutionName'] as String?) ?? '',
+    accountMask: (m['accountMask'] as String?) ?? '',
+    accountHandle: (m['accountHandle'] as String?) ?? '',
+    cardBrand: (m['cardBrand'] as String?) ?? '',
+    expiryLabel: (m['expiryLabel'] as String?) ?? '',
+    isVerified: (m['isVerified'] as bool?) ?? false,
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+  );
 }
 
 class PersonalTransaction {
@@ -144,16 +152,16 @@ class PersonalTransaction {
   }) : occurredAt = occurredAt ?? DateTime.now();
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'userId': userId,
-        'walletId': walletId,
-        'type': type,
-        'category': category,
-        'amount': amount,
-        'currencyCode': currencyCode,
-        'note': note,
-        'occurredAt': occurredAt.toIso8601String(),
-      };
+    'id': id,
+    'userId': userId,
+    'walletId': walletId,
+    'type': type,
+    'category': category,
+    'amount': amount,
+    'currencyCode': currencyCode,
+    'note': note,
+    'occurredAt': occurredAt.toIso8601String(),
+  };
 
   factory PersonalTransaction.fromMap(Map<String, dynamic> m) =>
       PersonalTransaction(
@@ -212,26 +220,26 @@ class PersonalGoal {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'userId': userId,
-        'title': title,
-        'targetAmount': targetAmount,
-        'savedAmount': savedAmount,
-        'currencyCode': currencyCode,
-        'targetDate': targetDate?.toIso8601String(),
-      };
+    'id': id,
+    'userId': userId,
+    'title': title,
+    'targetAmount': targetAmount,
+    'savedAmount': savedAmount,
+    'currencyCode': currencyCode,
+    'targetDate': targetDate?.toIso8601String(),
+  };
 
   factory PersonalGoal.fromMap(Map<String, dynamic> m) => PersonalGoal(
-        id: (m['id'] as String?) ?? '',
-        userId: (m['userId'] as String?) ?? 'local_user',
-        title: (m['title'] as String?) ?? 'Goal',
-        targetAmount: (m['targetAmount'] as num?)?.toDouble() ?? 0.0,
-        savedAmount: (m['savedAmount'] as num?)?.toDouble() ?? 0.0,
-        currencyCode: (m['currencyCode'] as String?) ?? 'USD',
-        targetDate: m['targetDate'] != null
-            ? DateTime.tryParse(m['targetDate'] as String)
-            : null,
-      );
+    id: (m['id'] as String?) ?? '',
+    userId: (m['userId'] as String?) ?? 'local_user',
+    title: (m['title'] as String?) ?? 'Goal',
+    targetAmount: (m['targetAmount'] as num?)?.toDouble() ?? 0.0,
+    savedAmount: (m['savedAmount'] as num?)?.toDouble() ?? 0.0,
+    currencyCode: (m['currencyCode'] as String?) ?? 'USD',
+    targetDate: m['targetDate'] != null
+        ? DateTime.tryParse(m['targetDate'] as String)
+        : null,
+  );
 }
 
 class PersonalDebt {
@@ -276,33 +284,34 @@ class PersonalDebt {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'userId': userId,
-        'counterparty': counterparty,
-        'direction': direction,
-        'principalAmount': principalAmount,
-        'remainingAmount': remainingAmount,
-        'currencyCode': currencyCode,
-        'dueDate': dueDate?.toIso8601String(),
-      };
+    'id': id,
+    'userId': userId,
+    'counterparty': counterparty,
+    'direction': direction,
+    'principalAmount': principalAmount,
+    'remainingAmount': remainingAmount,
+    'currencyCode': currencyCode,
+    'dueDate': dueDate?.toIso8601String(),
+  };
 
   factory PersonalDebt.fromMap(Map<String, dynamic> m) => PersonalDebt(
-        id: (m['id'] as String?) ?? '',
-        userId: (m['userId'] as String?) ?? 'local_user',
-        counterparty: (m['counterparty'] as String?) ?? 'Contact',
-        direction: (m['direction'] as String?) ?? 'owed_by_me',
-        principalAmount: (m['principalAmount'] as num?)?.toDouble() ?? 0.0,
-        remainingAmount: (m['remainingAmount'] as num?)?.toDouble(),
-        currencyCode: (m['currencyCode'] as String?) ?? 'USD',
-        dueDate: m['dueDate'] != null
-            ? DateTime.tryParse(m['dueDate'] as String)
-            : null,
-      );
+    id: (m['id'] as String?) ?? '',
+    userId: (m['userId'] as String?) ?? 'local_user',
+    counterparty: (m['counterparty'] as String?) ?? 'Contact',
+    direction: (m['direction'] as String?) ?? 'owed_by_me',
+    principalAmount: (m['principalAmount'] as num?)?.toDouble() ?? 0.0,
+    remainingAmount: (m['remainingAmount'] as num?)?.toDouble(),
+    currencyCode: (m['currencyCode'] as String?) ?? 'USD',
+    dueDate: m['dueDate'] != null
+        ? DateTime.tryParse(m['dueDate'] as String)
+        : null,
+  );
 }
 
 class TmgVaultDocument {
   final String id;
-  final String ownerId; // userId for personal scope, businessId for business scope
+  final String
+  ownerId; // userId for personal scope, businessId for business scope
   final String scope; // personal, business
   final String? tenantId;
   final String? spaceId;
@@ -343,9 +352,9 @@ class TmgVaultDocument {
     this.workflowStatus = 'none',
     DateTime? createdAt,
     DateTime? updatedAt,
-  })  : tags = tags ?? const [],
-        createdAt = createdAt ?? DateTime.now(),
-        updatedAt = updatedAt ?? DateTime.now();
+  }) : tags = tags ?? const [],
+       createdAt = createdAt ?? DateTime.now(),
+       updatedAt = updatedAt ?? DateTime.now();
 
   TmgVaultDocument copyWith({
     String? tenantId,
@@ -390,52 +399,52 @@ class TmgVaultDocument {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'ownerId': ownerId,
-        'scope': scope,
-        'tenantId': tenantId,
-        'spaceId': spaceId,
-        'departmentId': departmentId,
-        'amountUsd': amountUsd,
-        'classification': classification,
-        'title': title,
-        'folder': folder,
-        'mimeType': mimeType,
-        'fileSizeBytes': fileSizeBytes,
-        'isScannedOcr': isScannedOcr,
-        'extractedText': extractedText,
-        'tags': tags,
-        'isFavorite': isFavorite,
-        'isSigned': isSigned,
-        'workflowStatus': workflowStatus,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'ownerId': ownerId,
+    'scope': scope,
+    'tenantId': tenantId,
+    'spaceId': spaceId,
+    'departmentId': departmentId,
+    'amountUsd': amountUsd,
+    'classification': classification,
+    'title': title,
+    'folder': folder,
+    'mimeType': mimeType,
+    'fileSizeBytes': fileSizeBytes,
+    'isScannedOcr': isScannedOcr,
+    'extractedText': extractedText,
+    'tags': tags,
+    'isFavorite': isFavorite,
+    'isSigned': isSigned,
+    'workflowStatus': workflowStatus,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory TmgVaultDocument.fromMap(Map<String, dynamic> m) => TmgVaultDocument(
-        id: (m['id'] as String?) ?? '',
-        ownerId: (m['ownerId'] as String?) ?? 'local_user',
-        scope: (m['scope'] as String?) ?? 'personal',
-        tenantId: m['tenantId'] as String?,
-        spaceId: m['spaceId'] as String?,
-        departmentId: m['departmentId'] as String?,
-        amountUsd: (m['amountUsd'] as num?)?.toDouble(),
-        classification: (m['classification'] as String?) ?? 'internal',
-        title: (m['title'] as String?) ?? 'Untitled Document',
-        folder: (m['folder'] as String?) ?? 'General',
-        mimeType: (m['mimeType'] as String?) ?? 'application/pdf',
-        fileSizeBytes: (m['fileSizeBytes'] as num?)?.toInt() ?? 0,
-        isScannedOcr: (m['isScannedOcr'] as bool?) ?? false,
-        extractedText: (m['extractedText'] as String?) ?? '',
-        tags: (m['tags'] as List?)?.map((e) => e.toString()).toList() ?? const [],
-        isFavorite: (m['isFavorite'] as bool?) ?? false,
-        isSigned: (m['isSigned'] as bool?) ?? false,
-        workflowStatus: (m['workflowStatus'] as String?) ?? 'none',
-        createdAt: m['createdAt'] != null
-            ? DateTime.tryParse(m['createdAt'] as String)
-            : null,
-        updatedAt: m['updatedAt'] != null
-            ? DateTime.tryParse(m['updatedAt'] as String)
-            : null,
-      );
+    id: (m['id'] as String?) ?? '',
+    ownerId: (m['ownerId'] as String?) ?? 'local_user',
+    scope: (m['scope'] as String?) ?? 'personal',
+    tenantId: m['tenantId'] as String?,
+    spaceId: m['spaceId'] as String?,
+    departmentId: m['departmentId'] as String?,
+    amountUsd: (m['amountUsd'] as num?)?.toDouble(),
+    classification: (m['classification'] as String?) ?? 'internal',
+    title: (m['title'] as String?) ?? 'Untitled Document',
+    folder: (m['folder'] as String?) ?? 'General',
+    mimeType: (m['mimeType'] as String?) ?? 'application/pdf',
+    fileSizeBytes: (m['fileSizeBytes'] as num?)?.toInt() ?? 0,
+    isScannedOcr: (m['isScannedOcr'] as bool?) ?? false,
+    extractedText: (m['extractedText'] as String?) ?? '',
+    tags: (m['tags'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+    isFavorite: (m['isFavorite'] as bool?) ?? false,
+    isSigned: (m['isSigned'] as bool?) ?? false,
+    workflowStatus: (m['workflowStatus'] as String?) ?? 'none',
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+    updatedAt: m['updatedAt'] != null
+        ? DateTime.tryParse(m['updatedAt'] as String)
+        : null,
+  );
 }

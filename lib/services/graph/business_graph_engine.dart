@@ -44,7 +44,8 @@ class GraphEntitySummary {
 
   Money get grossProfit => revenue - cogs;
   Money get netProfit => revenue - cogs - expense;
-  double get netMarginPercent => revenue.amount > 0 ? (netProfit.amount / revenue.amount) * 100.0 : 0.0;
+  double get netMarginPercent =>
+      revenue.amount > 0 ? (netProfit.amount / revenue.amount) * 100.0 : 0.0;
 }
 
 class BusinessKnowledgeGraph {
@@ -75,37 +76,45 @@ class BusinessKnowledgeGraph {
   });
 
   Money get totalRevenue => unifiedTransactions.fold(
-        Money.zero(currencyCode),
-        (sum, r) => sum + (r.revenue ?? Money.zero(currencyCode)),
-      );
+    Money.zero(currencyCode),
+    (sum, r) => sum + (r.revenue ?? Money.zero(currencyCode)),
+  );
 
   Money get totalCogs => unifiedTransactions.fold(
-        Money.zero(currencyCode),
-        (sum, r) => sum + (r.cogs ?? Money.zero(currencyCode)),
-      );
+    Money.zero(currencyCode),
+    (sum, r) => sum + (r.cogs ?? Money.zero(currencyCode)),
+  );
 
   Money get totalExpenses => unifiedTransactions.fold(
-        Money.zero(currencyCode),
-        (sum, r) => sum + (r.expense ?? Money.zero(currencyCode)),
-      );
+    Money.zero(currencyCode),
+    (sum, r) => sum + (r.expense ?? Money.zero(currencyCode)),
+  );
 
   Money get netProfit => totalRevenue - totalCogs - totalExpenses;
 }
 
 class BusinessGraphStore {
-  static final Map<String, List<UnifiedDataset>> _datasetsByBusiness = <String, List<UnifiedDataset>>{};
+  static final Map<String, List<UnifiedDataset>> _datasetsByBusiness =
+      <String, List<UnifiedDataset>>{};
 
   static List<UnifiedDataset> datasetsFor(String businessId) =>
-      List.unmodifiable(_datasetsByBusiness[businessId.trim()] ?? const <UnifiedDataset>[]);
+      List.unmodifiable(
+        _datasetsByBusiness[businessId.trim()] ?? const <UnifiedDataset>[],
+      );
 
   static void attachDataset(UnifiedDataset dataset) {
-    final list = _datasetsByBusiness.putIfAbsent(dataset.businessId.trim(), () => <UnifiedDataset>[]);
+    final list = _datasetsByBusiness.putIfAbsent(
+      dataset.businessId.trim(),
+      () => <UnifiedDataset>[],
+    );
     list.removeWhere((d) => d.sourceName == dataset.sourceName);
     list.add(dataset);
   }
 
   static void removeDataset(String businessId, String datasetId) {
-    _datasetsByBusiness[businessId.trim()]?.removeWhere((d) => d.datasetId == datasetId);
+    _datasetsByBusiness[businessId.trim()]?.removeWhere(
+      (d) => d.datasetId == datasetId,
+    );
   }
 }
 
@@ -130,7 +139,9 @@ class BusinessGraphEngine {
     final curr = tenant.currencyCode;
     final branchNameById = {for (final b in business.branches) b.id: b.name};
     final itemById = {for (final i in internalItems) i.id: i};
-    final itemByNameLower = {for (final i in internalItems) i.name.trim().toLowerCase(): i};
+    final itemByNameLower = {
+      for (final i in internalItems) i.name.trim().toLowerCase(): i,
+    };
 
     final allUnified = <UnifiedRecord>[];
     final edges = <GraphEdge>[];
@@ -142,7 +153,10 @@ class BusinessGraphEngine {
         final catItem = itemById[line.itemId];
         final unitCost = catItem?.costPriceUGX ?? 0.0;
         final rev = Money(amount: line.lineTotalUGX, currencyCode: curr);
-        final cogs = Money(amount: unitCost * line.quantity, currencyCode: curr);
+        final cogs = Money(
+          amount: unitCost * line.quantity,
+          currencyCode: curr,
+        );
         final uRec = UnifiedRecord(
           sourceRowNumber: 0,
           sheetName: 'TMG_POS',
@@ -150,9 +164,15 @@ class BusinessGraphEngine {
             CanonicalField.transactionDate: rec.createdAt,
             CanonicalField.branch: branchLabel,
             CanonicalField.product: line.name,
-            CanonicalField.category: line.category.trim().isEmpty ? 'General' : line.category.trim(),
-            CanonicalField.employee: rec.cashierName.trim().isEmpty ? 'Staff' : rec.cashierName.trim(),
-            CanonicalField.customer: rec.customerName.trim().isEmpty ? 'Walk-in' : rec.customerName.trim(),
+            CanonicalField.category: line.category.trim().isEmpty
+                ? 'General'
+                : line.category.trim(),
+            CanonicalField.employee: rec.cashierName.trim().isEmpty
+                ? 'Staff'
+                : rec.cashierName.trim(),
+            CanonicalField.customer: rec.customerName.trim().isEmpty
+                ? 'Walk-in'
+                : rec.customerName.trim(),
             CanonicalField.paymentMethod: rec.paymentMethod.displayName,
             CanonicalField.quantity: line.quantity.toDouble(),
             CanonicalField.revenue: rev,
@@ -168,35 +188,48 @@ class BusinessGraphEngine {
     for (final dr in internalRecords) {
       final branchLabel = branchNameById[dr.branchId] ?? 'Main Branch';
       if (dr.totalExpensesUGX > 0) {
-        allUnified.add(UnifiedRecord(
-          sourceRowNumber: 0,
-          sheetName: 'TMG_SHIFT_LEDGER',
-          canonicalValues: {
-            CanonicalField.transactionDate: dr.date,
-            CanonicalField.branch: branchLabel,
-            CanonicalField.employee: dr.recordedByWorkerName,
-            CanonicalField.category: 'Shift Operating Expense',
-            CanonicalField.expense: Money(amount: dr.totalExpensesUGX, currencyCode: curr),
-          },
-        ));
+        allUnified.add(
+          UnifiedRecord(
+            sourceRowNumber: 0,
+            sheetName: 'TMG_SHIFT_LEDGER',
+            canonicalValues: {
+              CanonicalField.transactionDate: dr.date,
+              CanonicalField.branch: branchLabel,
+              CanonicalField.employee: dr.recordedByWorkerName,
+              CanonicalField.category: 'Shift Operating Expense',
+              CanonicalField.expense: Money(
+                amount: dr.totalExpensesUGX,
+                currencyCode: curr,
+              ),
+            },
+          ),
+        );
       }
       if (internalReceipts.isEmpty && !dr.isClosedDay && dr.totalSalesUGX > 0) {
-        allUnified.add(UnifiedRecord(
-          sourceRowNumber: 0,
-          sheetName: 'TMG_SHIFT_LEDGER',
-          canonicalValues: {
-            CanonicalField.transactionDate: dr.date,
-            CanonicalField.branch: branchLabel,
-            CanonicalField.employee: dr.recordedByWorkerName,
-            CanonicalField.category: 'General Sales',
-            CanonicalField.revenue: Money(amount: dr.totalSalesUGX, currencyCode: curr),
-          },
-        ));
+        allUnified.add(
+          UnifiedRecord(
+            sourceRowNumber: 0,
+            sheetName: 'TMG_SHIFT_LEDGER',
+            canonicalValues: {
+              CanonicalField.transactionDate: dr.date,
+              CanonicalField.branch: branchLabel,
+              CanonicalField.employee: dr.recordedByWorkerName,
+              CanonicalField.category: 'General Sales',
+              CanonicalField.revenue: Money(
+                amount: dr.totalSalesUGX,
+                currencyCode: curr,
+              ),
+            },
+          ),
+        );
       }
     }
 
     // 3. Merge external UnifiedDatasets & auto-enrich missing COGS/Category from catalog graph
-    final attached = [...BusinessGraphStore.datasetsFor(tenant.businessId), ...externalDatasets];
+    final attached = [
+      ...BusinessGraphStore.datasetsFor(tenant.businessId),
+      ...externalDatasets,
+    ];
     for (final ds in attached) {
       for (final row in ds.records) {
         final enriched = Map<CanonicalField, dynamic>.from(row.canonicalValues);
@@ -204,21 +237,40 @@ class BusinessGraphEngine {
         if (prodName != null && prodName.isNotEmpty) {
           final matchedItem = itemByNameLower[prodName.toLowerCase()];
           if (matchedItem != null) {
-            enriched.putIfAbsent(CanonicalField.category, () => matchedItem.category);
-            if (!enriched.containsKey(CanonicalField.cogs) && matchedItem.costPriceUGX > 0) {
-              final qty = (enriched[CanonicalField.quantity] as num?)?.toDouble() ?? 1.0;
-              enriched[CanonicalField.cogs] = Money(amount: matchedItem.costPriceUGX * qty, currencyCode: curr);
+            enriched.putIfAbsent(
+              CanonicalField.category,
+              () => matchedItem.category,
+            );
+            if (!enriched.containsKey(CanonicalField.cogs) &&
+                matchedItem.costPriceUGX > 0) {
+              final qty =
+                  (enriched[CanonicalField.quantity] as num?)?.toDouble() ??
+                  1.0;
+              enriched[CanonicalField.cogs] = Money(
+                amount: matchedItem.costPriceUGX * qty,
+                currencyCode: curr,
+              );
             }
           }
         }
-        enriched.putIfAbsent(CanonicalField.branch, () => business.branches.isNotEmpty ? business.branches.first.name : 'Main Branch');
-        enriched.putIfAbsent(CanonicalField.category, () => 'Imported (${ds.sourceName})');
-        allUnified.add(UnifiedRecord(
-          sourceRowNumber: row.sourceRowNumber,
-          sheetName: row.sheetName,
-          canonicalValues: enriched,
-          unmappedAttributes: row.unmappedAttributes,
-        ));
+        enriched.putIfAbsent(
+          CanonicalField.branch,
+          () => business.branches.isNotEmpty
+              ? business.branches.first.name
+              : 'Main Branch',
+        );
+        enriched.putIfAbsent(
+          CanonicalField.category,
+          () => 'Imported (${ds.sourceName})',
+        );
+        allUnified.add(
+          UnifiedRecord(
+            sourceRowNumber: row.sourceRowNumber,
+            sheetName: row.sheetName,
+            canonicalValues: enriched,
+            unmappedAttributes: row.unmappedAttributes,
+          ),
+        );
       }
     }
 
@@ -240,21 +292,55 @@ class BusinessGraphEngine {
       final exp = u.expense?.amount ?? 0.0;
       final qty = u.quantity ?? (rev > 0 ? 1.0 : 0.0);
 
-      branchAcc.putIfAbsent(b, () => _NodeAccumulator(OntologyEntity.branch, b)).add(rev, cogs, exp, qty);
-      catAcc.putIfAbsent(c, () => _NodeAccumulator(OntologyEntity.product, c)).add(rev, cogs, exp, qty);
+      branchAcc
+          .putIfAbsent(b, () => _NodeAccumulator(OntologyEntity.branch, b))
+          .add(rev, cogs, exp, qty);
+      catAcc
+          .putIfAbsent(c, () => _NodeAccumulator(OntologyEntity.product, c))
+          .add(rev, cogs, exp, qty);
 
       if (p.isNotEmpty) {
-        prodAcc.putIfAbsent(p, () => _NodeAccumulator(OntologyEntity.product, p)).add(rev, cogs, exp, qty);
-        edges.add(GraphEdge(fromNodeId: 'branch:$b', relationType: 'SOLD_PRODUCT', toNodeId: 'product:$p', weightValue: rev));
+        prodAcc
+            .putIfAbsent(p, () => _NodeAccumulator(OntologyEntity.product, p))
+            .add(rev, cogs, exp, qty);
+        edges.add(
+          GraphEdge(
+            fromNodeId: 'branch:$b',
+            relationType: 'SOLD_PRODUCT',
+            toNodeId: 'product:$p',
+            weightValue: rev,
+          ),
+        );
       }
       if (s.isNotEmpty) {
-        staffAcc.putIfAbsent(s, () => _NodeAccumulator(OntologyEntity.employee, s)).add(rev, cogs, exp, qty);
-        edges.add(GraphEdge(fromNodeId: 'staff:$s', relationType: 'OPERATED_AT', toNodeId: 'branch:$b', weightValue: rev));
+        staffAcc
+            .putIfAbsent(s, () => _NodeAccumulator(OntologyEntity.employee, s))
+            .add(rev, cogs, exp, qty);
+        edges.add(
+          GraphEdge(
+            fromNodeId: 'staff:$s',
+            relationType: 'OPERATED_AT',
+            toNodeId: 'branch:$b',
+            weightValue: rev,
+          ),
+        );
       }
       if (cust.isNotEmpty && cust != 'Walk-in') {
-        custAcc.putIfAbsent(cust, () => _NodeAccumulator(OntologyEntity.customer, cust)).add(rev, cogs, exp, qty);
+        custAcc
+            .putIfAbsent(
+              cust,
+              () => _NodeAccumulator(OntologyEntity.customer, cust),
+            )
+            .add(rev, cogs, exp, qty);
         if (p.isNotEmpty) {
-          edges.add(GraphEdge(fromNodeId: 'customer:$cust', relationType: 'PURCHASED', toNodeId: 'product:$p', weightValue: rev));
+          edges.add(
+            GraphEdge(
+              fromNodeId: 'customer:$cust',
+              relationType: 'PURCHASED',
+              toNodeId: 'product:$p',
+              weightValue: rev,
+            ),
+          );
         }
       }
     }
@@ -265,11 +351,21 @@ class BusinessGraphEngine {
       builtAtUtc: DateTime.now().toUtc(),
       unifiedTransactions: allUnified,
       edges: edges,
-      branchNodes: {for (final e in branchAcc.entries) e.key: e.value.build(curr)},
-      productNodes: {for (final e in prodAcc.entries) e.key: e.value.build(curr)},
-      categoryNodes: {for (final e in catAcc.entries) e.key: e.value.build(curr)},
-      staffNodes: {for (final e in staffAcc.entries) e.key: e.value.build(curr)},
-      customerNodes: {for (final e in custAcc.entries) e.key: e.value.build(curr)},
+      branchNodes: {
+        for (final e in branchAcc.entries) e.key: e.value.build(curr),
+      },
+      productNodes: {
+        for (final e in prodAcc.entries) e.key: e.value.build(curr),
+      },
+      categoryNodes: {
+        for (final e in catAcc.entries) e.key: e.value.build(curr),
+      },
+      staffNodes: {
+        for (final e in staffAcc.entries) e.key: e.value.build(curr),
+      },
+      customerNodes: {
+        for (final e in custAcc.entries) e.key: e.value.build(curr),
+      },
       externalDatasetsLinked: attached.length,
     );
   }
@@ -295,13 +391,13 @@ class _NodeAccumulator {
   }
 
   GraphEntitySummary build(String currencyCode) => GraphEntitySummary(
-        nodeId: '${type.canonicalName.toLowerCase()}:$label',
-        entityType: type,
-        label: label,
-        revenue: Money(amount: rev, currencyCode: currencyCode),
-        cogs: Money(amount: cogs, currencyCode: currencyCode),
-        expense: Money(amount: exp, currencyCode: currencyCode),
-        units: units,
-        transactionCount: txns,
-      );
+    nodeId: '${type.canonicalName.toLowerCase()}:$label',
+    entityType: type,
+    label: label,
+    revenue: Money(amount: rev, currencyCode: currencyCode),
+    cogs: Money(amount: cogs, currencyCode: currencyCode),
+    expense: Money(amount: exp, currencyCode: currencyCode),
+    units: units,
+    transactionCount: txns,
+  );
 }

@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import '../security/audit_log_service.dart';
 
 class PointInTimeSnapshot {
@@ -45,7 +47,8 @@ class DisasterRecoveryDrillReport {
 /// Phase 11.7 (v3.87.0): Disaster Recovery, SHA-256 Snapshot Verification & Automated Recovery Drills
 class EnterpriseDisasterRecoveryEngine {
   static final List<PointInTimeSnapshot> _snapshots = <PointInTimeSnapshot>[];
-  static final List<DisasterRecoveryDrillReport> _drills = <DisasterRecoveryDrillReport>[];
+  static final List<DisasterRecoveryDrillReport> _drills =
+      <DisasterRecoveryDrillReport>[];
 
   static List<PointInTimeSnapshot> snapshotsFor(String businessId) =>
       _snapshots.where((s) => s.businessId == businessId.trim()).toList();
@@ -76,7 +79,8 @@ class EnterpriseDisasterRecoveryEngine {
       actorName: triggeredBy,
       actorRole: 'SYSTEM_ADMIN',
       action: 'PIT_SNAPSHOT_CAPTURED',
-      details: 'Captured ${snap.snapshotId} (${snap.label}) • SHA256:${checksum.substring(0, 12)}',
+      details:
+          'Captured ${snap.snapshotId} (${snap.label}) • SHA256:${checksum.substring(0, 12)}',
     );
     return snap;
   }
@@ -105,7 +109,8 @@ class EnterpriseDisasterRecoveryEngine {
       actorName: executedBy,
       actorRole: 'SYSTEM_ADMIN',
       action: 'DR_RECOVERY_DRILL_SIMULATED',
-      details: 'Simulated DR drill ${report.drillId} on ${snapshot.snapshotId}: Score $score/100 (simulated RTO ${rtoSeconds}s); no live restore was performed.',
+      details:
+          'Simulated DR drill ${report.drillId} on ${snapshot.snapshotId}: Score $score/100 (simulated RTO ${rtoSeconds}s); no live restore was performed.',
     );
     return report;
   }

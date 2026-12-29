@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+
 import '../../models/ai_history_item.dart';
 
 class AiDocumentHistoryService {
@@ -17,6 +18,7 @@ class AiDocumentHistoryService {
     final id = (businessId ?? _activeBusinessId).trim();
     return id.isEmpty ? '${boxName}_unscoped_guest' : '${boxName}_$id';
   }
+
   static final List<String> _recentEvents = [];
 
   static List<String> get recentEvents => List.unmodifiable(_recentEvents);
@@ -33,7 +35,8 @@ class AiDocumentHistoryService {
     if (!Hive.isAdapterRegistered(40)) {
       Hive.registerAdapter(AiHistoryItemAdapter());
     }
-    final targetBox = _resolvedBoxName(businessId); if (Hive.isBoxOpen(targetBox)) {
+    final targetBox = _resolvedBoxName(businessId);
+    if (Hive.isBoxOpen(targetBox)) {
       return Hive.box<AiHistoryItem>(targetBox);
     }
     return Hive.openBox<AiHistoryItem>(targetBox);
@@ -81,7 +84,9 @@ class AiDocumentHistoryService {
     final box = await _ensureBox();
     final nextVersion = incrementVersion ? item.version + 1 : item.version;
     final updated = item.copyWith(
-      toolTitle: (newTitle != null && newTitle.trim().isNotEmpty) ? newTitle.trim() : item.toolTitle,
+      toolTitle: (newTitle != null && newTitle.trim().isNotEmpty)
+          ? newTitle.trim()
+          : item.toolTitle,
       output: newOutput,
       status: status ?? item.status,
       version: nextVersion,
@@ -94,7 +99,10 @@ class AiDocumentHistoryService {
     return updated;
   }
 
-  static Future<AiHistoryItem> setStatus(AiHistoryItem item, String newStatus) async {
+  static Future<AiHistoryItem> setStatus(
+    AiHistoryItem item,
+    String newStatus,
+  ) async {
     final box = await _ensureBox();
     final updated = item.copyWith(status: newStatus, updatedAt: DateTime.now());
     await box.put(updated.id, updated);
@@ -116,12 +124,18 @@ class AiDocumentHistoryService {
 
   static Future<AiHistoryItem> toggleFavourite(AiHistoryItem item) async {
     final box = await _ensureBox();
-    final updated = item.copyWith(favourite: !item.favourite, updatedAt: DateTime.now());
+    final updated = item.copyWith(
+      favourite: !item.favourite,
+      updatedAt: DateTime.now(),
+    );
     await box.put(updated.id, updated);
     return updated;
   }
 
-  static Future<AiHistoryItem> rename(AiHistoryItem item, String newTitle) async {
+  static Future<AiHistoryItem> rename(
+    AiHistoryItem item,
+    String newTitle,
+  ) async {
     final clean = newTitle.trim();
     if (clean.isEmpty) return item;
     final box = await _ensureBox();

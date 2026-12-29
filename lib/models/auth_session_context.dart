@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'document_governance_models.dart';
 
 /// Single source of truth for authenticated identity, tenant boundary, roles, and executive titles.
@@ -24,11 +25,14 @@ class AuthSessionContext {
     this.isExternal = false,
     this.tierKey = 'business',
     DateTime? issuedAt,
-  })  : assert(uid.trim().isNotEmpty, 'AuthSessionContext.uid cannot be empty'),
-        assert(tenantId.trim().isNotEmpty, 'AuthSessionContext.tenantId cannot be empty'),
-        roles = Set.unmodifiable(roles.map((r) => r.trim().toLowerCase())),
-        titles = Set.unmodifiable(titles.map((t) => t.trim().toUpperCase())),
-        issuedAt = issuedAt ?? DateTime.now();
+  }) : assert(uid.trim().isNotEmpty, 'AuthSessionContext.uid cannot be empty'),
+       assert(
+         tenantId.trim().isNotEmpty,
+         'AuthSessionContext.tenantId cannot be empty',
+       ),
+       roles = Set.unmodifiable(roles.map((r) => r.trim().toLowerCase())),
+       titles = Set.unmodifiable(titles.map((t) => t.trim().toUpperCase())),
+       issuedAt = issuedAt ?? DateTime.now();
 
   bool hasRole(String role) => roles.contains(role.trim().toLowerCase());
   bool hasTitle(String title) => titles.contains(title.trim().toUpperCase());
@@ -50,7 +54,8 @@ class AuthSessionContext {
     final tokenResult = await user.getIdTokenResult(forceRefresh);
     final claims = tokenResult.claims ?? const <String, dynamic>{};
 
-    final tenantId = (claims['tenantId'] as String?)?.trim() ??
+    final tenantId =
+        (claims['tenantId'] as String?)?.trim() ??
         (claims['businessId'] as String?)?.trim() ??
         'personal_${user.uid}';
 
@@ -90,14 +95,14 @@ class AuthSessionContext {
   }
 
   Map<String, dynamic> toMap() => {
-        'uid': uid,
-        'tenantId': tenantId,
-        'email': email,
-        'displayName': displayName,
-        'roles': roles.toList(),
-        'titles': titles.toList(),
-        'isExternal': isExternal,
-        'tierKey': tierKey,
-        'issuedAt': issuedAt.toIso8601String(),
-      };
+    'uid': uid,
+    'tenantId': tenantId,
+    'email': email,
+    'displayName': displayName,
+    'roles': roles.toList(),
+    'titles': titles.toList(),
+    'isExternal': isExternal,
+    'tierKey': tierKey,
+    'issuedAt': issuedAt.toIso8601String(),
+  };
 }

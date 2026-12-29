@@ -532,6 +532,11 @@ class BosGovernanceGuard {
           'pharmacy',
           'school',
           'restaurant',
+          'hardware',
+          'agriculture',
+          'fuel',
+          'logistics',
+          'service',
         };
     }
   }

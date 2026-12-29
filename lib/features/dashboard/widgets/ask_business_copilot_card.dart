@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/governance/tenant_data_context.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/graph/business_graph_engine.dart';
@@ -70,13 +71,17 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
           children: [
             Row(
               children: [
-                const Icon(Icons.auto_awesome, size: 18, color: TmgColors.primaryNavy),
+                const Icon(
+                  Icons.auto_awesome,
+                  size: 20,
+                  color: TmgColors.primaryNavy,
+                ),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
                     'ASK BUSINESS COPILOT \u2022 VERIFIED GRAPH Q&A',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                       fontSize: 12,
                       color: TmgColors.primaryNavy,
                     ),
@@ -84,7 +89,10 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
                 ),
                 if (_answer != null)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: TmgColors.statusGreen.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
@@ -92,8 +100,8 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
                     child: Text(
                       '${_answer!.evidence.confidencePercent}% Confidence',
                       style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: TmgColors.statusGreen,
                       ),
                     ),
@@ -121,7 +129,7 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: 13),
                     decoration: const InputDecoration(
                       hintText: 'Ask about margins, branches, products, forecasts, or tax...',
                       isDense: true,
@@ -134,7 +142,7 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: () => _runQuery(_controller.text),
                   child: const Text('Ask', style: TextStyle(fontSize: 12)),
@@ -145,7 +153,10 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
               const SizedBox(height: 8),
               Text(
                 _errorText!,
-                style: const TextStyle(fontSize: 11.5, color: TmgColors.statusRed),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: TmgColors.statusRed,
+                ),
               ),
             ],
             if (_answer != null) ...[
@@ -153,7 +164,7 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
               Text(
                 _answer!.headline,
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                   color: TmgColors.primaryNavy,
                 ),
@@ -161,7 +172,11 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
               const SizedBox(height: 4),
               Text(
                 _answer!.answerBody,
-                style: const TextStyle(fontSize: 12, color: Colors.black87, height: 1.35),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: TmgColors.textPrimary,
+                  height: 1.35,
+                ),
               ),
               if (_answer!.citations.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -170,15 +185,21 @@ class _AskBusinessCopilotCardState extends State<AskBusinessCopilotCard> {
                   runSpacing: 6,
                   children: _answer!.citations.map((c) {
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.blueGrey.shade50,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.blueGrey.shade200),
+                        color: TmgColors.bgLight,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: TmgColors.bgLight),
                       ),
                       child: Text(
                         '${c.sourceEngine} \u2022 ${c.metricLabel}: ${c.formattedValue}',
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     );
                   }).toList(),

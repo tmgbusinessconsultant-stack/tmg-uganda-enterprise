@@ -1,4 +1,4 @@
-﻿import '../governance/tenant_data_context.dart';
+import '../governance/tenant_data_context.dart';
 import '../ontology/money.dart';
 
 /// TMG Intelligence Platform Blueprint v1.0 — Stream A (P3): Jurisdiction Tax Engine
@@ -7,7 +7,8 @@ class JurisdictionTaxProfile {
   final String countryName;
   final String taxAuthorityName;
   final String vatLabel;
-  final double standardVatRate; // e.g., 0.00 for QA, 0.05 for AE, 0.15 for SA, 0.18 for UG
+  final double
+  standardVatRate; // e.g., 0.00 for QA, 0.05 for AE, 0.15 for SA, 0.18 for UG
   final double withholdingTaxRate; // e.g., 0.00 for QA/AE, 0.06 for UG
   final bool requiresZReport;
 
@@ -106,7 +107,8 @@ class JurisdictionTaxEngine {
   }) {
     tenant.assertValidBoundary();
     final code = tenant.countryCode.trim().toUpperCase();
-    final base = _profiles[code] ??
+    final base =
+        _profiles[code] ??
         JurisdictionTaxProfile(
           countryCode: code.isEmpty ? 'INTL' : code,
           countryName: 'International',

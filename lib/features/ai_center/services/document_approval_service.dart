@@ -22,7 +22,8 @@ class DocumentApprovalService {
       user: user,
       document: doc,
       action: 'SubmittedForReview',
-      details: '${user.userName} submitted ${doc.title} (${doc.version}) for approval',
+      details:
+          '${user.userName} submitted ${doc.title} (${doc.version}) for approval',
     );
     _repo.saveAndSync(doc);
     return null;
@@ -39,14 +40,17 @@ class DocumentApprovalService {
     }
     final doc = _repo.findByIdForTenant(user.businessId, documentId);
     if (doc == null) return 'Document not found.';
-    doc.documentStatus = approve ? DocumentWorkflowStatus.approved : DocumentWorkflowStatus.rejected;
+    doc.documentStatus = approve
+        ? DocumentWorkflowStatus.approved
+        : DocumentWorkflowStatus.rejected;
     doc.updatedAt = DateTime.now();
 
     DocumentAuditService.instance.record(
       user: user,
       document: doc,
       action: approve ? 'Approved' : 'Rejected',
-      details: '${user.userName} ${approve ? "approved" : "rejected"} ${doc.title}${reviewNote.isNotEmpty ? " ($reviewNote)" : ""}',
+      details:
+          '${user.userName} ${approve ? "approved" : "rejected"} ${doc.title}${reviewNote.isNotEmpty ? " ($reviewNote)" : ""}',
     );
     _repo.saveAndSync(doc);
     return null;

@@ -91,17 +91,17 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, '4321');
-    await tester.tap(find.text('UNLOCK BRANCH POS'));
+    await tester.tap(find.text('Unlock branch POS'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'Kampala');
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Kampala Fresh Juice 500ml'), findsOneWidget);
-    expect(find.textContaining('(42 left)'), findsOneWidget);
+    expect(find.textContaining('42 IN STOCK'), findsOneWidget);
     expect(find.byType(Image), findsAtLeastNWidgets(1));
 
-    // Boss restocks +18 units -> real-time snapshot updates Worker POS to (60 left)
+    // Boss restocks +18 units -> real-time snapshot updates Worker POS to 60 IN STOCK
     final restocked = CatalogItemModel(
       id: savedItem.id,
       businessId: savedItem.businessId,
@@ -121,7 +121,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('(60 left)'), findsOneWidget);
+    expect(find.textContaining('60 IN STOCK'), findsOneWidget);
     expect(base64Decode(sampleDataUri.split(',').last).isNotEmpty, isTrue);
   });
 }

@@ -26,7 +26,10 @@ class MarketplaceUrlService {
     if (domain.isNotEmpty) {
       return '${_normalizeDomain(domain)}/store';
     }
-    final slug = (whiteLabelSlug ?? '').trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
+    final slug = (whiteLabelSlug ?? '').trim().toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9-]'),
+      '',
+    );
     if (slug.isNotEmpty) {
       return 'https://$slug.tmg.global/store';
     }

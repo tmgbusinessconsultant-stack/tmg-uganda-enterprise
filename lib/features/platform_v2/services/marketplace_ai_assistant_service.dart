@@ -1,14 +1,11 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import '../../../services/analytics/tmg_ai_gateway_client.dart';
 import '../models/marketplace_quotation.dart';
 import '../presentation/p3_marketplace_growth_tab.dart';
 import 'marketplace_discovery_service.dart';
 
-enum MarketplaceAiProvenance {
-  groundedLiveAi,
-  groundedDeterministicOffline,
-}
+enum MarketplaceAiProvenance { groundedLiveAi, groundedDeterministicOffline }
 
 class MarketplaceAiMatchExplanation {
   final PublicMarketplaceListing listing;
@@ -91,7 +88,13 @@ class MarketplaceAiAssistantService {
   static String sanitizeUntrustedText(String raw, {int maxLength = 280}) {
     final withoutControl = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), ' ');
     final neutralized = withoutControl
-        .replaceAll(RegExp(r'(ignore\s+previous\s+instructions|system\s*:|assistant\s*:)', caseSensitive: false), '[filtered]')
+        .replaceAll(
+          RegExp(
+            r'(ignore\s+previous\s+instructions|system\s*:|assistant\s*:)',
+            caseSensitive: false,
+          ),
+          '[filtered]',
+        )
         .trim();
     if (neutralized.length <= maxLength) return neutralized;
     return neutralized.substring(0, maxLength);
@@ -137,7 +140,8 @@ class MarketplaceAiAssistantService {
             'Extract structured marketplace search filters as JSON ONLY with keys: '
             'keywords (string array), countryCode (2-letter ISO or "ALL"), city (string or "ALL"). '
             'Never invent suppliers or prices.',
-        prompt: 'Buyer search request: ${sanitizeUntrustedText(cleanQuery, maxLength: 300)}',
+        prompt:
+            'Buyer search request: ${sanitizeUntrustedText(cleanQuery, maxLength: 300)}',
         timeout: const Duration(seconds: 20),
       );
 
@@ -146,8 +150,9 @@ class MarketplaceAiAssistantService {
           final jsonStart = rawReply.indexOf('{');
           final jsonEnd = rawReply.lastIndexOf('}');
           if (jsonStart >= 0 && jsonEnd > jsonStart) {
-            final parsed = jsonDecode(rawReply.substring(jsonStart, jsonEnd + 1))
-                as Map<String, dynamic>;
+            final parsed = jsonDecode(
+              rawReply.substring(jsonStart, jsonEnd + 1),
+            ) as Map<String, dynamic>;
             if (parsed['keywords'] is List) {
               final aiKw = (parsed['keywords'] as List)
                   .map((e) => e.toString().trim().toLowerCase())
@@ -155,7 +160,10 @@ class MarketplaceAiAssistantService {
                   .toList();
               if (aiKw.isNotEmpty) keywords = aiKw;
             }
-            final cc = (parsed['countryCode'] ?? 'ALL').toString().trim().toUpperCase();
+            final cc = (parsed['countryCode'] ?? 'ALL')
+                .toString()
+                .trim()
+                .toUpperCase();
             if (cc.length == 2 || cc == 'ALL') extractedCountry = cc;
             final city = (parsed['city'] ?? 'ALL').toString().trim();
             if (city.isNotEmpty) extractedHub = city;
@@ -167,7 +175,15 @@ class MarketplaceAiAssistantService {
 
     // Heuristic hub detection if offline or AI returned ALL
     if (extractedHub == 'ALL') {
-      for (final hub in const ['Kampala', 'Entebbe', 'Jinja', 'Doha', 'Nairobi', 'Dubai', 'London']) {
+      for (final hub in const [
+        'Kampala',
+        'Entebbe',
+        'Jinja',
+        'Doha',
+        'Nairobi',
+        'Dubai',
+        'London',
+      ]) {
         if (cleanQuery.toLowerCase().contains(hub.toLowerCase())) {
           extractedHub = hub;
           break;
@@ -244,12 +260,18 @@ class MarketplaceAiAssistantService {
         .map((l) => MarketplaceRfqItem(listing: l, quantity: qty))
         .toList();
 
-    final hubText = targetHub.trim().isNotEmpty ? targetHub.trim() : 'Not specified';
+    final hubText = targetHub.trim().isNotEmpty
+        ? targetHub.trim()
+        : 'Not specified';
     final note = StringBuffer()
       ..writeln('RFQ Draft (Requires Buyer Review Before Submission)')
       ..writeln('Requested Delivery Location: $hubText')
-      ..writeln('Buyer Specification: ${sanitizeUntrustedText(buyerPrompt, maxLength: 240)}')
-      ..writeln('Please confirm: (1) Current stock availability, (2) Delivery timeline, (3) Applicable tax & payment terms.');
+      ..writeln(
+        'Buyer Specification: ${sanitizeUntrustedText(buyerPrompt, maxLength: 240)}',
+      )
+      ..writeln(
+        'Please confirm: (1) Current stock availability, (2) Delivery timeline, (3) Applicable tax & payment terms.',
+      );
 
     return MarketplaceRfqDraft(
       provenance: MarketplaceAiProvenance.groundedDeterministicOffline,
@@ -271,10 +293,13 @@ class MarketplaceAiAssistantService {
         lowestTotalQuotation: null,
         hasMixedCurrencies: false,
         deterministicFindings: ['No quotations provided for comparison.'],
-        advisorySummary: 'Request at least one structured quotation from a verified seller.',
+        advisorySummary:
+            'Request at least one structured quotation from a verified seller.',
       );
     }
-    final currencies = quotations.map((q) => q.currencyCode.trim().toUpperCase()).toSet();
+    final currencies = quotations
+        .map((q) => q.currencyCode.trim().toUpperCase())
+        .toSet();
     final mixedCurrencies = currencies.length > 1;
     final activeQuotes = quotations.where((q) => !q.isExpired).toList();
     final pool = activeQuotes.isNotEmpty ? activeQuotes : quotations;
@@ -288,7 +313,9 @@ class MarketplaceAiAssistantService {
       );
     }
     for (final q in quotations) {
-      final expiryNote = q.isExpired ? 'EXPIRED' : 'Valid until ${q.validUntil.toUtc().toIso8601String().split("T").first}';
+      final expiryNote = q.isExpired
+          ? 'EXPIRED'
+          : 'Valid until ${q.validUntil.toUtc().toIso8601String().split("T").first}';
       findings.add(
         '${q.sellerName} (${q.quotationId}): Total ${q.currencyCode} ${q.totalAmount.toStringAsFixed(2)} '
         '(Subtotal: ${q.subtotal.toStringAsFixed(2)}, Tax: ${q.taxAmount.toStringAsFixed(2)}, Delivery: ${q.deliveryFee.toStringAsFixed(2)}) • $expiryNote • Terms: ${q.paymentTerms}',
@@ -317,7 +344,10 @@ class MarketplaceAiAssistantService {
     final cleanName = sanitizeUntrustedText(productName, maxLength: 100);
     final cleanCat = sanitizeUntrustedText(category, maxLength: 60);
     final cleanSpecs = sanitizeUntrustedText(rawSpecs, maxLength: 220);
-    final cleanCoverage = sanitizeUntrustedText(serviceCoverage, maxLength: 100);
+    final cleanCoverage = sanitizeUntrustedText(
+      serviceCoverage,
+      maxLength: 100,
+    );
     final missing = [
       if (cleanSpecs.isEmpty) 'Technical specifications / dimensions',
       if (cleanCoverage.isEmpty) 'Delivery or service coverage area',
@@ -326,12 +356,19 @@ class MarketplaceAiAssistantService {
     final descParts = [
       '$cleanName available under $cleanCat (priced per $unitLabel).',
       if (cleanSpecs.isNotEmpty) 'Specifications: $cleanSpecs.',
-      if (cleanCoverage.isNotEmpty) 'Service / Delivery Coverage: $cleanCoverage.',
+      if (cleanCoverage.isNotEmpty)
+        'Service / Delivery Coverage: $cleanCoverage.',
       'Contact seller via TMG Marketplace RFQ for formal quotation and availability confirmation.',
     ];
     final keywords = {
-      ...cleanName.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length >= 3),
-      ...cleanCat.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length >= 3),
+      ...cleanName
+          .toLowerCase()
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((w) => w.length >= 3),
+      ...cleanCat
+          .toLowerCase()
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((w) => w.length >= 3),
     }.take(8).toList();
     return MarketplaceSellerContentDraft(
       provenance: MarketplaceAiProvenance.groundedDeterministicOffline,

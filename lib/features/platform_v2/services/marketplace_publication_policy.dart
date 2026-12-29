@@ -1,4 +1,4 @@
-﻿import '../../../models/business_model.dart';
+import '../../../models/business_model.dart';
 import '../../../models/catalog_item_model.dart';
 import '../presentation/p3_marketplace_growth_tab.dart';
 
@@ -96,7 +96,8 @@ class MarketplacePublicationPolicy {
     if (!biz.isVerifiedSeller) {
       return MarketplacePublicationDecision(
         allowed: false,
-        lifecycleState: SellerPublicationLifecycleState.awaitingSellerVerification,
+        lifecycleState:
+            SellerPublicationLifecycleState.awaitingSellerVerification,
         effectiveModerationStatus: effectiveMod,
         reason: 'Seller KYC verification is still pending.',
       );

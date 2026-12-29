@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/language_governance_engine.dart';
+
 import 'marketing_media_studio_screen.dart';
 
 import 'package:flutter/services.dart';
@@ -21,9 +23,12 @@ import '../../domain/models/marketing_video_timeline.dart';
 import '../../domain/services/campaign_validation_service.dart';
 import 'marketing_video_studio_workspace.dart';
 
+import '../../../../widgets/tmg_messenger.dart';
+
 class MarketingStudioTab extends StatefulWidget {
   final MarketingWorkspace workspace;
   final MarketConfig market;
+  final SupportedLanguage language;
   final MarketingRepository? repositoryOverride;
   final bool forceOfflineMode;
 
@@ -31,6 +36,7 @@ class MarketingStudioTab extends StatefulWidget {
     super.key,
     required this.workspace,
     required this.market,
+    this.language = SupportedLanguage.english,
     this.repositoryOverride,
     this.forceOfflineMode = false,
   });
@@ -170,12 +176,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
       _brand = updated;
       _brandExpanded = false;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: TmgColors.primaryNavy,
-        content: Text('Brand profile saved (${syncStatus.name}).'),
-      ),
-    );
+    TmgMessenger.info(context, 'Brand profile saved (${syncStatus.name}).');
   }
 
   Future<void> _generateNewCampaign() async {
@@ -184,9 +185,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
 
     final quotaErr = widget.workspace.checkAiGenerationQuota();
     if (quotaErr != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: TmgColors.statusRed, content: Text(quotaErr)),
-      );
+      TmgMessenger.error(context, quotaErr);
       return;
     }
 
@@ -235,12 +234,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _generating = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: TmgColors.statusRed,
-          content: Text('Unable to generate campaign: $e'),
-        ),
-      );
+      TmgMessenger.error(context, 'Unable to generate campaign: $e');
     }
   }
 
@@ -267,13 +261,9 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
       _campaigns = list;
     });
     _selectCampaign(saved);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: TmgColors.primaryNavy,
-        content: Text(
-          'Campaign edits saved & revalidated (human approval required).',
-        ),
-      ),
+    TmgMessenger.info(
+      context,
+      'Campaign edits saved & revalidated (human approval required).',
     );
   }
 
@@ -292,17 +282,10 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
         _campaigns = list;
       });
       _selectCampaign(approved);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.green,
-          content: Text('Campaign approved & locked for export.'),
-        ),
-      );
+      TmgMessenger.success(context, 'Campaign approved & locked for export.');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: TmgColors.statusRed, content: Text('$e')),
-      );
+      TmgMessenger.error(context, '$e');
     }
   }
 
@@ -329,11 +312,9 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
     );
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: TmgColors.primaryNavy,
-        content: Text('Campaign brief & video prompts copied to clipboard.'),
-      ),
+    TmgMessenger.info(
+      context,
+      'Campaign brief & video prompts copied to clipboard.',
     );
   }
 
@@ -345,6 +326,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
       campaign: active,
       brand: brand,
       marketConfig: widget.market,
+      language: widget.language,
     );
     await Printing.layoutPdf(onLayout: (_) async => bytes);
   }
@@ -384,7 +366,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.grey.shade300),
+            side: BorderSide(color: TmgColors.border),
           ),
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -404,10 +386,10 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'TMG AI MARKETING STUDIO â€¢ ${brand?.businessName ?? ''}',
+                            'TMG AI MARKETING STUDIO \u2022 ${brand?.businessName ?? ''}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
+                              fontSize: 13,
                               color: TmgColors.primaryNavy,
                             ),
                           ),
@@ -415,7 +397,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                             'Grounded catalog ads, 15/30/60s video scripts & quality-gated campaign briefs',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey.shade700,
+                              color: TmgColors.textSecondary,
                             ),
                           ),
                         ],
@@ -490,7 +472,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                       ),
                       onPressed: _saveBrand,
                       icon: const Icon(Icons.save, size: 16),
@@ -509,7 +491,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.grey.shade300),
+            side: BorderSide(color: TmgColors.border),
           ),
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -520,7 +502,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                   '1. CAMPAIGN SETUP (GROUNDED INVENTORY)',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: TmgColors.primaryNavy,
                   ),
                 ),
@@ -692,7 +674,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                   key: const Key('marketing_generate_button'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: _generating ? null : _generateNewCampaign,
                   icon: Icon(
@@ -718,7 +700,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: Colors.grey.shade300),
+              side: BorderSide(color: TmgColors.border),
             ),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -734,7 +716,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         '2. CAMPAIGN PREVIEW & QUALITY GATE (Rev ${active.revision})',
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: TmgColors.primaryNavy,
                         ),
                       ),
@@ -742,13 +724,13 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         visualDensity: VisualDensity.compact,
                         backgroundColor:
                             active.status == MarketingCampaignStatus.approved
-                            ? Colors.green.shade100
-                            : Colors.amber.shade100,
+                            ? TmgColors.activeSurface
+                            : TmgColors.warningSurface,
                         label: Text(
                           active.status.name.toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -757,13 +739,13 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                           visualDensity: VisualDensity.compact,
                           backgroundColor:
                               active.qualityReport!.passedDeterministicChecks
-                              ? Colors.blue.shade50
-                              : Colors.red.shade50,
+                              ? TmgColors.infoSurface
+                              : TmgColors.negativeSurface,
                           label: Text(
                             'QA Score: ${active.qualityReport!.qualityScore}/100',
                             style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -783,7 +765,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                           'BLOCKING: $err',
                           style: const TextStyle(
                             color: TmgColors.statusRed,
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -794,7 +776,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         child: Text(
                           'REVIEW NOTE: $warn',
                           style: TextStyle(
-                            color: Colors.orange.shade900,
+                            color: TmgColors.warning,
                             fontSize: 11,
                           ),
                         ),
@@ -863,9 +845,9 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                       margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
+                        color: TmgColors.bgLight,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300),
+                        border: Border.all(color: TmgColors.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -873,8 +855,8 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                           Text(
                             'Scene ${i + 1} (${active.scenes[i].startSeconds}s - ${active.scenes[i].endSeconds}s)',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
                             ),
                           ),
                           Text(
@@ -889,8 +871,8 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                             Text(
                               'AI Keyframe Prompt: ${active.scenes[i].imagePrompt}',
                               style: TextStyle(
-                                fontSize: 10.5,
-                                color: Colors.blueGrey.shade700,
+                                fontSize: 11,
+                                color: TmgColors.textSecondary,
                               ),
                             ),
                         ],
@@ -911,8 +893,8 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         ElevatedButton.icon(
                           key: const Key('marketing_approve_button'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green.shade700,
-                            foregroundColor: Colors.white,
+                            backgroundColor: TmgColors.positive,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: _approveActiveCampaign,
                           icon: const Icon(Icons.verified, size: 16),
@@ -961,16 +943,13 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                                 campaign: active,
                                 brand: brand,
                                 marketConfig: widget.market,
+                                language: widget.language,
                                 previewScaleGraphics: true,
                               );
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: TmgColors.primaryNavy,
-                              content: Text(
-                                'Campaign ZIP bundle ready (${(zipBytes.length / 1024).toStringAsFixed(1)} KB: PDF, JSON, PNG, JPEG & SHA256SUMS).',
-                              ),
-                            ),
+                          TmgMessenger.info(
+                            context,
+                            'Campaign ZIP bundle ready (${(zipBytes.length / 1024).toStringAsFixed(1)} KB: PDF, JSON, PNG, JPEG & SHA256SUMS).',
                           );
                         },
                         icon: const Icon(Icons.folder_zip_outlined, size: 16),
@@ -996,7 +975,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         ChoiceChip(
                           label: Text(
                             ratio.label,
-                            style: const TextStyle(fontSize: 10.5),
+                            style: const TextStyle(fontSize: 11),
                           ),
                           selected: _selectedAspectRatio == ratio,
                           onSelected: (_) {
@@ -1012,9 +991,9 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                       key: const Key('marketing_generated_graphic_preview'),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade300),
+                        color: TmgColors.bgLight,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: TmgColors.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1053,7 +1032,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: Colors.grey.shade300),
+              side: BorderSide(color: TmgColors.border),
             ),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -1064,7 +1043,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                     '3. SAVED CAMPAIGN LIBRARY (${_campaigns.length})',
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 11.5,
+                      fontSize: 12,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -1079,7 +1058,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                             ? Icons.verified
                             : Icons.edit_note,
                         color: item.status == MarketingCampaignStatus.approved
-                            ? Colors.green
+                            ? TmgColors.positive
                             : TmgColors.primaryNavy,
                       ),
                       title: Text(
@@ -1090,8 +1069,8 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         ),
                       ),
                       subtitle: Text(
-                        '${item.platform} â€¢ ${item.language.toUpperCase()} â€¢ ${item.durationSeconds}s â€¢ ${item.status.name}',
-                        style: const TextStyle(fontSize: 10.5),
+                        '${item.platform} \u2022 ${item.language.toUpperCase()} \u2022 ${item.durationSeconds}s \u2022 ${item.status.name}',
+                        style: const TextStyle(fontSize: 11),
                       ),
                       onTap: () => _selectCampaign(item),
                     ),
@@ -1104,7 +1083,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
                   color: TmgColors.primaryNavy.withValues(alpha: 0.14),
                 ),
@@ -1121,7 +1100,7 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                             '4. VIDEO AD STUDIO & TIMELINE EDITOR',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: TmgColors.primaryNavy,
                             ),
                           ),
@@ -1177,12 +1156,9 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                         ),
                         onExportMp4Requested: () {
                           if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Video timeline saved! Ready for H.264 + AAC MP4 export & WhatsApp sharing.',
-                              ),
-                            ),
+                          TmgMessenger.info(
+                            context,
+                            'Video timeline saved! Ready for H.264 + AAC MP4 export & WhatsApp sharing.',
                           );
                         },
                       ),

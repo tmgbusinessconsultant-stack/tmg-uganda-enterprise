@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:crypto/crypto.dart';
 
 class PinCredential {
@@ -21,19 +22,22 @@ class PinCredential {
   bool get isValid => hash.isNotEmpty && salt.isNotEmpty;
 
   Map<String, dynamic> toJson() => {
-        'hash': hash,
-        'salt': salt,
-        'iterations': iterations,
-        'algorithm': algorithm,
-        'algorithmVersion': algorithmVersion,
-      };
+    'hash': hash,
+    'salt': salt,
+    'iterations': iterations,
+    'algorithm': algorithm,
+    'algorithmVersion': algorithmVersion,
+  };
 
   factory PinCredential.fromJson(Map<String, dynamic> json) {
     return PinCredential(
       hash: (json['hash'] ?? '').toString(),
       salt: (json['salt'] ?? '').toString(),
-      iterations: (json['iterations'] as num?)?.toInt() ?? PinSecurityService.defaultIterations,
-      algorithm: (json['algorithm'] ?? PinSecurityService.defaultAlgorithm).toString(),
+      iterations:
+          (json['iterations'] as num?)?.toInt() ??
+          PinSecurityService.defaultIterations,
+      algorithm: (json['algorithm'] ?? PinSecurityService.defaultAlgorithm)
+          .toString(),
       algorithmVersion: (json['algorithmVersion'] as num?)?.toInt() ?? 1,
     );
   }
@@ -68,7 +72,9 @@ class PinSecurityService {
       iterations: iterations,
       dkLen: _dkLen,
     );
-    final hexHash = derived.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final hexHash = derived
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
     return PinCredential(
       hash: hexHash,
       salt: salt,

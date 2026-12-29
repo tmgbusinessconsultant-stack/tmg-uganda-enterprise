@@ -15,6 +15,10 @@ import '../exports/pdf_font_service.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
+
+import '../../core/localization/language_governance_engine.dart';
+
 import 'package:printing/printing.dart';
 
 import '../../core/utils/currency_service.dart';
@@ -428,29 +432,208 @@ class EnterpriseReportingEngine {
   }
 
   static Future<void> exportReportPdf(EnterpriseReportDocument doc) async {
+    final lang = LanguageGovernancePolicyStore.defaultLanguageForBusiness(
+      doc.businessId,
+    );
+    String tr(String s) {
+      const ar = {
+        'Executive Board Report': 'تقرير مجلس الإدارة',
+        'Monthly Branch Report': 'تقرير الفروع الشهري',
+        'Procurement Risk Report': 'تقرير مخاطر المشتريات',
+        'Asset Utilization Report': 'تقرير استخدام الأصول',
+        'CRM Conversion Report': 'تقرير تحويل العملاء',
+        'Compliance & Audit Report': 'تقرير الامتثال والتدقيق',
+        'Statutory Tax & Z-Report': 'تقرير الضرائب القانوني',
+        'Business': 'النشاط التجاري',
+        'Generated': 'تم الإنشاء',
+        'No line records recorded for this report pack yet.':
+            'لا توجد سجلات لهذا التقرير بعد.',
+        'Consolidated Sales': 'المبيعات الموحدة',
+        'Net Profit': 'صافي الربح',
+        'Health Score': 'درجة الصحة',
+        'Compliance Score': 'درجة الامتثال',
+        'Active Branches': 'الفروع النشطة',
+        'Total Sales': 'إجمالي المبيعات',
+        'Total Expenses': 'إجمالي المصروفات',
+        'Stock Transfers': 'تحويلات المخزون',
+        'Total Requisitions': 'إجمالي الطلبات',
+        'Open POs / PRs': 'طلبات مفتوحة',
+        'Committed Spend': 'الإنفاق الملتزم',
+        'Delayed Deliveries': 'التسليمات المتأخرة',
+        'Registered Assets': 'الأصول المسجلة',
+        'Asset Book Value': 'القيمة الدفترية للأصول',
+        'Maintenance Spend': 'إنفاق الصيانة',
+        'Work Orders': 'أوامر العمل',
+        'Total Opportunities': 'إجمالي الفرص',
+        'Open Pipeline': 'الفرص المفتوحة',
+        'Won Revenue': 'إيرادات الفوز',
+        'Conversion Rate': 'معدل التحويل',
+        'Total Audit Events': 'إجمالي أحداث التدقيق',
+        'Approvals Granted': 'الموافقات الممنوحة',
+        'Backup Snapshots': 'النسخ الاحتياطية',
+        'Tax Authority': 'السلطة الضريبية',
+        'Gross POS Sales': 'إجمالي مبيعات نقاط البيع',
+        'Withholding Provision': 'مخصص الاستقطاع',
+        'Operating Expenses': 'المصروفات التشغيلية',
+        'Net Cash After Tax': 'صافي النقد بعد الضريبة',
+        'Sales:': 'المبيعات:',
+        'Profit:': 'الربح:',
+        'Rev:': 'الإيرادات:',
+        'Exp:': 'المصروفات:',
+        'Val:': 'القيمة:',
+        'Maint:': 'الصيانة:',
+        'By:': 'بواسطة:',
+        'Score': 'الدرجة',
+        'Low Stock:': 'مخزون منخفض:',
+        'line(s)': 'بند',
+        'ACTIVE': 'نشط',
+        'IDLE': 'خامل',
+      };
+      const sw = {
+        'Executive Board Report': 'Ripoti ya Bodi',
+        'Monthly Branch Report': 'Ripoti ya Matawi ya Mwezi',
+        'Procurement Risk Report': 'Ripoti ya Hatari ya Ununuzi',
+        'Asset Utilization Report': 'Ripoti ya Matumizi ya Mali',
+        'CRM Conversion Report': 'Ripoti ya Uongofu wa Wateja',
+        'Compliance & Audit Report': 'Ripoti ya Uzingatiaji na Ukaguzi',
+        'Statutory Tax & Z-Report': 'Ripoti ya Kodi',
+        'Business': 'Biashara',
+        'Generated': 'Imetengenezwa',
+        'No line records recorded for this report pack yet.':
+            'Hakuna kumbukumbu bado.',
+        'Consolidated Sales': 'Mauzo Yaliyounganishwa',
+        'Net Profit': 'Faida Halisi',
+        'Health Score': 'Alama ya Afya',
+        'Compliance Score': 'Alama ya Uzingatiaji',
+        'Active Branches': 'Matawi Hai',
+        'Total Sales': 'Jumla ya Mauzo',
+        'Total Expenses': 'Jumla ya Matumizi',
+        'Stock Transfers': 'Uhamisho wa Hisa',
+        'Total Requisitions': 'Jumla ya Maombi',
+        'Open POs / PRs': 'Maombi Wazi',
+        'Committed Spend': 'Matumizi Yaliyoahidiwa',
+        'Delayed Deliveries': 'Uwasilishaji Uliochelewa',
+        'Registered Assets': 'Mali Zilizosajiliwa',
+        'Asset Book Value': 'Thamani ya Mali',
+        'Maintenance Spend': 'Matumizi ya Matengenezo',
+        'Work Orders': 'Kazi za Matengenezo',
+        'Total Opportunities': 'Jumla ya Fursa',
+        'Open Pipeline': 'Fursa Wazi',
+        'Won Revenue': 'Mapato Yaliyoshindwa',
+        'Conversion Rate': 'Kiwango cha Uongofu',
+        'Total Audit Events': 'Jumla ya Matukio ya Ukaguzi',
+        'Approvals Granted': 'Idhini Zilizotolewa',
+        'Backup Snapshots': 'Nakala za Akiba',
+        'Tax Authority': 'Mamlaka ya Kodi',
+        'Gross POS Sales': 'Mauzo ya POS',
+        'Withholding Provision': 'Kizuizi cha Kodi',
+        'Operating Expenses': 'Matumizi ya Uendeshaji',
+        'Net Cash After Tax': 'Fedha Halisi Baada ya Kodi',
+        'Sales:': 'Mauzo:',
+        'Profit:': 'Faida:',
+        'Rev:': 'Mapato:',
+        'Exp:': 'Matumizi:',
+        'Val:': 'Thamani:',
+        'Maint:': 'Matengenezo:',
+        'By:': 'Na:',
+        'Score': 'Alama',
+        'Low Stock:': 'Hisa Chache:',
+        'line(s)': 'vipengele',
+        'ACTIVE': 'HAI',
+        'IDLE': 'TULI',
+      };
+      const lg = {
+        'Executive Board Report': 'Alipota yAbakulu',
+        'Monthly Branch Report': 'Alipota yEtaba eyOmwezi',
+        'Procurement Risk Report': 'Alipota yObuzibu bwOkugula',
+        'Asset Utilization Report': 'Alipota yOkukozesa Ebyobugagga',
+        'CRM Conversion Report': 'Alipota yOkukyusa Abakiyaala',
+        'Compliance & Audit Report': 'Alipota yObugondera Nokwekenneenya',
+        'Statutory Tax & Z-Report': 'Omusolo ne Z-Report',
+        'Business': 'Bizinesi',
+        'Generated': 'Ekoleddwa',
+        'No line records recorded for this report pack yet.':
+            'Tewali biwandiiko bya alipota eno nate.',
+        'Consolidated Sales': 'Okutunda Kwonna',
+        'Net Profit': 'Amagoba Agasigadde',
+        'Health Score': 'Obubonero bwObulamu',
+        'Compliance Score': 'Obubonero bwObugondera',
+        'Active Branches': 'Amatabi Agakola',
+        'Total Sales': 'Okutunda Kwonna',
+        'Total Expenses': 'Ensasanya Yonna',
+        'Stock Transfers': 'Okusindika Ebyamaguzi',
+        'Total Requisitions': 'Okusaba Kwonna',
+        'Open POs / PRs': 'PO / PR Eziggule',
+        'Committed Spend': 'Ensasanya Etegekeddwa',
+        'Delayed Deliveries': 'Okutuusa Okulwawo',
+        'Registered Assets': 'Ebyobugagga Ebiwandiisiddwa',
+        'Asset Book Value': 'Omuwendo gwEbyobugagga',
+        'Maintenance Spend': 'Ensasanya yOkuddaabiriza',
+        'Work Orders': 'Emirimu',
+        'Total Opportunities': 'Emikisa Gyonna',
+        'Open Pipeline': 'Emikisa Egiggule',
+        'Won Revenue': 'Enyingiza Ewanguddwa',
+        'Conversion Rate': 'Omutindo gwOkukyusa',
+        'Total Audit Events': 'Ebikole byOkwekenneenya Byonna',
+        'Approvals Granted': 'Okukkiriza Okuweereddwa',
+        'Backup Snapshots': 'Okutereka',
+        'Tax Authority': 'Ekitongole kyOmusolo',
+        'Gross POS Sales': 'Okutunda kwa POS Kwonna',
+        'Withholding Provision': 'Okusala Omusolo',
+        'Operating Expenses': 'Ensasanya yOkuddukanya',
+        'Net Cash After Tax': 'Ensiiimbi Ezisigadde Oluvannyuma lwOmusolo',
+        'Sales:': 'Okutunda:',
+        'Profit:': 'Amagoba:',
+        'Rev:': 'Enyingiza:',
+        'Exp:': 'Ensasanya:',
+        'Val:': 'Omuwendo:',
+        'Maint:': 'Okuddaabiriza:',
+        'By:': 'Nga:',
+        'Score': 'Obubonero',
+        'Low Stock:': 'Ebyamaguzi Bitono:',
+        'line(s)': 'olunyiriri',
+        'ACTIVE': 'EKOLA',
+        'IDLE': 'TEKOLA',
+      };
+      final m = lang == SupportedLanguage.arabic
+          ? ar
+          : lang == SupportedLanguage.swahili
+          ? sw
+          : lang == SupportedLanguage.luganda
+          ? lg
+          : const <String, String>{};
+      var out = s;
+      final keys = m.keys.toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
+      for (final k in keys) {
+        out = out.replaceAll(k, m[k]!);
+      }
+      return out;
+    }
+
     final pdf = await PdfFontService.createUnicodeDocument();
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (ctx) => [
-          pw.Text(
-            'TMG ENTERPRISE — ${doc.pack.title.toUpperCase()}',
-            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          TmgText(
+            'TMG ENTERPRISE — ${tr(doc.pack.title).toUpperCase()}',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
-          pw.Text(
-            'Business: ${doc.businessName} • Generated: ${fmt.format(doc.generatedAt)}',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${tr('Business')}: ${doc.businessName} • ${tr('Generated')}: ${fmt.format(doc.generatedAt)}',
+            style: const pw.TextStyle(fontSize: 11),
           ),
           pw.Divider(),
           ...doc.summaryKpis.entries.map(
             (e) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 3),
-              child: pw.Text(
-                '${e.key}: ${e.value}',
+              child: TmgText(
+                '${tr(e.key)}: ${e.value}',
                 style: pw.TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: pw.FontWeight.bold,
                 ),
               ),
@@ -459,17 +642,17 @@ class EnterpriseReportingEngine {
           pw.SizedBox(height: 8),
           pw.Divider(),
           if (doc.rows.isEmpty)
-            pw.Text(
-              'No line records recorded for this report pack yet.',
-              style: const pw.TextStyle(fontSize: 10),
+            TmgText(
+              tr('No line records recorded for this report pack yet.'),
+              style: const pw.TextStyle(fontSize: 11),
             )
           else
             ...doc.rows.map(
               (r) => pw.Padding(
                 padding: const pw.EdgeInsets.only(bottom: 5),
-                child: pw.Text(
-                  '• ${r.label} | ${r.metric1} | ${r.metric2} | [${r.status}]',
-                  style: const pw.TextStyle(fontSize: 9.5),
+                child: TmgText(
+                  '• ${r.label} | ${tr(r.metric1)} | ${tr(r.metric2)} | [${tr(r.status)}]',
+                  style: const pw.TextStyle(fontSize: 11),
                 ),
               ),
             ),
@@ -563,7 +746,9 @@ class EnterpriseReportingEngine {
       }
     }
     buf.writeln('------------------------------------');
-    buf.writeln('_Sent via TMG Business Operating System v${AppReleaseConfig.installedVersion}_');
+    buf.writeln(
+      '_Sent via TMG Business Operating System v${AppReleaseConfig.installedVersion}_',
+    );
     return buf.toString();
   }
 

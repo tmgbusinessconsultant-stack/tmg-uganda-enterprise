@@ -1,9 +1,12 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/analytics/multi_branch_command_engine.dart';
 import '../../services/offline/tmg_store.dart';
 import 'bos_enterprise_workspace_screen.dart';
+import '../../widgets/tmg_messenger.dart';
+
 class MultiBranchCommandCenterScreen extends StatefulWidget {
   final TmgStore store;
   const MultiBranchCommandCenterScreen({super.key, required this.store});
@@ -11,6 +14,7 @@ class MultiBranchCommandCenterScreen extends StatefulWidget {
   State<MultiBranchCommandCenterScreen> createState() =>
       _MultiBranchCommandCenterScreenState();
 }
+
 class _MultiBranchCommandCenterScreenState
     extends State<MultiBranchCommandCenterScreen> {
   @override
@@ -18,17 +22,15 @@ class _MultiBranchCommandCenterScreenState
     final biz = widget.store.activeBusiness;
     final matrix = MultiBranchCommandEngine.buildBranchMatrix(widget.store);
     final transfers = MultiBranchCommandEngine.transfersForBusiness(biz.id);
-    final totalSales =
-        matrix.fold<double>(0, (sum, m) => sum + m.totalSales);
-    final totalProfit =
-        matrix.fold<double>(0, (sum, m) => sum + m.netProfit);
+    final totalSales = matrix.fold<double>(0, (sum, m) => sum + m.totalSales);
+    final totalProfit = matrix.fold<double>(0, (sum, m) => sum + m.netProfit);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Multi-Branch Command Center',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: [
           if (biz.branches.length >= 2)
@@ -52,37 +54,39 @@ class _MultiBranchCommandCenterScreenState
                   Text(
                     'ENTERPRISE NETWORK (${biz.branches.length} BRANCHES)',
                     style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold),
+                      color: TmgColors.onBrandMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Consolidated Sales: ${widget.store.formatMoney(totalSales)} • Net Profit: ${widget.store.formatMoney(totalProfit)}',
                     style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5),
+                      color: TmgColors.onBrand,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.statusGreen,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: biz.branches.length >= 2
                         ? _showStockTransferDialog
                         : () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Add at least 2 branches in Branches & Team to transfer stock.'),
-                              ),
+                            TmgMessenger.info(
+                              context,
+                              'Add at least 2 branches in Branches & Team to transfer stock.',
                             );
                           },
                     icon: const Icon(Icons.swap_horiz, size: 16),
-                    label: const Text('Inter-Branch Stock Transfer',
-                        style: TextStyle(fontSize: 11.5)),
+                    label: const Text(
+                      'Inter-Branch Stock Transfer',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                 ],
               ),
@@ -92,9 +96,10 @@ class _MultiBranchCommandCenterScreenState
           const Text(
             'BRANCH HEALTH MATRIX & LEADERBOARD',
             style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 6),
           ...List.generate(matrix.length, (index) {
@@ -102,8 +107,8 @@ class _MultiBranchCommandCenterScreenState
             final badgeColor = m.healthScore >= 85
                 ? TmgColors.statusGreen
                 : m.healthScore >= 65
-                    ? Colors.orange.shade800
-                    : TmgColors.statusRed;
+                ? TmgColors.warning
+                : TmgColors.statusRed;
             return Card(
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -128,22 +133,27 @@ class _MultiBranchCommandCenterScreenState
                             child: Text(
                               '#${index + 1} ${m.branchName}',
                               style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 13.5),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 9, vertical: 3),
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: badgeColor,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               'Score ${m.healthScore}/100',
                               style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold),
+                                color: TmgColors.onBrand,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
@@ -152,13 +162,17 @@ class _MultiBranchCommandCenterScreenState
                       Text(
                         'Sales: ${widget.store.formatMoney(m.totalSales)} • Net Profit: ${widget.store.formatMoney(m.netProfit)}',
                         style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Low Stock: ${m.lowStockCount} • Open POs: ${m.openPoCount} • Asset Issues: ${m.assetIssuesCount} • Leads: ${m.openLeadsCount} • Approvals: ${m.pendingApprovalsCount}',
                         style: const TextStyle(
-                            fontSize: 11, color: Colors.black54),
+                          fontSize: 11,
+                          color: TmgColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -170,9 +184,10 @@ class _MultiBranchCommandCenterScreenState
           Text(
             'RECENT INTER-BRANCH TRANSFERS (${transfers.length})',
             style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 6),
           if (transfers.isEmpty)
@@ -186,28 +201,35 @@ class _MultiBranchCommandCenterScreenState
               ),
             )
           else
-            ...transfers.take(15).map(
-              (t) => Card(
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.local_shipping,
-                      color: TmgColors.primaryNavy),
-                  title: Text(
-                    '${t.quantity} x ${t.itemName} (${t.id})',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 12),
-                  ),
-                  subtitle: Text(
-                    '${t.fromBranchName} -> ${t.toBranchName} • ${DateFormat('dd MMM, HH:mm').format(t.transferredAt)} by ${t.transferredBy}',
-                    style: const TextStyle(fontSize: 11),
+            ...transfers
+                .take(15)
+                .map(
+                  (t) => Card(
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(
+                        Icons.local_shipping,
+                        color: TmgColors.primaryNavy,
+                      ),
+                      title: Text(
+                        '${t.quantity} x ${t.itemName} (${t.id})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${t.fromBranchName} -> ${t.toBranchName} • ${DateFormat('dd MMM, HH:mm').format(t.transferredAt)} by ${t.transferredBy}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
         ],
       ),
     );
   }
+
   void _showStockTransferDialog() {
     final biz = widget.store.activeBusiness;
     if (biz.branches.length < 2) return;
@@ -228,19 +250,26 @@ class _MultiBranchCommandCenterScreenState
             selectedItemId = sourceItems.first.id;
           }
           return AlertDialog(
-            title: const Text('Inter-Branch Stock Transfer',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            title: const Text(
+              'Inter-Branch Stock Transfer',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
                     initialValue: fromId,
-                    decoration:
-                        const InputDecoration(labelText: 'From Source Branch'),
+                    decoration: const InputDecoration(
+                      labelText: 'From Source Branch',
+                    ),
                     items: biz.branches
-                        .map((b) =>
-                            DropdownMenuItem(value: b.id, child: Text(b.name)))
+                        .map(
+                          (b) => DropdownMenuItem(
+                            value: b.id,
+                            child: Text(b.name),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) {
                       if (v == null) return;
@@ -254,10 +283,15 @@ class _MultiBranchCommandCenterScreenState
                   DropdownButtonFormField<String>(
                     initialValue: toId,
                     decoration: const InputDecoration(
-                        labelText: 'To Destination Branch'),
+                      labelText: 'To Destination Branch',
+                    ),
                     items: biz.branches
-                        .map((b) =>
-                            DropdownMenuItem(value: b.id, child: Text(b.name)))
+                        .map(
+                          (b) => DropdownMenuItem(
+                            value: b.id,
+                            child: Text(b.name),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setModalState(() => toId = v);
@@ -265,16 +299,21 @@ class _MultiBranchCommandCenterScreenState
                   ),
                   const SizedBox(height: 8),
                   if (sourceItems.isEmpty)
-                    const Text('No catalog items in selected source branch.',
-                        style: TextStyle(fontSize: 12, color: Colors.red))
+                    const Text(
+                      'No catalog items in selected source branch.',
+                      style: TextStyle(fontSize: 12, color: TmgColors.negative),
+                    )
                   else
                     DropdownButtonFormField<String>(
                       initialValue: selectedItemId,
                       decoration: const InputDecoration(labelText: 'Item'),
                       items: sourceItems
-                          .map((i) => DropdownMenuItem(
+                          .map(
+                            (i) => DropdownMenuItem(
                               value: i.id,
-                              child: Text('${i.name} (Avail: ${i.stockQty})')))
+                              child: Text('${i.name} (Avail: ${i.stockQty})'),
+                            ),
+                          )
                           .toList(),
                       onChanged: (v) {
                         if (v != null) setModalState(() => selectedItemId = v);
@@ -284,30 +323,32 @@ class _MultiBranchCommandCenterScreenState
                   TextField(
                     controller: qtyCtrl,
                     keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Transfer Quantity'),
+                    decoration: const InputDecoration(
+                      labelText: 'Transfer Quantity',
+                    ),
                   ),
                 ],
               ),
             ),
             actions: [
               TextButton(
-                  onPressed: () => Navigator.pop(dCtx),
-                  child: const Text('Cancel')),
+                onPressed: () => Navigator.pop(dCtx),
+                child: const Text('Cancel'),
+              ),
               ElevatedButton(
                 onPressed: selectedItemId == null
                     ? null
                     : () async {
                         final messenger = ScaffoldMessenger.of(context);
                         final nav = Navigator.of(dCtx);
-                        final err = await MultiBranchCommandEngine
-                            .transferStockBetweenBranches(
-                          store: widget.store,
-                          fromBranchId: fromId,
-                          toBranchId: toId,
-                          sourceItemId: selectedItemId!,
-                          quantity: int.tryParse(qtyCtrl.text) ?? 0,
-                        );
+                        final err =
+                            await MultiBranchCommandEngine.transferStockBetweenBranches(
+                              store: widget.store,
+                              fromBranchId: fromId,
+                              toBranchId: toId,
+                              sourceItemId: selectedItemId!,
+                              quantity: int.tryParse(qtyCtrl.text) ?? 0,
+                            );
                         nav.pop();
                         if (err != null) {
                           messenger.showSnackBar(SnackBar(content: Text(err)));
@@ -316,7 +357,8 @@ class _MultiBranchCommandCenterScreenState
                             const SnackBar(
                               backgroundColor: TmgColors.statusGreen,
                               content: Text(
-                                  'Inter-branch stock transfer completed & logged!'),
+                                'Inter-branch stock transfer completed & logged!',
+                              ),
                             ),
                           );
                           if (mounted) setState(() {});
@@ -331,4 +373,3 @@ class _MultiBranchCommandCenterScreenState
     );
   }
 }
-

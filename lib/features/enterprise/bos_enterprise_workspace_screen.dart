@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/bos_architecture.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/supplier_model.dart';
@@ -9,12 +10,9 @@ import '../../services/governance/approval_workflow_engine.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/procurement/procurement_engine.dart';
 
-enum BosEnterpriseTab {
-  procurement,
-  assets,
-  crm,
-  approvals,
-}
+import '../../widgets/tmg_messenger.dart';
+
+enum BosEnterpriseTab { procurement, assets, crm, approvals }
 
 class BosEnterpriseWorkspaceScreen extends StatefulWidget {
   final TmgStore store;
@@ -90,16 +88,16 @@ class _BosEnterpriseWorkspaceScreenState
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'BOS Enterprise Workspace',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: Column(
         children: [
           Container(
-            color: Colors.white,
+            color: TmgColors.onBrand,
             padding: const EdgeInsets.all(10),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -107,24 +105,32 @@ class _BosEnterpriseWorkspaceScreenState
                 segments: [
                   ButtonSegment(
                     value: BosEnterpriseTab.procurement,
-                    label: Text('POs (${reqs.length})',
-                        style: const TextStyle(fontSize: 11)),
+                    label: Text(
+                      'POs (${reqs.length})',
+                      style: const TextStyle(fontSize: 11),
+                    ),
                   ),
                   ButtonSegment(
                     value: BosEnterpriseTab.assets,
-                    label: Text('Assets (${assets.length})',
-                        style: const TextStyle(fontSize: 11)),
+                    label: Text(
+                      'Assets (${assets.length})',
+                      style: const TextStyle(fontSize: 11),
+                    ),
                   ),
                   ButtonSegment(
                     value: BosEnterpriseTab.crm,
-                    label: Text('CRM (${leads.length})',
-                        style: const TextStyle(fontSize: 11)),
+                    label: Text(
+                      'CRM (${leads.length})',
+                      style: const TextStyle(fontSize: 11),
+                    ),
                   ),
                   ButtonSegment(
                     value: BosEnterpriseTab.approvals,
-                    icon: const Icon(Icons.verified_user, size: 15),
-                    label: Text('Approvals ($pendingApprovals)',
-                        style: const TextStyle(fontSize: 11)),
+                    icon: const Icon(Icons.verified_user, size: 16),
+                    label: Text(
+                      'Approvals ($pendingApprovals)',
+                      style: const TextStyle(fontSize: 11),
+                    ),
                   ),
                 ],
                 selected: {_tab},
@@ -162,19 +168,22 @@ class _BosEnterpriseWorkspaceScreenState
             Text(
               'BOS PILLAR: ${BosModuleMeta.shell.firstWhere((m) => m.module == BosGovernanceGuard.pillarForRoute('procurement_engine')).defaultTitle.toUpperCase()}',
               style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black54),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: TmgColors.textSecondary,
+              ),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () => _showCreatePrDialog(),
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('New Purchase Request',
-                  style: TextStyle(fontSize: 11.5)),
+              label: const Text(
+                'New Purchase Request',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
           ],
         ),
@@ -199,19 +208,28 @@ class _BosEnterpriseWorkspaceScreenState
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('${r.id} • ${r.supplierName}',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(
+                        '${r.id} • ${r.supplierName}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
                       Chip(
-                        label: Text(r.stage.name.toUpperCase(),
-                            style: const TextStyle(fontSize: 10)),
+                        label: Text(
+                          r.stage.name.toUpperCase(),
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         visualDensity: VisualDensity.compact,
                       ),
                     ],
                   ),
                   Text(
                     'Total: ${widget.store.formatMoney(r.totalAmount)} • ${r.items.length} item(s)${r.linkedOrderId != null ? " • PO: ${r.linkedOrderId}" : ""}',
-                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: TmgColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -221,31 +239,39 @@ class _BosEnterpriseWorkspaceScreenState
                         ElevatedButton(
                           onPressed: () {
                             final err = ProcurementEngine.approveRequisition(
-                                store: widget.store, requisitionId: r.id);
+                              store: widget.store,
+                              requisitionId: r.id,
+                            );
                             if (err != null && mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(err)));
+                              TmgMessenger.info(context, err);
                             }
                             setState(() {});
                           },
-                          child: const Text('Approve PR',
-                              style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            'Approve PR',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                       if (r.stage == ProcurementStage.approved)
                         ElevatedButton(
                           onPressed: () {
                             ProcurementEngine.issuePurchaseOrder(
-                                store: widget.store, requisitionId: r.id);
+                              store: widget.store,
+                              requisitionId: r.id,
+                            );
                             setState(() {});
                           },
-                          child: const Text('Issue PO',
-                              style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            'Issue PO',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                       if (r.stage == ProcurementStage.poIssued)
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                              backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white),
+                            backgroundColor: TmgColors.statusGreen,
+                            foregroundColor: TmgColors.onBrand,
+                          ),
                           onPressed: () {
                             ProcurementEngine.receiveDeliveryAndRestock(
                               store: widget.store,
@@ -255,8 +281,10 @@ class _BosEnterpriseWorkspaceScreenState
                             );
                             setState(() {});
                           },
-                          child: const Text('Receive & Restock',
-                              style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            'Receive & Restock',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                       if (r.stage == ProcurementStage.delivered &&
                           r.balanceDue > 0)
@@ -269,8 +297,10 @@ class _BosEnterpriseWorkspaceScreenState
                             );
                             setState(() {});
                           },
-                          child: const Text('Pay Supplier Invoice',
-                              style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            'Pay Supplier Invoice',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                     ],
                   ),
@@ -282,28 +312,33 @@ class _BosEnterpriseWorkspaceScreenState
       ],
     );
   }
-  Widget _buildAssetsTab(
-      List assets, List tickets) {
+
+  Widget _buildAssetsTab(List assets, List tickets) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('OPERATIONAL ASSETS & MAINTENANCE',
-                style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black54)),
+            const Text(
+              'OPERATIONAL ASSETS & MAINTENANCE',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: TmgColors.textSecondary,
+              ),
+            ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: _showRegisterAssetDialog,
               icon: const Icon(Icons.add, size: 16),
-              label:
-                  const Text('Register Asset', style: TextStyle(fontSize: 11.5)),
+              label: const Text(
+                'Register Asset',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
           ],
         ),
@@ -320,14 +355,20 @@ class _BosEnterpriseWorkspaceScreenState
           ),
         ...assets.map(
           (a) => Card(
-            color: widget.prefillAssetId == a.id ? Colors.amber.shade50 : null,
+            color: widget.prefillAssetId == a.id
+                ? TmgColors.warningSurface
+                : null,
             child: ListTile(
-              title: Text('${a.assetCode} • ${a.name}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 13)),
+              title: Text(
+                '${a.assetCode} • ${a.name}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
               subtitle: Text(
                 '${a.category.name} • Status: ${a.status.name} • Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
-                style: const TextStyle(fontSize: 11.5),
+                style: const TextStyle(fontSize: 12),
               ),
               trailing: TextButton(
                 onPressed: () {
@@ -340,35 +381,48 @@ class _BosEnterpriseWorkspaceScreenState
                   );
                   setState(() {});
                 },
-                child:
-                    const Text('Log Service', style: TextStyle(fontSize: 11)),
+                child: const Text(
+                  'Log Service',
+                  style: TextStyle(fontSize: 11),
+                ),
               ),
             ),
           ),
         ),
         if (tickets.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const Text('MAINTENANCE WORK ORDERS',
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black54)),
+          const Text(
+            'MAINTENANCE WORK ORDERS',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: 6),
           ...tickets.map(
             (t) => Card(
               color: t.status == MaintenanceTicketStatus.completed
-                  ? Colors.green.shade50
-                  : Colors.amber.shade50,
+                  ? TmgColors.activeSurface
+                  : TmgColors.warningSurface,
               child: ListTile(
                 dense: true,
-                title: Text('${t.id} • ${t.assetName} (${t.priority})',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 12.5)),
+                title: Text(
+                  '${t.id} • ${t.assetName} (${t.priority})',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
                 subtitle: Text(
                   '${t.issueDescription} • Status: ${t.status.name}',
-                  style: const TextStyle(fontSize: 11.5)),
+                  style: const TextStyle(fontSize: 12),
+                ),
                 trailing: t.status == MaintenanceTicketStatus.completed
-                    ? const Icon(Icons.check_circle, color: TmgColors.statusGreen)
+                    ? const Icon(
+                        Icons.check_circle,
+                        color: TmgColors.statusGreen,
+                      )
                     : ElevatedButton(
                         onPressed: () {
                           AssetMaintenanceEngine.completeWorkOrder(
@@ -379,8 +433,10 @@ class _BosEnterpriseWorkspaceScreenState
                           );
                           setState(() {});
                         },
-                        child: const Text('Complete',
-                            style: TextStyle(fontSize: 11)),
+                        child: const Text(
+                          'Complete',
+                          style: TextStyle(fontSize: 11),
+                        ),
                       ),
               ),
             ),
@@ -389,6 +445,7 @@ class _BosEnterpriseWorkspaceScreenState
       ],
     );
   }
+
   Widget _buildCrmTab(List leads) {
     final biz = widget.store.activeBusiness;
     final conv = CrmPipelineEngine.conversionRatePercent(biz.id);
@@ -401,18 +458,19 @@ class _BosEnterpriseWorkspaceScreenState
             Text(
               'CRM PIPELINE • CONVERSION: ${conv.toStringAsFixed(0)}%',
               style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black54),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: TmgColors.textSecondary,
+              ),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: _showAddLeadDialog,
               icon: const Icon(Icons.person_add, size: 16),
-              label: const Text('Add Lead', style: TextStyle(fontSize: 11.5)),
+              label: const Text('Add Lead', style: TextStyle(fontSize: 12)),
             ),
           ],
         ),
@@ -429,7 +487,9 @@ class _BosEnterpriseWorkspaceScreenState
           ),
         ...leads.map(
           (l) => Card(
-            color: widget.prefillLeadId == l.id ? Colors.amber.shade50 : null,
+            color: widget.prefillLeadId == l.id
+                ? TmgColors.warningSurface
+                : null,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -438,12 +498,18 @@ class _BosEnterpriseWorkspaceScreenState
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('${l.contactName} (${l.phone})',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(
+                        '${l.contactName} (${l.phone})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
                       Chip(
-                        label: Text(l.stage.name.toUpperCase(),
-                            style: const TextStyle(fontSize: 10)),
+                        label: Text(
+                          l.stage.name.toUpperCase(),
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         visualDensity: VisualDensity.compact,
                       ),
                     ],
@@ -467,14 +533,17 @@ class _BosEnterpriseWorkspaceScreenState
                             );
                             setState(() {});
                           },
-                          child: const Text('Send WhatsApp Quote',
-                              style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            'Send WhatsApp Quote',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                       if (!l.isWon && l.stage != CrmLeadStage.lost)
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                              backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white),
+                            backgroundColor: TmgColors.statusGreen,
+                            foregroundColor: TmgColors.onBrand,
+                          ),
                           onPressed: () {
                             CrmPipelineEngine.convertLeadToCustomer(
                               store: widget.store,
@@ -482,8 +551,10 @@ class _BosEnterpriseWorkspaceScreenState
                             );
                             setState(() {});
                           },
-                          child: const Text('Convert to Customer',
-                              style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            'Convert to Customer',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                     ],
                   ),
@@ -495,15 +566,19 @@ class _BosEnterpriseWorkspaceScreenState
       ],
     );
   }
+
   Widget _buildApprovalsTab(List approvals) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('GOVERNANCE APPROVAL QUEUE (RBAC ENFORCED)',
-            style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54)),
+        const Text(
+          'GOVERNANCE APPROVAL QUEUE (RBAC ENFORCED)',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: TmgColors.textSecondary,
+          ),
+        ),
         const SizedBox(height: 10),
         if (approvals.isEmpty)
           const Card(
@@ -518,40 +593,49 @@ class _BosEnterpriseWorkspaceScreenState
         ...approvals.map(
           (a) => Card(
             child: ListTile(
-              title: Text('${a.id} • ${a.title}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 13)),
+              title: Text(
+                '${a.id} • ${a.title}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
               subtitle: Text(
                 '${a.domain.name} • ${widget.store.formatMoney(a.amount)} • Status: ${a.status.name.toUpperCase()}',
-                style: const TextStyle(fontSize: 11.5),
+                style: const TextStyle(fontSize: 12),
               ),
               trailing: a.status == ApprovalDecisionStatus.pending
                   ? Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.check_circle,
-                              color: TmgColors.statusGreen),
+                          icon: const Icon(
+                            Icons.check_circle,
+                            color: TmgColors.statusGreen,
+                          ),
                           onPressed: () {
                             final err = ApprovalWorkflowEngine.decideRequest(
-                                store: widget.store,
-                                requestId: a.id,
-                                approve: true);
+                              store: widget.store,
+                              requestId: a.id,
+                              approve: true,
+                            );
                             if (err != null && mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(err)));
+                              TmgMessenger.info(context, err);
                             }
                             setState(() {});
                           },
                         ),
                         IconButton(
-                          icon: const Icon(Icons.cancel,
-                              color: TmgColors.statusRed),
+                          icon: const Icon(
+                            Icons.cancel,
+                            color: TmgColors.statusRed,
+                          ),
                           onPressed: () {
                             ApprovalWorkflowEngine.decideRequest(
-                                store: widget.store,
-                                requestId: a.id,
-                                approve: false);
+                              store: widget.store,
+                              requestId: a.id,
+                              approve: false,
+                            );
                             setState(() {});
                           },
                         ),
@@ -564,6 +648,7 @@ class _BosEnterpriseWorkspaceScreenState
       ],
     );
   }
+
   void _showCreatePrDialog({
     String initialItemName = '',
     int initialQty = 10,
@@ -571,7 +656,9 @@ class _BosEnterpriseWorkspaceScreenState
   }) {
     final itemCtrl = TextEditingController(text: initialItemName);
     final qtyCtrl = TextEditingController(text: '$initialQty');
-    final priceCtrl = TextEditingController(text: initialUnitCost.toStringAsFixed(0));
+    final priceCtrl = TextEditingController(
+      text: initialUnitCost.toStringAsFixed(0),
+    );
     showDialog(
       context: context,
       builder: (dCtx) => AlertDialog(
@@ -580,23 +667,28 @@ class _BosEnterpriseWorkspaceScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-                controller: itemCtrl,
-                decoration: const InputDecoration(labelText: 'Item Name *')),
+              controller: itemCtrl,
+              decoration: const InputDecoration(labelText: 'Item Name *'),
+            ),
             const SizedBox(height: 8),
             TextField(
-                controller: qtyCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Quantity')),
+              controller: qtyCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Quantity'),
+            ),
             const SizedBox(height: 8),
             TextField(
-                controller: priceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Unit Cost')),
+              controller: priceCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Unit Cost'),
+            ),
           ],
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               final name = itemCtrl.text.trim();
@@ -605,15 +697,18 @@ class _BosEnterpriseWorkspaceScreenState
               if (widget.store.allSuppliers
                   .where((s) => s.businessId == biz.id)
                   .isEmpty) {
-                widget.store.allSuppliers.add(SupplierModel(
-                  id: 'sup_default${biz.id}',
-                  businessId: biz.id,
-                  name: 'Primary Verified Supplier',
-                  phone: biz.phone,
-                ));
+                widget.store.allSuppliers.add(
+                  SupplierModel(
+                    id: 'sup_default${biz.id}',
+                    businessId: biz.id,
+                    name: 'Primary Verified Supplier',
+                    phone: biz.phone,
+                  ),
+                );
               }
-              final sup = widget.store.allSuppliers
-                  .firstWhere((s) => s.businessId == biz.id);
+              final sup = widget.store.allSuppliers.firstWhere(
+                (s) => s.businessId == biz.id,
+              );
               ProcurementEngine.createPurchaseRequest(
                 store: widget.store,
                 branchId: _resolvedBranchId,
@@ -635,6 +730,7 @@ class _BosEnterpriseWorkspaceScreenState
       ),
     );
   }
+
   void _showRegisterAssetDialog() {
     final nameCtrl = TextEditingController();
     final costCtrl = TextEditingController(text: '1500000');
@@ -646,19 +742,24 @@ class _BosEnterpriseWorkspaceScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                    labelText: 'Asset Name (e.g. Generator / Pump) *')),
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Asset Name (e.g. Generator / Pump) *',
+              ),
+            ),
             const SizedBox(height: 8),
             TextField(
-                controller: costCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Purchase Cost')),
+              controller: costCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Purchase Cost'),
+            ),
           ],
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (nameCtrl.text.trim().isEmpty) return;
@@ -678,6 +779,7 @@ class _BosEnterpriseWorkspaceScreenState
       ),
     );
   }
+
   void _showAddLeadDialog() {
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
@@ -690,25 +792,32 @@ class _BosEnterpriseWorkspaceScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-                controller: nameCtrl,
-                decoration:
-                    const InputDecoration(labelText: 'Prospect / Company Name *')),
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Prospect / Company Name *',
+              ),
+            ),
             const SizedBox(height: 8),
             TextField(
-                controller: phoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone *')),
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Phone *'),
+            ),
             const SizedBox(height: 8),
             TextField(
-                controller: valCtrl,
-                keyboardType: TextInputType.number,
-                decoration:
-                    const InputDecoration(labelText: 'Estimated Deal Value')),
+              controller: valCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Estimated Deal Value',
+              ),
+            ),
           ],
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dCtx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (nameCtrl.text.trim().isEmpty) return;

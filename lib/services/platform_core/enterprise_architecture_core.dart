@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import '../../features/ai_center/services/enterprise_document_center_service.dart';
 import '../assets/enterprise_asset_lifecycle_engine.dart';
 import '../backup/enterprise_disaster_recovery_engine.dart';
@@ -75,16 +76,19 @@ class OrganizationSettingsProfile {
       fiscalYearStart: fiscalYearStart ?? this.fiscalYearStart,
       vatRatePercent: vatRatePercent ?? this.vatRatePercent,
       enforceExecutiveMfa: enforceExecutiveMfa ?? this.enforceExecutiveMfa,
-      defaultRetentionYears: defaultRetentionYears ?? this.defaultRetentionYears,
+      defaultRetentionYears:
+          defaultRetentionYears ?? this.defaultRetentionYears,
       autoWorkflowsEnabled: autoWorkflowsEnabled ?? this.autoWorkflowsEnabled,
       partnerPortalEnabled: partnerPortalEnabled ?? this.partnerPortalEnabled,
-      apiRateLimitPerMinute: apiRateLimitPerMinute ?? this.apiRateLimitPerMinute,
+      apiRateLimitPerMinute:
+          apiRateLimitPerMinute ?? this.apiRateLimitPerMinute,
     );
   }
 }
 
 class CentralOrganizationSettingsStore {
-  static final Map<String, OrganizationSettingsProfile> _profiles = <String, OrganizationSettingsProfile>{};
+  static final Map<String, OrganizationSettingsProfile> _profiles =
+      <String, OrganizationSettingsProfile>{};
 
   static OrganizationSettingsProfile getForBusiness(
     String businessId, {
@@ -130,7 +134,8 @@ class CentralOrganizationSettingsStore {
       actorName: updatedBy,
       actorRole: 'BOSS',
       action: 'ORG_SETTINGS_UPDATED',
-      details: 'Updated central settings for ${profile.displayName} (${profile.primaryCurrency}, ${profile.timezone})',
+      details:
+          'Updated central settings for ${profile.displayName} (${profile.primaryCurrency}, ${profile.timezone})',
     );
     return profile;
   }
@@ -162,7 +167,11 @@ class PlatformCapabilityRegistry {
       domainName: 'Users, MFA & Tenant Isolation',
       ownerEngineName: 'EnterpriseSecurityMfaEngine',
       rbacModule: EnterpriseModule.governanceSecurity,
-      publishedEvents: ['UserAuthenticated', 'MfaVerified', 'TenantViolationBlocked'],
+      publishedEvents: [
+        'UserAuthenticated',
+        'MfaVerified',
+        'TenantViolationBlocked',
+      ],
     ),
     PlatformCapabilityDefinition(
       domainCode: 'RBAC_ROLES',
@@ -190,7 +199,11 @@ class PlatformCapabilityRegistry {
       domainName: 'HR Attendance, Leave & Field Ops',
       ownerEngineName: 'EnterpriseHrWorkforceEngine',
       rbacModule: EnterpriseModule.hrWorkforce,
-      publishedEvents: ['EmployeeCreated', 'LeaveApproved', 'ShiftOvertimeLogged'],
+      publishedEvents: [
+        'EmployeeCreated',
+        'LeaveApproved',
+        'ShiftOvertimeLogged',
+      ],
     ),
     PlatformCapabilityDefinition(
       domainCode: 'DOCUMENTS_ESIGN',
@@ -320,21 +333,29 @@ class EnterpriseDomainEvent {
   }) : timestampUtc = (timestampUtc ?? DateTime.now()).toUtc();
 }
 
-typedef EnterpriseEventListener = FutureOr<void> Function(EnterpriseDomainEvent event);
+typedef EnterpriseEventListener = FutureOr<void> Function(
+  EnterpriseDomainEvent event,
+);
 
 class EnterpriseEventBus {
-  static final Map<EnterpriseEventType, List<EnterpriseEventListener>> _listeners =
-      <EnterpriseEventType, List<EnterpriseEventListener>>{};
+  static final Map<EnterpriseEventType, List<EnterpriseEventListener>>
+  _listeners = <EnterpriseEventType, List<EnterpriseEventListener>>{};
   static final List<EnterpriseDomainEvent> _history = <EnterpriseDomainEvent>[];
   static int _dispatchErrorCount = 0;
 
-  static void subscribe(EnterpriseEventType type, EnterpriseEventListener listener) {
-    _listeners.putIfAbsent(type, () => <EnterpriseEventListener>[]).add(listener);
+  static void subscribe(
+    EnterpriseEventType type,
+    EnterpriseEventListener listener,
+  ) {
+    _listeners
+        .putIfAbsent(type, () => <EnterpriseEventListener>[])
+        .add(listener);
   }
 
   static Future<void> publish(EnterpriseDomainEvent event) async {
     _history.insert(0, event);
-    final subs = _listeners[event.eventType] ?? const <EnterpriseEventListener>[];
+    final subs =
+        _listeners[event.eventType] ?? const <EnterpriseEventListener>[];
     for (final fn in subs) {
       try {
         await fn(event);
@@ -361,16 +382,38 @@ class EnterpriseMetadataRegistry {
   static final Map<String, Map<String, List<String>>> _customTaxonomy =
       <String, Map<String, List<String>>>{};
   static const Map<String, List<String>> defaultTaxonomy = {
-    'ASSET_TYPES': ['Cold-Chain', 'Medical Equipment', 'Fleet Vehicle', 'POS Hardware', 'Machinery'],
-    'CRM_STAGES': ['Lead', 'Qualified Lead', 'Opportunity', 'Proposal Sent', 'Closed Won', 'Closed Lost'],
+    'ASSET_TYPES': [
+      'Cold-Chain',
+      'Medical Equipment',
+      'Fleet Vehicle',
+      'POS Hardware',
+      'Machinery',
+    ],
+    'CRM_STAGES': [
+      'Lead',
+      'Qualified Lead',
+      'Opportunity',
+      'Proposal Sent',
+      'Closed Won',
+      'Closed Lost',
+    ],
     'DOCUMENT_TYPES': ['SOP', 'Contract', 'License', 'Permit', 'Policy'],
-    'RISK_TYPES': ['Compliance', 'Financial', 'Operational', 'Cybersecurity', 'Supply Chain'],
+    'RISK_TYPES': [
+      'Compliance',
+      'Financial',
+      'Operational',
+      'Cybersecurity',
+      'Supply Chain',
+    ],
   };
 
   static List<String> valuesFor(String businessId, String taxonomyKey) {
     final cleanKey = taxonomyKey.trim().toUpperCase();
-    final base = List<String>.from(defaultTaxonomy[cleanKey] ?? const <String>[]);
-    final custom = _customTaxonomy[businessId.trim()]?[cleanKey] ?? const <String>[];
+    final base = List<String>.from(
+      defaultTaxonomy[cleanKey] ?? const <String>[],
+    );
+    final custom =
+        _customTaxonomy[businessId.trim()]?[cleanKey] ?? const <String>[];
     for (final c in custom) {
       if (!base.contains(c)) base.add(c);
     }
@@ -384,7 +427,9 @@ class EnterpriseMetadataRegistry {
   }) {
     final cleanBiz = businessId.trim();
     final cleanKey = taxonomyKey.trim().toUpperCase();
-    final list = _customTaxonomy.putIfAbsent(cleanBiz, () => <String, List<String>>{}).putIfAbsent(cleanKey, () => <String>[]);
+    final list = _customTaxonomy
+        .putIfAbsent(cleanBiz, () => <String, List<String>>{})
+        .putIfAbsent(cleanKey, () => <String>[]);
     if (!list.contains(value.trim())) {
       list.add(value.trim());
     }
@@ -435,8 +480,12 @@ class EnterpriseGlobalSearchEngine {
     }
 
     // 2. Documents
-    for (final d in EnterpriseDocumentCenterService.documentsForBusiness(cleanBiz)) {
-      if (d.title.toLowerCase().contains(q) || d.category.toLowerCase().contains(q) || (d.documentType ?? '').toLowerCase().contains(q)) {
+    for (final d in EnterpriseDocumentCenterService.documentsForBusiness(
+      cleanBiz,
+    )) {
+      if (d.title.toLowerCase().contains(q) ||
+          d.category.toLowerCase().contains(q) ||
+          (d.documentType ?? '').toLowerCase().contains(q)) {
         hits.add(
           EnterpriseSearchHit(
             canonicalId: d.id,
@@ -450,7 +499,8 @@ class EnterpriseGlobalSearchEngine {
 
     // 3. Tasks & Approvals
     for (final t in EnterpriseTaskApprovalEngine.tasksForBusiness(cleanBiz)) {
-      if (t.title.toLowerCase().contains(q) || t.assigneeName.toLowerCase().contains(q)) {
+      if (t.title.toLowerCase().contains(q) ||
+          t.assigneeName.toLowerCase().contains(q)) {
         hits.add(
           EnterpriseSearchHit(
             canonicalId: t.id,
@@ -464,27 +514,35 @@ class EnterpriseGlobalSearchEngine {
 
     // 4. CRM Leads & Opportunities
     for (final deal in EnterpriseCrmPipelineEngine.dealsForBusiness(cleanBiz)) {
-      if (deal.companyName.toLowerCase().contains(q) || deal.leadName.toLowerCase().contains(q) || deal.leadSource.toLowerCase().contains(q)) {
+      if (deal.companyName.toLowerCase().contains(q) ||
+          deal.leadName.toLowerCase().contains(q) ||
+          deal.leadSource.toLowerCase().contains(q)) {
         hits.add(
           EnterpriseSearchHit(
             canonicalId: deal.id,
             moduleLabel: 'CRM',
             title: '${deal.companyName} (${deal.leadName})',
-            subtitle: '${deal.stage.label} • ${deal.currencyCode} ${deal.dealValue.toStringAsFixed(0)}',
+            subtitle:
+                '${deal.stage.label} • ${deal.currencyCode} ${deal.dealValue.toStringAsFixed(0)}',
           ),
         );
       }
     }
 
     // 5. Fixed Assets
-    for (final ast in EnterpriseAssetLifecycleEngine.assetsForBusiness(cleanBiz)) {
-      if (ast.assetTag.toLowerCase().contains(q) || ast.name.toLowerCase().contains(q) || ast.category.toLowerCase().contains(q)) {
+    for (final ast in EnterpriseAssetLifecycleEngine.assetsForBusiness(
+      cleanBiz,
+    )) {
+      if (ast.assetTag.toLowerCase().contains(q) ||
+          ast.name.toLowerCase().contains(q) ||
+          ast.category.toLowerCase().contains(q)) {
         hits.add(
           EnterpriseSearchHit(
             canonicalId: ast.assetTag,
             moduleLabel: 'Assets',
             title: '${ast.assetTag}: ${ast.name}',
-            subtitle: '${ast.category} • NBV ${ast.netBookValue.toStringAsFixed(0)}',
+            subtitle:
+                '${ast.category} • NBV ${ast.netBookValue.toStringAsFixed(0)}',
           ),
         );
       }
@@ -492,7 +550,8 @@ class EnterpriseGlobalSearchEngine {
 
     // 6. HR Employees & Leave
     for (final lv in EnterpriseHrWorkforceEngine.leavesFor(cleanBiz)) {
-      if (lv.workerName.toLowerCase().contains(q) || lv.leaveType.toLowerCase().contains(q)) {
+      if (lv.workerName.toLowerCase().contains(q) ||
+          lv.leaveType.toLowerCase().contains(q)) {
         hits.add(
           EnterpriseSearchHit(
             canonicalId: lv.id,
@@ -505,8 +564,11 @@ class EnterpriseGlobalSearchEngine {
     }
 
     // 7. External Partner Portal Activity
-    for (final act in ExternalPartnerPortalEngine.activitiesForBusiness(cleanBiz)) {
-      if (act.partnerName.toLowerCase().contains(q) || act.referenceTitle.toLowerCase().contains(q)) {
+    for (final act in ExternalPartnerPortalEngine.activitiesForBusiness(
+      cleanBiz,
+    )) {
+      if (act.partnerName.toLowerCase().contains(q) ||
+          act.referenceTitle.toLowerCase().contains(q)) {
         hits.add(
           EnterpriseSearchHit(
             canonicalId: act.id,
@@ -549,23 +611,31 @@ class EnterprisePlatformTelemetry {
 class EnterpriseObservabilityEngine {
   static EnterprisePlatformTelemetry inspect(String businessId) {
     final clean = businessId.trim();
-    final activeKeys = EnterpriseApiIntegrationHub.keysForBusiness(clean).where((k) => !k.revoked).length;
-    final deliveries = EnterpriseApiIntegrationHub.deliveriesForBusiness(clean).length;
+    final activeKeys = EnterpriseApiIntegrationHub.keysForBusiness(clean)
+        .where((k) => !k.revoked)
+        .length;
+    final deliveries = EnterpriseApiIntegrationHub.deliveriesForBusiness(clean)
+        .length;
     final events = EnterpriseEventBus.eventsForBusiness(clean).length;
-    final holds = EnterpriseRetentionLegalHoldEngine.activeHoldsForBusiness(clean).length;
+    final holds = EnterpriseRetentionLegalHoldEngine.activeHoldsForBusiness(
+      clean,
+    ).length;
     final drills = EnterpriseDisasterRecoveryEngine.drillsFor(clean);
     final drScore = drills.isEmpty ? 95 : drills.first.drReadinessScore;
     final errors = EnterpriseEventBus.dispatchErrorCount;
     return EnterprisePlatformTelemetry(
       businessId: clean,
-      registeredCapabilitiesCount: PlatformCapabilityRegistry.capabilities.length,
+      registeredCapabilitiesCount:
+          PlatformCapabilityRegistry.capabilities.length,
       activeApiKeysCount: activeKeys,
       webhookDeliveriesCount: deliveries,
       eventBusPublishedCount: events,
       eventBusErrorCount: errors,
       activeLegalHoldsCount: holds,
       drReadinessScore: drScore,
-      overallSystemStatus: errors == 0 && drScore >= 90 ? 'HEALTHY (SLA 99.98%)' : 'DEGRADED',
+      overallSystemStatus: errors == 0 && drScore >= 90
+          ? 'HEALTHY (SLA 99.98%)'
+          : 'DEGRADED',
     );
   }
 }

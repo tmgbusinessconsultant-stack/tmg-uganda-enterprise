@@ -1,9 +1,16 @@
-﻿import 'dart:convert';
+import 'dart:convert';
+
 import '../exports/pdf_font_service.dart';
+
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
+
+import '../../core/localization/language_governance_engine.dart';
+
 import 'package:printing/printing.dart';
+
 import '../../models/business_model.dart';
 import 'audit_log_service.dart';
 
@@ -119,8 +126,8 @@ class AuditComplianceEngine {
         if (now.difference(e.timestamp).inDays > 30) return false;
       }
       if (q.isNotEmpty) {
-        final hay =
-            '${e.actorName} ${e.actorRole} ${e.action} ${e.details}'.toLowerCase();
+        final hay = '${e.actorName} ${e.actorRole} ${e.action} ${e.details}'
+            .toLowerCase();
         if (!hay.contains(q)) return false;
       }
       return true;
@@ -178,14 +185,16 @@ class AuditComplianceEngine {
     buf.writeln('Timestamp,Actor,Role,Module,Action,Details');
     final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
     for (final e in entries) {
-      buf.writeln([
-        _csvEscape(fmt.format(e.timestamp)),
-        _csvEscape(e.actorName),
-        _csvEscape(e.actorRole),
-        _csvEscape(classifyModule(e).label),
-        _csvEscape(e.action),
-        _csvEscape(e.details),
-      ].join(','));
+      buf.writeln(
+        [
+          _csvEscape(fmt.format(e.timestamp)),
+          _csvEscape(e.actorName),
+          _csvEscape(e.actorRole),
+          _csvEscape(classifyModule(e).label),
+          _csvEscape(e.action),
+          _csvEscape(e.details),
+        ].join(','),
+      );
     }
     return buf.toString();
   }
@@ -210,10 +219,7 @@ class AuditComplianceEngine {
         'securityAlerts': metrics.securityAlerts,
       },
       'entries': entries
-          .map((e) => {
-                ...e.toJson(),
-                'module': classifyModule(e).label,
-              })
+          .map((e) => {...e.toJson(), 'module': classifyModule(e).label})
           .toList(),
     });
   }
@@ -223,6 +229,82 @@ class AuditComplianceEngine {
     required List<AuditLogEntry> entries,
   }) async {
     final doc = await PdfFontService.createUnicodeDocument();
+    final lang = LanguageGovernancePolicyStore.defaultLanguageForBusiness(
+      business.id,
+    );
+    String tr(String s) {
+      const ar = {
+        'TMG EXECUTIVE AUDIT & COMPLIANCE REPORT':
+            'تقرير التدقيق والامتثال التنفيذي',
+        'Business': 'النشاط التجاري',
+        'Generated': 'تم الإنشاء',
+        'Compliance Score': 'درجة الامتثال',
+        'Events': 'الأحداث',
+        'Approvals': 'الموافقات',
+        'Backups': 'النسخ الاحتياطية',
+        'Syncs': 'المزامنات',
+        'Procurement': 'المشتريات',
+        'Assets & Maintenance': 'الأصول والصيانة',
+        'CRM Pipeline': 'مسار العملاء',
+        'Approvals & Governance': 'الموافقات والحوكمة',
+        'Backup & Restore': 'النسخ والاستعادة',
+        'Cloud Sync': 'مزامنة سحابية',
+        'POS & Inventory': 'نقاط البيع والمخزون',
+        'All Modules': 'جميع الوحدات',
+      };
+      const sw = {
+        'TMG EXECUTIVE AUDIT & COMPLIANCE REPORT':
+            'RIPOTI YA UKAGUZI NA UZINGATIAJI',
+        'Business': 'Biashara',
+        'Generated': 'Imetengenezwa',
+        'Compliance Score': 'Alama ya Uzingatiaji',
+        'Events': 'Matukio',
+        'Approvals': 'Idhini',
+        'Backups': 'Nakala',
+        'Syncs': 'Usawazishaji',
+        'Procurement': 'Ununuzi',
+        'Assets & Maintenance': 'Mali na Matengenezo',
+        'CRM Pipeline': 'Mfumo wa Wateja',
+        'Approvals & Governance': 'Idhini na Utawala',
+        'Backup & Restore': 'Nakala na Urejesho',
+        'Cloud Sync': 'Usawazishaji wa Wingu',
+        'POS & Inventory': 'POS na Hisa',
+        'All Modules': 'Moduli Zote',
+      };
+      const lg = {
+        'TMG EXECUTIVE AUDIT & COMPLIANCE REPORT':
+            'ALIPOTA YOKWEKENENYA NOBUGONDERA',
+        'Business': 'Bizinesi',
+        'Generated': 'Ekoleddwa',
+        'Compliance Score': 'Obubonero bwObugondera',
+        'Events': 'Ebikole',
+        'Approvals': 'Okukkiriza',
+        'Backups': 'Okutereka',
+        'Syncs': 'Okukwataganya',
+        'Procurement': 'Okugula',
+        'Assets & Maintenance': 'Ebyobugagga Nokuddaabiriza',
+        'CRM Pipeline': 'Enkola yAbakiyaala',
+        'Approvals & Governance': 'Okukkiriza Nobufuzi',
+        'Backup & Restore': 'Okutereka Nokuzzaawo',
+        'Cloud Sync': 'Okukwataganya kwa Cloud',
+        'POS & Inventory': 'POS nEbyamaguzi',
+        'All Modules': 'Modules Zonna',
+      };
+      final m = lang == SupportedLanguage.arabic
+          ? ar
+          : lang == SupportedLanguage.swahili
+          ? sw
+          : lang == SupportedLanguage.luganda
+          ? lg
+          : const <String, String>{};
+      var out = s;
+      final keys = m.keys.toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
+      for (final k in keys) {
+        out = out.replaceAll(k, m[k]!);
+      }
+      return out;
+    }
 
     final metrics = computeMetrics(entries);
     final fmt = DateFormat('dd MMM yyyy HH:mm');
@@ -231,27 +313,29 @@ class AuditComplianceEngine {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (ctx) => [
-          pw.Text(
-            'TMG EXECUTIVE AUDIT & COMPLIANCE REPORT',
+          TmgText(
+            tr('TMG EXECUTIVE AUDIT & COMPLIANCE REPORT'),
             style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
-          pw.Text(
-            'Business: ${business.bossName} • Generated: ${fmt.format(DateTime.now())}',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${tr('Business')}: ${business.bossName} • ${tr('Generated')}: ${fmt.format(DateTime.now())}',
+            style: const pw.TextStyle(fontSize: 11),
           ),
           pw.SizedBox(height: 10),
-          pw.Text(
-            'Compliance Score: ${metrics.complianceScore}/100 | Events: ${metrics.totalEvents} | Approvals: ${metrics.approvalsGranted} | Backups: ${metrics.backupEvents} | Syncs: ${metrics.syncEvents}',
-            style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+          TmgText(
+            '${tr('Compliance Score')}: ${metrics.complianceScore}/100 | ${tr('Events')}: ${metrics.totalEvents} | ${tr('Approvals')}: ${metrics.approvalsGranted} | ${tr('Backups')}: ${metrics.backupEvents} | ${tr('Syncs')}: ${metrics.syncEvents}',
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.Divider(),
-          ...entries.take(80).map(
+          ...entries
+              .take(80)
+              .map(
                 (e) => pw.Padding(
                   padding: const pw.EdgeInsets.only(bottom: 5),
-                  child: pw.Text(
-                    '[${fmt.format(e.timestamp)}] ${e.actorName} (${e.actorRole}) [${classifyModule(e).label}] ${e.action}: ${e.details}',
-                    style: const pw.TextStyle(fontSize: 9),
+                  child: TmgText(
+                    '[${fmt.format(e.timestamp)}] ${e.actorName} (${e.actorRole}) [${tr(classifyModule(e).label)}] ${e.action}: ${e.details}',
+                    style: const pw.TextStyle(fontSize: 11),
                   ),
                 ),
               ),
@@ -265,4 +349,3 @@ class AuditComplianceEngine {
     );
   }
 }
-

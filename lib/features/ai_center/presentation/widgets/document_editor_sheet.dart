@@ -1,4 +1,5 @@
 import '../../../platform_v2/services/tmg_platform_v2_service.dart';
+import '../../../../core/localization/language_governance_engine.dart';
 import '../../../platform_v2/domain/platform_v2_models.dart';
 import '../../services/document_governance_service.dart';
 
@@ -22,6 +23,8 @@ import '../../services/document_repository.dart';
 import '../../services/document_task_service.dart';
 import '../../services/quill_pdf_export_service.dart';
 import 'share_dialog.dart';
+
+import '../../../../widgets/tmg_messenger.dart';
 
 void showEnterpriseDocumentSheet({
   required BuildContext context,
@@ -271,20 +274,20 @@ class _EnterpriseQuillEditorModalState
                   const SizedBox(height: 10),
                   const Text(
                     'AI Preview:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
                   ),
                   Container(
                     margin: const EdgeInsets.only(top: 4),
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.blueGrey.shade50,
+                      color: TmgColors.bgLight,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       previewText!,
                       maxLines: 8,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                 ],
@@ -309,12 +312,7 @@ class _EnterpriseQuillEditorModalState
                       final aiQuotaErr = TmgPlatformV2Service.instance
                           .checkAiGenerationQuota();
                       if (aiQuotaErr != null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: TmgColors.statusRed,
-                            content: Text(aiQuotaErr),
-                          ),
-                        );
+                        TmgMessenger.error(context, aiQuotaErr);
                         return;
                       }
                       setD(() => generating = true);
@@ -331,14 +329,14 @@ class _EnterpriseQuillEditorModalState
                         previewText = out.output;
                       });
                     },
-              icon: const Icon(Icons.auto_awesome, size: 15),
+              icon: const Icon(Icons.auto_awesome, size: 16),
               label: Text(generating ? 'Generating...' : 'Generate Preview'),
             ),
             if (previewText != null)
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.primaryNavy,
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () {
                   final insertOffset =
@@ -416,16 +414,16 @@ class _EnterpriseQuillEditorModalState
                       Text(
                         doc.title,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
                           color: TmgColors.primaryNavy,
                         ),
                       ),
                       Text(
                         '${doc.category} \u2022 ${doc.version} \u2022 ${doc.documentStatus.label} \u2022 ${doc.localeSettings.currencyCode}',
                         style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.black54,
+                          fontSize: 12,
+                          color: TmgColors.textSecondary,
                         ),
                       ),
                     ],
@@ -456,11 +454,11 @@ class _EnterpriseQuillEditorModalState
                 if (mq.viewInsets.bottom > 0)
                   TextButton.icon(
                     onPressed: () => FocusScope.of(context).unfocus(),
-                    icon: const Icon(Icons.keyboard_hide, size: 17),
+                    icon: const Icon(Icons.keyboard_hide, size: 16),
                     label: const Text(
                       'Done',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
                     ),
@@ -480,18 +478,18 @@ class _EnterpriseQuillEditorModalState
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade100,
+                  color: TmgColors.warningSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.lock, size: 15, color: Colors.deepOrange),
+                    const Icon(Icons.lock, size: 16, color: TmgColors.warning),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'Read-only mode: Locked for editing by ${doc.editingBy ?? "another user"}.',
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -507,7 +505,7 @@ class _EnterpriseQuillEditorModalState
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
+                  color: TmgColors.infoSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -523,7 +521,7 @@ class _EnterpriseQuillEditorModalState
                         'Recover unsaved document draft?',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -577,12 +575,12 @@ class _EnterpriseQuillEditorModalState
                       onPressed: _openAiWriterInsertDialog,
                       icon: const Icon(
                         Icons.auto_awesome,
-                        size: 15,
+                        size: 16,
                         color: TmgColors.primaryNavy,
                       ),
                       label: const Text(
                         'AI Writer',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   OutlinedButton.icon(
@@ -603,19 +601,14 @@ class _EnterpriseQuillEditorModalState
                             typedValue: user.userName,
                           );
                       if (err != null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: TmgColors.statusRed,
-                            content: Text(err),
-                          ),
-                        );
+                        TmgMessenger.error(context, err);
                       } else {
                         setState(() {});
                       }
                     },
                     icon: const Icon(
                       Icons.draw,
-                      size: 15,
+                      size: 16,
                       color: TmgColors.executiveGreen,
                     ),
                     label: Text(
@@ -625,7 +618,7 @@ class _EnterpriseQuillEditorModalState
                               'signed'
                           ? 'Signed'
                           : 'Sign',
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                   OutlinedButton.icon(
@@ -652,8 +645,8 @@ class _EnterpriseQuillEditorModalState
                     },
                     icon: const Icon(
                       Icons.gavel,
-                      size: 15,
-                      color: Colors.deepPurple,
+                      size: 16,
+                      color: TmgColors.info,
                     ),
                     label: Text(
                       DocumentGovernanceService.instance
@@ -662,7 +655,7 @@ class _EnterpriseQuillEditorModalState
                               DocumentLifecycleState.legalHold
                           ? 'Legal Hold ON'
                           : 'Legal Hold',
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                   if (canExport) ...[
@@ -683,6 +676,9 @@ class _EnterpriseQuillEditorModalState
                           document: doc,
                           deltaJson: deltaJson,
                           organizationName: orgName,
+                          language: SupportedLanguage.fromCode(
+                            widget.store?.preferredLanguageCode ?? 'en',
+                          ),
                         );
                         DocumentAuditService.instance.record(
                           user: user,
@@ -695,13 +691,10 @@ class _EnterpriseQuillEditorModalState
                       },
                       icon: const Icon(
                         Icons.picture_as_pdf,
-                        size: 15,
-                        color: Colors.red,
+                        size: 16,
+                        color: TmgColors.negative,
                       ),
-                      label: const Text(
-                        'PDF',
-                        style: TextStyle(fontSize: 11.5),
-                      ),
+                      label: const Text('PDF', style: TextStyle(fontSize: 12)),
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
@@ -731,13 +724,10 @@ class _EnterpriseQuillEditorModalState
                       },
                       icon: const Icon(
                         Icons.description,
-                        size: 15,
-                        color: Colors.blue,
+                        size: 16,
+                        color: TmgColors.info,
                       ),
-                      label: const Text(
-                        'DOCX',
-                        style: TextStyle(fontSize: 11.5),
-                      ),
+                      label: const Text('DOCX', style: TextStyle(fontSize: 12)),
                     ),
                   ],
                   if (canShare)
@@ -756,10 +746,10 @@ class _EnterpriseQuillEditorModalState
                         document: doc,
                         onUpdated: () => setState(() {}),
                       ),
-                      icon: const Icon(Icons.share, size: 15),
+                      icon: const Icon(Icons.share, size: 16),
                       label: Text(
                         'Share (${doc.shares.where((s) => s.isActive).length})',
-                        style: const TextStyle(fontSize: 11.5),
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ),
                   if (!canApprove &&
@@ -767,7 +757,7 @@ class _EnterpriseQuillEditorModalState
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                       ),
                       onPressed: () {
                         _approvalSvc.submitForApproval(
@@ -779,7 +769,7 @@ class _EnterpriseQuillEditorModalState
                       icon: const Icon(Icons.send, size: 14),
                       label: const Text(
                         'Submit for Approval',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   if (canApprove &&
@@ -787,7 +777,7 @@ class _EnterpriseQuillEditorModalState
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.statusGreen,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                       ),
                       onPressed: () {
                         _approvalSvc.decideApproval(
@@ -800,7 +790,7 @@ class _EnterpriseQuillEditorModalState
                       icon: const Icon(Icons.verified, size: 14),
                       label: const Text(
                         'Approve',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   if (canApprove &&
@@ -826,7 +816,7 @@ class _EnterpriseQuillEditorModalState
                       icon: const Icon(Icons.cancel, size: 14),
                       label: const Text(
                         'Reject',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   if (canDelete && !doc.isDeleted)
@@ -847,7 +837,7 @@ class _EnterpriseQuillEditorModalState
                       icon: const Icon(Icons.delete_outline, size: 14),
                       label: const Text(
                         'Trash',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                 ],
@@ -859,7 +849,7 @@ class _EnterpriseQuillEditorModalState
                 child: Text(
                   _autosaveStatus!,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     color: TmgColors.statusGreen,
                   ),
                 ),
@@ -878,9 +868,9 @@ class _EnterpriseQuillEditorModalState
                         ? (availableHeight * 0.58).clamp(170.0, 320.0)
                         : (availableHeight * 0.54).clamp(320.0, 560.0),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: Colors.grey.shade400),
-                      borderRadius: BorderRadius.circular(10),
+                      color: TmgColors.onBrand,
+                      border: Border.all(color: TmgColors.disabled),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: QuillEditor.basic(
                       controller: _quillController,
@@ -911,7 +901,7 @@ class _EnterpriseQuillEditorModalState
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.primaryNavy,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: () {
                             final deltaJson = jsonEncode(
@@ -942,7 +932,7 @@ class _EnterpriseQuillEditorModalState
                   Text(
                     'VERSION HISTORY (${doc.versions.length})',
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
                   ),
@@ -953,7 +943,7 @@ class _EnterpriseQuillEditorModalState
                       title: Text(
                         '${v.versionLabel} \u2022 ${v.editorName}',
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -1009,7 +999,7 @@ class _EnterpriseQuillEditorModalState
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: TmgColors.bgLight,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
@@ -1018,8 +1008,8 @@ class _EnterpriseQuillEditorModalState
                           Text(
                             'Comparing ${_comparingVersion!.versionLabel} vs Current (${doc.version})',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1044,7 +1034,7 @@ class _EnterpriseQuillEditorModalState
                   Text(
                     'COMMENTS (${doc.comments.length})',
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
                   ),
@@ -1091,7 +1081,7 @@ class _EnterpriseQuillEditorModalState
                   Text(
                     'DOCUMENT TASKS (${doc.tasks.length})',
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
                   ),

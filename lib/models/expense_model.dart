@@ -26,30 +26,30 @@ class ExpenseModel {
   }) : date = date ?? DateTime.now();
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'category': category,
-        'description': description,
-        'amountUGX': amountUGX,
-        'currencyCode': currencyCode,
-        'receiptRef': receiptRef,
-        'paymentMethod': paymentMethod,
-        'recordedBy': recordedBy,
-        'date': date.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'category': category,
+    'description': description,
+    'amountUGX': amountUGX,
+    'currencyCode': currencyCode,
+    'receiptRef': receiptRef,
+    'paymentMethod': paymentMethod,
+    'recordedBy': recordedBy,
+    'date': date.toIso8601String(),
+  };
 
   factory ExpenseModel.fromMap(Map<String, dynamic> m) => ExpenseModel(
-        id: m['id'] as String,
-        businessId: (m['businessId'] as String?) ?? 'biz_001',
-        branchId: (m['branchId'] as String?) ?? 'br_001',
-        category: (m['category'] as String?) ?? 'Custom',
-        description: (m['description'] as String?) ?? '',
-        amountUGX: (m['amountUGX'] as num?)?.toDouble() ?? 0,
-        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
-        receiptRef: (m['receiptRef'] as String?) ?? '',
-        paymentMethod: (m['paymentMethod'] as String?) ?? 'Cash',
-        recordedBy: (m['recordedBy'] as String?) ?? 'Owner',
-        date: m['date'] != null ? DateTime.tryParse(m['date'] as String) : null,
-      );
+    id: m['id'] as String,
+    businessId: (m['businessId'] as String?) ?? 'biz_001',
+    branchId: (m['branchId'] as String?) ?? 'br_001',
+    category: (m['category'] as String?) ?? 'Custom',
+    description: (m['description'] as String?) ?? '',
+    amountUGX: (m['amountUGX'] as num?)?.toDouble() ?? 0,
+    currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+    receiptRef: (m['receiptRef'] as String?) ?? '',
+    paymentMethod: (m['paymentMethod'] as String?) ?? 'Cash',
+    recordedBy: (m['recordedBy'] as String?) ?? 'Owner',
+    date: m['date'] != null ? DateTime.tryParse(m['date'] as String) : null,
+  );
 }

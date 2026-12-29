@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import '../../../core/localization/language_governance_engine.dart';
+
 import 'dart:math';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -22,6 +25,8 @@ import '../services/device_intelligence_engine.dart';
 import '../widgets/b2b_sla_licensing_sheet.dart';
 import '../widgets/repair_job_ticket_sheet.dart';
 import '../services/pdf_certificate_generator.dart';
+
+import '../../../widgets/tmg_messenger.dart';
 
 class DeviceIntelligenceAdminTab extends StatefulWidget {
   final TmgStore store;
@@ -113,13 +118,9 @@ class _DeviceIntelligenceAdminTabState
           _ownerConsent = true;
         });
         timer.cancel();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: TmgColors.statusGreen,
-            content: Text(
-              'Owner verification code auto-filled & verified! Recovery unlocked.',
-            ),
-          ),
+        TmgMessenger.success(
+          context,
+          'Owner verification code auto-filled & verified! Recovery unlocked.',
         );
       }
     });
@@ -131,12 +132,9 @@ class _DeviceIntelligenceAdminTabState
     });
     await launchUrl(waUri, mode: LaunchMode.externalApplication);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Sent 6-digit owner code ($code). Copy or receive it on PC to auto-fill!',
-        ),
-      ),
+    TmgMessenger.info(
+      context,
+      'Sent 6-digit owner code ($code). Copy or receive it on PC to auto-fill!',
     );
   }
 
@@ -176,7 +174,7 @@ class _DeviceIntelligenceAdminTabState
             'RESTRICTED MODULE - TMG PLATFORM OWNER ACCESS ONLY',
             style: TextStyle(
               color: TmgColors.statusRed,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
@@ -201,23 +199,23 @@ class _DeviceIntelligenceAdminTabState
                   children: [
                     const Icon(
                       Icons.memory_rounded,
-                      color: Colors.amberAccent,
-                      size: 22,
+                      color: TmgColors.executiveGold,
+                      size: 20,
                     ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'TMG DEVICE INTELLIGENCE - ADMIN-CONTROLLED MODULE',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
+                          color: TmgColors.onBrand,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
                         ),
                       ),
                     ),
                     Switch(
                       value: engine.isModuleEnabledGlobally,
-                      activeThumbColor: Colors.amberAccent,
+                      activeThumbColor: TmgColors.executiveGold,
                       onChanged: (v) {
                         setState(() {
                           engine.setGlobalModuleEnabled(
@@ -233,7 +231,7 @@ class _DeviceIntelligenceAdminTabState
                 const SizedBox(height: 4),
                 const Text(
                   'Private Enterprise Module - Zero Public Downloads - License & Station Bound - Full Audit Governance',
-                  style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                  style: TextStyle(color: TmgColors.onBrandMuted, fontSize: 12),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -244,9 +242,9 @@ class _DeviceIntelligenceAdminTabState
                     const Text(
                       'Simulate RBAC View:',
                       style: TextStyle(
-                        color: Colors.amberAccent,
+                        color: TmgColors.executiveGold,
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     ...DeviceIntelligenceRole.values.map(
@@ -255,7 +253,7 @@ class _DeviceIntelligenceAdminTabState
                           r.label,
                           style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         selected: _activeRole == r,
@@ -308,7 +306,7 @@ class _DeviceIntelligenceAdminTabState
                 ),
                 label: const Text(
                   'Repair Tickets',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
                 onPressed: () => showModalBottomSheet(
                   context: context,
@@ -330,7 +328,7 @@ class _DeviceIntelligenceAdminTabState
                 ),
                 label: const Text(
                   'B2B SLA & Licenses',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
                 onPressed: () => showModalBottomSheet(
                   context: context,
@@ -378,15 +376,15 @@ class _DeviceIntelligenceAdminTabState
       child: ChoiceChip(
         avatar: Icon(
           icon,
-          size: 15,
-          color: sel ? Colors.white : TmgColors.primaryNavy,
+          size: 16,
+          color: sel ? TmgColors.onBrand : TmgColors.primaryNavy,
         ),
         label: Text(
           label,
           style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.bold,
-            color: sel ? Colors.white : TmgColors.primaryNavy,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: sel ? TmgColors.onBrand : TmgColors.primaryNavy,
           ),
         ),
         selectedColor: TmgColors.primaryNavy,
@@ -400,12 +398,7 @@ class _DeviceIntelligenceAdminTabState
     try {
       setState(fn);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: TmgColors.statusRed,
-          content: Text(e.toString()),
-        ),
-      );
+      TmgMessenger.error(context, e.toString());
     }
   }
 
@@ -430,7 +423,7 @@ class _DeviceIntelligenceAdminTabState
               children: [
                 const Text(
                   '1. PROVISION ENTERPRISE LICENSE & BOUND STATION INSTALLER',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
@@ -492,7 +485,7 @@ class _DeviceIntelligenceAdminTabState
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: () => _runGuarded(() {
                     final lic = companyLicenses.isNotEmpty
@@ -513,16 +506,12 @@ class _DeviceIntelligenceAdminTabState
                       licenseId: lic.licenseId,
                       assignedTechnician: _techNameCtrl.text,
                     );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: TmgColors.statusGreen,
-                        content: Text(
-                          'Generated bound installer: ${st.installerFileName}',
-                        ),
-                      ),
+                    TmgMessenger.success(
+                      context,
+                      'Generated bound installer: ${st.installerFileName}',
                     );
                   }),
-                  icon: const Icon(Icons.build_circle_outlined, size: 18),
+                  icon: const Icon(Icons.build_circle_outlined, size: 20),
                   label: const Text(
                     'Provision License & Generate Bound Installer',
                   ),
@@ -545,8 +534,8 @@ class _DeviceIntelligenceAdminTabState
                         child: Text(
                           '${s.stationName} (${s.stationId})',
                           style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
                           ),
                         ),
                       ),
@@ -555,7 +544,7 @@ class _DeviceIntelligenceAdminTabState
                           s.status.label,
                           style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -571,8 +560,8 @@ class _DeviceIntelligenceAdminTabState
                   Text(
                     'Company: ${s.companyId} - License: ${s.licenseId} - Tech: ${s.assignedTechnician}',
                     style: const TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.black54,
+                      fontSize: 12,
+                      color: TmgColors.textSecondary,
                     ),
                   ),
                   Text(
@@ -580,7 +569,7 @@ class _DeviceIntelligenceAdminTabState
                         ? 'Cloud Activation: Awaiting first station registration'
                         : 'Bound Hardware: ${s.registeredComputerName} - UUID ${s.registeredDeviceUuid} - WinID ${s.registeredWindowsId}',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -594,15 +583,12 @@ class _DeviceIntelligenceAdminTabState
                           final jsonText = const JsonEncoder.withIndent('  ')
                               .convert(s.buildBoundInstallerManifest());
                           Clipboard.setData(ClipboardData(text: jsonText));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Bound installer manifest copied to clipboard!',
-                              ),
-                            ),
+                          TmgMessenger.info(
+                            context,
+                            'Bound installer manifest copied to clipboard!',
                           );
                         },
-                        icon: const Icon(Icons.copy, size: 15),
+                        icon: const Icon(Icons.copy, size: 16),
                         label: const Text(
                           'Copy Bound Manifest',
                           style: TextStyle(fontSize: 11),
@@ -718,7 +704,7 @@ class _DeviceIntelligenceAdminTabState
                       child: Text(
                         'MULTI-OS DIAGNOSTIC & AUTHORIZED RECOVERY WORKBENCH',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           fontSize: 13,
                         ),
                       ),
@@ -730,12 +716,9 @@ class _DeviceIntelligenceAdminTabState
                             await DeviceHardwareProbeHub.autoDiscoverFirstConnected();
                         if (!mounted) return;
                         if (snap == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'No USB/local hardware bridge responded - enter specs manually or connect USB.',
-                              ),
-                            ),
+                          TmgMessenger.info(
+                            context,
+                            'No USB/local hardware bridge responded - enter specs manually or connect USB.',
                           );
                           return;
                         }
@@ -750,19 +733,14 @@ class _DeviceIntelligenceAdminTabState
                             ..clear()
                             ..addAll(snap.hardwareChecks);
                         });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: TmgColors.statusGreen,
-                            content: Text(snap.statusNote),
-                          ),
-                        );
+                        TmgMessenger.success(context, snap.statusNote);
                       },
                       icon: const Icon(Icons.usb, size: 16),
                       label: const Text(
                         'Auto-Detect USB Device',
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -780,31 +758,23 @@ class _DeviceIntelligenceAdminTabState
                                     );
                                 if (!mounted) return;
                                 setState(() {});
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      scans.isEmpty
-                                          ? 'Parallel USB Hub: 0 active ADB devices attached.'
-                                          : 'Parallel USB Hub scanned ${scans.length} devices simultaneously!',
-                                    ),
-                                  ),
+                                TmgMessenger.info(
+                                  context,
+                                  scans.isEmpty
+                                      ? 'Parallel USB Hub: 0 active ADB devices attached.'
+                                      : 'Parallel USB Hub scanned ${scans.length} devices simultaneously!',
                                 );
                               } catch (e) {
                                 if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    backgroundColor: TmgColors.statusRed,
-                                    content: Text(e.toString()),
-                                  ),
-                                );
+                                TmgMessenger.error(context, e.toString());
                               }
                             },
                       icon: const Icon(Icons.hub, size: 16),
                       label: const Text(
                         'Parallel USB Hub',
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -885,7 +855,7 @@ class _DeviceIntelligenceAdminTabState
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFCBD5E1)),
                     ),
                     child: Column(
@@ -895,7 +865,7 @@ class _DeviceIntelligenceAdminTabState
                           children: [
                             const Icon(
                               Icons.memory,
-                              size: 15,
+                              size: 16,
                               color: Color(0xFF0F766E),
                             ),
                             const SizedBox(width: 6),
@@ -903,7 +873,7 @@ class _DeviceIntelligenceAdminTabState
                               child: Text(
                                 'LIVE HARDWARE TELEMETRY (${_lastProbeSnapshot!.connectionMode})',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   fontSize: 11,
                                   color: Color(0xFF0F172A),
                                 ),
@@ -912,7 +882,7 @@ class _DeviceIntelligenceAdminTabState
                             Text(
                               _lastProbeSnapshot!.osVersion,
                               style: const TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF0F766E),
                               ),
@@ -966,7 +936,7 @@ class _DeviceIntelligenceAdminTabState
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.statusGreen,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: activeStation == null
                       ? null
@@ -1001,7 +971,7 @@ class _DeviceIntelligenceAdminTabState
                             hardwareChecks: _checks,
                           );
                         }),
-                  icon: const Icon(Icons.fact_check, size: 18),
+                  icon: const Icon(Icons.fact_check, size: 20),
                   label: Text(
                     activeStation == null
                         ? 'Create a Station First'
@@ -1025,7 +995,7 @@ class _DeviceIntelligenceAdminTabState
                               pkg.isInstalled
                                   ? Icons.check_circle
                                   : Icons.install_desktop,
-                              size: 15,
+                              size: 16,
                               color: pkg.isInstalled
                                   ? TmgColors.statusGreen
                                   : const Color(0xFF0284C7),
@@ -1045,14 +1015,11 @@ class _DeviceIntelligenceAdminTabState
                                     pkg.installerPath,
                                   );
                               if (!mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    ok
-                                        ? 'Opened ${pkg.brandLabel} (${pkg.installerPath})'
-                                        : 'Driver path: ${pkg.driveOrPath}',
-                                  ),
-                                ),
+                              TmgMessenger.info(
+                                context,
+                                ok
+                                    ? 'Opened ${pkg.brandLabel} (${pkg.installerPath})'
+                                    : 'Driver path: ${pkg.driveOrPath}',
                               );
                             },
                           ),
@@ -1105,13 +1072,13 @@ class _DeviceIntelligenceAdminTabState
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0F766E),
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                       ),
                       onPressed: _sendOwnerVerificationCode,
                       icon: const Icon(Icons.send_to_mobile, size: 16),
                       label: const Text(
                         'Send & Auto-Fill Code',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   ],
@@ -1154,19 +1121,14 @@ class _DeviceIntelligenceAdminTabState
                                         workflowType: wf,
                                         ownerConsentVerified: _ownerConsent,
                                       );
-                                      ScaffoldMessenger.of(
+                                      TmgMessenger.info(
                                         context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Logged authorized workflow: $wf',
-                                          ),
-                                        ),
+                                        'Logged authorized workflow: $wf',
                                       );
                                     }),
                               child: Text(
                                 wf.replaceAll('_', ' '),
-                                style: const TextStyle(fontSize: 10.5),
+                                style: const TextStyle(fontSize: 11),
                               ),
                             ),
                           )
@@ -1207,7 +1169,7 @@ class _DeviceIntelligenceAdminTabState
                             docType: t,
                           );
                         }),
-                        icon: const Icon(Icons.verified, size: 15),
+                        icon: const Icon(Icons.verified, size: 16),
                         label: Text(
                           'Issue ${t.label}',
                           style: const TextStyle(fontSize: 11),
@@ -1229,7 +1191,7 @@ class _DeviceIntelligenceAdminTabState
               title: Text(
                 '${c.docType.label} - ${c.certificateId}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
@@ -1294,7 +1256,7 @@ class _DeviceIntelligenceAdminTabState
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: TmgColors.statusGreen,
-                                foregroundColor: Colors.white,
+                                foregroundColor: TmgColors.onBrand,
                               ),
                               onPressed: () {
                                 final sellPrice =
@@ -1334,12 +1296,9 @@ class _DeviceIntelligenceAdminTabState
                                 buyCtrl.dispose();
                                 sellCtrl.dispose();
                                 Navigator.pop(dCtx);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Listed Certified ${c.deviceModel} (${c.certificateId}) in POS Inventory!',
-                                    ),
-                                  ),
+                                TmgMessenger.info(
+                                  context,
+                                  'Listed Certified ${c.deviceModel} (${c.certificateId}) in POS Inventory!',
                                 );
                               },
                               icon: const Icon(Icons.check, size: 16),
@@ -1365,6 +1324,9 @@ class _DeviceIntelligenceAdminTabState
                           await DevicePdfCertificateGenerator.buildCertificatePdf(
                             certificate: c,
                             scan: scan,
+                            language: SupportedLanguage.fromCode(
+                              widget.store.preferredLanguageCode,
+                            ),
                           );
                       await Printing.sharePdf(
                         bytes: bytes,
@@ -1395,7 +1357,7 @@ class _DeviceIntelligenceAdminTabState
               title: Text(
                 'Convert Latest Scan (${engine.scans.first.model}) to Enterprise Asset',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
@@ -1432,25 +1394,21 @@ class _DeviceIntelligenceAdminTabState
                         costPrice: 320,
                         sellingPrice: 450,
                       );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusGreen,
-                          content: Text(
-                            'Synced to POS Inventory: ${item.name}',
-                          ),
-                        ),
+                      TmgMessenger.success(
+                        context,
+                        'Synced to POS Inventory: ${item.name}',
                       );
                     }),
                     icon: const Icon(Icons.add_business, size: 16),
                     label: const Text(
                       'Sync Scan to POS Inventory',
-                      style: TextStyle(fontSize: 11.5),
+                      style: TextStyle(fontSize: 12),
                     ),
                   ),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () async {
                       try {
@@ -1464,28 +1422,19 @@ class _DeviceIntelligenceAdminTabState
                             );
                         if (!mounted) return;
                         setState(() {});
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: TmgColors.statusGreen,
-                            content: Text(
-                              'Published Certified Listing: ${item.name}',
-                            ),
-                          ),
+                        TmgMessenger.success(
+                          context,
+                          'Published Certified Listing: ${item.name}',
                         );
                       } catch (e) {
                         if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: TmgColors.statusRed,
-                            content: Text(e.toString()),
-                          ),
-                        );
+                        TmgMessenger.error(context, e.toString());
                       }
                     },
                     icon: const Icon(Icons.storefront, size: 16),
                     label: const Text(
                       'Publish Certified Listing to Marketplace',
-                      style: TextStyle(fontSize: 11.5),
+                      style: TextStyle(fontSize: 12),
                     ),
                   ),
                 ],
@@ -1494,7 +1443,7 @@ class _DeviceIntelligenceAdminTabState
           ),
         ...engine.deviceRegistry.values.map(
           (reg) => Card(
-            color: Colors.blueGrey.shade50,
+            color: TmgColors.bgLight,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -1503,14 +1452,17 @@ class _DeviceIntelligenceAdminTabState
                   Text(
                     'DEVICE REGISTRY TIMELINE - ${reg.model} (IMEI/Serial: ${reg.imeiOrSerial})',
                     style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
                   Text(
                     'Health: ${reg.latestHealthScore}/100 - Asset: ${reg.assetId ?? "N/A"} - Cert: ${reg.latestCertificateId ?? "N/A"} - Marketplace: ${reg.publishedToMarketplace ? "LIVE" : "Private"}',
-                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   ...reg.timeline.map(
@@ -1534,13 +1486,13 @@ class _DeviceIntelligenceAdminTabState
               title: Text(
                 '${a.assetId} - ${a.deviceModel} (${a.imeiOrSerial})',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
               subtitle: Text(
                 'Owner: ${a.ownerName} - Dept: ${a.department} - Location: ${a.locationBranch}\nHealth: ${a.healthScore}/100 - Warranty: ${a.warrantyStatus}',
-                style: const TextStyle(fontSize: 11.5),
+                style: const TextStyle(fontSize: 12),
               ),
             ),
           ),
@@ -1584,31 +1536,31 @@ class _DeviceIntelligenceAdminTabState
               children: [
                 Text(
                   'Total Devices Tested: $totalTested',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   'Phones: $phones',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   'Computers: $computers',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   'Failures Found: $failures',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     color: TmgColors.statusRed,
                   ),
                 ),
                 Text(
                   'Certificates Issued: ${engine.certificates.length}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   'Diagnostic Revenue: USD ${revenue.toStringAsFixed(2)}',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     color: TmgColors.statusGreen,
                   ),
                 ),
@@ -1624,7 +1576,7 @@ class _DeviceIntelligenceAdminTabState
               children: [
                 const Text(
                   'GLOBAL ENTERPRISE SEARCH (IMEI, SERIAL, ASSET, CERT, STATION, TECH)',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -1648,15 +1600,15 @@ class _DeviceIntelligenceAdminTabState
                             label: Text(
                               h['type'] ?? '',
                               style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                           title: Text(
                             h['title'] ?? '',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12,
                             ),
                           ),
@@ -1672,13 +1624,16 @@ class _DeviceIntelligenceAdminTabState
                   'STRIPE & TAP STATION BILLING METERING: ${billing['licensedStations']} Stations - Quota ${billing['diagnosticsUsed']}/${billing['totalDeviceQuota']} - MRR USD ${billing['monthlyRecurringUsd']} (QAR ${billing['monthlyRecurringQar']})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: TmgColors.primaryNavy,
                   ),
                 ),
                 Text(
                   'Avg Fleet Battery Health: ${adv['averageBatteryHealth']}% - Active Branches: ${(adv['byBranch'] as Map).length}',
-                  style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: TmgColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -1686,7 +1641,7 @@ class _DeviceIntelligenceAdminTabState
         ),
         if (ai != null)
           Card(
-            color: Colors.blueGrey.shade50,
+            color: TmgColors.bgLight,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -1695,15 +1650,15 @@ class _DeviceIntelligenceAdminTabState
                   const Text(
                     'AI INTELLIGENCE LAYER - PREDICTIVE MAINTENANCE & VALUATION',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Device: ${ai.deviceModel} (Health Score: ${ai.currentHealthScore}/100)',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     'Failure Prediction: ${ai.failurePrediction}',
@@ -1720,7 +1675,7 @@ class _DeviceIntelligenceAdminTabState
                   Text(
                     'Est. Trade-In Value: USD ${ai.estimatedTradeInUsd} - Est. Certified Resale Value: USD ${ai.estimatedResaleUsd}',
                     style: const TextStyle(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                       color: TmgColors.statusGreen,
                     ),
                   ),
@@ -1742,13 +1697,13 @@ class _DeviceIntelligenceAdminTabState
                 dense: true,
                 leading: const Icon(
                   Icons.verified_user_outlined,
-                  size: 18,
+                  size: 20,
                   color: TmgColors.primaryNavy,
                 ),
                 title: Text(
                   '${log.action} - ${log.actorName} (${log.actorRole.label})',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),

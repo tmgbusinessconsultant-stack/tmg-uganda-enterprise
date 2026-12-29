@@ -36,7 +36,8 @@ class PosDomainService {
         actorName: workerName,
         businessId: store.activeBusiness.id,
         action: AuditEvents.saleCreated,
-        details: 'Receipt ${receipt.receiptNumber} (${store.formatMoney(receipt.finalTotalUGX)}) via ${paymentMethod.displayName}.',
+        details:
+            'Receipt ${receipt.receiptNumber} (${store.formatMoney(receipt.finalTotalUGX)}) via ${paymentMethod.displayName}.',
       );
     }
     return receipt;
@@ -47,17 +48,21 @@ class InventoryDomainService {
   final TmgStore store;
   const InventoryDomainService(this.store);
 
-  List<CatalogItemModel> itemsForBranch(String branchId) => store.itemsForBranch(branchId);
+  List<CatalogItemModel> itemsForBranch(String branchId) =>
+      store.itemsForBranch(branchId);
 
   String? createItem(CatalogItemModel item) {
     final err = store.addCatalogItem(item);
     if (err == null) {
       AuditLogService.record(
         actorRole: store.currentUserRole ?? 'BOSS',
-        actorName: store.loggedInUserName.isEmpty ? store.activeBusiness.bossName : store.loggedInUserName,
+        actorName: store.loggedInUserName.isEmpty
+            ? store.activeBusiness.bossName
+            : store.loggedInUserName,
         businessId: store.activeBusiness.id,
         action: AuditEvents.itemCreated,
-        details: 'Created item "${item.name}" at ${store.formatMoney(item.sellingPriceUGX)}.',
+        details:
+            'Created item "${item.name}" at ${store.formatMoney(item.sellingPriceUGX)}.',
       );
     }
     return err;

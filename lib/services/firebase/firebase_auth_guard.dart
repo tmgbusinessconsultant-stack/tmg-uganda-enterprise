@@ -21,7 +21,8 @@ class FirebaseAuthGuard {
   static Future<bool> hasActiveLocalActor({String? businessId}) async {
     final user = currentUser;
     if (user == null || user.isAnonymous) return false;
-    final claims = (await user.getIdTokenResult()).claims ?? const <String, dynamic>{};
+    final claims =
+        (await user.getIdTokenResult()).claims ?? const <String, dynamic>{};
     return claims['actorSession'] == true &&
         (businessId == null || claims['businessId'] == businessId) &&
         claims['role'] is String &&
@@ -100,7 +101,9 @@ class FirebaseAuthGuard {
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.isAnonymous || (user.email ?? '').trim().isEmpty) {
-      throw StateError('Sign in with your verified email account before changing email.');
+      throw StateError(
+        'Sign in with your verified email account before changing email.',
+      );
     }
     final cred = EmailAuthProvider.credential(
       email: user.email!.trim(),

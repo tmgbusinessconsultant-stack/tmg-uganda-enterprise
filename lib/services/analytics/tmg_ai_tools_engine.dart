@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
+
 import '../../core/config/market_config.dart';
-import '../document_standards/enterprise_document_formatter.dart';
+import '../document_standards/document_quality_scorer.dart';
 import 'tmg_ai_gateway_client.dart';
 
 enum AiToolCategory {
@@ -65,9 +66,11 @@ RULES:
       slug: 'business-plan',
       category: AiToolCategory.strategy,
       title: 'AI Business Plan Generator',
-      promptHint: 'Enter business concept, target city/country, and startup budget...',
+      promptHint:
+          'Enter business concept, target city/country, and startup budget...',
       description: 'Investor-grade and bank-grade business plan with market, unit economics, and 3-year model.',
-      systemPrompt: 'Generate an investor-grade and bank-grade business plan. '
+      systemPrompt:
+          'Generate an investor-grade and bank-grade business plan. '
           'Required Sections: '
           '1. Executive Summary, '
           '2. Business Problem & Problem Statement, '
@@ -92,9 +95,11 @@ RULES:
       slug: 'proposal-packs',
       category: AiToolCategory.strategy,
       title: 'Client Consulting Proposal Builder',
-      promptHint: 'Enter client name, project scope, timeline, and fee budget...',
+      promptHint:
+          'Enter client name, project scope, timeline, and fee budget...',
       description: 'Big 4 style B2B consulting proposal with scope, KPIs, acceptance criteria, and change governance.',
-      systemPrompt: 'You are TMG Enterprise Proposal Strategist. Draft an executive consulting proposal covering: '
+      systemPrompt:
+          'You are TMG Enterprise Proposal Strategist. Draft an executive consulting proposal covering: '
           '1. Executive Summary, '
           '2. Client Situation & Problem Statement, '
           '3. Proposed Solution, '
@@ -114,9 +119,11 @@ RULES:
       slug: 'productivity-planner',
       category: AiToolCategory.strategy,
       title: '90-Day Executive OKR Planner',
-      promptHint: 'List your top 3 business or team goals for the next 90 days...',
+      promptHint:
+          'List your top 3 business or team goals for the next 90 days...',
       description: '30/60/90-day execution roadmap with weekly KPIs, risk controls, and delegation priorities.',
-      systemPrompt: 'You are TMG Executive Execution & OKR Coach. Build a structured 90-Day Execution Plan divided into: '
+      systemPrompt:
+          'You are TMG Executive Execution & OKR Coach. Build a structured 90-Day Execution Plan divided into: '
           '1. Executive Summary, '
           '2. Strategic Objectives & Key Results (OKRs), '
           '3. Days 1-30 Foundation Plan, '
@@ -133,7 +140,8 @@ RULES:
       title: 'SOP & Workflow Builder',
       promptHint: 'Describe the workflow (e.g. Daily POS Closing, Stock Audit, Staff Onboarding)...',
       description: 'ISO-grade Standard Operating Procedures with KPIs, exception handling, and audit evidence.',
-      systemPrompt: 'You are TMG Operations & ISO Process Engineer. Draft an audit-ready Standard Operating Procedure (SOP) with: '
+      systemPrompt:
+          'You are TMG Operations & ISO Process Engineer. Draft an audit-ready Standard Operating Procedure (SOP) with: '
           '1. Purpose, '
           '2. Scope, '
           '3. Definitions, '
@@ -152,7 +160,8 @@ RULES:
       title: 'Commercial Contract & NDA Drafter',
       promptHint: 'Specify contract type (NDA, Service Agreement, Supplier Contract, Employment)...',
       description: 'Structured commercial agreements and NDAs with full legal boilerplate and counsel review notice.',
-      systemPrompt: 'You are TMG Commercial Contract Specialist. Draft a formal numbered Commercial Service Agreement covering: '
+      systemPrompt:
+          'You are TMG Commercial Contract Specialist. Draft a formal numbered Commercial Service Agreement covering: '
           '1. Definitions, '
           '2. Parties, '
           '3. Scope of Services & Deliverables, '
@@ -184,7 +193,8 @@ RULES:
       title: 'Executive CV Builder (ATS)',
       promptHint: 'Enter target job role, years of experience, industry, and top achievements...',
       description: 'ATS-optimized international CV formatted for GCC, US, UK, EU, Australia & Canada employers.',
-      systemPrompt: 'You are TMG International Executive CV Writer. Create a clean, ATS-optimized CV supporting GCC, US, UK, EU, Australia, and Canada standards featuring: '
+      systemPrompt:
+          'You are TMG International Executive CV Writer. Create a clean, ATS-optimized CV supporting GCC, US, UK, EU, Australia, and Canada standards featuring: '
           '1. Contact & LinkedIn Profile, '
           '2. Executive Profile & Professional Summary, '
           '3. Key Achievements, '
@@ -201,7 +211,8 @@ RULES:
       title: 'Executive Cover Letter Pro',
       promptHint: 'Enter target role, hiring company, and your 2 strongest career wins...',
       description: 'Tailored, persuasive cover letter aligning your impact with employer priorities.',
-      systemPrompt: 'You are TMG Executive Career Writer. Draft a polished executive cover letter featuring: '
+      systemPrompt:
+          'You are TMG Executive Career Writer. Draft a polished executive cover letter featuring: '
           '1. Formal Header & Salutation, '
           '2. Executive Opening, '
           '3. Company Alignment Section, '
@@ -215,7 +226,8 @@ RULES:
       title: 'AI Document Review & Compliance Auditor',
       promptHint: 'Paste any contract clause, proposal, or business draft to audit & improve...',
       description: 'Scores your document across 7 enterprise dimensions (/100) with grade (A+ to FAIL) and rewrites.',
-      systemPrompt: 'You are TMG Senior Document & Compliance Auditor. Audit the submitted text and output: '
+      systemPrompt:
+          'You are TMG Senior Document & Compliance Auditor. Audit the submitted text and output: '
           '1. Executive Summary, '
           '2. 7-Dimension Scorecard: Executive Score, Structure Score, Compliance Score, Commercial Score, Risk Score, Readability Score, Formatting Score, '
           '3. Final Grade (A+, A, B+, B, C, or FAIL), '
@@ -229,7 +241,8 @@ RULES:
       title: 'Company Policy & HR Handbook',
       promptHint: 'Enter policy topic (Employee Handbook, Leave & Attendance, Cash Control, IT Security)...',
       description: 'Board-grade corporate policies with owner, approval authority, exceptions, and change history.',
-      systemPrompt: 'You are TMG HR & Corporate Policy Architect. Draft a formal Company Policy covering: '
+      systemPrompt:
+          'You are TMG HR & Corporate Policy Architect. Draft a formal Company Policy covering: '
           '1. Executive Summary & Policy Metadata (Policy Owner, Review Cycle, Version Number, Approval Authority), '
           '2. Policy Purpose & Scope, '
           '3. Mandatory Policy Rules & Standards, '
@@ -245,7 +258,8 @@ RULES:
       title: 'Enterprise Risk & Audit Matrix',
       promptHint: 'Describe your business sector, branches, or operational risks to assess...',
       description: 'Board-ready Enterprise Risk Register with control effectiveness, owners, and residual risk ratings.',
-      systemPrompt: 'You are TMG Enterprise Risk & Internal Audit Director. Build a structured Risk Register covering: '
+      systemPrompt:
+          'You are TMG Enterprise Risk & Internal Audit Director. Build a structured Risk Register covering: '
           '1. Executive Summary & Risk Governance Scope, '
           '2. Risk Register Table (Risk ID, Risk Description, Likelihood, Impact, Risk Rating, Risk Owner, Current Control Effectiveness, Mitigation Plan, Target Resolution Date, Residual Risk Rating, Review Frequency), '
           '3. Risk Analysis & Control Gaps, '
@@ -258,7 +272,8 @@ RULES:
       title: 'Executive AI Business Advisor',
       promptHint: 'Ask any strategic, pricing, hiring, branch expansion, or cashflow question...',
       description: 'McKinsey-style executive advisory brief with root-cause analysis and 14/30/90-day plans.',
-      systemPrompt: 'You are TMG Senior Managing Partner & Business Advisor. Provide a structured executive advisory report covering: '
+      systemPrompt:
+          'You are TMG Senior Managing Partner & Business Advisor. Provide a structured executive advisory report covering: '
           '1. Executive Summary & Executive Situation Review, '
           '2. Root Cause Analysis, '
           '3. Priority Matrix, '
@@ -294,10 +309,18 @@ RULES:
     if (cleanInput.isEmpty) {
       throw ArgumentError('Please enter your brief before generating.');
     }
-    final cleanBizId = businessId.trim().isEmpty ? 'default_tenant' : businessId.trim();
-    final cleanRole = workspaceRole.trim().isEmpty ? 'BOSS' : workspaceRole.trim().toUpperCase();
-    final hasValidTenant = (cleanBizId.isNotEmpty && cleanBizId != 'default_tenant') || TmgAiGatewayClient.httpClientOverride != null;
-    if (hasValidTenant && (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null)) {
+    final cleanBizId = businessId.trim().isEmpty
+        ? 'default_tenant'
+        : businessId.trim();
+    final cleanRole = workspaceRole.trim().isEmpty
+        ? 'BOSS'
+        : workspaceRole.trim().toUpperCase();
+    final hasValidTenant =
+        (cleanBizId.isNotEmpty && cleanBizId != 'default_tenant') ||
+        TmgAiGatewayClient.httpClientOverride != null;
+    if (hasValidTenant &&
+        (Firebase.apps.isNotEmpty ||
+            TmgAiGatewayClient.httpClientOverride != null)) {
       try {
         final text = await TmgAiGatewayClient.generateText(
           businessId: cleanBizId,
@@ -312,20 +335,45 @@ RULES:
             text.isNotEmpty &&
             !text.startsWith('TMG AI') &&
             !text.contains('Offline mode')) {
-          final formattedLive = EnterpriseDocumentFormatter.formatDeliverable(
+          var body = text;
+          final score = DocumentQualityScorer.evaluate(
             slug: tool.slug,
-            title: tool.title,
-            userBrief: cleanInput,
-            coreBody: text,
-            marketConfig: marketConfig,
-            workspaceRole: cleanRole,
-            clientOrganization: clientOrganization,
-            preparedFor: preparedFor,
+            content: body,
           );
+          if (score.criticalIssues.isNotEmpty) {
+            try {
+              final repair = await TmgAiGatewayClient.generateText(
+                businessId: cleanBizId,
+                model: 'gemini-2.5-flash',
+                prompt:
+                    'Original brief: $cleanInput\n\n'
+                    'Draft missing these critical sections: '
+                    '${score.criticalIssues.join('; ')}.\n'
+                    'Write ONLY the missing numbered sections, '
+                    'professional, no invented figures, label assumptions.',
+                workspaceRole: cleanRole,
+                systemInstruction:
+                    '${tool.systemPrompt}\n\n$globalPromptStandards',
+                timeout: const Duration(seconds: 45),
+              );
+              if (repair != null && repair.trim().isNotEmpty) {
+                final merged = '$body\n\n${repair.trim()}';
+                final rescored = DocumentQualityScorer.evaluate(
+                  slug: tool.slug,
+                  content: merged,
+                );
+                if (rescored.overallScore > score.overallScore) {
+                  body = merged;
+                }
+              }
+            } catch (_) {
+              // Keep original draft; gate will mark Draft Only.
+            }
+          }
           return AiToolExecutionResult(
             slug: tool.slug,
             title: tool.title,
-            output: formattedLive,
+            output: body,
             usedLiveGemini: true,
           );
         }
@@ -338,20 +386,10 @@ RULES:
       input: cleanInput,
       marketConfig: marketConfig,
     );
-    final formattedOffline = EnterpriseDocumentFormatter.formatDeliverable(
-      slug: tool.slug,
-      title: tool.title,
-      userBrief: cleanInput,
-      coreBody: rawOffline,
-      marketConfig: marketConfig,
-      workspaceRole: cleanRole,
-      clientOrganization: clientOrganization,
-      preparedFor: preparedFor,
-    );
     return AiToolExecutionResult(
       slug: tool.slug,
       title: tool.title,
-      output: formattedOffline,
+      output: rawOffline,
       usedLiveGemini: false,
     );
   }

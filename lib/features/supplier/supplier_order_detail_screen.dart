@@ -1,14 +1,20 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
+
+import '../../core/localization/language_governance_engine.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
 import '../../services/exports/voucher_print_service.dart';
 import '../../services/offline/tmg_store.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class SupplierOrderDetailScreen extends StatefulWidget {
   final TmgStore store;
@@ -21,7 +27,8 @@ class SupplierOrderDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<SupplierOrderDetailScreen> createState() => _SupplierOrderDetailScreenState();
+  State<SupplierOrderDetailScreen> createState() =>
+      _SupplierOrderDetailScreenState();
 }
 
 class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
@@ -39,11 +46,17 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
     super.dispose();
   }
 
-  static double _haversineKm(double lat1, double lng1, double lat2, double lng2) {
+  static double _haversineKm(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
     const earthRadiusKm = 6371.0;
     final dLat = (lat2 - lat1) * math.pi / 180.0;
     final dLng = (lng2 - lng1) * math.pi / 180.0;
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(lat1 * math.pi / 180.0) *
             math.cos(lat2 * math.pi / 180.0) *
             math.sin(dLng / 2) *
@@ -52,9 +65,15 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
   }
 
   String _distanceLabel(SupplierOrder order) {
-    if (order.lastLat == null || order.lastLng == null) return 'Distance unavailable';
-    final branches = widget.store.activeBusiness.branches.where((b) => b.id == order.branchId).toList();
-    if (branches.isEmpty || branches.first.latitude == null || branches.first.longitude == null) {
+    if (order.lastLat == null || order.lastLng == null) {
+      return 'Distance unavailable';
+    }
+    final branches = widget.store.activeBusiness.branches
+        .where((b) => b.id == order.branchId)
+        .toList();
+    if (branches.isEmpty ||
+        branches.first.latitude == null ||
+        branches.first.longitude == null) {
       return 'Distance unavailable';
     }
     final km = _haversineKm(
@@ -76,9 +95,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
     );
     if (err != null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)),
-        );
+        TmgMessenger.error(context, err);
       }
       return;
     }
@@ -95,7 +112,11 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
         if (matches.isEmpty) {
           return Scaffold(
             appBar: AppBar(title: const Text('Order Not Found')),
-            body: const Center(child: Text('Order unavailable or not assigned to your supplier account.')),
+            body: const Center(
+              child: Text(
+                'Order unavailable or not assigned to your supplier account.',
+              ),
+            ),
           );
         }
         final order = matches.first;
@@ -104,8 +125,11 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
         return Scaffold(
           appBar: AppBar(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
-            title: Text('Order ${order.id}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            foregroundColor: TmgColors.onBrand,
+            title: Text(
+              'Order ${order.id}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
             actions: [
               IconButton(
                 tooltip: 'Download / Share PO PDF',
@@ -114,6 +138,9 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                   business: widget.store.activeBusiness,
                   order: order,
                   supplierPhone: widget.store.currentSupplier?.phone ?? '',
+                  language: SupportedLanguage.fromCode(
+                    widget.store.preferredLanguageCode,
+                  ),
                 ),
               ),
             ],
@@ -134,21 +161,44 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                             backgroundColor: TmgColors.primaryNavy,
                             label: Text(
                               SupplierOrderStatus.label(order.status),
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              style: const TextStyle(
+                                color: TmgColors.onBrand,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                           Text(
-                            CurrencyService.format(order.totalAmount, order.currencyCode),
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: TmgColors.primaryNavy),
+                            CurrencyService.format(
+                              order.totalAmount,
+                              order.currencyCode,
+                            ),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 20,
+                              color: TmgColors.primaryNavy,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text('Deliver To: ${order.branchName}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('Needed By: $neededStr  \u2022  Payment: ${order.paymentMethod}', style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+                      Text(
+                        'Deliver To: ${order.branchName}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        'Needed By: $neededStr  \u2022  Payment: ${order.paymentMethod}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: TmgColors.textSecondary,
+                        ),
+                      ),
                       if (order.note.trim().isNotEmpty) ...[
                         const SizedBox(height: 6),
-                        Text('Owner Note: ${order.note}', style: const TextStyle(fontSize: 12.5)),
+                        Text(
+                          'Owner Note: ${order.note}',
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ],
                     ],
                   ),
@@ -161,7 +211,14 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('ORDER ITEMS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy)),
+                      const Text(
+                        'ORDER ITEMS',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: TmgColors.primaryNavy,
+                        ),
+                      ),
                       const Divider(),
                       ...order.items.map(
                         (it) => Padding(
@@ -169,10 +226,19 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Expanded(child: Text('${it.name} (${it.qty} ${it.unit})')),
+                              Expanded(
+                                child: Text(
+                                  '${it.name} (${it.qty} ${it.unit})',
+                                ),
+                              ),
                               Text(
-                                CurrencyService.format(it.lineTotal, order.currencyCode),
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                CurrencyService.format(
+                                  it.lineTotal,
+                                  order.currencyCode,
+                                ),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
@@ -191,14 +257,32 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('DESTINATION SHOP DROP-OFF PIN', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.primaryNavy)),
+                        const Text(
+                          'DESTINATION SHOP DROP-OFF PIN',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            color: TmgColors.primaryNavy,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text('${order.branchName} (${order.dropOffLat!.toStringAsFixed(4)}, ${order.dropOffLng!.toStringAsFixed(4)})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        Text(
+                          '${order.branchName} (${order.dropOffLat!.toStringAsFixed(4)}, ${order.dropOffLng!.toStringAsFixed(4)})',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.primaryNavy,
+                            foregroundColor: TmgColors.onBrand,
+                          ),
                           onPressed: () => launchUrl(
-                            Uri.parse('https://google.com{order.dropOffLat},${order.dropOffLng}'),
+                            Uri.parse(
+                              'https://google.com{order.dropOffLat},${order.dropOffLng}',
+                            ),
                             mode: LaunchMode.externalApplication,
                           ),
                           icon: const Icon(Icons.navigation, size: 16),
@@ -212,7 +296,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
               if (order.status == SupplierOrderStatus.onTheWay) ...[
                 const SizedBox(height: 10),
                 Card(
-                  color: Colors.green.shade50,
+                  color: TmgColors.activeSurface,
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(
@@ -220,67 +304,104 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                       children: [
                         const Text(
                           'DELIVERY LOCATION SHARE (MANUAL TAP ONLY \u2022 ON_THE_WAY)',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: TmgColors.executiveGreen),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            color: TmgColors.executiveGreen,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           order.lastLat != null && order.lastLng != null
                               ? 'Pin: ${order.lastLat!.toStringAsFixed(4)}, ${order.lastLng!.toStringAsFixed(4)} (${_distanceLabel(order)})'
                               : 'Tap below to share your current delivery location with Owner.',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         if (order.lastLat != null && order.lastLng != null)
                           TextButton.icon(
                             onPressed: () => launchUrl(
-                              Uri.parse('https://maps.google.com/?q=${order.lastLat},${order.lastLng}'),
+                              Uri.parse(
+                                'https://maps.google.com/?q=${order.lastLat},${order.lastLng}',
+                              ),
                               mode: LaunchMode.externalApplication,
                             ),
                             icon: const Icon(Icons.map, size: 16),
-                            label: Text('Open Map Pin \u2022 ${_distanceLabel(order)}'),
+                            label: Text(
+                              'Open Map Pin \u2022 ${_distanceLabel(order)}',
+                            ),
                           ),
                         const SizedBox(height: 8),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: TmgColors.executiveGreen,
+                            foregroundColor: TmgColors.onBrand,
+                          ),
                           onPressed: _fetchingGps
                               ? null
                               : () async {
-                                  final messenger = ScaffoldMessenger.of(context);
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
+                                  );
                                   setState(() => _fetchingGps = true);
                                   try {
-                                    var perm = await Geolocator.checkPermission();
+                                    var perm =
+                                        await Geolocator.checkPermission();
                                     if (perm == LocationPermission.denied) {
-                                      perm = await Geolocator.requestPermission();
+                                      perm =
+                                          await Geolocator.requestPermission();
                                     }
-                                    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+                                    if (perm == LocationPermission.denied ||
+                                        perm ==
+                                            LocationPermission.deniedForever) {
                                       messenger.showSnackBar(
                                         const SnackBar(
                                           backgroundColor: TmgColors.statusRed,
-                                          content: Text('GPS permission denied \u2014 enter coordinates manually below.'),
+                                          content: Text(
+                                            'GPS permission denied \u2014 enter coordinates manually below.',
+                                          ),
                                         ),
                                       );
                                     } else {
-                                      final pos = await Geolocator.getCurrentPosition();
-                                      _latCtrl.text = pos.latitude.toStringAsFixed(5);
-                                      _lngCtrl.text = pos.longitude.toStringAsFixed(5);
+                                      final pos =
+                                          await Geolocator.getCurrentPosition();
+                                      _latCtrl.text = pos.latitude
+                                          .toStringAsFixed(5);
+                                      _lngCtrl.text = pos.longitude
+                                          .toStringAsFixed(5);
                                       widget.store.shareSupplierOrderLocation(
                                         orderId: order.id,
                                         lat: pos.latitude,
                                         lng: pos.longitude,
                                       );
                                       messenger.showSnackBar(
-                                        const SnackBar(content: Text('Location shared!')),
+                                        const SnackBar(
+                                          content: Text('Location shared!'),
+                                        ),
                                       );
                                     }
                                   } catch (_) {
                                     messenger.showSnackBar(
-                                      const SnackBar(content: Text('GPS unavailable \u2014 enter coordinates manually below.')),
+                                      const SnackBar(
+                                        content: Text(
+                                          'GPS unavailable \u2014 enter coordinates manually below.',
+                                        ),
+                                      ),
                                     );
                                   } finally {
-                                    if (mounted) setState(() => _fetchingGps = false);
+                                    if (mounted) {
+                                      setState(() => _fetchingGps = false);
+                                    }
                                   }
                                 },
-                          icon: const Icon(Icons.my_location, size: 17),
-                          label: Text(order.lastLat == null ? 'Share Current Location (GPS)' : 'Update Location (GPS)'),
+                          icon: const Icon(Icons.my_location, size: 16),
+                          label: Text(
+                            order.lastLat == null
+                                ? 'Share Current Location (GPS)'
+                                : 'Update Location (GPS)',
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Row(
@@ -289,7 +410,11 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                               child: TextField(
                                 controller: _latCtrl,
                                 keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(labelText: 'Manual Lat', border: OutlineInputBorder(), isDense: true),
+                                decoration: const InputDecoration(
+                                  labelText: 'Manual Lat',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -297,7 +422,11 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                               child: TextField(
                                 controller: _lngCtrl,
                                 keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(labelText: 'Manual Lng', border: OutlineInputBorder(), isDense: true),
+                                decoration: const InputDecoration(
+                                  labelText: 'Manual Lng',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
                               ),
                             ),
                           ],
@@ -305,9 +434,16 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                         const SizedBox(height: 6),
                         OutlinedButton.icon(
                           onPressed: () {
-                            final lat = double.tryParse(_latCtrl.text.trim()) ?? 0.3476;
-                            final lng = double.tryParse(_lngCtrl.text.trim()) ?? 32.5825;
-                            widget.store.shareSupplierOrderLocation(orderId: order.id, lat: lat, lng: lng);
+                            final lat =
+                                double.tryParse(_latCtrl.text.trim()) ?? 0.3476;
+                            final lng =
+                                double.tryParse(_lngCtrl.text.trim()) ??
+                                32.5825;
+                            widget.store.shareSupplierOrderLocation(
+                              orderId: order.id,
+                              lat: lat,
+                              lng: lng,
+                            );
                           },
                           icon: const Icon(Icons.pin_drop, size: 16),
                           label: const Text('Save Manual Pin'),
@@ -320,7 +456,11 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
               const SizedBox(height: 14),
               if (order.status == SupplierOrderStatus.pending) ...[
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.executiveGreen,
+                    foregroundColor: TmgColors.onBrand,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                   onPressed: () => widget.store.updateSupplierOrderStatus(
                     orderId: order.id,
                     newStatus: SupplierOrderStatus.accepted,
@@ -332,11 +472,17 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _declineCtrl,
-                  decoration: const InputDecoration(labelText: 'Decline Reason (required to decline)', border: OutlineInputBorder(), isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Decline Reason (required to decline)',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(foregroundColor: TmgColors.statusRed),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: TmgColors.statusRed,
+                  ),
                   onPressed: () {
                     final err = widget.store.updateSupplierOrderStatus(
                       orderId: order.id,
@@ -345,7 +491,7 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                       actorSupplierId: widget.store.currentSupplierId,
                     );
                     if (err != null && mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)));
+                      TmgMessenger.error(context, err);
                     }
                   },
                   icon: const Icon(Icons.cancel),
@@ -354,7 +500,11 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
               ],
               if (order.status == SupplierOrderStatus.accepted)
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: TmgColors.onBrand,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                   onPressed: () => widget.store.updateSupplierOrderStatus(
                     orderId: order.id,
                     newStatus: SupplierOrderStatus.preparing,
@@ -365,7 +515,11 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                 ),
               if (order.status == SupplierOrderStatus.preparing)
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: TmgColors.primaryNavy, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: TmgColors.onBrand,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                   onPressed: () => widget.store.updateSupplierOrderStatus(
                     orderId: order.id,
                     newStatus: SupplierOrderStatus.onTheWay,
@@ -378,11 +532,17 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
                 OutlinedButton.icon(
                   onPressed: _pickDeliveryPhoto,
                   icon: const Icon(Icons.add_a_photo),
-                  label: Text('Attach Delivery Photo (JPG/PNG only \u2022 ${_deliveryPhotos.length}/5)'),
+                  label: Text(
+                    'Attach Delivery Photo (JPG/PNG only \u2022 ${_deliveryPhotos.length}/5)',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: TmgColors.statusGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.statusGreen,
+                    foregroundColor: TmgColors.onBrand,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                   onPressed: () => widget.store.updateSupplierOrderStatus(
                     orderId: order.id,
                     newStatus: SupplierOrderStatus.delivered,
@@ -400,5 +560,3 @@ class _SupplierOrderDetailScreenState extends State<SupplierOrderDetailScreen> {
     );
   }
 }
-
-

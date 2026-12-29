@@ -8,6 +8,8 @@ import '../dashboard/widgets/enterprise_hr_workforce_card.dart';
 import '../dashboard/widgets/enterprise_procurement_grn_card.dart';
 import '../dashboard/widgets/enterprise_retention_legal_hold_card.dart';
 
+import '../../core/theme/app_theme.dart';
+
 class RoleTailoredWorkspaceScreen extends StatelessWidget {
   final String businessId;
   final String actorName;
@@ -36,19 +38,22 @@ class RoleTailoredWorkspaceScreen extends StatelessWidget {
       key: const Key('role_tailored_workspace_screen'),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F294A),
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         elevation: 1,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               overflow: TextOverflow.ellipsis,
             ),
             Text(
               '$actorName \u2022 Currency: $currencyCode',
-              style: const TextStyle(fontSize: 11, color: Colors.white70),
+              style: const TextStyle(
+                fontSize: 11,
+                color: TmgColors.onBrandMuted,
+              ),
               overflow: TextOverflow.ellipsis,
             ),
           ],
@@ -63,16 +68,16 @@ class RoleTailoredWorkspaceScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: TmgColors.onBrand.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: TmgColors.onBrand54),
                 ),
                 child: Text(
                   'Health: ${health.overallHealthPercent}%',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: Colors.amberAccent,
+                    color: TmgColors.executiveGold,
                   ),
                 ),
               ),
@@ -92,7 +97,7 @@ class RoleTailoredWorkspaceScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
                   child: Column(
@@ -105,7 +110,7 @@ class RoleTailoredWorkspaceScreen extends StatelessWidget {
                         children: [
                           const Icon(
                             Icons.verified_user_outlined,
-                            size: 18,
+                            size: 20,
                             color: Color(0xFF0F294A),
                           ),
                           Text(
@@ -152,7 +157,7 @@ class RoleTailoredWorkspaceScreen extends StatelessWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: TmgColors.onBrand,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: const Color(0xFFE2E8F0),

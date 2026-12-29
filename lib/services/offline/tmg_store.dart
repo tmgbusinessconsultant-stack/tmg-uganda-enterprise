@@ -522,6 +522,20 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Persists a client's document-language preference so future
+  /// receipts/invoices auto-select it. No-op for walk-in/guest.
+  void setCustomerPreferredLanguage(String? customerId, String code) {
+    if (customerId == null || customerId.isEmpty) return;
+    for (final customer in allCustomers) {
+      if (customer.id == customerId &&
+          customer.preferredLanguage != code.trim().toLowerCase()) {
+        customer.preferredLanguage = code.trim().toLowerCase();
+        _saveToDisk();
+        notifyListeners();
+      }
+    }
+  }
+
   String adminMasterPin = defaultAdminMasterPin;
   int failedLoginAttempts = 0;
   DateTime? loginLockedUntil;
@@ -1915,15 +1929,20 @@ class TmgStore extends ChangeNotifier {
       customers.where((c) => c.creditBalanceUGX > 0).toList();
   List<SupplierModel> get suppliers =>
       allSuppliers.where((s) => s.businessId == activeBusinessId).toList();
-  ReconciledFinancialSummary reconciledFinancials({String branchId = 'ALL'}) =>
-      FinancialReconciliationService.reconcile(
-        businessId: activeBusinessId,
-        branchId: branchId,
-        records: records,
-        expenses: expenses,
-        receipts: receipts,
-        items: itemsForBranch(branchId),
-      );
+  ReconciledFinancialSummary reconciledFinancials({
+    String branchId = 'ALL',
+    DateTime? from,
+    DateTime? to,
+  }) => FinancialReconciliationService.reconcile(
+    businessId: activeBusinessId,
+    branchId: branchId,
+    records: records,
+    expenses: expenses,
+    receipts: receipts,
+    items: itemsForBranch(branchId),
+    from: from,
+    to: to,
+  );
 
   List<ExpenseModel> get expenses =>
       allExpenses.where((e) => e.businessId == activeBusinessId).toList()
@@ -3436,6 +3455,88 @@ class TmgStore extends ChangeNotifier {
       ),
     ]);
 
+    // Demo POS receipts: totals match DailyRecords exactly so COGS
+    // (catalog cost x qty) and sales reconciliation are real in demo.
+    PosReceiptModel demoReceipt({
+      required String id,
+      required String number,
+      required DateTime date,
+      required String cashier,
+      required double target,
+    }) {
+      const base = <(String, int)>[
+        ('demo_i1', 70),
+        ('demo_i2', 50),
+        ('demo_i3', 30),
+        ('demo_i4', 60),
+        ('demo_i5', 90),
+        ('demo_i6', 45),
+        ('demo_low_1', 80),
+      ];
+      final catalog = {
+        for (final i in allCatalogItems.where((i) => i.businessId == demoId))
+          i.id: i,
+      };
+      final baseTotal = base.fold<double>(
+        0,
+        (s, e) => s + catalog[e.$1]!.sellingPriceUGX * e.$2,
+      );
+      final scale = target / baseTotal;
+      final lines = <ReceiptLineItem>[];
+      double running = 0;
+      for (var idx = 0; idx < base.length; idx++) {
+        final item = catalog[base[idx].$1]!;
+        var qty = (base[idx].$2 * scale).round();
+        if (qty < 1) qty = 1;
+        var unit = item.sellingPriceUGX;
+        if (idx == base.length - 1) unit = (target - running) / qty;
+        running += unit * qty;
+        lines.add(
+          ReceiptLineItem(
+            itemId: item.id,
+            name: item.name,
+            category: item.category,
+            quantity: qty,
+            unitPrice: unit,
+          ),
+        );
+      }
+      return PosReceiptModel(
+        id: id,
+        receiptNumber: number,
+        businessId: demoId,
+        branchId: 'br_demo_1',
+        branchName: businesses
+            .where((b) => b.id == demoId)
+            .first
+            .branches
+            .first
+            .name,
+        cashierName: cashier,
+        items: lines,
+        subtotal: target,
+        finalTotal: target,
+        currencyCode: isGlobalMarket ? 'USD' : 'UGX',
+        createdAt: date,
+      );
+    }
+
+    allReceipts.addAll([
+      demoReceipt(
+        id: 'demo_rcpt_prev',
+        number: 'DEMO-0001',
+        date: DateTime.now().subtract(const Duration(days: 1)),
+        cashier: 'David (Shift Supervisor)',
+        target: isGlobalMarket ? 21800 : 2180000,
+      ),
+      demoReceipt(
+        id: 'demo_rcpt_today',
+        number: 'DEMO-0002',
+        date: DateTime.now(),
+        cashier: 'Sarah (Demo Cashier)',
+        target: isGlobalMarket ? 24500 : 2450000,
+      ),
+    ]);
     allCustomers.addAll([
       CustomerModel(
         id: 'demo_c1',

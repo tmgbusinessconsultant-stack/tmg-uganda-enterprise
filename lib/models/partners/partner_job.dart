@@ -85,8 +85,10 @@ class PartnerJob {
     this.completedAt,
   });
 
-  double get platformFeeAmount =>
-      double.parse((rewardAmount * (platformFeePercent.clamp(0.0, 100.0) / 100.0)).toStringAsFixed(2));
+  double get platformFeeAmount => double.parse(
+    (rewardAmount * (platformFeePercent.clamp(0.0, 100.0) / 100.0))
+        .toStringAsFixed(2),
+  );
 
   double get partnerPayoutAmount =>
       double.parse((rewardAmount - platformFeeAmount).toStringAsFixed(2));
@@ -148,37 +150,37 @@ class PartnerJob {
   }
 
   Map<String, dynamic> toJson() => {
-        'jobId': jobId,
-        'businessId': businessId,
-        'branchId': branchId,
-        'category': category.name,
-        'requiredPartnerType': requiredPartnerType.name,
-        'title': title,
-        'description': description,
-        'pickupLocation': pickupLocation,
-        'dropoffLocation': dropoffLocation,
-        'pickupLat': pickupLat,
-        'pickupLng': pickupLng,
-        'dropoffLat': dropoffLat,
-        'dropoffLng': dropoffLng,
-        'rewardAmount': rewardAmount,
-        'platformFeePercent': platformFeePercent,
-        'platformFeeAmount': platformFeeAmount,
-        'partnerPayoutAmount': partnerPayoutAmount,
-        'currencyCode': currencyCode,
-        'status': status.name,
-        'assignedPartnerId': assignedPartnerId,
-        'deliveryOtp': deliveryOtp,
-        'proofPhotoUrl': proofPhotoUrl,
-        'signatureData': signatureData,
-        'qrScanToken': qrScanToken,
-        'arrivalLat': arrivalLat,
-        'arrivalLng': arrivalLng,
-        'disputeReason': disputeReason,
-        'approvedBy': approvedBy,
-        'createdAt': createdAt.toIso8601String(),
-        'completedAt': completedAt?.toIso8601String(),
-      };
+    'jobId': jobId,
+    'businessId': businessId,
+    'branchId': branchId,
+    'category': category.name,
+    'requiredPartnerType': requiredPartnerType.name,
+    'title': title,
+    'description': description,
+    'pickupLocation': pickupLocation,
+    'dropoffLocation': dropoffLocation,
+    'pickupLat': pickupLat,
+    'pickupLng': pickupLng,
+    'dropoffLat': dropoffLat,
+    'dropoffLng': dropoffLng,
+    'rewardAmount': rewardAmount,
+    'platformFeePercent': platformFeePercent,
+    'platformFeeAmount': platformFeeAmount,
+    'partnerPayoutAmount': partnerPayoutAmount,
+    'currencyCode': currencyCode,
+    'status': status.name,
+    'assignedPartnerId': assignedPartnerId,
+    'deliveryOtp': deliveryOtp,
+    'proofPhotoUrl': proofPhotoUrl,
+    'signatureData': signatureData,
+    'qrScanToken': qrScanToken,
+    'arrivalLat': arrivalLat,
+    'arrivalLng': arrivalLng,
+    'disputeReason': disputeReason,
+    'approvedBy': approvedBy,
+    'createdAt': createdAt.toIso8601String(),
+    'completedAt': completedAt?.toIso8601String(),
+  };
 
   factory PartnerJob.fromJson(Map<String, dynamic> json) {
     return PartnerJob(
@@ -202,7 +204,8 @@ class PartnerJob {
       dropoffLat: (json['dropoffLat'] as num?)?.toDouble(),
       dropoffLng: (json['dropoffLng'] as num?)?.toDouble(),
       rewardAmount: (json['rewardAmount'] as num?)?.toDouble() ?? 0.0,
-      platformFeePercent: (json['platformFeePercent'] as num?)?.toDouble() ?? 0.0,
+      platformFeePercent:
+          (json['platformFeePercent'] as num?)?.toDouble() ?? 0.0,
       currencyCode: (json['currencyCode'] ?? 'QAR').toString(),
       status: PartnerJobStatus.values.firstWhere(
         (e) => e.name == (json['status'] ?? '').toString(),
@@ -217,8 +220,12 @@ class PartnerJob {
       arrivalLng: (json['arrivalLng'] as num?)?.toDouble(),
       disputeReason: json['disputeReason']?.toString(),
       approvedBy: json['approvedBy']?.toString(),
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
-      completedAt: json['completedAt'] != null ? DateTime.tryParse(json['completedAt'].toString()) : null,
+      createdAt:
+          DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
+      completedAt: json['completedAt'] != null
+          ? DateTime.tryParse(json['completedAt'].toString())
+          : null,
     );
   }
 }

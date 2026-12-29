@@ -4,13 +4,19 @@ class MigrationResult {
   final int schemaVersion;
   final int migratedCount;
   final List<String> notes;
-  const MigrationResult({required this.schemaVersion, required this.migratedCount, required this.notes});
+  const MigrationResult({
+    required this.schemaVersion,
+    required this.migratedCount,
+    required this.notes,
+  });
 }
 
 class MigrationService {
   static const int currentSchemaVersion = 2;
 
-  static MigrationResult runMigrations({required List<BusinessModel> businesses}) {
+  static MigrationResult runMigrations({
+    required List<BusinessModel> businesses,
+  }) {
     var migrated = 0;
     final notes = <String>[];
     for (int i = 0; i < businesses.length; i++) {
@@ -20,8 +26,12 @@ class MigrationService {
       final needsCountry = b.countryCode.trim().isEmpty;
       if (needsCur || needsDial || needsCountry) {
         final cur = needsCur ? 'UGX' : b.currencyCode;
-        final dial = needsDial ? (cur.toUpperCase() == 'UGX' ? '+256' : '+1') : b.dialCode;
-        final country = needsCountry ? (cur.toUpperCase() == 'UGX' ? 'UG' : 'US') : b.countryCode;
+        final dial = needsDial
+            ? (cur.toUpperCase() == 'UGX' ? '+256' : '+1')
+            : b.dialCode;
+        final country = needsCountry
+            ? (cur.toUpperCase() == 'UGX' ? 'UG' : 'US')
+            : b.countryCode;
         businesses[i] = BusinessModel(
           id: b.id,
           bossName: b.bossName,

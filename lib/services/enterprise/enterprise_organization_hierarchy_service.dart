@@ -10,7 +10,10 @@ class EnterpriseOrganizationHierarchyService {
     final parentId = parentBusinessId.trim();
     if (parentId.isEmpty) return const [];
     return allBusinesses
-        .where((b) => (b.parentBusinessId ?? '').trim() == parentId && b.id != parentId)
+        .where(
+          (b) =>
+              (b.parentBusinessId ?? '').trim() == parentId && b.id != parentId,
+        )
         .toList();
   }
 
@@ -40,7 +43,8 @@ class EnterpriseOrganizationHierarchyService {
     PermissionAction action = PermissionAction.create,
   }) {
     final role = EnterpriseRole.fromCode(roleCode);
-    if (role == EnterpriseRole.auditorReadOnly || role == EnterpriseRole.externalPartner) {
+    if (role == EnterpriseRole.auditorReadOnly ||
+        role == EnterpriseRole.externalPartner) {
       throw RbacAccessDeniedException(
         '${role.label} is strictly read-only and cannot perform ${action.label} in ${module.label}.',
       );
@@ -48,7 +52,9 @@ class EnterpriseOrganizationHierarchyService {
   }
 
   static void assertTenantDeletionAllowed(String businessId) {
-    final holds = EnterpriseRetentionLegalHoldEngine.activeHoldsForBusiness(businessId);
+    final holds = EnterpriseRetentionLegalHoldEngine.activeHoldsForBusiness(
+      businessId,
+    );
     if (holds.isNotEmpty) {
       throw RetentionComplianceException(
         'LEGAL HOLD BLOCK: Tenant $businessId cannot be deleted while hold "${holds.first.caseReference}" is active.',

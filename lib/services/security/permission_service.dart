@@ -1,10 +1,4 @@
-enum TmgAppRole {
-  boss,
-  manager,
-  cashier,
-  accountant,
-  admin,
-}
+enum TmgAppRole { boss, manager, cashier, accountant, admin }
 
 class PermissionService {
   static TmgAppRole parseRole(String? raw) {
@@ -31,17 +25,23 @@ class PermissionService {
 
   static bool canViewAuditLogs(String? role) {
     final r = parseRole(role);
-    return r == TmgAppRole.boss || r == TmgAppRole.accountant || r == TmgAppRole.admin;
+    return r == TmgAppRole.boss ||
+        r == TmgAppRole.accountant ||
+        r == TmgAppRole.admin;
   }
 
   static bool canEditInventoryCost(String? role) {
     final r = parseRole(role);
-    return r == TmgAppRole.boss || r == TmgAppRole.manager || r == TmgAppRole.admin;
+    return r == TmgAppRole.boss ||
+        r == TmgAppRole.manager ||
+        r == TmgAppRole.admin;
   }
 
   static bool canApproveRefunds(String? role) {
     final r = parseRole(role);
-    return r == TmgAppRole.boss || r == TmgAppRole.manager || r == TmgAppRole.admin;
+    return r == TmgAppRole.boss ||
+        r == TmgAppRole.manager ||
+        r == TmgAppRole.admin;
   }
 
   static bool canAccessSuperAdmin(String? role) {

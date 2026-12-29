@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../core/config/market_config.dart';
 import '../core/utils/country_dial_service.dart';
+
+import '../core/theme/app_theme.dart';
 
 Future<CountryDialInfo?> showEnterpriseCountryPicker({
   required BuildContext context,
@@ -26,10 +29,12 @@ class _EnterpriseCountryPickerDialog extends StatefulWidget {
   });
 
   @override
-  State<_EnterpriseCountryPickerDialog> createState() => _EnterpriseCountryPickerDialogState();
+  State<_EnterpriseCountryPickerDialog> createState() =>
+      _EnterpriseCountryPickerDialogState();
 }
 
-class _EnterpriseCountryPickerDialogState extends State<_EnterpriseCountryPickerDialog> {
+class _EnterpriseCountryPickerDialogState
+    extends State<_EnterpriseCountryPickerDialog> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
 
@@ -40,7 +45,9 @@ class _EnterpriseCountryPickerDialogState extends State<_EnterpriseCountryPicker
   }
 
   List<CountryDialInfo> get _filteredCountries {
-    final matches = CountryDialService.countries.where((c) => c.matchesQuery(_query)).toList();
+    final matches = CountryDialService.countries
+        .where((c) => c.matchesQuery(_query))
+        .toList();
     if (_query.trim().isEmpty) {
       matches.sort((a, b) {
         if (a.isoCode == widget.selectedCountry.isoCode) return -1;
@@ -70,12 +77,20 @@ class _EnterpriseCountryPickerDialogState extends State<_EnterpriseCountryPicker
               padding: const EdgeInsets.fromLTRB(18, 16, 10, 8),
               child: Row(
                 children: [
-                  const Icon(Icons.public_rounded, size: 20, color: Color(0xFF0F172A)),
+                  const Icon(
+                    Icons.public_rounded,
+                    size: 20,
+                    color: Color(0xFF0F172A),
+                  ),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       'Select Country / Region',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
                     ),
                   ),
                   IconButton(
@@ -97,7 +112,7 @@ class _EnterpriseCountryPickerDialogState extends State<_EnterpriseCountryPicker
                   prefixIcon: const Icon(Icons.search, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
+                          icon: const Icon(Icons.clear, size: 20),
                           onPressed: () {
                             _searchCtrl.clear();
                             setState(() => _query = '');
@@ -108,7 +123,7 @@ class _EnterpriseCountryPickerDialogState extends State<_EnterpriseCountryPicker
                   filled: true,
                   fillColor: const Color(0xFFF8FAFC),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
                   ),
                 ),
@@ -123,55 +138,79 @@ class _EnterpriseCountryPickerDialogState extends State<_EnterpriseCountryPicker
                         padding: EdgeInsets.all(24),
                         child: Text(
                           'No matching country or dial code found.',
-                          style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                          style: TextStyle(
+                            color: Color(0xFF64748B),
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       itemCount: results.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
+                      separatorBuilder: (_, _) =>
+                          const Divider(height: 1, indent: 16, endIndent: 16),
                       itemBuilder: (ctx, index) {
                         final item = results[index];
-                        final isSelected = item.isoCode == widget.selectedCountry.isoCode;
+                        final isSelected =
+                            item.isoCode == widget.selectedCountry.isoCode;
                         return ListTile(
                           dense: true,
                           selected: isSelected,
                           selectedTileColor: const Color(0xFFEFF6FF),
-                          leading: Text(item.flagEmoji, style: const TextStyle(fontSize: 22)),
+                          leading: Text(
+                            item.flagEmoji,
+                            style: const TextStyle(fontSize: 24),
+                          ),
                           title: Text(
                             item.name,
                             style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                              fontSize: 14,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
                               color: const Color(0xFF0F172A),
                             ),
                           ),
                           subtitle: Text(
                             '${item.isoCode} � Currency: ${item.currencyCode}',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF64748B),
+                            ),
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: isSelected
+                                      ? const Color(0xFF1D4ED8)
+                                      : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   item.dialCode,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: isSelected ? Colors.white : const Color(0xFF334155),
+                                    color: isSelected
+                                        ? TmgColors.onBrand
+                                        : const Color(0xFF334155),
                                   ),
                                 ),
                               ),
                               if (isSelected) ...[
                                 const SizedBox(width: 6),
-                                const Icon(Icons.check_circle, size: 18, color: Color(0xFF1D4ED8)),
+                                const Icon(
+                                  Icons.check_circle,
+                                  size: 20,
+                                  color: Color(0xFF1D4ED8),
+                                ),
                               ],
                             ],
                           ),
@@ -238,7 +277,9 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
         widget.externalDialCode != oldWidget.externalDialCode &&
         widget.externalDialCode != _selectedCountry.dialCode) {
       setState(() {
-        _selectedCountry = CountryDialService.byDialCode(widget.externalDialCode!);
+        _selectedCountry = CountryDialService.byDialCode(
+          widget.externalDialCode!,
+        );
       });
       _emitCombined();
     }
@@ -298,9 +339,15 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
       }
     }
 
-    final combined = CountryDialService.formatFullPhone(_selectedCountry.dialCode, raw);
+    final combined = CountryDialService.formatFullPhone(
+      _selectedCountry.dialCode,
+      raw,
+    );
     widget.controller.text = combined;
-    final validationErr = CountryDialService.validatePhone(combined, dialCodeHint: _selectedCountry.dialCode);
+    final validationErr = CountryDialService.validatePhone(
+      combined,
+      dialCodeHint: _selectedCountry.dialCode,
+    );
     setState(() {
       _inlineError = widget.showInlineValidation ? validationErr : null;
       _isValidNumber = validationErr == null;
@@ -312,7 +359,9 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
     final picked = await showEnterpriseCountryPicker(
       context: context,
       selectedCountry: _selectedCountry,
-      recommendedCountry: CountryDialService.detectDefaultCountry(widget.marketConfig),
+      recommendedCountry: CountryDialService.detectDefaultCountry(
+        widget.marketConfig,
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() => _selectedCountry = picked);
@@ -345,20 +394,33 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   side: const BorderSide(color: Color(0xFF94A3B8)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   backgroundColor: const Color(0xFFF8FAFC),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_selectedCountry.flagEmoji, style: const TextStyle(fontSize: 16)),
+                    Text(
+                      _selectedCountry.flagEmoji,
+                      style: const TextStyle(fontSize: 16),
+                    ),
                     const SizedBox(width: 5),
                     Text(
                       _selectedCountry.dialCode,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF475569)),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: Color(0xFF475569),
+                    ),
                   ],
                 ),
               ),
@@ -367,7 +429,9 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
             Expanded(
               child: TextField(
                 controller: _localCtrl,
-                keyboardType: widget.allowNameOrPhone ? TextInputType.text : TextInputType.phone,
+                keyboardType: widget.allowNameOrPhone
+                    ? TextInputType.text
+                    : TextInputType.phone,
                 onChanged: (_) => _emitCombined(),
                 decoration: InputDecoration(
                   labelText: widget.labelText,
@@ -375,9 +439,14 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
                   hintText: widget.allowNameOrPhone
                       ? '${_selectedCountry.sampleLocalNumber} or Name'
                       : _selectedCountry.sampleLocalNumber,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 13,
+                  ),
                   suffixIcon: _localCtrl.text.trim().isEmpty
                       ? null
                       : Padding(
@@ -386,16 +455,27 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_isValidNumber)
-                                const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 18)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Color(0xFF16A34A),
+                                  size: 18,
+                                )
                               else
                                 Text(
                                   digitProgress,
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF64748B),
+                                  ),
                                 ),
                             ],
                           ),
                         ),
-                  suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 24),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 24,
+                  ),
                 ),
               ),
             ),
@@ -407,12 +487,20 @@ class _CountryPhoneFieldState extends State<CountryPhoneField> {
             padding: const EdgeInsets.only(left: 4),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, size: 13, color: Color(0xFFB91C1C)),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 13,
+                  color: Color(0xFFB91C1C),
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     _inlineError!,
-                    style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 11, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      color: Color(0xFFB91C1C),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

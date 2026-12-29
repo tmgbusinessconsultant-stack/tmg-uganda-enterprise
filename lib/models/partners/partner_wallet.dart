@@ -22,18 +22,19 @@ class PartnerWalletTransaction {
   });
 
   Map<String, dynamic> toJson() => {
-        'txId': txId,
-        'partnerId': partnerId,
-        'jobId': jobId,
-        'withdrawalRequestId': withdrawalRequestId,
-        'sourceCategory': sourceCategory,
-        'amount': amount,
-        'currencyCode': currencyCode,
-        'status': status,
-        'timestamp': timestamp.toIso8601String(),
-      };
+    'txId': txId,
+    'partnerId': partnerId,
+    'jobId': jobId,
+    'withdrawalRequestId': withdrawalRequestId,
+    'sourceCategory': sourceCategory,
+    'amount': amount,
+    'currencyCode': currencyCode,
+    'status': status,
+    'timestamp': timestamp.toIso8601String(),
+  };
 
-  factory PartnerWalletTransaction.fromJson(Map<String, dynamic> json) => PartnerWalletTransaction(
+  factory PartnerWalletTransaction.fromJson(Map<String, dynamic> json) =>
+      PartnerWalletTransaction(
         txId: (json['txId'] ?? '').toString(),
         partnerId: (json['partnerId'] ?? '').toString(),
         jobId: json['jobId']?.toString(),
@@ -42,7 +43,9 @@ class PartnerWalletTransaction {
         amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
         currencyCode: (json['currencyCode'] ?? 'QAR').toString(),
         status: (json['status'] ?? 'AVAILABLE').toString(),
-        timestamp: DateTime.tryParse((json['timestamp'] ?? '').toString()) ?? DateTime.now(),
+        timestamp:
+            DateTime.tryParse((json['timestamp'] ?? '').toString()) ??
+            DateTime.now(),
       );
 }
 
@@ -82,7 +85,9 @@ class PartnerWallet {
       partnerId: partnerId,
       currencyCode: currencyCode,
       availableBalance: availableBalance,
-      pendingPayouts: double.parse((pendingPayouts + amount).toStringAsFixed(2)),
+      pendingPayouts: double.parse(
+        (pendingPayouts + amount).toStringAsFixed(2),
+      ),
       lifetimeEarnings: lifetimeEarnings,
       transactions: [tx, ...transactions],
     );
@@ -107,9 +112,13 @@ class PartnerWallet {
     return PartnerWallet(
       partnerId: partnerId,
       currencyCode: currencyCode,
-      availableBalance: double.parse((availableBalance + amount).toStringAsFixed(2)),
+      availableBalance: double.parse(
+        (availableBalance + amount).toStringAsFixed(2),
+      ),
       pendingPayouts: double.parse(nextPending.toStringAsFixed(2)),
-      lifetimeEarnings: double.parse((lifetimeEarnings + amount).toStringAsFixed(2)),
+      lifetimeEarnings: double.parse(
+        (lifetimeEarnings + amount).toStringAsFixed(2),
+      ),
       transactions: [tx, ...transactions],
     );
   }
@@ -132,9 +141,13 @@ class PartnerWallet {
     return PartnerWallet(
       partnerId: partnerId,
       currencyCode: currencyCode,
-      availableBalance: double.parse((availableBalance + amount).toStringAsFixed(2)),
+      availableBalance: double.parse(
+        (availableBalance + amount).toStringAsFixed(2),
+      ),
       pendingPayouts: pendingPayouts,
-      lifetimeEarnings: double.parse((lifetimeEarnings + amount).toStringAsFixed(2)),
+      lifetimeEarnings: double.parse(
+        (lifetimeEarnings + amount).toStringAsFixed(2),
+      ),
       transactions: [tx, ...transactions],
     );
   }
@@ -157,7 +170,9 @@ class PartnerWallet {
     return PartnerWallet(
       partnerId: partnerId,
       currencyCode: currencyCode,
-      availableBalance: double.parse((availableBalance - amount).toStringAsFixed(2)),
+      availableBalance: double.parse(
+        (availableBalance - amount).toStringAsFixed(2),
+      ),
       pendingPayouts: pendingPayouts,
       lifetimeEarnings: lifetimeEarnings,
       transactions: [tx, ...transactions],
@@ -181,7 +196,9 @@ class PartnerWallet {
     return PartnerWallet(
       partnerId: partnerId,
       currencyCode: currencyCode,
-      availableBalance: double.parse((availableBalance + amount).toStringAsFixed(2)),
+      availableBalance: double.parse(
+        (availableBalance + amount).toStringAsFixed(2),
+      ),
       pendingPayouts: pendingPayouts,
       lifetimeEarnings: lifetimeEarnings,
       transactions: [tx, ...transactions],
@@ -189,22 +206,26 @@ class PartnerWallet {
   }
 
   Map<String, dynamic> toJson() => {
-        'partnerId': partnerId,
-        'currencyCode': currencyCode,
-        'availableBalance': availableBalance,
-        'pendingPayouts': pendingPayouts,
-        'lifetimeEarnings': lifetimeEarnings,
-        'transactions': transactions.map((t) => t.toJson()).toList(),
-      };
+    'partnerId': partnerId,
+    'currencyCode': currencyCode,
+    'availableBalance': availableBalance,
+    'pendingPayouts': pendingPayouts,
+    'lifetimeEarnings': lifetimeEarnings,
+    'transactions': transactions.map((t) => t.toJson()).toList(),
+  };
 
   factory PartnerWallet.fromJson(Map<String, dynamic> json) => PartnerWallet(
-        partnerId: (json['partnerId'] ?? '').toString(),
-        currencyCode: (json['currencyCode'] ?? 'QAR').toString(),
-        availableBalance: (json['availableBalance'] as num?)?.toDouble() ?? 0.0,
-        pendingPayouts: (json['pendingPayouts'] as num?)?.toDouble() ?? 0.0,
-        lifetimeEarnings: (json['lifetimeEarnings'] as num?)?.toDouble() ?? 0.0,
-        transactions: (json['transactions'] as List? ?? const [])
-            .map((e) => PartnerWalletTransaction.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-      );
+    partnerId: (json['partnerId'] ?? '').toString(),
+    currencyCode: (json['currencyCode'] ?? 'QAR').toString(),
+    availableBalance: (json['availableBalance'] as num?)?.toDouble() ?? 0.0,
+    pendingPayouts: (json['pendingPayouts'] as num?)?.toDouble() ?? 0.0,
+    lifetimeEarnings: (json['lifetimeEarnings'] as num?)?.toDouble() ?? 0.0,
+    transactions: (json['transactions'] as List? ?? const [])
+        .map(
+          (e) => PartnerWalletTransaction.fromJson(
+            Map<String, dynamic>.from(e as Map),
+          ),
+        )
+        .toList(),
+  );
 }

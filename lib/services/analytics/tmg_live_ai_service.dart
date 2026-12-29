@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+
 import '../firebase/firebase_auth_guard.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import 'ai_workspace_memory_engine.dart';
@@ -50,7 +51,8 @@ class AiCoPilotReply {
 class TmgLiveAiService {
   static const int _maxHistoryTurns = 20;
   static const Duration _minRequestInterval = Duration(milliseconds: 1500);
-  static final Map<String, DateTime> _lastRequestAtByScope = <String, DateTime>{};
+  static final Map<String, DateTime> _lastRequestAtByScope =
+      <String, DateTime>{};
 
   static final Map<String, String> _responseCache = <String, String>{};
   static final Map<String, String> _scopedRollingSummaries = <String, String>{};
@@ -88,13 +90,19 @@ class TmgLiveAiService {
         (store.isPersonalWorkspace ||
             TmgPlatformV2Service.instance.isPersonalWorkspace)
         ? 'PERSONAL'
-        : ((store.currentUserRole ?? '').trim().isEmpty ? 'GUEST' : store.currentUserRole!.trim().toUpperCase());
+        : ((store.currentUserRole ?? '').trim().isEmpty
+              ? 'GUEST'
+              : store.currentUserRole!.trim().toUpperCase());
     final sector = store.activeBusiness.businessType.name;
     final bizScope = store.activeBusiness.id.trim();
-    final actorScope = (store.activeWorkerId ?? FirebaseAuthGuard.currentUid ?? 'owner').trim();
+    final actorScope =
+        (store.activeWorkerId ?? FirebaseAuthGuard.currentUid ?? 'owner')
+            .trim();
     final scopeId = '$bizScope|$actorScope|$role';
-    final dataVersion = '${store.allRecords.length}:${store.allCatalogItems.length}:${store.sessionGeneration}';
-    final cacheKey = '$scopeId|$sector|$dataVersion|${cleanQuestion.toLowerCase()}';
+    final dataVersion =
+        '${store.allRecords.length}:${store.allCatalogItems.length}:${store.sessionGeneration}';
+    final cacheKey =
+        '$scopeId|$sector|$dataVersion|${cleanQuestion.toLowerCase()}';
 
     await AiWorkspaceMemoryEngine.recordClientInteraction(
       store: store,
@@ -124,7 +132,8 @@ class TmgLiveAiService {
     }
 
     var idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
-    if ((idToken == null || idToken.trim().isEmpty) && TmgAiGatewayClient.httpClientOverride == null) {
+    if ((idToken == null || idToken.trim().isEmpty) &&
+        TmgAiGatewayClient.httpClientOverride == null) {
       await FirebaseAuthGuard.ensureSilentSession();
       idToken = await TmgAiGatewayClient.resolveFirebaseIdToken();
     }
@@ -132,7 +141,8 @@ class TmgLiveAiService {
     final isDemoWorkspace =
         store.activeBusinessId.trim().startsWith('demo_') ||
         store.activeBusinessId.trim().startsWith('demo-');
-    if ((idToken == null || idToken.trim().isEmpty) && TmgAiGatewayClient.httpClientOverride == null) {
+    if ((idToken == null || idToken.trim().isEmpty) &&
+        TmgAiGatewayClient.httpClientOverride == null) {
       final demoAnswer = TmgOfflineFeatureCoach.formatExecutiveStandard(
         store: store,
         rawAnswer: TmgOfflineFeatureCoach.answerQuestion(store, cleanQuestion),
@@ -144,13 +154,13 @@ class TmgLiveAiService {
         text: '$demoAnswer\n\n$modeTag',
         isLiveOnline: false,
         isDemoMode: isDemoWorkspace || activeRole.isNotEmpty,
-        diagnosticNote:
-            'Demo or unauthenticated session using local workspace intelligence',
+        diagnosticNote: 'Demo or unauthenticated session using local workspace intelligence',
       );
     }
     final now = DateTime.now();
     final lastAt = _lastRequestAtByScope[scopeId];
-    if (Firebase.apps.isNotEmpty && lastAt != null &&
+    if (Firebase.apps.isNotEmpty &&
+        lastAt != null &&
         now.difference(lastAt) < _minRequestInterval) {
       return const AiCoPilotReply(
         text: 'Please wait a moment before sending another question.',
@@ -170,7 +180,8 @@ class TmgLiveAiService {
           )
           .join(' | ');
       if (highlights.isNotEmpty) {
-        _scopedRollingSummaries[scopeId] = 'Earlier session topics: $highlights';
+        _scopedRollingSummaries[scopeId] =
+            'Earlier session topics: $highlights';
       }
     }
     final ragKnowledge = _retrieveKnowledgeBaseContext(
@@ -203,40 +214,44 @@ class TmgLiveAiService {
     });
     String lastReason = 'AI Gateway unavailable';
     final sw = Stopwatch()..start();
-    if (Firebase.apps.isNotEmpty || TmgAiGatewayClient.httpClientOverride != null) { for (final model in AiModels.productionChain) {
-      try {
-        final replyText = await TmgAiGatewayClient.generateText(
-          businessId: store.activeBusinessId,
-          model: model,
-          prompt: cleanQuestion,
-          contents: contents,
-          systemInstruction: 'GROUNDING RULE: Answer strictly using the verified workspace metrics, sales, expenses, and inventory figures provided in context. Never invent or guess financial numbers; if a figure or date range is missing, state clearly what data is unavailable and recommend exact operational steps.\n$systemInstruction',
-          workspaceRole: activeRole,
-          timeout: const Duration(seconds: 55),
-        );
-        if (replyText != null && replyText.isNotEmpty) {
-          sw.stop();
-          if (history.isEmpty && _isCacheableHowToQuestion(cleanQuestion)) {
-            if (_responseCache.length > 80) _responseCache.clear();
-            _responseCache[cacheKey] = replyText;
-          }
-          unawaited(
-            _logAiTelemetry(
-              store: store,
-              model: model,
-              latencyMs: sw.elapsedMilliseconds,
-              success: true,
-            ),
+    if (Firebase.apps.isNotEmpty ||
+        TmgAiGatewayClient.httpClientOverride != null) {
+      for (final model in AiModels.productionChain) {
+        try {
+          final replyText = await TmgAiGatewayClient.generateText(
+            businessId: store.activeBusinessId,
+            model: model,
+            prompt: cleanQuestion,
+            contents: contents,
+            systemInstruction:
+                'GROUNDING RULE: Answer strictly using the verified workspace metrics, sales, expenses, and inventory figures provided in context. Never invent or guess financial numbers; if a figure or date range is missing, state clearly what data is unavailable and recommend exact operational steps.\n$systemInstruction',
+            workspaceRole: activeRole,
+            timeout: const Duration(seconds: 55),
           );
-          return AiCoPilotReply(text: replyText, isLiveOnline: true);
+          if (replyText != null && replyText.isNotEmpty) {
+            sw.stop();
+            if (history.isEmpty && _isCacheableHowToQuestion(cleanQuestion)) {
+              if (_responseCache.length > 80) _responseCache.clear();
+              _responseCache[cacheKey] = replyText;
+            }
+            unawaited(
+              _logAiTelemetry(
+                store: store,
+                model: model,
+                latencyMs: sw.elapsedMilliseconds,
+                success: true,
+              ),
+            );
+            return AiCoPilotReply(text: replyText, isLiveOnline: true);
+          }
+          lastReason =
+              TmgAiGatewayClient.lastGatewayError ??
+              '$model gateway returned empty or unauthorized response';
+        } catch (e) {
+          lastReason = '$model gateway error: $e';
         }
-        lastReason =
-            TmgAiGatewayClient.lastGatewayError ??
-            '$model gateway returned empty or unauthorized response';
-      } catch (e) {
-        lastReason = '$model gateway error: $e';
       }
-    } }
+    }
     sw.stop();
     if (lastReason.isNotEmpty) debugPrint('TMG AI fallback: $lastReason');
     unawaited(
@@ -366,7 +381,9 @@ class TmgLiveAiService {
         (store.isPersonalWorkspace ||
             TmgPlatformV2Service.instance.isPersonalWorkspace)
         ? 'PERSONAL'
-        : ((store.currentUserRole ?? '').trim().isEmpty ? 'GUEST' : store.currentUserRole!.trim().toUpperCase());
+        : ((store.currentUserRole ?? '').trim().isEmpty
+              ? 'GUEST'
+              : store.currentUserRole!.trim().toUpperCase());
     final biz = store.activeBusiness;
     final config = BusinessTypeConfig.configs[biz.businessType]!;
     final isGlobal = store.isGlobalMarket;
@@ -481,10 +498,18 @@ class TmgLiveAiService {
           'Fleet Summary: Total Clients ${clients.length}, Active Workspaces $activeCount, '
           'Total Collected ${collectedTotal.toStringAsFixed(0)} UGX, Total Balance Due ${dueTotal.toStringAsFixed(0)} UGX. $extraContext';
     }
-    final tenantRecords = store.records.where((r) => r.businessId == biz.id).toList();
-    final tenantItems = store.catalogItems.where((i) => i.businessId == biz.id).toList();
-    final tenantReceipts = store.receipts.where((rc) => rc.businessId == biz.id).toList();
-    final tenantCustomers = store.customers.where((c) => c.businessId == biz.id).toList();
+    final tenantRecords = store.records
+        .where((r) => r.businessId == biz.id)
+        .toList();
+    final tenantItems = store.catalogItems
+        .where((i) => i.businessId == biz.id)
+        .toList();
+    final tenantReceipts = store.receipts
+        .where((rc) => rc.businessId == biz.id)
+        .toList();
+    final tenantCustomers = store.customers
+        .where((c) => c.businessId == biz.id)
+        .toList();
     final report = TmgAiAnalyst.analyzeBusiness(
       business: biz,
       records: tenantRecords,
@@ -502,8 +527,7 @@ class TmgLiveAiService {
         .map((i) => i.name)
         .join(', ');
     final topItems =
-        ([...tenantItems]
-              ..sort((a, b) => b.unitsSold.compareTo(a.unitsSold)))
+        ([...tenantItems]..sort((a, b) => b.unitsSold.compareTo(a.unitsSold)))
             .take(5)
             .map((i) => '${i.name} (${i.unitsSold} sold)')
             .join(', ');

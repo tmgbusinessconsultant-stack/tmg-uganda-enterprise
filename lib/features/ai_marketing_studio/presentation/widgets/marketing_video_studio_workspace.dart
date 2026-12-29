@@ -32,11 +32,11 @@ class MarketingVideoStudioWorkspace extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: TmgColors.primaryNavy.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: const Row(
             children: [
-              Icon(Icons.video_library, size: 18, color: TmgColors.primaryNavy),
+              Icon(Icons.video_library, size: 20, color: TmgColors.primaryNavy),
               SizedBox(width: 8),
               Expanded(
                 child: Text(

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 
 class ControlTask {
@@ -50,37 +51,37 @@ class ControlTask {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'tenantId': tenantId,
-        'framework': framework,
-        'controlCode': controlCode,
-        'title': title,
-        'ownerUid': ownerUid,
-        'dueDate': dueDate.toIso8601String(),
-        'status': status,
-        'evidenceDocumentIds': evidenceDocumentIds,
-        if (verifiedBy != null) 'verifiedBy': verifiedBy,
-        if (verifiedAt != null) 'verifiedAt': verifiedAt!.toIso8601String(),
-      };
+    'id': id,
+    'tenantId': tenantId,
+    'framework': framework,
+    'controlCode': controlCode,
+    'title': title,
+    'ownerUid': ownerUid,
+    'dueDate': dueDate.toIso8601String(),
+    'status': status,
+    'evidenceDocumentIds': evidenceDocumentIds,
+    if (verifiedBy != null) 'verifiedBy': verifiedBy,
+    if (verifiedAt != null) 'verifiedAt': verifiedAt!.toIso8601String(),
+  };
 
   factory ControlTask.fromJson(Map<String, dynamic> json) => ControlTask(
-        id: json['id'] as String,
-        tenantId: json['tenantId'] as String,
-        framework: json['framework'] as String,
-        controlCode: json['controlCode'] as String,
-        title: json['title'] as String,
-        ownerUid: json['ownerUid'] as String,
-        dueDate: DateTime.parse(json['dueDate'] as String),
-        status: (json['status'] as String?) ?? 'pending',
-        evidenceDocumentIds:
-            (json['evidenceDocumentIds'] as List<dynamic>? ?? const [])
-                .map((e) => e.toString())
-                .toList(),
-        verifiedBy: json['verifiedBy'] as String?,
-        verifiedAt: json['verifiedAt'] != null
-            ? DateTime.parse(json['verifiedAt'] as String)
-            : null,
-      );
+    id: json['id'] as String,
+    tenantId: json['tenantId'] as String,
+    framework: json['framework'] as String,
+    controlCode: json['controlCode'] as String,
+    title: json['title'] as String,
+    ownerUid: json['ownerUid'] as String,
+    dueDate: DateTime.parse(json['dueDate'] as String),
+    status: (json['status'] as String?) ?? 'pending',
+    evidenceDocumentIds:
+        (json['evidenceDocumentIds'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+    verifiedBy: json['verifiedBy'] as String?,
+    verifiedAt: json['verifiedAt'] != null
+        ? DateTime.parse(json['verifiedAt'] as String)
+        : null,
+  );
 }
 
 class ComplianceProgramTracker {
@@ -119,7 +120,10 @@ class ComplianceProgramTracker {
       throw StateError('ControlTask not found: $taskId');
     }
     final current = list[idx];
-    final updatedEvidence = {...current.evidenceDocumentIds, documentId}.toList();
+    final updatedEvidence = {
+      ...current.evidenceDocumentIds,
+      documentId,
+    }.toList();
     final updated = current.copyWith(
       status: current.status == 'pending' ? 'in_progress' : current.status,
       evidenceDocumentIds: updatedEvidence,
@@ -228,7 +232,9 @@ class RuntimeEnvironmentConfig {
       if (apiBaseUrl.contains('localhost') ||
           apiBaseUrl.contains('127.0.0.1') ||
           !apiBaseUrl.startsWith('https://')) {
-        errors.add('Production apiBaseUrl must use HTTPS and non-localhost host.');
+        errors.add(
+          'Production apiBaseUrl must use HTTPS and non-localhost host.',
+        );
       }
       if (signingSecret.toLowerCase().contains('dev') ||
           signingSecret.toLowerCase().contains('changeme')) {
@@ -239,12 +245,12 @@ class RuntimeEnvironmentConfig {
   }
 
   Map<String, dynamic> toRedactedMap() => {
-        'environment': environment,
-        'apiBaseUrl': apiBaseUrl,
-        'firebaseProjectId': firebaseProjectId,
-        'useLocalEmulators': useLocalEmulators,
-        'signingSecret': '***REDACTED***',
-      };
+    'environment': environment,
+    'apiBaseUrl': apiBaseUrl,
+    'firebaseProjectId': firebaseProjectId,
+    'useLocalEmulators': useLocalEmulators,
+    'signingSecret': '***REDACTED***',
+  };
 }
 
 class GovernanceTelemetryService {
@@ -312,10 +318,13 @@ class DisasterRecoverySnapshotService {
   }
 
   Map<String, dynamic> verifyAndRestore(VerifiedTenantSnapshot snapshot) {
-    final actualDigest =
-        sha256.convert(utf8.encode(snapshot.payloadJson)).toString();
+    final actualDigest = sha256
+        .convert(utf8.encode(snapshot.payloadJson))
+        .toString();
     if (actualDigest != snapshot.sha256Checksum) {
-      throw StateError('Snapshot checksum mismatch: potential tampering or corruption.');
+      throw StateError(
+        'Snapshot checksum mismatch: potential tampering or corruption.',
+      );
     }
     return Map<String, dynamic>.from(
       jsonDecode(snapshot.payloadJson) as Map<String, dynamic>,
@@ -359,7 +368,8 @@ class SecurityRulesSimulator {
           reason: 'DENY: Active legal hold prohibits deletion.',
         );
       }
-      if (!roles.contains('administrator') && !roles.contains('compliance_officer')) {
+      if (!roles.contains('administrator') &&
+          !roles.contains('compliance_officer')) {
         return const SecurityRulesDecision(
           allowed: false,
           reason: 'DENY: Only administrator or compliance_officer may delete.',

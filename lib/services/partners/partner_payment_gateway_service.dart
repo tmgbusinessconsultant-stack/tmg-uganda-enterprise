@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../../models/partners/partner_withdrawal_request.dart';
 
 enum PartnerPaymentRail {
@@ -44,11 +46,12 @@ class PartnerPayoutGatewayResult {
   });
 }
 
-typedef PartnerGatewayHttpExecutor = Future<PartnerPayoutGatewayResult> Function({
-  required PartnerWithdrawalRequest request,
-  required PartnerPaymentRail rail,
-  required String idempotencyKey,
-});
+typedef PartnerGatewayHttpExecutor =
+    Future<PartnerPayoutGatewayResult> Function({
+      required PartnerWithdrawalRequest request,
+      required PartnerPaymentRail rail,
+      required String idempotencyKey,
+    });
 
 class PartnerPaymentGatewayService {
   static const String _gatewayBaseUrl = String.fromEnvironment(
@@ -91,7 +94,8 @@ class PartnerPaymentGatewayService {
     PartnerPaymentRail? overrideRail,
     http.Client? httpClient,
   }) async {
-    final rail = overrideRail ??
+    final rail =
+        overrideRail ??
         resolveRail(
           payoutMethod: request.payoutMethod,
           currencyCode: request.currencyCode,
@@ -109,20 +113,22 @@ class PartnerPaymentGatewayService {
       return PartnerPayoutGatewayResult(
         success: false,
         rail: rail,
-        errorMessage:
-            'Live payment gateway endpoint (TMG_PAYMENT_GATEWAY_URL) is not configured.',
+        errorMessage: 'Live payment gateway endpoint (TMG_PAYMENT_GATEWAY_URL) is not configured.',
       );
     }
 
     final client = httpClient ?? http.Client();
     try {
-      final uri = Uri.parse('${_gatewayBaseUrl.replaceAll(RegExp(r'/+$'), '')}/v1/partners/payouts');
+      final uri = Uri.parse(
+        '${_gatewayBaseUrl.replaceAll(RegExp(r'/+$'), '')}/v1/partners/payouts',
+      );
       final response = await client.post(
         uri,
         headers: {
           'Content-Type': 'application/json',
           'Idempotency-Key': request.requestId,
-          if (_gatewayApiKey.isNotEmpty) 'Authorization': 'Bearer $_gatewayApiKey',
+          if (_gatewayApiKey.isNotEmpty)
+            'Authorization': 'Bearer $_gatewayApiKey',
         },
         body: jsonEncode({
           'requestId': request.requestId,
@@ -141,10 +147,11 @@ class PartnerPaymentGatewayService {
           : <String, dynamic>{};
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        final ref = (decoded['providerReference'] ??
-                decoded['transactionId'] ??
-                '${rail.code}-${request.requestId}')
-            .toString();
+        final ref =
+            (decoded['providerReference'] ??
+                    decoded['transactionId'] ??
+                    '${rail.code}-${request.requestId}')
+                .toString();
         return PartnerPayoutGatewayResult(
           success: true,
           rail: rail,
@@ -155,7 +162,9 @@ class PartnerPaymentGatewayService {
       return PartnerPayoutGatewayResult(
         success: false,
         rail: rail,
-        errorMessage: (decoded['error'] ?? 'Gateway HTTP ${response.statusCode}').toString(),
+        errorMessage:
+            (decoded['error'] ?? 'Gateway HTTP ${response.statusCode}')
+                .toString(),
       );
     } catch (e) {
       return PartnerPayoutGatewayResult(

@@ -102,8 +102,12 @@ class PersonalFinanceIntelligenceService {
 
     final leaks = <SubscriptionLeakItem>[];
     grouped.forEach((key, list) {
-      final isSubCategory = list.any((t) => t.category.toLowerCase() == 'subscriptions');
-      final matchesKnownBrand = _knownSubscriptionKeywords.any((kw) => key.contains(kw));
+      final isSubCategory = list.any(
+        (t) => t.category.toLowerCase() == 'subscriptions',
+      );
+      final matchesKnownBrand = _knownSubscriptionKeywords.any(
+        (kw) => key.contains(kw),
+      );
       final isRepeated = list.length >= 2;
 
       if (isSubCategory || matchesKnownBrand || isRepeated) {
@@ -161,11 +165,12 @@ class PersonalFinanceIntelligenceService {
       avalanche: avalanche,
       snowball: snowball,
       interestSavedWithAvalanche:
-          (snowball.totalInterestPaid - avalanche.totalInterestPaid)
-              .clamp(0.0, double.infinity),
+          (snowball.totalInterestPaid - avalanche.totalInterestPaid).clamp(
+            0.0,
+            double.infinity,
+          ),
       monthsSavedWithAvalanche:
-          (snowball.monthsToPayoff - avalanche.monthsToPayoff)
-              .clamp(0, 600),
+          (snowball.monthsToPayoff - avalanche.monthsToPayoff).clamp(0, 600),
     );
   }
 
@@ -193,11 +198,11 @@ class PersonalFinanceIntelligenceService {
     };
     final mins = <String, double>{
       for (final d in debts)
-        d.id: (minPaymentByDebtId[d.id] ?? (d.remainingAmount * 0.03).clamp(15.0, d.remainingAmount)),
+        d.id:
+            (minPaymentByDebtId[d.id] ??
+            (d.remainingAmount * 0.03).clamp(15.0, d.remainingAmount)),
     };
-    final names = <String, String>{
-      for (final d in debts) d.id: d.counterparty,
-    };
+    final names = <String, String>{for (final d in debts) d.id: d.counterparty};
     final orderedIds = balances.keys.toList()
       ..sort((a, b) {
         if (strategy == 'avalanche') {
@@ -297,8 +302,7 @@ class PersonalFinanceIntelligenceService {
     }
     final leaks = detectSubscriptionLeaks(transactions);
     if (leaks.isNotEmpty) {
-      final totalAnnual =
-          leaks.fold(0.0, (s, l) => s + l.annualizedCost);
+      final totalAnnual = leaks.fold(0.0, (s, l) => s + l.annualizedCost);
       insights.add(
         FinanceAiInsight(
           id: 'subscription_leaks',
@@ -313,15 +317,14 @@ class PersonalFinanceIntelligenceService {
         .where((d) => d.direction == 'owed_by_me' && d.remainingAmount > 0)
         .toList();
     if (activeDebts.isNotEmpty) {
-      final totalDebt =
-          activeDebts.fold(0.0, (s, d) => s + d.remainingAmount);
+      final totalDebt = activeDebts.fold(0.0, (s, d) => s + d.remainingAmount);
       insights.add(
         FinanceAiInsight(
           id: 'debt_payoff_opportunity',
           severity: 'warning',
-          title: 'Active Debt Balance: $currencyCode ${totalDebt.toStringAsFixed(2)}',
-          recommendation:
-              'Use the Avalanche planner to target highest-APR balances first and minimize total interest.',
+          title:
+              'Active Debt Balance: $currencyCode ${totalDebt.toStringAsFixed(2)}',
+          recommendation: 'Use the Avalanche planner to target highest-APR balances first and minimize total interest.',
         ),
       );
     }

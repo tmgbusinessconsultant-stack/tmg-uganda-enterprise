@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../../core/config/market_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/document_permissions.dart';
@@ -31,8 +32,12 @@ class _DocumentVaultTabState extends State<DocumentVaultTab> {
 
   @override
   Widget build(BuildContext context) {
-    final canSearch = widget.user.hasPermission(DocumentPermission.globalSearch);
-    final canDelete = widget.user.hasPermission(DocumentPermission.deleteDocuments);
+    final canSearch = widget.user.hasPermission(
+      DocumentPermission.globalSearch,
+    );
+    final canDelete = widget.user.hasPermission(
+      DocumentPermission.deleteDocuments,
+    );
     final docs = KnowledgeBaseService.instance.searchDocuments(
       widget.user,
       query: _query,
@@ -63,14 +68,23 @@ class _DocumentVaultTabState extends State<DocumentVaultTab> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              ...['ALL', 'Executive', 'Legal', 'HR', 'Operations', 'Finance'].map((cat) => Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(cat, style: const TextStyle(fontSize: 11)),
-                      selected: _category == cat,
-                      onSelected: (_) => setState(() => _category = cat),
-                    ),
-                  )),
+              ...[
+                'ALL',
+                'Executive',
+                'Legal',
+                'HR',
+                'Operations',
+                'Finance',
+              ].map(
+                (cat) => Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(cat, style: const TextStyle(fontSize: 11)),
+                    selected: _category == cat,
+                    onSelected: (_) => setState(() => _category = cat),
+                  ),
+                ),
+              ),
               if (!widget.knowledgeBaseOnly) ...[
                 ChoiceChip(
                   label: const Text('Starred', style: TextStyle(fontSize: 11)),
@@ -80,7 +94,10 @@ class _DocumentVaultTabState extends State<DocumentVaultTab> {
                 if (canDelete) ...[
                   const SizedBox(width: 6),
                   ChoiceChip(
-                    label: const Text('Recycle Bin', style: TextStyle(fontSize: 11)),
+                    label: const Text(
+                      'Recycle Bin',
+                      style: TextStyle(fontSize: 11),
+                    ),
                     selected: _showRecycleBin,
                     onSelected: (v) => setState(() => _showRecycleBin = v),
                   ),
@@ -95,48 +112,57 @@ class _DocumentVaultTabState extends State<DocumentVaultTab> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                _showRecycleBin
-                    ? 'Recycle Bin is empty.'
-                    : 'No documents match your current role permissions or search filter.',
+                _showRecycleBin ? 'Recycle Bin is empty.' : 'No documents match your current role permissions or search filter.',
               ),
             ),
           )
         else
-          ...docs.map((doc) => Card(
-                child: ListTile(
-                  leading: Icon(
-                    doc.documentStatus == DocumentWorkflowStatus.approved
-                        ? Icons.verified
-                        : Icons.description_outlined,
-                    color: doc.documentStatus == DocumentWorkflowStatus.approved
-                        ? TmgColors.statusGreen
-                        : TmgColors.primaryNavy,
-                  ),
-                  title: Text(doc.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                  subtitle: Text(
-                    '${doc.category} \u2022 ${doc.version} \u2022 ${doc.documentStatus.label} \u2022 ${doc.classification.label}',
-                    style: const TextStyle(fontSize: 11.5),
-                  ),
-                  trailing: _showRecycleBin
-                      ? TextButton(
-                          onPressed: () {
-                            DocumentRepository.instance.restoreFromRecycleBin(user: widget.user, documentId: doc.id);
-                            setState(() {});
-                          },
-                          child: const Text('Restore'),
-                        )
-                      : const Icon(Icons.open_in_new, size: 18),
-                  onTap: _showRecycleBin
-                      ? null
-                      : () => showEnterpriseDocumentSheet(
-                          context: context,
-                          user: widget.user,
-                          document: doc,
-                          market: widget.market,
-                        ),
+          ...docs.map(
+            (doc) => Card(
+              child: ListTile(
+                leading: Icon(
+                  doc.documentStatus == DocumentWorkflowStatus.approved
+                      ? Icons.verified
+                      : Icons.description_outlined,
+                  color: doc.documentStatus == DocumentWorkflowStatus.approved
+                      ? TmgColors.statusGreen
+                      : TmgColors.primaryNavy,
                 ),
-              )),
-        ],
-      );
+                title: Text(
+                  doc.title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                subtitle: Text(
+                  '${doc.category} \u2022 ${doc.version} \u2022 ${doc.documentStatus.label} \u2022 ${doc.classification.label}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: _showRecycleBin
+                    ? TextButton(
+                        onPressed: () {
+                          DocumentRepository.instance.restoreFromRecycleBin(
+                            user: widget.user,
+                            documentId: doc.id,
+                          );
+                          setState(() {});
+                        },
+                        child: const Text('Restore'),
+                      )
+                    : const Icon(Icons.open_in_new, size: 20),
+                onTap: _showRecycleBin
+                    ? null
+                    : () => showEnterpriseDocumentSheet(
+                        context: context,
+                        user: widget.user,
+                        document: doc,
+                        market: widget.market,
+                      ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }

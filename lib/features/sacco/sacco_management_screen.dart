@@ -9,6 +9,8 @@ import '../../core/theme/app_theme.dart';
 import '../../models/sacco_model.dart';
 import '../../services/offline/tmg_store.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class SaccoManagementScreen extends StatefulWidget {
   final TmgStore store;
   const SaccoManagementScreen({super.key, required this.store});
@@ -36,12 +38,9 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Prepared member statement for ${m.fullName} (${m.memberNumber})',
-          ),
-        ),
+      TmgMessenger.info(
+        context,
+        'Prepared member statement for ${m.fullName} (${m.memberNumber})',
       );
     }
   }
@@ -55,7 +54,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
       return Scaffold(
         appBar: AppBar(
           backgroundColor: TmgColors.primaryNavy,
-          foregroundColor: Colors.white,
+          foregroundColor: TmgColors.onBrand,
           title: const Text('Sector Module Restricted'),
         ),
         body: const Center(
@@ -64,7 +63,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
             child: Text(
               'SACCO Savings & Loans is only active for registered SACCO & Microfinance organizations.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
         ),
@@ -76,33 +75,36 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'SACCO Savings & Loans Module',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: Column(
         children: [
           Container(
-            color: Colors.white,
+            color: TmgColors.onBrand,
             padding: const EdgeInsets.all(10),
-            child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<int>(
-              segments: [
-                ButtonSegment(
-                  value: 0,
-                  icon: const Icon(Icons.groups, size: 16),
-                  label: Text('Members & Savings (${members.length})'),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  icon: const Icon(Icons.account_balance, size: 16),
-                  label: Text('Loans (${loans.length})'),
-                ),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) => setState(() => _tab = s.first),
-            )),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<int>(
+                segments: [
+                  ButtonSegment(
+                    value: 0,
+                    icon: const Icon(Icons.groups, size: 16),
+                    label: Text('Members & Savings (${members.length})'),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    icon: const Icon(Icons.account_balance, size: 16),
+                    label: Text('Loans (${loans.length})'),
+                  ),
+                ],
+                selected: {_tab},
+                onSelectionChanged: (s) => setState(() => _tab = s.first),
+              ),
+            ),
           ),
           Expanded(
             child: ListView(
@@ -110,7 +112,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
               children: [
                 if (_tab == 0) ...[
                   Card(
-                    color: Colors.indigo.shade50,
+                    color: TmgColors.infoSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -124,8 +126,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                   'TOTAL POOL (SAVINGS + SHARES)',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -134,8 +136,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                     widget.store.totalSaccoSavingsUGX,
                                   ),
                                   style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.statusGreen,
                                   ),
                                 ),
@@ -146,10 +148,10 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => _showAddMemberDialog(context),
-                            icon: const Icon(Icons.person_add, size: 18),
+                            icon: const Icon(Icons.person_add, size: 20),
                             label: const Text('New Member'),
                           ),
                         ],
@@ -183,8 +185,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                       m.memberNumber.replaceAll('SAC-', ''),
                                       style: const TextStyle(
                                         color: TmgColors.accentGold,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -193,8 +195,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                     child: Text(
                                       '${m.fullName} (${m.memberNumber})',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
                                       ),
                                     ),
                                   ),
@@ -204,7 +206,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                               Text(
                                 'Phone: ${m.phone.isEmpty ? "N/A" : m.phone} \u2022 ID: ${m.nin.isEmpty ? "N/A" : m.nin}\n'
                                 'Shares: ${widget.store.formatMoney(m.shareCapitalUGX)} \u2022 Savings: ${widget.store.formatMoney(m.savingsBalanceUGX)}',
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: 12),
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -214,26 +216,26 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: TmgColors.statusGreen,
-                                      foregroundColor: Colors.white,
+                                      foregroundColor: TmgColors.onBrand,
                                     ),
                                     onPressed: () =>
                                         _showSavingsTxDialog(context, m),
-                                    icon: const Icon(Icons.savings, size: 15),
+                                    icon: const Icon(Icons.savings, size: 16),
                                     label: const Text(
                                       'Deposit / Withdraw',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () => _notifyMemberWhatsApp(m),
                                     icon: const Icon(
                                       Icons.chat,
-                                      size: 15,
+                                      size: 16,
                                       color: TmgColors.statusGreen,
                                     ),
                                     label: const Text(
                                       'Send Statement',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -246,7 +248,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                 ],
                 if (_tab == 1) ...[
                   Card(
-                    color: Colors.amber.shade50,
+                    color: TmgColors.warningSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -260,8 +262,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                   'OUTSTANDING LOAN PORTFOLIO',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -270,8 +272,8 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                     widget.store.totalSaccoLoanDueUGX,
                                   ),
                                   style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -282,10 +284,10 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => _showIssueLoanDialog(context),
-                            icon: const Icon(Icons.add_card, size: 18),
+                            icon: const Icon(Icons.add_card, size: 20),
                             label: const Text('Issue Loan'),
                           ),
                         ],
@@ -316,12 +318,12 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                                 ? TmgColors.statusGreen
                                 : (l.isOverdue
                                       ? TmgColors.statusRed
-                                      : Colors.orange),
+                                      : TmgColors.warning),
                           ),
                           title: Text(
                             '${l.memberName} \u2022 Principal: ${widget.store.formatMoney(l.principalUGX)}',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -329,13 +331,13 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                             'Rate: ${l.interestRatePercent.toStringAsFixed(1)}% (${l.durationMonths}m) \u2022 Total Due: ${widget.store.formatMoney(l.totalPayableUGX)}\n'
                             'Repaid: ${widget.store.formatMoney(l.amountRepaidUGX)} \u2022 Balance: ${widget.store.formatMoney(l.balanceRemainingUGX)}',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: l.isFullyPaid
-                                  ? FontWeight.normal
-                                  : FontWeight.bold,
+                                  ? FontWeight.w400
+                                  : FontWeight.w700,
                               color: l.isFullyPaid
                                   ? TmgColors.statusGreen
-                                  : Colors.black87,
+                                  : TmgColors.textPrimary,
                             ),
                           ),
                           isThreeLine: true,
@@ -343,7 +345,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                               ? const Chip(
                                   label: Text(
                                     'PAID',
-                                    style: TextStyle(fontSize: 10),
+                                    style: TextStyle(fontSize: 11),
                                   ),
                                 )
                               : IconButton(
@@ -436,7 +438,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               if (nameCtrl.text.trim().isEmpty) return;
@@ -478,7 +480,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                 title: Text(
                   isDeposit ? 'Savings Deposit (+)' : 'Savings Withdrawal (-)',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
                 ),
@@ -504,7 +506,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.statusGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final err = widget.store.recordSaccoSavings(
@@ -513,12 +515,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                   isDeposit: isDeposit,
                 );
                 if (err != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: TmgColors.statusRed,
-                      content: Text(err),
-                    ),
-                  );
+                  TmgMessenger.error(context, err);
                   return;
                 }
                 setState(() {});
@@ -535,11 +532,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
   void _showIssueLoanDialog(BuildContext context) {
     final members = widget.store.saccoMembers;
     if (members.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Register at least one SACCO member first.'),
-        ),
-      );
+      TmgMessenger.info(context, 'Register at least one SACCO member first.');
       return;
     }
     var selectedMember = members.first;
@@ -615,7 +608,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final err = widget.store.issueSaccoLoan(
@@ -625,12 +618,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                 durationMonths: int.tryParse(monthsCtrl.text) ?? 3,
               );
               if (err != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.statusRed,
-                    content: Text(err),
-                  ),
-                );
+                TmgMessenger.error(context, err);
                 return;
               }
               setState(() {});
@@ -668,7 +656,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final err = widget.store.recordSaccoLoanRepayment(
@@ -676,12 +664,7 @@ class _SaccoManagementScreenState extends State<SaccoManagementScreen> {
                 paymentUGX: double.tryParse(payCtrl.text) ?? 0,
               );
               if (err != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.statusRed,
-                    content: Text(err),
-                  ),
-                );
+                TmgMessenger.error(context, err);
                 return;
               }
               setState(() {});

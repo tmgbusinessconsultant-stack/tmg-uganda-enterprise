@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../security/audit_log_service.dart';
 
 enum AccountCategory {
@@ -40,18 +42,18 @@ class JournalLine {
   });
 
   Map<String, dynamic> toMap() => {
-        'accountCode': accountCode,
-        'debit': debit,
-        'credit': credit,
-        'memo': memo,
-      };
+    'accountCode': accountCode,
+    'debit': debit,
+    'credit': credit,
+    'memo': memo,
+  };
 
   factory JournalLine.fromMap(Map<String, dynamic> m) => JournalLine(
-        accountCode: (m['accountCode'] ?? '').toString(),
-        debit: (m['debit'] as num?)?.toDouble() ?? 0.0,
-        credit: (m['credit'] as num?)?.toDouble() ?? 0.0,
-        memo: (m['memo'] ?? '').toString(),
-      );
+    accountCode: (m['accountCode'] ?? '').toString(),
+    debit: (m['debit'] as num?)?.toDouble() ?? 0.0,
+    credit: (m['credit'] as num?)?.toDouble() ?? 0.0,
+    memo: (m['memo'] ?? '').toString(),
+  );
 }
 
 class JournalEntry {
@@ -79,15 +81,15 @@ class JournalEntry {
   double get totalCredits => lines.fold(0.0, (s, l) => s + l.credit);
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'reference': reference,
-        'description': description,
-        'postedAtUtc': postedAtUtc.toIso8601String(),
-        'postedBy': postedBy,
-        'isClosingEntry': isClosingEntry,
-        'lines': lines.map((l) => l.toMap()).toList(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'reference': reference,
+    'description': description,
+    'postedAtUtc': postedAtUtc.toIso8601String(),
+    'postedBy': postedBy,
+    'isClosingEntry': isClosingEntry,
+    'lines': lines.map((l) => l.toMap()).toList(),
+  };
 }
 
 class TrialBalanceRow {
@@ -211,7 +213,8 @@ Income Statement: Revenue $currencyCode ${incomeStatement.totalRevenue.toStringA
 Balance Sheet: Assets $currencyCode ${balanceSheet.totalAssets.toStringAsFixed(2)} = Liabilities $currencyCode ${balanceSheet.totalLiabilities.toStringAsFixed(2)} + Equity $currencyCode ${balanceSheet.totalEquity.toStringAsFixed(2)}
 Cash Flow: Inflows $currencyCode ${cashFlow.cashInflows.toStringAsFixed(2)} | Outflows $currencyCode ${cashFlow.cashOutflows.toStringAsFixed(2)} | Net Cash $currencyCode ${cashFlow.netCashFlow.toStringAsFixed(2)}
 Key Financial Ratios: Gross Margin ${ratios.grossMarginPercent}% | Net Margin ${ratios.netMarginPercent}% | Current Ratio ${ratios.currentRatio}x | Debt/Equity ${ratios.debtToEquityRatio}x | ROA ${ratios.returnOnAssetsPercent}%
-'''.trim();
+'''
+        .trim();
   }
 }
 
@@ -227,17 +230,61 @@ class EnterpriseAccountingEngine {
   static const String _boxName = 'enterprise_gl_journals_v1';
 
   static const List<LedgerAccount> standardChartOfAccounts = [
-    LedgerAccount(code: '1000', name: 'Cash & Bank', category: AccountCategory.asset),
-    LedgerAccount(code: '1100', name: 'Accounts Receivable', category: AccountCategory.asset),
-    LedgerAccount(code: '1200', name: 'Merchandise Inventory', category: AccountCategory.asset),
-    LedgerAccount(code: '1500', name: 'Property & Equipment', category: AccountCategory.asset),
-    LedgerAccount(code: '2000', name: 'Accounts Payable', category: AccountCategory.liability),
-    LedgerAccount(code: '2100', name: 'VAT / Tax Payable', category: AccountCategory.liability),
-    LedgerAccount(code: '3000', name: 'Owner Paid-In Capital', category: AccountCategory.equity),
-    LedgerAccount(code: '3100', name: 'Retained Earnings', category: AccountCategory.equity),
-    LedgerAccount(code: '4000', name: 'Sales Revenue', category: AccountCategory.revenue),
-    LedgerAccount(code: '5000', name: 'Cost of Goods Sold', category: AccountCategory.expense),
-    LedgerAccount(code: '5100', name: 'Payroll & Operating Expenses', category: AccountCategory.expense),
+    LedgerAccount(
+      code: '1000',
+      name: 'Cash & Bank',
+      category: AccountCategory.asset,
+    ),
+    LedgerAccount(
+      code: '1100',
+      name: 'Accounts Receivable',
+      category: AccountCategory.asset,
+    ),
+    LedgerAccount(
+      code: '1200',
+      name: 'Merchandise Inventory',
+      category: AccountCategory.asset,
+    ),
+    LedgerAccount(
+      code: '1500',
+      name: 'Property & Equipment',
+      category: AccountCategory.asset,
+    ),
+    LedgerAccount(
+      code: '2000',
+      name: 'Accounts Payable',
+      category: AccountCategory.liability,
+    ),
+    LedgerAccount(
+      code: '2100',
+      name: 'VAT / Tax Payable',
+      category: AccountCategory.liability,
+    ),
+    LedgerAccount(
+      code: '3000',
+      name: 'Owner Paid-In Capital',
+      category: AccountCategory.equity,
+    ),
+    LedgerAccount(
+      code: '3100',
+      name: 'Retained Earnings',
+      category: AccountCategory.equity,
+    ),
+    LedgerAccount(
+      code: '4000',
+      name: 'Sales Revenue',
+      category: AccountCategory.revenue,
+    ),
+    LedgerAccount(
+      code: '5000',
+      name: 'Cost of Goods Sold',
+      category: AccountCategory.expense,
+    ),
+    LedgerAccount(
+      code: '5100',
+      name: 'Payroll & Operating Expenses',
+      category: AccountCategory.expense,
+    ),
   ];
 
   static final List<JournalEntry> _entries = <JournalEntry>[];
@@ -250,8 +297,12 @@ class EnterpriseAccountingEngine {
 
   static Future<void> _persist(String businessId) async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box<String>(_boxName) : await Hive.openBox<String>(_boxName);
-      final encoded = jsonEncode(entriesForBusiness(businessId).map((e) => e.toMap()).toList());
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
+      final encoded = jsonEncode(
+        entriesForBusiness(businessId).map((e) => e.toMap()).toList(),
+      );
       await box.put(businessId.trim(), encoded);
     } catch (e) {
       // Offline/test fallback
@@ -267,10 +318,18 @@ class EnterpriseAccountingEngine {
     bool isClosingEntry = false,
   }) async {
     if (lines.length < 2) {
-      throw const AccountingBalanceException('Journal entry requires at least 2 lines.');
+      throw const AccountingBalanceException(
+        'Journal entry requires at least 2 lines.',
+      );
     }
-    final debitMinor = lines.fold<int>(0, (s, l) => s + (l.debit * 100).round());
-    final creditMinor = lines.fold<int>(0, (s, l) => s + (l.credit * 100).round());
+    final debitMinor = lines.fold<int>(
+      0,
+      (s, l) => s + (l.debit * 100).round(),
+    );
+    final creditMinor = lines.fold<int>(
+      0,
+      (s, l) => s + (l.credit * 100).round(),
+    );
     final debits = debitMinor / 100.0;
     final credits = creditMinor / 100.0;
     if (debitMinor != creditMinor || debitMinor <= 0) {
@@ -297,7 +356,8 @@ class EnterpriseAccountingEngine {
       actorName: postedBy,
       actorRole: 'ACCOUNTANT',
       action: isClosingEntry ? 'FISCAL_PERIOD_CLOSED' : 'JOURNAL_ENTRY_POSTED',
-      details: '${entry.reference}: ${entry.description} (DR ${debits.toStringAsFixed(2)})',
+      details:
+          '${entry.reference}: ${entry.description} (DR ${debits.toStringAsFixed(2)})',
     );
     await _persist(businessId);
     return entry;
@@ -308,7 +368,8 @@ class EnterpriseAccountingEngine {
     final netByAcct = <String, double>{};
     for (final e in entries) {
       for (final l in e.lines) {
-        netByAcct[l.accountCode] = (netByAcct[l.accountCode] ?? 0.0) + (l.debit - l.credit);
+        netByAcct[l.accountCode] =
+            (netByAcct[l.accountCode] ?? 0.0) + (l.debit - l.credit);
       }
     }
 
@@ -355,7 +416,9 @@ class EnterpriseAccountingEngine {
       }
     }
     final net = rev - exp;
-    final margin = rev <= 0 ? 0.0 : double.parse(((net / rev) * 100.0).toStringAsFixed(1));
+    final margin = rev <= 0
+        ? 0.0
+        : double.parse(((net / rev) * 100.0).toStringAsFixed(1));
     return IncomeStatementReport(
       businessId: businessId,
       totalRevenue: double.parse(rev.toStringAsFixed(2)),
@@ -364,6 +427,7 @@ class EnterpriseAccountingEngine {
       netMarginPercent: margin,
     );
   }
+
   static BalanceSheetReport generateBalanceSheet(String businessId) {
     final tb = generateTrialBalance(businessId);
     final pnl = generateIncomeStatement(businessId);
@@ -396,6 +460,7 @@ class EnterpriseAccountingEngine {
       isBalanced: (assets - (liabilities + totalEquity)).abs() <= 0.01,
     );
   }
+
   static CashFlowReport generateCashFlowStatement(String businessId) {
     double inflows = 0.0;
     double outflows = 0.0;
@@ -414,6 +479,7 @@ class EnterpriseAccountingEngine {
       netCashFlow: double.parse((inflows - outflows).toStringAsFixed(2)),
     );
   }
+
   /// Closes temporary Revenue (4000) & Expense (5000/5100) balances into Retained Earnings (3100).
   static Future<JournalEntry?> closeFiscalPeriod({
     required String businessId,
@@ -425,18 +491,42 @@ class EnterpriseAccountingEngine {
     double netIncome = 0.0;
     for (final r in tb.rows) {
       if (r.category == AccountCategory.revenue && r.creditBalance > 0) {
-        closingLines.add(JournalLine(accountCode: r.accountCode, debit: r.creditBalance, memo: 'Close ${r.accountName}'));
+        closingLines.add(
+          JournalLine(
+            accountCode: r.accountCode,
+            debit: r.creditBalance,
+            memo: 'Close ${r.accountName}',
+          ),
+        );
         netIncome += r.creditBalance;
       } else if (r.category == AccountCategory.expense && r.debitBalance > 0) {
-        closingLines.add(JournalLine(accountCode: r.accountCode, credit: r.debitBalance, memo: 'Close ${r.accountName}'));
+        closingLines.add(
+          JournalLine(
+            accountCode: r.accountCode,
+            credit: r.debitBalance,
+            memo: 'Close ${r.accountName}',
+          ),
+        );
         netIncome -= r.debitBalance;
       }
     }
     if (closingLines.isEmpty) return null;
     if (netIncome >= 0) {
-      closingLines.add(JournalLine(accountCode: '3100', credit: double.parse(netIncome.toStringAsFixed(2)), memo: 'Retained Earnings ($fiscalLabel)'));
+      closingLines.add(
+        JournalLine(
+          accountCode: '3100',
+          credit: double.parse(netIncome.toStringAsFixed(2)),
+          memo: 'Retained Earnings ($fiscalLabel)',
+        ),
+      );
     } else {
-      closingLines.add(JournalLine(accountCode: '3100', debit: double.parse((-netIncome).toStringAsFixed(2)), memo: 'Net Loss ($fiscalLabel)'));
+      closingLines.add(
+        JournalLine(
+          accountCode: '3100',
+          debit: double.parse((-netIncome).toStringAsFixed(2)),
+          memo: 'Net Loss ($fiscalLabel)',
+        ),
+      );
     }
     return postJournalEntry(
       businessId: businessId,
@@ -447,6 +537,7 @@ class EnterpriseAccountingEngine {
       isClosingEntry: true,
     );
   }
+
   static FinancialRatioAnalysis computeFinancialRatios(String businessId) {
     final tb = generateTrialBalance(businessId);
     final pnl = generateIncomeStatement(businessId);
@@ -460,7 +551,9 @@ class EnterpriseAccountingEngine {
       if (r.accountCode == '5000') {
         cogs += (r.debitBalance - r.creditBalance);
       }
-      if (r.accountCode == '1000' || r.accountCode == '1100' || r.accountCode == '1200') {
+      if (r.accountCode == '1000' ||
+          r.accountCode == '1100' ||
+          r.accountCode == '1200') {
         currentAssets += (r.debitBalance - r.creditBalance);
       }
       if (r.accountCode == '2000' || r.accountCode == '2100') {
@@ -471,16 +564,22 @@ class EnterpriseAccountingEngine {
     final grossProfit = pnl.totalRevenue - cogs;
     final grossMargin = pnl.totalRevenue <= 0
         ? 0.0
-        : double.parse(((grossProfit / pnl.totalRevenue) * 100.0).toStringAsFixed(1));
+        : double.parse(
+            ((grossProfit / pnl.totalRevenue) * 100.0).toStringAsFixed(1),
+          );
     final currentRatio = currentLiabilities <= 0
         ? (currentAssets > 0 ? 99.0 : 0.0)
         : double.parse((currentAssets / currentLiabilities).toStringAsFixed(2));
     final debtToEquity = bs.totalEquity <= 0
         ? 0.0
-        : double.parse((bs.totalLiabilities / bs.totalEquity).toStringAsFixed(2));
+        : double.parse(
+            (bs.totalLiabilities / bs.totalEquity).toStringAsFixed(2),
+          );
     final roa = bs.totalAssets <= 0
         ? 0.0
-        : double.parse(((pnl.netIncome / bs.totalAssets) * 100.0).toStringAsFixed(1));
+        : double.parse(
+            ((pnl.netIncome / bs.totalAssets) * 100.0).toStringAsFixed(1),
+          );
 
     return FinancialRatioAnalysis(
       grossProfit: double.parse(grossProfit.toStringAsFixed(2)),
@@ -492,7 +591,9 @@ class EnterpriseAccountingEngine {
     );
   }
 
-  static ExecutiveFinancialStatementsPack buildFinancialStatementsPack(String businessId) {
+  static ExecutiveFinancialStatementsPack buildFinancialStatementsPack(
+    String businessId,
+  ) {
     return ExecutiveFinancialStatementsPack(
       businessId: businessId,
       trialBalance: generateTrialBalance(businessId),

@@ -89,8 +89,8 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: TmgColors.primaryNavy.withValues(alpha: 0.14),
         ),
@@ -107,7 +107,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
               const Icon(
                 Icons.movie_edit,
                 color: TmgColors.primaryNavy,
-                size: 18,
+                size: 20,
               ),
               const Text(
                 'Video Timeline Editor',
@@ -123,7 +123,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                 onPressed: widget.controller.canUndo
                     ? widget.controller.undo
                     : null,
-                icon: const Icon(Icons.undo, size: 18),
+                icon: const Icon(Icons.undo, size: 20),
               ),
               IconButton(
                 key: const Key('timeline_redo_button'),
@@ -131,7 +131,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                 onPressed: widget.controller.canRedo
                     ? widget.controller.redo
                     : null,
-                icon: const Icon(Icons.redo, size: 18),
+                icon: const Icon(Icons.redo, size: 20),
               ),
               DropdownButton<MarketingCreativeAspectRatio>(
                 value: tl.aspectRatio,
@@ -155,7 +155,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                 label: Text(
                   'Total: ${tl.totalDurationSeconds.toStringAsFixed(1)}s',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -207,7 +207,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                           ),
                           decoration: BoxDecoration(
                             color: accentColor,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             widget.brand.businessName,
@@ -223,7 +223,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
+                          color: TmgColors.textPrimary.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -233,9 +233,9 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: TmgColors.onBrand,
                             fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
+                            fontSize: 14,
                           ),
                         ),
                       ),
@@ -251,9 +251,9 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
           const Text(
             'Video Track (Select clip to trim, split, reorder or edit text)',
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Colors.black54,
+              color: TmgColors.textSecondary,
             ),
           ),
           const SizedBox(height: 6),
@@ -280,12 +280,12 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                     decoration: BoxDecoration(
                       color: selected
                           ? TmgColors.primaryNavy.withValues(alpha: 0.1)
-                          : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
+                          : TmgColors.background,
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: selected
                             ? TmgColors.primaryNavy
-                            : Colors.black26,
+                            : TmgColors.border,
                         width: selected ? 2 : 1,
                       ),
                     ),
@@ -297,7 +297,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -305,8 +305,8 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                         Text(
                           '${(clip.durationMs / 1000).toStringAsFixed(1)}s • ${clip.transition.label}',
                           style: const TextStyle(
-                            fontSize: 10.5,
-                            color: Colors.black54,
+                            fontSize: 11,
+                            color: TmgColors.textSecondary,
                           ),
                         ),
                       ],
@@ -327,7 +327,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                     (a) => Chip(
                       avatar: Icon(
                         a.isVoiceover ? Icons.mic : Icons.music_note,
-                        size: 15,
+                        size: 16,
                       ),
                       label: Text(
                         '${a.title} (${(a.durationMs / 1000).toStringAsFixed(1)}s)',
@@ -355,7 +355,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                           splitOffsetMs: activeClip.durationMs ~/ 2,
                         )
                       : null,
-                  icon: const Icon(Icons.content_cut, size: 15),
+                  icon: const Icon(Icons.content_cut, size: 16),
                   label: const Text('Split'),
                 ),
                 OutlinedButton.icon(
@@ -370,7 +370,7 @@ class _MarketingTimelineEditorState extends State<MarketingTimelineEditor> {
                           setState(() => _selectedClipIndex = targetIdx);
                         }
                       : null,
-                  icon: const Icon(Icons.arrow_back, size: 15),
+                  icon: const Icon(Icons.arrow_back, size: 16),
                   label: const Text('Move Earlier'),
                 ),
                 FilterChip(

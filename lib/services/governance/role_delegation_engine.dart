@@ -1,4 +1,4 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
 import '../offline/tmg_store.dart';
 import '../security/audit_log_service.dart';
@@ -182,13 +182,16 @@ class RoleDelegationEngine {
     final biz = store.activeBusiness;
 
     final activeDelegation = _grants
-        .where((g) =>
-            g.businessId == biz.id &&
-            g.delegateeName.toLowerCase() == actorName.trim().toLowerCase() &&
-            g.isActiveAt(now))
+        .where(
+          (g) =>
+              g.businessId == biz.id &&
+              g.delegateeName.toLowerCase() == actorName.trim().toLowerCase() &&
+              g.isActiveAt(now),
+        )
         .firstOrNull;
 
-    final effectiveTier = activeDelegation != null &&
+    final effectiveTier =
+        activeDelegation != null &&
             activeDelegation.grantedTier.index > baseTier.index
         ? activeDelegation.grantedTier
         : baseTier;

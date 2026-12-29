@@ -13,6 +13,8 @@ import '../../models/catalog_item_model.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../widgets/barcode_scanner_sheet.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class CatalogInventoryScreen extends StatefulWidget {
   final TmgStore store;
   const CatalogInventoryScreen({super.key, required this.store});
@@ -41,8 +43,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
               Text(
                 'ACCESS DENIED \u2014 INVENTORY RESTRICTED',
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
                   color: TmgColors.statusRed,
                 ),
               ),
@@ -50,7 +52,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
               Text(
                 'Cashiers cannot view or modify stock counts or wholesale costs. Ask your Supervisor or Owner.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                style: TextStyle(fontSize: 13, color: TmgColors.textSecondary),
               ),
             ],
           ),
@@ -96,7 +98,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
       children: [
         if (pendingRequests.isNotEmpty) ...[
           Card(
-            color: Colors.amber.shade50,
+            color: TmgColors.warningSurface,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -105,8 +107,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                   Text(
                     'PENDING WORKER STOCK REQUESTS (${pendingRequests.length})',
                     style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -137,8 +139,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                               'Restock Now',
                               style: TextStyle(
                                 color: TmgColors.executiveGreen,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -154,7 +156,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                               'Reject',
                               style: TextStyle(
                                 color: TmgColors.statusRed,
-                                fontSize: 11.5,
+                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -178,13 +180,16 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                   Text(
                     '${config.itemLabel.toUpperCase()} CATALOG & STOCK',
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
                     ),
                   ),
                   Text(
                     'Sector: ${config.title}',
-                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -193,10 +198,10 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.primaryNavy,
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () => _showAddItemDialog(context, biz, config),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(Icons.add, size: 20),
                 label: Text('+ Add ${config.itemLabel}'),
               ),
           ],
@@ -274,20 +279,23 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
           children: [
             Expanded(
               child: Card(
-                color: Colors.blue,
+                color: TmgColors.info,
                 child: Padding(
                   padding: const EdgeInsets.all(10),
                   child: Column(
                     children: [
                       const Text(
                         'CATALOG ITEMS',
-                        style: TextStyle(color: Colors.white, fontSize: 11),
+                        style: TextStyle(
+                          color: TmgColors.onBrand,
+                          fontSize: 11,
+                        ),
                       ),
                       Text(
                         '${branchItems.length}',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          color: TmgColors.onBrand,
+                          fontWeight: FontWeight.w700,
                           fontSize: 16,
                         ),
                       ),
@@ -299,20 +307,23 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Card(
-                color: Colors.orange,
+                color: TmgColors.warning,
                 child: Padding(
                   padding: const EdgeInsets.all(10),
                   child: Column(
                     children: [
                       const Text(
                         'LOW STOCK',
-                        style: TextStyle(color: Colors.white, fontSize: 11),
+                        style: TextStyle(
+                          color: TmgColors.onBrand,
+                          fontSize: 11,
+                        ),
                       ),
                       Text(
                         '$lowStockCount',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          color: TmgColors.onBrand,
+                          fontWeight: FontWeight.w700,
                           fontSize: 16,
                         ),
                       ),
@@ -324,14 +335,17 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Card(
-                color: Colors.green,
+                color: TmgColors.positive,
                 child: Padding(
                   padding: const EdgeInsets.all(10),
                   child: Column(
                     children: [
                       const Text(
                         'STOCK VALUE',
-                        style: TextStyle(color: Colors.white, fontSize: 11),
+                        style: TextStyle(
+                          color: TmgColors.onBrand,
+                          fontSize: 11,
+                        ),
                       ),
                       Text(
                         widget.store.formatMoney(
@@ -341,8 +355,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                           ),
                         ),
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          color: TmgColors.onBrand,
+                          fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
                       ),
@@ -414,7 +428,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                   ChoiceChip(
                     label: Text(
                       d == 0 ? 'Expired' : '<=${d}d',
-                      style: const TextStyle(fontSize: 10.5),
+                      style: const TextStyle(fontSize: 11),
                     ),
                     selected: _expiryMaxDays == d,
                     onSelected: (_) => setState(() => _expiryMaxDays = d),
@@ -462,7 +476,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                   final statusColor = item.isOutOfStock
                       ? TmgColors.statusRed
                       : item.isLowStock
-                      ? Colors.orange
+                      ? TmgColors.warning
                       : TmgColors.statusGreen;
                   return Card(
                     child: Padding(
@@ -487,16 +501,16 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
                           Text(
                             widget.store.formatMoney(item.sellingPriceUGX),
                             style: const TextStyle(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                               color: TmgColors.primaryNavy,
-                              fontSize: 13.5,
+                              fontSize: 14,
                             ),
                           ),
                           Row(
@@ -510,7 +524,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     color: statusColor,
                                   ),
                                 ),
@@ -526,7 +540,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                     '+ Restock',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -559,13 +573,15 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             final statusColor = item.isOutOfStock
                 ? TmgColors.statusRed
                 : (item.isLowStock || isUrgent)
-                ? Colors.orange
+                ? TmgColors.warning
                 : TmgColors.statusGreen;
             final stockLabel = item.trackStock
                 ? 'Stock: ${item.stockQty} ${config.unitLabel}'
                 : 'Open / Service Item';
             return Card(
-              color: item.isOutOfStock || isUrgent ? Colors.red.shade50 : null,
+              color: item.isOutOfStock || isUrgent
+                  ? TmgColors.negativeSurface
+                  : null,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -608,7 +624,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                 '[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.store.formatMoney(item.costPriceUGX)} \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: Colors.black87,
+                                  color: TmgColors.textPrimary,
                                 ),
                               ),
                             ],
@@ -631,24 +647,24 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                 : Icons.storefront_outlined,
                             color: item.isPublishedToMarketplace
                                 ? TmgColors.statusGreen
-                                : Colors.black54,
+                                : TmgColors.textSecondary,
                             size: 16,
                           ),
                           label: Text(
                             item.isPublishedToMarketplace
                                 ? 'Published'
                                 : 'Marketplace',
-                            style: const TextStyle(fontSize: 11.5),
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
                         if (item.trackStock)
                           OutlinedButton.icon(
                             onPressed: () =>
                                 _showQuickRestockDialog(context, item, config),
-                            icon: const Icon(Icons.add_box_outlined, size: 15),
+                            icon: const Icon(Icons.add_box_outlined, size: 16),
                             label: const Text(
                               'Restock',
-                              style: TextStyle(fontSize: 11.5),
+                              style: TextStyle(fontSize: 12),
                             ),
                           ),
                       ],
@@ -680,8 +696,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
           title: Text(
             'Marketplace Listing \u2022 ${item.name}',
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
               color: TmgColors.primaryNavy,
             ),
           ),
@@ -692,14 +708,17 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
               children: [
                 const Text(
                   'Private by default: Stock counts, wholesale costs, and daily sales are NEVER shown publicly.',
-                  style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: TmgColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
                     'List on Public Marketplace',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   subtitle: Text(
                     publish
@@ -765,7 +784,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 widget.store.toggleProductMarketplace(
@@ -810,7 +829,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
               children: [
                 Text(
                   'Current Stock: ${item.stockQty} ${config.unitLabel}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 if (dialogErr != null)
@@ -820,7 +839,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                       dialogErr!,
                       style: const TextStyle(
                         color: TmgColors.statusRed,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
                     ),
@@ -872,7 +891,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.executiveGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final delta = int.tryParse(deltaQtyCtrl.text.trim()) ?? 0;
@@ -888,13 +907,9 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                 }
                 setState(() {});
                 Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.executiveGreen,
-                    content: Text(
-                      'Updated ${item.name} (${delta > 0 ? "+$delta" : "$delta"}) \u2022 Reason: $selectedReason',
-                    ),
-                  ),
+                TmgMessenger.info(
+                  context,
+                  'Updated ${item.name} (${delta > 0 ? "+$delta" : "$delta"}) \u2022 Reason: $selectedReason',
                 );
               },
               child: const Text('Save Stock Audit'),
@@ -959,7 +974,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                 child: Text(
                   'ADD ${config.itemLabel.toUpperCase()}',
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -978,7 +993,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade50,
+                        color: TmgColors.negativeSurface,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: TmgColors.statusRed),
                       ),
@@ -1023,7 +1038,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                   addPhotoCtrl.text.isEmpty
                                       ? 'Add Photo (Optional)'
                                       : 'Change Photo',
-                                  style: const TextStyle(fontSize: 11.5),
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               ),
                             ),
@@ -1094,7 +1109,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                     ),
                                     child: const Text(
                                       '+ New',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -1160,7 +1175,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                         setDialogState(() => showAdvanced = !showAdvanced),
                     icon: Icon(
                       showAdvanced ? Icons.expand_less : Icons.tune,
-                      size: 17,
+                      size: 16,
                     ),
                     label: Text(
                       showAdvanced
@@ -1185,7 +1200,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                   ? 'Physical Stock (Deducts Qty on Sale)'
                                   : 'Service / Non-Stock Item (Unlimited)',
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1231,8 +1246,8 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                                     },
                                     icon: const Icon(
                                       Icons.qr_code_scanner,
-                                      color: Colors.white,
-                                      size: 18,
+                                      color: TmgColors.onBrand,
+                                      size: 20,
                                     ),
                                   ),
                                 ],
@@ -1305,7 +1320,7 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.statusGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final cleanName = nameCtrl.text.trim();
@@ -1394,12 +1409,9 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
                 );
                 Navigator.pop(ctx);
                 if (validation.complianceWarnings.isNotEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(validation.complianceWarnings.first),
-                      backgroundColor: Colors.amber.shade900,
-                      duration: const Duration(seconds: 4),
-                    ),
+                  TmgMessenger.info(
+                    context,
+                    validation.complianceWarnings.first,
                   );
                 }
               },

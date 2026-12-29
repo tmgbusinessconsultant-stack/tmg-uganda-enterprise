@@ -8,10 +8,13 @@ import '../../models/partners/partner_notification.dart';
 import '../../models/partners/partner_job_message.dart';
 import '../../models/domain_event_model.dart';
 import 'firebase_auth_guard.dart';
+
 import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../core/constants/business_types.dart';
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -85,134 +88,115 @@ class FirebaseSyncService {
         recordsSynced: 0,
         itemsSynced: 0,
         syncedAt: DateTime.now(),
-        errorMessage:
-            'A server-issued local actor session is required for cloud sync. Local/offline use is available.',
+        errorMessage: 'A server-issued local actor session is required for cloud sync. Local/offline use is available.',
       );
     }
     try {
       final db = FirebaseFirestore.instance;
       final bizRef = db.collection('businesses').doc(business.id);
       final batch = db.batch();
-      batch.set(
-        bizRef,
-        {
-          'displayName': business.businessName.isNotEmpty
-              ? business.businessName
-              : business.bossName,
-          'businessName': business.businessName,
-          'bossName': business.bossName,
-          'phone': business.phone,
-          'businessType': business.businessType.name,
-          'businessTypeIndex': business.businessType.index,
-          'currencyCode': business.currencyCode,
-          'countryCode': business.countryCode,
-          'bossPin': FieldValue.delete(),
-          'bossPinHash': FieldValue.delete(),
-          'bossPinSalt': FieldValue.delete(),
-          'bossPinIterations': FieldValue.delete(),
-          'bossPinAlgorithm': FieldValue.delete(),
-          'branchCount': business.branches.length,
-          'updatedAt': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
+      batch.set(bizRef, {
+        'displayName': business.businessName.isNotEmpty
+            ? business.businessName
+            : business.bossName,
+        'businessName': business.businessName,
+        'bossName': business.bossName,
+        'phone': business.phone,
+        'businessType': business.businessType.name,
+        'businessTypeIndex': business.businessType.index,
+        'currencyCode': business.currencyCode,
+        'countryCode': business.countryCode,
+        'bossPin': FieldValue.delete(),
+        'bossPinHash': FieldValue.delete(),
+        'bossPinSalt': FieldValue.delete(),
+        'bossPinIterations': FieldValue.delete(),
+        'bossPinAlgorithm': FieldValue.delete(),
+        'branchCount': business.branches.length,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
       for (final branch in business.branches) {
         final branchRef = bizRef.collection('branches').doc(branch.id);
-        batch.set(
-          branchRef,
-          {
-            'id': branch.id,
-            'branchId': branch.id,
-            'name': branch.name,
-            'openTime': branch.openTime,
-            'closeTime': branch.closeTime,
-            'workerCount': branch.workers.length,
-            'workers': branch.workers
-                .map((w) => {
-                      'id': w.id,
-                      'name': w.name,
-                      'branchId': w.branchId,
-                      'role': w.role,
-                    })
-                .toList(),
-            'updatedAt': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
+        batch.set(branchRef, {
+          'id': branch.id,
+          'branchId': branch.id,
+          'name': branch.name,
+          'openTime': branch.openTime,
+          'closeTime': branch.closeTime,
+          'workerCount': branch.workers.length,
+          'workers': branch.workers
+              .map(
+                (w) => {
+                  'id': w.id,
+                  'name': w.name,
+                  'branchId': w.branchId,
+                  'role': w.role,
+                },
+              )
+              .toList(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
       }
       for (final p in business.momoPayments) {
         final payRef = bizRef.collection('momo_payments').doc(p.id);
-        batch.set(
-          payRef,
-          {
-            'id': p.id,
-            'payerPhone': p.payerPhone,
-            'transactionRef': p.transactionRef,
-            'amountUGX': p.amountUGX,
-            'submittedAt': p.submittedAt.toIso8601String(),
-            'requestedPlanName': p.requestedPlanName,
-            'requestedPlanFeeUGX': p.requestedPlanFeeUGX,
-            'status': p.status,
-            'isVerified': p.isVerified,
-            'verifiedAt': p.verifiedAt?.toIso8601String(),
-          },
-          SetOptions(merge: true),
-        );
+        batch.set(payRef, {
+          'id': p.id,
+          'payerPhone': p.payerPhone,
+          'transactionRef': p.transactionRef,
+          'amountUGX': p.amountUGX,
+          'submittedAt': p.submittedAt.toIso8601String(),
+          'requestedPlanName': p.requestedPlanName,
+          'requestedPlanFeeUGX': p.requestedPlanFeeUGX,
+          'status': p.status,
+          'isVerified': p.isVerified,
+          'verifiedAt': p.verifiedAt?.toIso8601String(),
+        }, SetOptions(merge: true));
       }
       for (final r in records) {
         final recRef = bizRef.collection('daily_records').doc(r.id);
-        batch.set(
-          recRef,
-          {
-            'id': r.id,
-            'businessId': r.businessId,
-            'branchId': r.branchId,
-            'date': r.date.toIso8601String(),
-            'totalSalesUGX': r.totalSalesUGX,
-            'totalExpensesUGX': r.totalExpensesUGX,
-            'netProfitUGX': r.netProfitUGX,
-            'isClosedDay': r.isClosedDay,
-            'closedReason': r.closedReason,
-            'closedPressedAt': r.closedPressedAt?.toIso8601String(),
-            'status': r.computedStatus.name,
-            'worker': r.recordedByWorkerName,
-            'syncedAt': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
+        batch.set(recRef, {
+          'id': r.id,
+          'businessId': r.businessId,
+          'branchId': r.branchId,
+          'date': r.date.toIso8601String(),
+          'totalSalesUGX': r.totalSalesUGX,
+          'totalExpensesUGX': r.totalExpensesUGX,
+          'netProfitUGX': r.netProfitUGX,
+          'isClosedDay': r.isClosedDay,
+          'closedReason': r.closedReason,
+          'closedPressedAt': r.closedPressedAt?.toIso8601String(),
+          'status': r.computedStatus.name,
+          'worker': r.recordedByWorkerName,
+          'syncedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
       }
       for (final item in items) {
         final itemRef = bizRef.collection('catalog_items').doc(item.id);
-        batch.set(
-          itemRef,
-          {
-            'id': item.id,
-            'businessId': item.businessId,
-            'branchId': item.branchId,
-            'name': item.name,
-            'category': item.category,
-            'barcode': item.barcode,
-            'costPriceUGX': item.costPriceUGX,
-            'sellingPriceUGX': item.sellingPriceUGX,
-            'trackStock': item.trackStock,
-            'stockQty': item.stockQty,
-            'reorderLevel': item.reorderLevel,
-            'unitsSold': item.unitsSold,
-            'supplierName': item.supplierName,
-            'supplierPhone': item.supplierPhone,
-            'inventoryValueUGX': item.inventoryValueUGX,
-            'inventoryStatus': item.inventoryStatus,
-            'batchNumber': item.batchNumber,
-            'currencyCode': item.currencyCode,
-            'description': item.description,
-            'imageUrl': item.imageUrl,
-            'isPublishedToMarketplace': item.isPublishedToMarketplace,
-            'expiryDate': item.expiryDate?.toIso8601String(),
-            'expiryAlertLevel': item.expiryAlertLevel,
-            'syncedAt': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
+        batch.set(itemRef, {
+          'id': item.id,
+          'businessId': item.businessId,
+          'branchId': item.branchId,
+          'name': item.name,
+          'category': item.category,
+          'barcode': item.barcode,
+          'costPriceUGX': item.costPriceUGX,
+          'sellingPriceUGX': item.sellingPriceUGX,
+          'trackStock': item.trackStock,
+          'stockQty': item.stockQty,
+          'reorderLevel': item.reorderLevel,
+          'unitsSold': item.unitsSold,
+          'supplierName': item.supplierName,
+          'supplierPhone': item.supplierPhone,
+          'inventoryValueUGX': item.inventoryValueUGX,
+          'inventoryStatus': item.inventoryStatus,
+          'batchNumber': item.batchNumber,
+          'currencyCode': item.currencyCode,
+          'description': item.description,
+          'imageUrl': item.imageUrl,
+          'isPublishedToMarketplace': item.isPublishedToMarketplace,
+          'expiryDate': item.expiryDate?.toIso8601String(),
+          'expiryAlertLevel': item.expiryAlertLevel,
+          'syncedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
       }
       for (final rcp in receipts) {
         final rcpRef = bizRef.collection('pos_receipts').doc(rcp.id);
@@ -222,7 +206,7 @@ class FirebaseSyncService {
         final custRef = bizRef.collection('customers').doc(cust.id);
         batch.set(custRef, cust.toMap(), SetOptions(merge: true));
       }
-      await batch  .commit();
+      await batch.commit();
       return SyncResult(
         success: true,
         branchesSynced: business.branches.length,
@@ -259,7 +243,9 @@ class FirebaseSyncService {
         claims['businessId'] != businessId ||
         authorizedBranchId is! String ||
         authorizedBranchId.trim().isEmpty) {
-      throw StateError('A server-issued local actor session is required for cloud sync.');
+      throw StateError(
+        'A server-issued local actor session is required for cloud sync.',
+      );
     }
     return [authorizedBranchId];
   }
@@ -274,7 +260,9 @@ class FirebaseSyncService {
     final branchIds = authorizedBranchIds?.toSet().toList() ?? const <String>[];
     if (businessId.isEmpty || branchIds.isEmpty) {
       onError?.call(
-        StateError('A non-empty server-managed tenant branch scope is required.'),
+        StateError(
+          'A non-empty server-managed tenant branch scope is required.',
+        ),
         StackTrace.current,
       );
       return const [];
@@ -292,10 +280,17 @@ class FirebaseSyncService {
       }
     }
 
-    subs.add(bizRef.snapshots().listen((doc) {
-      if (!doc.exists || doc.data() == null) return;
-      onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, businessDoc: doc.data()));
-    }, onError: reportError));
+    subs.add(
+      bizRef.snapshots().listen((doc) {
+        if (!doc.exists || doc.data() == null) return;
+        onCloudUpdate(
+          CloudBusinessSnapshot(
+            businessId: businessId,
+            businessDoc: doc.data(),
+          ),
+        );
+      }, onError: reportError),
+    );
 
     void attachScopedCollection<T>({
       required CollectionReference<Map<String, dynamic>> collection,
@@ -303,7 +298,8 @@ class FirebaseSyncService {
       required bool allowTenantWide,
       required int limit,
       String? orderBy,
-      required T Function(QueryDocumentSnapshot<Map<String, dynamic>> doc) parse,
+      required T Function(QueryDocumentSnapshot<Map<String, dynamic>> doc)
+      parse,
       required void Function(List<T> values) onValues,
     }) {
       final queryGroups = allowTenantWide
@@ -326,14 +322,14 @@ class FirebaseSyncService {
         }
         query = query.limit(limit);
         final index = groupIndex;
-        subs.add(query.snapshots().listen((snapshot) {
-          cachedGroups[index] = {
-            for (final doc in snapshot.docs) doc.id: parse(doc),
-          };
-          onValues(
-            cachedGroups.expand((group) => group.values).toList(),
-          );
-        }, onError: reportError));
+        subs.add(
+          query.snapshots().listen((snapshot) {
+            cachedGroups[index] = {
+              for (final doc in snapshot.docs) doc.id: parse(doc),
+            };
+            onValues(cachedGroups.expand((group) => group.values).toList());
+          }, onError: reportError),
+        );
       }
     }
 
@@ -349,7 +345,8 @@ class FirebaseSyncService {
         final workers = workersRaw.map((worker) {
           final workerMap = Map<String, dynamic>.from(worker as Map);
           return WorkerModel(
-            id: workerMap['id'] as String? ??
+            id:
+                workerMap['id'] as String? ??
                 'w_${DateTime.now().microsecondsSinceEpoch}',
             name: workerMap['name'] as String? ?? 'Staff',
             branchId: workerMap['branchId'] as String? ?? doc.id,
@@ -370,28 +367,34 @@ class FirebaseSyncService {
     );
 
     if (hasTenantWideScope) {
-      subs.add(bizRef.collection('momo_payments').snapshots().listen((snap) {
-        final list = snap.docs.map((doc) {
-          final map = doc.data();
-          return MoMoPaymentModel(
-            id: doc.id,
-            payerPhone: map['payerPhone'] as String? ?? '',
-            transactionRef: map['transactionRef'] as String? ?? '',
-            amountUGX: (map['amountUGX'] as num?)?.toDouble() ?? 0,
-            submittedAt: map['submittedAt'] != null
-                ? DateTime.tryParse(map['submittedAt'] as String) ?? DateTime.now()
-                : DateTime.now(),
-            requestedPlanName: map['requestedPlanName'] as String?,
-            requestedPlanFeeUGX: (map['requestedPlanFeeUGX'] as num?)?.toDouble(),
-            status: map['status'] as String?,
-            isVerified: map['isVerified'] as bool? ?? false,
-            verifiedAt: map['verifiedAt'] != null
-                ? DateTime.tryParse(map['verifiedAt'] as String)
-                : null,
+      subs.add(
+        bizRef.collection('momo_payments').snapshots().listen((snap) {
+          final list = snap.docs.map((doc) {
+            final map = doc.data();
+            return MoMoPaymentModel(
+              id: doc.id,
+              payerPhone: map['payerPhone'] as String? ?? '',
+              transactionRef: map['transactionRef'] as String? ?? '',
+              amountUGX: (map['amountUGX'] as num?)?.toDouble() ?? 0,
+              submittedAt: map['submittedAt'] != null
+                  ? DateTime.tryParse(map['submittedAt'] as String) ??
+                        DateTime.now()
+                  : DateTime.now(),
+              requestedPlanName: map['requestedPlanName'] as String?,
+              requestedPlanFeeUGX: (map['requestedPlanFeeUGX'] as num?)
+                  ?.toDouble(),
+              status: map['status'] as String?,
+              isVerified: map['isVerified'] as bool? ?? false,
+              verifiedAt: map['verifiedAt'] != null
+                  ? DateTime.tryParse(map['verifiedAt'] as String)
+                  : null,
+            );
+          }).toList();
+          onCloudUpdate(
+            CloudBusinessSnapshot(businessId: businessId, momoPayments: list),
           );
-        }).toList();
-        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, momoPayments: list));
-      }, onError: reportError));
+        }, onError: reportError),
+      );
     }
 
     attachScopedCollection(
@@ -421,7 +424,9 @@ class FirebaseSyncService {
       },
       onValues: (values) {
         values.sort((a, b) => b.date.compareTo(a.date));
-        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, records: values));
+        onCloudUpdate(
+          CloudBusinessSnapshot(businessId: businessId, records: values),
+        );
       },
     );
 
@@ -453,7 +458,8 @@ class FirebaseSyncService {
           currencyCode: map['currencyCode'] as String? ?? 'UGX',
           description: map['description'] as String?,
           imageUrl: map['imageUrl'] as String?,
-          isPublishedToMarketplace: map['isPublishedToMarketplace'] as bool? ?? false,
+          isPublishedToMarketplace:
+              map['isPublishedToMarketplace'] as bool? ?? false,
           expiryDate: map['expiryDate'] != null
               ? DateTime.tryParse(map['expiryDate'] as String)
               : null,
@@ -477,21 +483,29 @@ class FirebaseSyncService {
       }),
       onValues: (values) {
         values.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, receipts: values));
+        onCloudUpdate(
+          CloudBusinessSnapshot(businessId: businessId, receipts: values),
+        );
       },
     );
 
     if (hasTenantWideScope) {
-      subs.add(bizRef.collection('customers').limit(500).snapshots().listen((snap) {
-        final list = snap.docs
-            .map((doc) => CustomerModel.fromMap({
+      subs.add(
+        bizRef.collection('customers').limit(500).snapshots().listen((snap) {
+          final list = snap.docs
+              .map(
+                (doc) => CustomerModel.fromMap({
                   ...doc.data(),
                   'id': doc.id,
                   'businessId': businessId,
-                }))
-            .toList();
-        onCloudUpdate(CloudBusinessSnapshot(businessId: businessId, customers: list));
-      }, onError: reportError));
+                }),
+              )
+              .toList();
+          onCloudUpdate(
+            CloudBusinessSnapshot(businessId: businessId, customers: list),
+          );
+        }, onError: reportError),
+      );
     }
 
     return subs;
@@ -506,7 +520,9 @@ class FirebaseSyncService {
     return requested;
   }
 
-  static Future<Map<String, dynamic>?> fetchServerAnalyticsRollup(String businessId) async {
+  static Future<Map<String, dynamic>?> fetchServerAnalyticsRollup(
+    String businessId,
+  ) async {
     if (!isFirebaseReady || businessId.isEmpty) return null;
     try {
       final doc = await FirebaseFirestore.instance
@@ -521,7 +537,8 @@ class FirebaseSyncService {
     }
   }
 
-  static Future<({List<PosReceiptModel> items, String? nextCursor})> fetchReceiptsPage({
+  static Future<({List<PosReceiptModel> items, String? nextCursor})>
+  fetchReceiptsPage({
     required String businessId,
     int pageSize = defaultReceiptPageSize,
     String? startAfterCreatedAtIso,
@@ -544,23 +561,30 @@ class FirebaseSyncService {
 
       final snap = await query.get();
       final items = snap.docs
-          .map((d) => PosReceiptModel.fromMap({...d.data(), 'id': d.id, 'businessId': businessId}))
+          .map(
+            (d) => PosReceiptModel.fromMap({
+              ...d.data(),
+              'id': d.id,
+              'businessId': businessId,
+            }),
+          )
           .toList();
-      final nextCursor = items.length == safeSize ? items.last.createdAt.toIso8601String() : null;
+      final nextCursor = items.length == safeSize
+          ? items.last.createdAt.toIso8601String()
+          : null;
       return (items: items, nextCursor: nextCursor);
     } catch (_) {
       return (items: <PosReceiptModel>[], nextCursor: null);
     }
   }
+
   /// Phase 4 Security (ARCHITECTURE.md #3): Provider AI keys are server-only; never push/pull to clients.
   static Future<void> pushGlobalAiKey(String apiKey) async {}
 
   static Future<String?> pullGlobalAiKey() async => null;
 
-  static StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? watchGlobalAiKey(
-    void Function(String newKey) onKeyUpdated,
-  ) =>
-      null;
+  static StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  watchGlobalAiKey(void Function(String newKey) onKeyUpdated) => null;
 
   static BusinessType parseBusinessType(String? rawName, int? rawIndex) {
     if (rawName != null) {
@@ -568,7 +592,9 @@ class FirebaseSyncService {
         if (v.name == rawName) return v;
       }
     }
-    if (rawIndex != null && rawIndex >= 0 && rawIndex < BusinessType.values.length) {
+    if (rawIndex != null &&
+        rawIndex >= 0 &&
+        rawIndex < BusinessType.values.length) {
       return BusinessType.values[rawIndex];
     }
     return BusinessType.retail;
@@ -579,10 +605,15 @@ class FirebaseSyncService {
     required String businessId,
     required List<DomainEvent> unsyncedEvents,
   }) async {
-    if (!isFirebaseReady || businessId.isEmpty || unsyncedEvents.isEmpty) return 0;
+    if (!isFirebaseReady || businessId.isEmpty || unsyncedEvents.isEmpty) {
+      return 0;
+    }
     try {
       final db = FirebaseFirestore.instance;
-      final eventsCol = db.collection('businesses').doc(businessId).collection('domain_events');
+      final eventsCol = db
+          .collection('businesses')
+          .doc(businessId)
+          .collection('domain_events');
       final batch = db.batch();
       int count = 0;
       for (final ev in unsyncedEvents) {
@@ -620,7 +651,10 @@ class FirebaseSyncService {
       var batch = db.batch();
       int opCount = 0;
 
-      Future<void> enqueue(DocumentReference<Map<String, dynamic>> ref, Map<String, dynamic> data) async {
+      Future<void> enqueue(
+        DocumentReference<Map<String, dynamic>> ref,
+        Map<String, dynamic> data,
+      ) async {
         batch.set(ref, data, SetOptions(merge: true));
         opCount++;
         if (opCount >= 400) {
@@ -631,27 +665,48 @@ class FirebaseSyncService {
       }
 
       for (final p in partners) {
-        await enqueue(db.collection('marketplace_partners').doc(p.partnerId), p.toJson());
+        await enqueue(
+          db.collection('marketplace_partners').doc(p.partnerId),
+          p.toJson(),
+        );
       }
       for (final j in jobs) {
-        await enqueue(db.collection('marketplace_partner_jobs').doc(j.jobId), j.toJson());
+        await enqueue(
+          db.collection('marketplace_partner_jobs').doc(j.jobId),
+          j.toJson(),
+        );
       }
       for (final entry in wallets.entries) {
-        await enqueue(db.collection('marketplace_partner_wallets').doc(entry.key), entry.value.toJson());
+        await enqueue(
+          db.collection('marketplace_partner_wallets').doc(entry.key),
+          entry.value.toJson(),
+        );
       }
       for (final wReq in withdrawals) {
-        await enqueue(db.collection('marketplace_partner_withdrawals').doc(wReq.requestId), wReq.toJson());
+        await enqueue(
+          db.collection('marketplace_partner_withdrawals').doc(wReq.requestId),
+          wReq.toJson(),
+        );
       }
       for (final rev in reviews) {
-        await enqueue(db.collection('marketplace_partner_reviews').doc(rev.reviewId), rev.toJson());
+        await enqueue(
+          db.collection('marketplace_partner_reviews').doc(rev.reviewId),
+          rev.toJson(),
+        );
       }
       for (final dsp in disputes) {
-        await enqueue(db.collection('marketplace_partner_disputes').doc(dsp.disputeId), dsp.toJson());
+        await enqueue(
+          db.collection('marketplace_partner_disputes').doc(dsp.disputeId),
+          dsp.toJson(),
+        );
       }
       for (final entry in revenueLedger) {
         final revId = (entry['revId'] ?? '').toString();
         if (revId.isNotEmpty) {
-          await enqueue(db.collection('marketplace_partner_revenue').doc(revId), entry);
+          await enqueue(
+            db.collection('marketplace_partner_revenue').doc(revId),
+            entry,
+          );
         }
       }
 
@@ -671,21 +726,40 @@ class FirebaseSyncService {
       final db = FirebaseFirestore.instance;
       final partnersSnap = await db.collection('marketplace_partners').get();
       final jobsSnap = await db.collection('marketplace_partner_jobs').get();
-      final walletsSnap = await db.collection('marketplace_partner_wallets').get();
-      final withdrawalsSnap = await db.collection('marketplace_partner_withdrawals').get();
-      final reviewsSnap = await db.collection('marketplace_partner_reviews').get();
-      final disputesSnap = await db.collection('marketplace_partner_disputes').get();
+      final walletsSnap = await db
+          .collection('marketplace_partner_wallets')
+          .get();
+      final withdrawalsSnap = await db
+          .collection('marketplace_partner_withdrawals')
+          .get();
+      final reviewsSnap = await db
+          .collection('marketplace_partner_reviews')
+          .get();
+      final disputesSnap = await db
+          .collection('marketplace_partner_disputes')
+          .get();
       final revSnap = await db.collection('marketplace_partner_revenue').get();
 
       return {
-        'partners': partnersSnap.docs.map((d) => PartnerProfile.fromJson(d.data())).toList(),
-        'jobs': jobsSnap.docs.map((d) => PartnerJob.fromJson(d.data())).toList(),
+        'partners': partnersSnap.docs
+            .map((d) => PartnerProfile.fromJson(d.data()))
+            .toList(),
+        'jobs': jobsSnap.docs
+            .map((d) => PartnerJob.fromJson(d.data()))
+            .toList(),
         'wallets': {
-          for (final d in walletsSnap.docs) d.id: PartnerWallet.fromJson(d.data()),
+          for (final d in walletsSnap.docs)
+            d.id: PartnerWallet.fromJson(d.data()),
         },
-        'withdrawals': withdrawalsSnap.docs.map((d) => PartnerWithdrawalRequest.fromJson(d.data())).toList(),
-        'reviews': reviewsSnap.docs.map((d) => PartnerReview.fromJson(d.data())).toList(),
-        'disputes': disputesSnap.docs.map((d) => PartnerDispute.fromJson(d.data())).toList(),
+        'withdrawals': withdrawalsSnap.docs
+            .map((d) => PartnerWithdrawalRequest.fromJson(d.data()))
+            .toList(),
+        'reviews': reviewsSnap.docs
+            .map((d) => PartnerReview.fromJson(d.data()))
+            .toList(),
+        'disputes': disputesSnap.docs
+            .map((d) => PartnerDispute.fromJson(d.data()))
+            .toList(),
         'revenueLedger': revSnap.docs.map((d) => d.data()).toList(),
       };
     } catch (_) {
@@ -695,15 +769,20 @@ class FirebaseSyncService {
 
   /// Subscribes to live Firestore updates across all Partner Network collections.
   /// Returns a list of active [StreamSubscription]s that callers should cancel on dispose.
-  static List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>> watchPartnerEcosystem({
+  static List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
+  watchPartnerEcosystem({
     required void Function(Map<String, dynamic> delta) onDelta,
   }) {
-    if (!isFirebaseReady) return <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    if (!isFirebaseReady) {
+      return <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    }
     final db = FirebaseFirestore.instance;
     return [
       db.collection('marketplace_partners').snapshots().listen((snap) {
         onDelta({
-          'partners': snap.docs.map((d) => PartnerProfile.fromJson(d.data())).toList(),
+          'partners': snap.docs
+              .map((d) => PartnerProfile.fromJson(d.data()))
+              .toList(),
         });
       }),
       db.collection('marketplace_partner_jobs').snapshots().listen((snap) {
@@ -718,34 +797,46 @@ class FirebaseSyncService {
           },
         });
       }),
-      db.collection('marketplace_partner_withdrawals').snapshots().listen((snap) {
+      db.collection('marketplace_partner_withdrawals').snapshots().listen((
+        snap,
+      ) {
         onDelta({
-          'withdrawals': snap.docs.map((d) => PartnerWithdrawalRequest.fromJson(d.data())).toList(),
+          'withdrawals': snap.docs
+              .map((d) => PartnerWithdrawalRequest.fromJson(d.data()))
+              .toList(),
         });
       }),
       db.collection('marketplace_partner_reviews').snapshots().listen((snap) {
         onDelta({
-          'reviews': snap.docs.map((d) => PartnerReview.fromJson(d.data())).toList(),
+          'reviews': snap.docs
+              .map((d) => PartnerReview.fromJson(d.data()))
+              .toList(),
         });
       }),
       db.collection('marketplace_partner_disputes').snapshots().listen((snap) {
         onDelta({
-          'disputes': snap.docs.map((d) => PartnerDispute.fromJson(d.data())).toList(),
+          'disputes': snap.docs
+              .map((d) => PartnerDispute.fromJson(d.data()))
+              .toList(),
         });
       }),
       db.collection('marketplace_partner_revenue').snapshots().listen((snap) {
-        onDelta({
-          'revenueLedger': snap.docs.map((d) => d.data()).toList(),
-        });
+        onDelta({'revenueLedger': snap.docs.map((d) => d.data()).toList()});
       }),
-      db.collection('marketplace_partner_notifications').snapshots().listen((snap) {
+      db.collection('marketplace_partner_notifications').snapshots().listen((
+        snap,
+      ) {
         onDelta({
-          'notifications': snap.docs.map((d) => PartnerNotification.fromJson(d.data())).toList(),
+          'notifications': snap.docs
+              .map((d) => PartnerNotification.fromJson(d.data()))
+              .toList(),
         });
       }),
       db.collection('marketplace_partner_messages').snapshots().listen((snap) {
         onDelta({
-          'messages': snap.docs.map((d) => PartnerJobMessage.fromJson(d.data())).toList(),
+          'messages': snap.docs
+              .map((d) => PartnerJobMessage.fromJson(d.data()))
+              .toList(),
         });
       }),
     ];

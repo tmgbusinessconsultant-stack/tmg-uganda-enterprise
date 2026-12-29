@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:hive/hive.dart';
+
 import '../../models/auth_session_context.dart';
 import '../../models/document_governance_models.dart';
 import '../../models/enterprise_collaboration_models.dart';
 import '../../models/enterprise_workspace_models.dart';
 import '../../models/personal_finance_models.dart';
 import 'enterprise_document_governance_service.dart';
+
 import 'dart:math';
+
 import 'enterprise_workspace_matrix_service.dart';
 import 'compliance_operations_service.dart';
 import 'magic_link_delivery_service.dart';
@@ -33,8 +37,10 @@ class TenantGovernanceRepository {
   final Map<String, List<DocumentComment>> _commentsByTenant = {};
   final Map<String, List<CollaborationSpace>> _spacesByTenant = {};
   final Map<String, Map<String, MultiStageApprovalState>> _matrixByTenant = {};
-  final Map<String, Map<String, ExternalSessionTelemetry>> _telemetryByTenant = {};
-  final Map<String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>> _realtimeSubs = {};
+  final Map<String, Map<String, ExternalSessionTelemetry>> _telemetryByTenant =
+      {};
+  final Map<String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>
+  _realtimeSubs = {};
 
   TenantGovernanceRepository({
     this.hiveBoxName = defaultBoxName,
@@ -63,12 +69,18 @@ class TenantGovernanceRepository {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
 
       final wfs = (decoded['workflows'] as List? ?? const [])
-          .map((e) => DocumentWorkflow.fromMap(Map<String, dynamic>.from(e as Map)))
+          .map(
+            (e) =>
+                DocumentWorkflow.fromMap(Map<String, dynamic>.from(e as Map)),
+          )
           .toList();
       if (wfs.isNotEmpty) _workflowsByTenant[tenantId] = wfs;
 
       final sigs = (decoded['signatures'] as List? ?? const [])
-          .map((e) => DocumentSignature.fromMap(Map<String, dynamic>.from(e as Map)))
+          .map(
+            (e) =>
+                DocumentSignature.fromMap(Map<String, dynamic>.from(e as Map)),
+          )
           .toList();
       if (sigs.isNotEmpty) _signaturesByTenant[tenantId] = sigs;
 
@@ -76,8 +88,9 @@ class TenantGovernanceRepository {
       final rawRet = decoded['retention'] as Map? ?? const {};
       rawRet.forEach((docId, val) {
         if (val is Map) {
-          retMap[docId.toString()] =
-              RetentionPolicy.fromMap(Map<String, dynamic>.from(val));
+          retMap[docId.toString()] = RetentionPolicy.fromMap(
+            Map<String, dynamic>.from(val),
+          );
         }
       });
       if (retMap.isNotEmpty) _retentionByTenant[tenantId] = retMap;
@@ -87,7 +100,11 @@ class TenantGovernanceRepository {
       rawVer.forEach((docId, listVal) {
         if (listVal is List) {
           verMap[docId.toString()] = listVal
-              .map((v) => DocumentVersion.fromMap(Map<String, dynamic>.from(v as Map)))
+              .map(
+                (v) => DocumentVersion.fromMap(
+                  Map<String, dynamic>.from(v as Map),
+                ),
+              )
               .toList();
         }
       });
@@ -117,14 +134,14 @@ class TenantGovernanceRepository {
       final rawMatrix = decoded['approvalMatrix'] as Map? ?? const {};
       rawMatrix.forEach((wfId, val) {
         if (val is Map) {
-          matrixMap[wfId.toString()] =
-              _matrixFromMap(Map<String, dynamic>.from(val));
+          matrixMap[wfId.toString()] = _matrixFromMap(
+            Map<String, dynamic>.from(val),
+          );
         }
       });
       if (matrixMap.isNotEmpty) _matrixByTenant[tenantId] = matrixMap;
     }
   }
-
 
   /// Hydrates a remote Firestore governance_state snapshot into memory (and Hive if disk-backed).
   Future<void> applyRemoteGovernanceSnapshot(
@@ -132,12 +149,16 @@ class TenantGovernanceRepository {
     Map<String, dynamic> decoded,
   ) async {
     final wfs = (decoded['workflows'] as List? ?? const [])
-        .map((e) => DocumentWorkflow.fromMap(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => DocumentWorkflow.fromMap(Map<String, dynamic>.from(e as Map)),
+        )
         .toList();
     if (wfs.isNotEmpty) _workflowsByTenant[tenantId] = wfs;
 
     final sigs = (decoded['signatures'] as List? ?? const [])
-        .map((e) => DocumentSignature.fromMap(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => DocumentSignature.fromMap(Map<String, dynamic>.from(e as Map)),
+        )
         .toList();
     if (sigs.isNotEmpty) _signaturesByTenant[tenantId] = sigs;
 
@@ -150,8 +171,9 @@ class TenantGovernanceRepository {
     final rawRet = decoded['retention'] as Map? ?? const {};
     rawRet.forEach((docId, val) {
       if (val is Map) {
-        retMap[docId.toString()] =
-            RetentionPolicy.fromMap(Map<String, dynamic>.from(val));
+        retMap[docId.toString()] = RetentionPolicy.fromMap(
+          Map<String, dynamic>.from(val),
+        );
       }
     });
     if (retMap.isNotEmpty) _retentionByTenant[tenantId] = retMap;
@@ -161,7 +183,10 @@ class TenantGovernanceRepository {
     rawVer.forEach((docId, listVal) {
       if (listVal is List) {
         verMap[docId.toString()] = listVal
-            .map((v) => DocumentVersion.fromMap(Map<String, dynamic>.from(v as Map)))
+            .map(
+              (v) =>
+                  DocumentVersion.fromMap(Map<String, dynamic>.from(v as Map)),
+            )
             .toList();
       }
     });
@@ -186,8 +211,9 @@ class TenantGovernanceRepository {
     final rawMatrix = decoded['approvalMatrix'] as Map? ?? const {};
     rawMatrix.forEach((wfId, val) {
       if (val is Map) {
-        matrixMap[wfId.toString()] =
-            _matrixFromMap(Map<String, dynamic>.from(val));
+        matrixMap[wfId.toString()] = _matrixFromMap(
+          Map<String, dynamic>.from(val),
+        );
       }
     });
     if (matrixMap.isNotEmpty) _matrixByTenant[tenantId] = matrixMap;
@@ -199,7 +225,8 @@ class TenantGovernanceRepository {
   }
 
   /// Subscribes to live multi-branch Firestore updates for the active tenant.
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? startRealtimeTenantSync(
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  startRealtimeTenantSync(
     AuthSessionContext session, {
     void Function(String tenantId)? onRemoteUpdate,
   }) {
@@ -213,11 +240,11 @@ class TenantGovernanceRepository {
         .doc('current')
         .snapshots()
         .listen((snap) async {
-      final data = snap.data();
-      if (data == null || data.isEmpty) return;
-      await applyRemoteGovernanceSnapshot(tenantId, data);
-      onRemoteUpdate?.call(tenantId);
-    });
+          final data = snap.data();
+          if (data == null || data.isEmpty) return;
+          await applyRemoteGovernanceSnapshot(tenantId, data);
+          onRemoteUpdate?.call(tenantId);
+        });
     _realtimeSubs[tenantId] = sub;
     return sub;
   }
@@ -240,25 +267,33 @@ class TenantGovernanceRepository {
     final payload = <String, dynamic>{
       'tenantId': tenantId,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
-      'workflows':
-          (_workflowsByTenant[tenantId] ?? const []).map((w) => w.toMap()).toList(),
-      'signatures':
-          (_signaturesByTenant[tenantId] ?? const []).map((s) => s.toMap()).toList(),
-      'retention': (_retentionByTenant[tenantId] ?? const {})
-          .map((k, v) => MapEntry(k, v.toMap())),
+      'workflows': (_workflowsByTenant[tenantId] ?? const [])
+          .map((w) => w.toMap())
+          .toList(),
+      'signatures': (_signaturesByTenant[tenantId] ?? const [])
+          .map((s) => s.toMap())
+          .toList(),
+      'retention': (_retentionByTenant[tenantId] ?? const {}).map(
+        (k, v) => MapEntry(k, v.toMap()),
+      ),
       'versions': (_versionsByTenant[tenantId] ?? const {}).map(
         (k, list) => MapEntry(k, list.map((v) => v.toMap()).toList()),
       ),
-      'auditTrail':
-          (_auditByTenant[tenantId] ?? const []).map((a) => a.toMap()).toList(),
-      'shareGrants':
-          (_grantsByTenant[tenantId] ?? const []).map((g) => _shareGrantToStorageMap(g)).toList(),
-      'comments':
-          (_commentsByTenant[tenantId] ?? const []).map((c) => c.toMap()).toList(),
-      'spaces':
-          (_spacesByTenant[tenantId] ?? const []).map((s) => s.toMap()).toList(),
-      'approvalMatrix': (_matrixByTenant[tenantId] ?? const {})
-          .map((k, v) => MapEntry(k, _matrixToMap(v))),
+      'auditTrail': (_auditByTenant[tenantId] ?? const [])
+          .map((a) => a.toMap())
+          .toList(),
+      'shareGrants': (_grantsByTenant[tenantId] ?? const [])
+          .map((g) => _shareGrantToStorageMap(g))
+          .toList(),
+      'comments': (_commentsByTenant[tenantId] ?? const [])
+          .map((c) => c.toMap())
+          .toList(),
+      'spaces': (_spacesByTenant[tenantId] ?? const [])
+          .map((s) => s.toMap())
+          .toList(),
+      'approvalMatrix': (_matrixByTenant[tenantId] ?? const {}).map(
+        (k, v) => MapEntry(k, _matrixToMap(v)),
+      ),
     };
     final box = await Hive.openBox<String>(hiveBoxName);
     await box.put(tenantId, jsonEncode(payload));
@@ -292,20 +327,17 @@ class TenantGovernanceRepository {
   RetentionPolicy? retentionForDocument(
     AuthSessionContext session,
     String documentId,
-  ) =>
-      _retentionByTenant[session.tenantId]?[documentId];
+  ) => _retentionByTenant[session.tenantId]?[documentId];
   List<DocumentVersion> versionsForDocument(
     AuthSessionContext session,
     String documentId,
-  ) =>
-      List.unmodifiable(
-        _versionsByTenant[session.tenantId]?[documentId] ?? const [],
-      );
+  ) => List.unmodifiable(
+    _versionsByTenant[session.tenantId]?[documentId] ?? const [],
+  );
   MultiStageApprovalState? matrixStateForWorkflow(
     AuthSessionContext session,
     String workflowId,
-  ) =>
-      _matrixByTenant[session.tenantId]?[workflowId];
+  ) => _matrixByTenant[session.tenantId]?[workflowId];
 
   /// Verifies the SHA-256 hash chain strictly within the authenticated tenant boundary.
   bool verifyAuditChainForSession(AuthSessionContext session) {
@@ -343,12 +375,15 @@ class TenantGovernanceRepository {
     Map<String, dynamic> metadata = const {},
   }) {
     final spec = TmgDynamicQuotaService.resolveTier(session.tierKey);
-    if (!spec.hasAuditTrail && !action.contains('Denied') && !action.contains('Blocked')) {
+    if (!spec.hasAuditTrail &&
+        !action.contains('Denied') &&
+        !action.contains('Blocked')) {
       return;
     }
     final list = _auditByTenant.putIfAbsent(session.tenantId, () => []);
-    final prevHash =
-        list.isEmpty ? AuditEntry.genesisHash : list.last.entryHash;
+    final prevHash = list.isEmpty
+        ? AuditEntry.genesisHash
+        : list.last.entryHash;
     final now = DateTime.now();
     final scopedMeta = <String, dynamic>{
       ...metadata,
@@ -388,8 +423,10 @@ class TenantGovernanceRepository {
         error: 'External sessions cannot create document versions.',
       );
     }
-    final tenantVersions =
-        _versionsByTenant.putIfAbsent(session.tenantId, () => {});
+    final tenantVersions = _versionsByTenant.putIfAbsent(
+      session.tenantId,
+      () => {},
+    );
     final list = tenantVersions.putIfAbsent(document.id, () => []);
     final nextNum = list.length + 1;
     final version = DocumentVersion(
@@ -407,13 +444,13 @@ class TenantGovernanceRepository {
       entityId: document.id,
       entityType: 'version',
       action: 'DocumentVersionCreated',
-      metadata: {
-        'versionNumber': nextNum,
-        'contentHash': version.contentHash,
-      },
+      metadata: {'versionNumber': nextNum, 'contentHash': version.contentHash},
     );
     await _persistTenant(session.tenantId);
-    return GovernanceActionResult<DocumentVersion>(success: true, data: version);
+    return GovernanceActionResult<DocumentVersion>(
+      success: true,
+      data: version,
+    );
   }
 
   Future<GovernanceActionResult<DocumentWorkflow>> submitWorkflowWithMatrix({
@@ -455,7 +492,8 @@ class TenantGovernanceRepository {
       amountUsd: amountUsd,
       matchedRule: rule,
     );
-    _matrixByTenant.putIfAbsent(session.tenantId, () => {})[wf.id] = matrixState;
+    _matrixByTenant.putIfAbsent(session.tenantId, () => {})[wf.id] =
+        matrixState;
     _appendTenantAudit(
       session: session,
       entityId: document.id,
@@ -555,7 +593,9 @@ class TenantGovernanceRepository {
       session: session,
       entityId: wf.documentId,
       entityType: 'workflow',
-      action: nextState.isSatisfied ? 'DocumentApproved' : 'MatrixStageApproved',
+      action: nextState.isSatisfied
+          ? 'DocumentApproved'
+          : 'MatrixStageApproved',
       metadata: {
         'workflowId': workflowId,
         'title': satisfiedTitle,
@@ -563,7 +603,10 @@ class TenantGovernanceRepository {
       },
     );
     await _persistTenant(session.tenantId);
-    return GovernanceActionResult<MultiStageApprovalState>(success: true, data: nextState);
+    return GovernanceActionResult<MultiStageApprovalState>(
+      success: true,
+      data: nextState,
+    );
   }
 
   Future<GovernanceActionResult<DocumentSignature>> applySignatureStamp({
@@ -579,14 +622,16 @@ class TenantGovernanceRepository {
       );
     }
     final now = DateTime.now();
-    final signerLabel =
-        session.displayName.isNotEmpty ? session.displayName : session.uid;
+    final signerLabel = session.displayName.isNotEmpty
+        ? session.displayName
+        : session.uid;
     final hash = DocumentSignature.computeStampHash(
       documentId: document.id,
       signerId: session.uid,
       signerName: signerLabel,
       signedAt: now,
-      contentSnapshot: '${session.tenantId}:${document.title}:${document.extractedText}',
+      contentSnapshot:
+          '${session.tenantId}:${document.title}:${document.extractedText}',
     );
     final sigs = _signaturesByTenant.putIfAbsent(session.tenantId, () => []);
     final sig = DocumentSignature(
@@ -651,7 +696,10 @@ class TenantGovernanceRepository {
     if (commentErr != null) {
       return GovernanceActionResult(success: false, error: commentErr);
     }
-    final comments = _commentsByTenant.putIfAbsent(session.tenantId, () => <DocumentComment>[]);
+    final comments = _commentsByTenant.putIfAbsent(
+      session.tenantId,
+      () => <DocumentComment>[],
+    );
     final now = DateTime.now();
     final comment = DocumentComment(
       id: 'cmt_${now.microsecondsSinceEpoch}_${comments.length}',
@@ -659,8 +707,9 @@ class TenantGovernanceRepository {
       versionNumber: versionNumber,
       parentCommentId: parentCommentId,
       authorId: session.uid,
-      authorName:
-          session.displayName.isNotEmpty ? session.displayName : session.uid,
+      authorName: session.displayName.isNotEmpty
+          ? session.displayName
+          : session.uid,
       isExternal: session.isExternal,
       text: text.trim(),
       mentions: mentions,
@@ -727,7 +776,10 @@ class TenantGovernanceRepository {
     required String department,
     List<String> defaultFolders = const ['General', 'Policies', 'Records'],
   }) async {
-    final nameErr = GovernanceInputValidator.validateName(name, fieldName: 'Space name');
+    final nameErr = GovernanceInputValidator.validateName(
+      name,
+      fieldName: 'Space name',
+    );
     if (nameErr != null) {
       return GovernanceActionResult(success: false, error: nameErr);
     }
@@ -749,15 +801,17 @@ class TenantGovernanceRepository {
       metadata: {'name': name, 'department': department},
     );
     await _persistTenant(session.tenantId);
-    return GovernanceActionResult<CollaborationSpace>(success: true, data: space);
+    return GovernanceActionResult<CollaborationSpace>(
+      success: true,
+      data: space,
+    );
   }
 
   // ---- P5.2 Space Permission Inheritance, Magic-Link Telemetry & Denied-Action Auditing ----
   ExternalSessionTelemetry? telemetryForGrant(
     AuthSessionContext session,
     String grantId,
-  ) =>
-      _telemetryByTenant[session.tenantId]?[grantId];
+  ) => _telemetryByTenant[session.tenantId]?[grantId];
 
   /// Resolves document access combining owner, administrator, explicit ShareGrant, and CollaborationSpace membership inheritance.
   PermissionCheckResult checkDocumentAccess({
@@ -825,7 +879,8 @@ class TenantGovernanceRepository {
                 canShare: true,
                 canDelete: true,
                 source: 'space_inheritance',
-                reason: 'Inherited from Space Admin membership in ${spaces[spaceIdx].name}.',
+                reason:
+                    'Inherited from Space Admin membership in ${spaces[spaceIdx].name}.',
               );
             case SpaceMemberRole.contributor:
               return PermissionCheckResult(
@@ -837,7 +892,8 @@ class TenantGovernanceRepository {
                 canShare: false,
                 canDelete: false,
                 source: 'space_inheritance',
-                reason: 'Inherited from Space Contributor membership in ${spaces[spaceIdx].name}.',
+                reason:
+                    'Inherited from Space Contributor membership in ${spaces[spaceIdx].name}.',
               );
             case SpaceMemberRole.reader:
               return PermissionCheckResult(
@@ -849,7 +905,8 @@ class TenantGovernanceRepository {
                 canShare: false,
                 canDelete: false,
                 source: 'space_inheritance',
-                reason: 'Inherited from Space Reader membership in ${spaces[spaceIdx].name}.',
+                reason:
+                    'Inherited from Space Reader membership in ${spaces[spaceIdx].name}.',
               );
           }
         }
@@ -882,7 +939,9 @@ class TenantGovernanceRepository {
     final top = grants.first;
     final isEditor = top.accessLevel == ShareAccessLevel.editor;
     final isCommenter =
-        isEditor || top.accessLevel == ShareAccessLevel.commenter || top.isExternalReviewer;
+        isEditor ||
+        top.accessLevel == ShareAccessLevel.commenter ||
+        top.isExternalReviewer;
     return PermissionCheckResult(
       documentId: document.id,
       actorId: session.uid,
@@ -898,7 +957,8 @@ class TenantGovernanceRepository {
   }
 
   /// Issues an external reviewer magic link, dispatches email via MagicLinkMailProvider, and initializes telemetry.
-  Future<GovernanceActionResult<ExternalReviewerInviteResult>> issueExternalMagicLink({
+  Future<GovernanceActionResult<ExternalReviewerInviteResult>>
+  issueExternalMagicLink({
     required AuthSessionContext session,
     required TmgVaultDocument document,
     required String reviewerEmail,
@@ -918,7 +978,10 @@ class TenantGovernanceRepository {
         entityId: document.id,
         entityType: 'document',
         action: 'AccessDenied',
-        metadata: {'operation': 'issueExternalMagicLink', 'reason': access.reason},
+        metadata: {
+          'operation': 'issueExternalMagicLink',
+          'reason': access.reason,
+        },
       );
       await _persistTenant(session.tenantId);
       return GovernanceActionResult<ExternalReviewerInviteResult>(
@@ -928,7 +991,8 @@ class TenantGovernanceRepository {
     }
     final rng = Random.secure();
     final rawBytes = List.generate(24, (int i) => rng.nextInt(256));
-    final rawToken = 'tmg_ext${rawBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
+    final rawToken =
+        'tmg_ext${rawBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
     final tokenHash = GovernanceSha256.hexDigest(rawToken);
     final now = DateTime.now();
     final expiresAt = now.add(validFor);
@@ -946,7 +1010,8 @@ class TenantGovernanceRepository {
       magicTokenHash: tokenHash,
     );
     grants.add(grant);
-    final reviewUrl = '$appBaseUrl?tenantId=${session.tenantId}&docId=${document.id}&token=$rawToken';
+    final reviewUrl =
+        '$appBaseUrl?tenantId=${session.tenantId}&docId=${document.id}&token=$rawToken';
     await mailProvider.sendExternalReviewerInvite(
       tenantId: session.tenantId,
       documentId: document.id,
@@ -978,7 +1043,8 @@ class TenantGovernanceRepository {
   }
 
   /// Validates an external magic link token, updates session telemetry (IP, fingerprint, viewCount), or logs MagicLinkFailed.
-  Future<GovernanceActionResult<AuthSessionContext>> authenticateExternalMagicLink({
+  Future<GovernanceActionResult<AuthSessionContext>>
+  authenticateExternalMagicLink({
     required String tenantId,
     required String documentId,
     required String rawToken,
@@ -1019,7 +1085,10 @@ class TenantGovernanceRepository {
       );
     }
     final grant = grants[idx];
-    final tMap = _telemetryByTenant.putIfAbsent(tenantId, () => <String, ExternalSessionTelemetry>{});
+    final tMap = _telemetryByTenant.putIfAbsent(
+      tenantId,
+      () => <String, ExternalSessionTelemetry>{},
+    );
     final prev = tMap[grant.id];
     final updatedTelemetry = prev == null
         ? ExternalSessionTelemetry(
@@ -1059,7 +1128,10 @@ class TenantGovernanceRepository {
       },
     );
     await _persistTenant(tenantId);
-    return GovernanceActionResult<AuthSessionContext>(success: true, data: extSession);
+    return GovernanceActionResult<AuthSessionContext>(
+      success: true,
+      data: extSession,
+    );
   }
 
   /// Session-enforced document deletion check with RetentionDeleteBlocked & AccessDenied security audit logging.
@@ -1106,11 +1178,12 @@ class TenantGovernanceRepository {
     }
     return const GovernanceActionResult<bool>(success: true, data: true);
   }
+
   // ---- Serialization helpers for Hive/Firestore persistence ----
   static Map<String, dynamic> _shareGrantToStorageMap(DocumentShareGrant g) => {
-        ...g.toMap(),
-        'magicTokenHash': g.magicTokenHash,
-      };
+    ...g.toMap(),
+    'magicTokenHash': g.magicTokenHash,
+  };
   static DocumentShareGrant _shareGrantFromMap(Map<String, dynamic> m) =>
       DocumentShareGrant(
         id: (m['id'] as String?) ?? '',
@@ -1123,7 +1196,8 @@ class TenantGovernanceRepository {
           orElse: () => ShareAccessLevel.viewer,
         ),
         grantedBy: (m['grantedBy'] as String?) ?? '',
-        grantedAt: DateTime.tryParse((m['grantedAt'] as String?) ?? '') ??
+        grantedAt:
+            DateTime.tryParse((m['grantedAt'] as String?) ?? '') ??
             DateTime.now(),
         expiresAt: m['expiresAt'] != null
             ? DateTime.tryParse(m['expiresAt'] as String)
@@ -1141,10 +1215,13 @@ class TenantGovernanceRepository {
         authorName: (m['authorName'] as String?) ?? '',
         isExternal: (m['isExternal'] as bool?) ?? false,
         text: (m['text'] as String?) ?? '',
-        mentions: (m['mentions'] as List?)?.map((e) => e.toString()).toList() ?? const <String>[],
+        mentions:
+            (m['mentions'] as List?)?.map((e) => e.toString()).toList() ??
+            const <String>[],
         resolved: (m['resolved'] as bool?) ?? false,
         resolvedBy: m['resolvedBy'] as String?,
-        createdAt: DateTime.tryParse((m['createdAt'] as String?) ?? '') ??
+        createdAt:
+            DateTime.tryParse((m['createdAt'] as String?) ?? '') ??
             DateTime.now(),
         updatedAt: m['updatedAt'] != null
             ? DateTime.tryParse(m['updatedAt'] as String)
@@ -1165,19 +1242,21 @@ class TenantGovernanceRepository {
       tenantId: (m['tenantId'] as String?) ?? '',
       name: (m['name'] as String?) ?? '',
       department: (m['department'] as String?) ?? '',
-      defaultFolders:
-          (m['defaultFolders'] as List?)?.map((e) => e.toString()).toList(),
+      defaultFolders: (m['defaultFolders'] as List?)
+          ?.map((e) => e.toString())
+          .toList(),
       memberRoles: members,
       createdAt: DateTime.tryParse((m['createdAt'] as String?) ?? ''),
     );
   }
+
   static Map<String, dynamic> _matrixToMap(MultiStageApprovalState s) => {
-        'workflowId': s.workflowId,
-        'amountUsd': s.amountUsd,
-        'ruleId': s.matchedRule.id,
-        'approvedByActors': s.approvedByActors,
-        'approvedByTitles': s.approvedByTitles,
-      };
+    'workflowId': s.workflowId,
+    'amountUsd': s.amountUsd,
+    'ruleId': s.matchedRule.id,
+    'approvedByActors': s.approvedByActors,
+    'approvedByTitles': s.approvedByTitles,
+  };
   static MultiStageApprovalState _matrixFromMap(Map<String, dynamic> m) {
     final amount = (m['amountUsd'] as num?)?.toDouble() ?? 0.0;
     final rule = EnterpriseWorkspaceMatrixService.resolveMatrixRule(amount);
@@ -1187,10 +1266,10 @@ class TenantGovernanceRepository {
       matchedRule: rule,
       approvedByActors:
           (m['approvedByActors'] as List?)?.map((e) => e.toString()).toList() ??
-              const [],
+          const [],
       approvedByTitles:
           (m['approvedByTitles'] as List?)?.map((e) => e.toString()).toList() ??
-              const [],
+          const [],
     );
   }
 }

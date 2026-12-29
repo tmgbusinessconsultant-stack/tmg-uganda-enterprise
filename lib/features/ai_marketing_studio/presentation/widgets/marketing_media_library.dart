@@ -86,8 +86,8 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: TmgColors.primaryNavy.withValues(alpha: 0.14),
         ),
@@ -100,7 +100,7 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
               const Icon(
                 Icons.perm_media_outlined,
                 color: TmgColors.primaryNavy,
-                size: 18,
+                size: 20,
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -108,7 +108,7 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
                   'Media Library (Offline Photos, Videos & Audio)',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
+                    fontSize: 14,
                     color: TmgColors.primaryNavy,
                   ),
                 ),
@@ -149,7 +149,7 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
             Text(
               _errorText!,
               style: const TextStyle(
-                color: Colors.redAccent,
+                color: TmgColors.negative,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -168,7 +168,7 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Text(
                 'No imported media yet. Import photos, videos, or audio from your device to build offline ads.',
-                style: TextStyle(fontSize: 12, color: Colors.black54),
+                style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
               ),
             )
           else
@@ -181,13 +181,13 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
                   onTap: widget.onAssetSelected == null
                       ? null
                       : () => widget.onAssetSelected!(asset),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: Container(
                     width: 170,
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
+                      color: TmgColors.background,
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: TmgColors.primaryNavy.withValues(alpha: 0.14),
                       ),
@@ -200,7 +200,7 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
                           width: double.infinity,
                           child: asset.thumbnailPngBytes != null
                               ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                   child: Image.memory(
                                     asset.thumbnailPngBytes!,
                                     fit: BoxFit.cover,
@@ -211,7 +211,7 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
                                     color: TmgColors.primaryNavy.withValues(
                                       alpha: 0.08,
                                     ),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
                                     asset.mediaType == MarketingMediaType.video
@@ -228,7 +228,7 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -241,8 +241,8 @@ class _MarketingMediaLibraryState extends State<MarketingMediaLibrary> {
                               asset.resolutionLabel,
                           ].join(' • '),
                           style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.black54,
+                            fontSize: 11,
+                            color: TmgColors.textSecondary,
                           ),
                         ),
                       ],

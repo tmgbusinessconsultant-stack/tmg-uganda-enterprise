@@ -5,11 +5,7 @@ class CartItemModel {
 
   int quantity;
 
-  CartItemModel({
-    required this.item,
-    required this.quantity,
-  });
+  CartItemModel({required this.item, required this.quantity});
 
-  double get total =>
-      quantity * item.sellingPriceUGX;
+  double get total => quantity * item.sellingPriceUGX;
 }

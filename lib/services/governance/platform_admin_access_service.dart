@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import '../offline/tmg_store.dart';
 
 class PlatformAdminDecision {
@@ -50,7 +51,8 @@ class PlatformAdminAccessService {
     }
     final actorName = store.loggedInUserName.trim();
     // Never substitute activeBusinessId (a tenant workspace ID) as an administrator UID.
-    final resolvedUid = (overrideActorUid ?? _resolveVerifiedFirebaseUid()).trim();
+    final resolvedUid = (overrideActorUid ?? _resolveVerifiedFirebaseUid())
+        .trim();
     if (actorName.isEmpty) {
       return PlatformAdminDecision(
         allowed: false,
@@ -93,7 +95,10 @@ class PlatformAdminAccessService {
     if (amount <= 0) {
       return 'Invalid payment amount ($amount). Provider confirmation required.';
     }
-    final status = (intent['status'] ?? 'PENDING').toString().trim().toUpperCase();
+    final status = (intent['status'] ?? 'PENDING')
+        .toString()
+        .trim()
+        .toUpperCase();
     if (status == 'VERIFIED' || status == 'ACTIVE' || status == 'REJECTED') {
       return 'Payment intent $paymentId has already been processed ($status).';
     }

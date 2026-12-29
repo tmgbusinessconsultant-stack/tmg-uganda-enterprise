@@ -1,13 +1,27 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import '../security/audit_log_service.dart';
 
 enum RetentionDomain {
   financialLedgers('FINANCIAL_GL', 'Accounting & Tax Ledgers', 2555), // 7 years
   auditLogs('AUDIT_LOGS', 'Immutable Governance Audit Logs', 2555), // 7 years
-  healthcarePharmacy('HEALTHCARE_PHARMACY', 'Pharmacy & Clinical Compliance Logs', 3650), // 10 years
-  hrEmployeeFiles('HR_FILES', 'Employee Contracts & Payroll Records', 1825), // 5 years
-  posReceipts('POS_RECEIPTS', 'POS Receipts & Commercial Invoices', 1825); // 5 years
+  healthcarePharmacy(
+    'HEALTHCARE_PHARMACY',
+    'Pharmacy & Clinical Compliance Logs',
+    3650,
+  ), // 10 years
+  hrEmployeeFiles(
+    'HR_FILES',
+    'Employee Contracts & Payroll Records',
+    1825,
+  ), // 5 years
+  posReceipts(
+    'POS_RECEIPTS',
+    'POS Receipts & Commercial Invoices',
+    1825,
+  ); // 5 years
 
   final String code;
   final String label;
@@ -68,12 +82,15 @@ class RetentionComplianceException implements Exception {
 
 /// Phase 11.6 (v3.86.0): Data Retention Schedules, Legal Hold & SHA-256 Destruction Certificates
 class EnterpriseRetentionLegalHoldEngine {
-  static final Map<String, Map<RetentionDomain, int>> _customDays = <String, Map<RetentionDomain, int>>{};
+  static final Map<String, Map<RetentionDomain, int>> _customDays =
+      <String, Map<RetentionDomain, int>>{};
   static final List<LegalHoldOrder> _holds = <LegalHoldOrder>[];
-  static final List<DestructionCertificateRecord> _certificates = <DestructionCertificateRecord>[];
+  static final List<DestructionCertificateRecord> _certificates =
+      <DestructionCertificateRecord>[];
 
   static int retentionDaysFor(String businessId, RetentionDomain domain) {
-    return _customDays[businessId.trim()]?[domain] ?? domain.defaultRetentionDays;
+    return _customDays[businessId.trim()]?[domain] ??
+        domain.defaultRetentionDays;
   }
 
   static void setRetentionDays({
@@ -82,14 +99,18 @@ class EnterpriseRetentionLegalHoldEngine {
     required int days,
   }) {
     final clean = businessId.trim();
-    _customDays.putIfAbsent(clean, () => <RetentionDomain, int>{})[domain] = days;
+    _customDays.putIfAbsent(clean, () => <RetentionDomain, int>{})[domain] =
+        days;
   }
 
   static List<LegalHoldOrder> activeHoldsForBusiness(String businessId) =>
-      _holds.where((h) => h.businessId == businessId.trim() && h.active).toList();
+      _holds
+          .where((h) => h.businessId == businessId.trim() && h.active)
+          .toList();
 
-  static List<DestructionCertificateRecord> certificatesForBusiness(String businessId) =>
-      _certificates.where((c) => c.businessId == businessId.trim()).toList();
+  static List<DestructionCertificateRecord> certificatesForBusiness(
+    String businessId,
+  ) => _certificates.where((c) => c.businessId == businessId.trim()).toList();
 
   static Future<LegalHoldOrder> placeLegalHold({
     required String businessId,
@@ -112,7 +133,8 @@ class EnterpriseRetentionLegalHoldEngine {
       actorName: placedBy,
       actorRole: 'COMPLIANCE_OFFICER',
       action: 'LEGAL_HOLD_PLACED',
-      details: 'Placed Legal Hold ${hold.holdId} (${hold.caseReference}): ${hold.reason}',
+      details:
+          'Placed Legal Hold ${hold.holdId} (${hold.caseReference}): ${hold.reason}',
     );
     return hold;
   }
@@ -167,7 +189,11 @@ class EnterpriseRetentionLegalHoldEngine {
     }
 
     final certHash = sha256
-        .convert(utf8.encode('$clean|${domain.code}|$recordReference|$authorizedBy|${now.toIso8601String()}'))
+        .convert(
+          utf8.encode(
+            '$clean|${domain.code}|$recordReference|$authorizedBy|${now.toIso8601String()}',
+          ),
+        )
         .toString();
     final cert = DestructionCertificateRecord(
       certificateId: 'DEST-${certHash.substring(0, 10).toUpperCase()}',
@@ -185,7 +211,8 @@ class EnterpriseRetentionLegalHoldEngine {
       actorName: authorizedBy,
       actorRole: 'COMPLIANCE_OFFICER',
       action: 'RECORD_PURGED_WITH_CERTIFICATE',
-      details: 'Issued Destruction Certificate ${cert.certificateId} for $recordReference (${domain.code})',
+      details:
+          'Issued Destruction Certificate ${cert.certificateId} for $recordReference (${domain.code})',
     );
     return cert;
   }

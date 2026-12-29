@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:excel/excel.dart' as xl;
+
 import '../../core/governance/tenant_data_context.dart';
 import '../../core/ontology/business_ontology.dart';
 import '../../core/ontology/money.dart';
@@ -25,7 +27,9 @@ class SmartDataIngestionEngine {
       );
     }
     final text = utf8.decode(bytes, allowMalformed: true);
-    if (lower.endsWith('.json') || text.trimLeft().startsWith('[') || text.trimLeft().startsWith('{')) {
+    if (lower.endsWith('.json') ||
+        text.trimLeft().startsWith('[') ||
+        text.trimLeft().startsWith('{')) {
       return _ingestJson(
         tenant: tenant,
         rawJson: text,
@@ -61,9 +65,13 @@ class SmartDataIngestionEngine {
     }
 
     final delimiter = _detectDelimiter(lines.first);
-    final parsed = lines.map<List<dynamic>>((l) => _splitDelimitedLine(l, delimiter)).toList();
+    final parsed = lines
+        .map<List<dynamic>>((l) => _splitDelimitedLine(l, delimiter))
+        .toList();
     final headerRowIdx = _findHeaderRowIndex(parsed);
-    final headers = parsed[headerRowIdx].map((c) => c.toString().trim()).toList();
+    final headers = parsed[headerRowIdx]
+        .map((c) => c.toString().trim())
+        .toList();
     final dataRows = parsed.skip(headerRowIdx + 1).toList();
 
     return _buildUnifiedDataset(
@@ -104,7 +112,11 @@ class SmartDataIngestionEngine {
     final table = workbook.tables[bestSheet]!;
     final matrix = <List<dynamic>>[];
     for (final row in table.rows) {
-      matrix.add(row.map<dynamic>((cell) => _extractExcelCellValue(cell?.value)).toList());
+      matrix.add(
+        row
+            .map<dynamic>((cell) => _extractExcelCellValue(cell?.value))
+            .toList(),
+      );
     }
     if (matrix.isEmpty) {
       return UnifiedDataset.empty(
@@ -115,7 +127,9 @@ class SmartDataIngestionEngine {
     }
 
     final headerIdx = _findHeaderRowIndex(matrix);
-    final headers = matrix[headerIdx].map((c) => (c ?? '').toString().trim()).toList();
+    final headers = matrix[headerIdx]
+        .map((c) => (c ?? '').toString().trim())
+        .toList();
     final dataRows = matrix.skip(headerIdx + 1).toList();
 
     return _buildUnifiedDataset(
@@ -147,7 +161,10 @@ class SmartDataIngestionEngine {
         }
       }
     }
-    final maps = items.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    final maps = items
+        .whereType<Map>()
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
     if (maps.isEmpty) {
       return UnifiedDataset.empty(
         tenant: tenant,
@@ -161,7 +178,9 @@ class SmartDataIngestionEngine {
       headerSet.addAll(m.keys.map((k) => k.trim()));
     }
     final headers = headerSet.toList();
-    final rows = maps.map<List<dynamic>>((m) => headers.map<dynamic>((h) => m[h]).toList()).toList();
+    final rows = maps
+        .map<List<dynamic>>((m) => headers.map<dynamic>((h) => m[h]).toList())
+        .toList();
 
     return _buildUnifiedDataset(
       tenant: tenant,
@@ -201,21 +220,27 @@ class SmartDataIngestionEngine {
 
     for (int rIdx = 0; rIdx < rawRows.length; rIdx++) {
       final row = rawRows[rIdx];
-      final nonEmpty = row.where((c) => c != null && c.toString().trim().isNotEmpty).length;
+      final nonEmpty = row
+          .where((c) => c != null && c.toString().trim().isNotEmpty)
+          .length;
       if (nonEmpty == 0) {
         emptyDropped++;
         continue;
       }
 
-      final fingerprint = row.map((c) => (c ?? '').toString().trim().toLowerCase()).join('|');
+      final fingerprint = row
+          .map((c) => (c ?? '').toString().trim().toLowerCase())
+          .join('|');
       if (seenFingerprints.contains(fingerprint)) {
         dupesDropped++;
-        issues.add(DataQualityIssue(
-          rowIndex: rIdx + 2,
-          columnName: '*',
-          severity: 'CLEANED',
-          message: 'Removed duplicate row',
-        ));
+        issues.add(
+          DataQualityIssue(
+            rowIndex: rIdx + 2,
+            columnName: '*',
+            severity: 'CLEANED',
+            message: 'Removed duplicate row',
+          ),
+        );
         continue;
       }
       seenFingerprints.add(fingerprint);
@@ -246,17 +271,21 @@ class SmartDataIngestionEngine {
         canonical[mappedField] = coerced.value;
       }
 
-      records.add(UnifiedRecord(
-        sourceRowNumber: rIdx + 2,
-        sheetName: sheetName,
-        canonicalValues: canonical,
-        unmappedAttributes: unmapped,
-      ));
+      records.add(
+        UnifiedRecord(
+          sourceRowNumber: rIdx + 2,
+          sheetName: sheetName,
+          canonicalValues: canonical,
+          unmappedAttributes: unmapped,
+        ),
+      );
     }
 
     final completeness = totalExpectedCells == 0
         ? 100.0
-        : double.parse(((populatedCells / totalExpectedCells) * 100.0).toStringAsFixed(1));
+        : double.parse(
+            ((populatedCells / totalExpectedCells) * 100.0).toStringAsFixed(1),
+          );
 
     return UnifiedDataset(
       datasetId: 'DS-${DateTime.now().millisecondsSinceEpoch}',
@@ -291,7 +320,8 @@ class SmartDataIngestionEngine {
       final str = rawVal.toString().trim();
       final iso = DateTime.tryParse(str);
       if (iso != null) return _CoercedValue(iso, false);
-      final slash = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$').firstMatch(str);
+      final slash = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$')
+          .firstMatch(str);
       if (slash != null) {
         final a = int.parse(slash.group(1)!);
         final b = int.parse(slash.group(2)!);
@@ -299,7 +329,10 @@ class SmartDataIngestionEngine {
         if (y < 100) y += 2000;
         final month = a > 12 ? b : a;
         final day = a > 12 ? a : b;
-        return _CoercedValue(DateTime(y, month.clamp(1, 12), day.clamp(1, 31)), true);
+        return _CoercedValue(
+          DateTime(y, month.clamp(1, 12), day.clamp(1, 31)),
+          true,
+        );
       }
       return _CoercedValue(str, false);
     }
@@ -312,11 +345,19 @@ class SmartDataIngestionEngine {
     }.contains(field);
     if (isMoney) {
       if (rawVal is num) {
-        return _CoercedValue(Money(amount: rawVal.toDouble(), currencyCode: defaultCurrency), false);
+        return _CoercedValue(
+          Money(amount: rawVal.toDouble(), currencyCode: defaultCurrency),
+          false,
+        );
       }
       final str = rawVal.toString().trim();
-      final currMatch = RegExp(r'\b(QAR|UGX|USD|AED|SAR|KES|TZS|EUR|GBP)\b', caseSensitive: false).firstMatch(str);
-      final detectedCurr = currMatch != null ? currMatch.group(1)!.toUpperCase() : defaultCurrency;
+      final currMatch = RegExp(
+        r'\b(QAR|UGX|USD|AED|SAR|KES|TZS|EUR|GBP)\b',
+        caseSensitive: false,
+      ).firstMatch(str);
+      final detectedCurr = currMatch != null
+          ? currMatch.group(1)!.toUpperCase()
+          : defaultCurrency;
       final numericOnly = str.replaceAll(RegExp(r'[^0-9.-]'), '');
       final parsed = double.tryParse(numericOnly) ?? 0.0;
       return _CoercedValue(
@@ -341,7 +382,14 @@ class SmartDataIngestionEngine {
       xl.DoubleCellValue v => v.value,
       xl.BoolCellValue v => v.value,
       xl.DateCellValue v => DateTime(v.year, v.month, v.day),
-      xl.DateTimeCellValue v => DateTime(v.year, v.month, v.day, v.hour, v.minute, v.second),
+      xl.DateTimeCellValue v => DateTime(
+        v.year,
+        v.month,
+        v.day,
+        v.hour,
+        v.minute,
+        v.second,
+      ),
       _ => val.toString(),
     };
   }
@@ -351,7 +399,9 @@ class SmartDataIngestionEngine {
     int bestScore = -1;
     final limit = rows.length < 6 ? rows.length : 6;
     for (int i = 0; i < limit; i++) {
-      final nonEmpty = rows[i].where((c) => c != null && c.toString().trim().isNotEmpty).length;
+      final nonEmpty = rows[i]
+          .where((c) => c != null && c.toString().trim().isNotEmpty)
+          .length;
       if (nonEmpty > bestScore) {
         bestScore = nonEmpty;
         bestIdx = i;

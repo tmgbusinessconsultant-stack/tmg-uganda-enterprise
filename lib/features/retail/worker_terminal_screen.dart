@@ -20,6 +20,7 @@ import '../../services/offline/tmg_store.dart';
 import '../../widgets/barcode_scanner_sheet.dart';
 import '../../widgets/receipt_preview_sheet.dart';
 import '../../widgets/tmg_chat_box.dart';
+import '../../widgets/tmg_messenger.dart';
 import '../device_intelligence/widgets/repair_job_ticket_sheet.dart';
 import '../telecom_counter/telecom_counter_service.dart';
 import '../telecom_counter/telecom_counter_sheet.dart';
@@ -116,13 +117,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     if (_isCheckingOut) return;
     if (biz.isBlocked || biz.isViewOnlyLocked) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: TmgColors.statusRed,
-            content: Text(
-              'Sale unavailable: Workspace is suspended or view-only locked.',
-            ),
-          ),
+        TmgMessenger.error(
+          context,
+          'Sale unavailable: Workspace is suspended or view-only locked.',
         );
       }
       return;
@@ -149,7 +146,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Credit total (${widget.store.currencyCode}) exceeds limit (${widget.store.formatMoney(widget.store.creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN:',
+                        'Credit total (${widget.store.formatMoney(finalPayable)}) exceeds limit (${widget.store.formatMoney(widget.store.creditApprovalLimit)}). Enter Supervisor or Owner 4-digit PIN:',
                       ),
                       const SizedBox(height: 10),
                       TextField(
@@ -199,12 +196,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
           approvalPin: approvalPin,
         );
         if (creditErr != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: TmgColors.statusRed,
-              content: Text(creditErr),
-            ),
-          );
+          TmgMessenger.error(context, creditErr);
           return;
         }
       }
@@ -220,13 +212,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
           _tenderedCtrl.text.trim().isNotEmpty &&
           tenderedCash < cashDue) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: TmgColors.statusRed,
-              content: Text(
-                'Cash tendered is less than cash due (${widget.store.formatMoney(cashDue)}).',
-              ),
-            ),
+          TmgMessenger.error(
+            context,
+            'Cash tendered is less than cash due (${widget.store.formatMoney(cashDue)}).',
           );
         }
         return;
@@ -240,13 +228,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             second <= 0 ||
             second >= finalPayable) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                backgroundColor: TmgColors.statusRed,
-                content: Text(
-                  'Split: pick two different non-credit methods and enter the second amount (less than total).',
-                ),
-              ),
+            TmgMessenger.error(
+              context,
+              'Split: pick two different non-credit methods and enter the second amount (less than total).',
             );
           }
           return;
@@ -291,12 +275,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   ? 'Cart is empty.'
                   : 'Checkout could not be completed. Check stock and workspace status.');
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: TmgColors.statusRed,
-              content: Text('Sale unavailable: $reason'),
-            ),
-          );
+          TmgMessenger.error(context, 'Sale unavailable: $reason');
         }
         return;
       }
@@ -357,13 +336,13 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'WORKER POS TERMINAL \u2022 ${config.title.toUpperCase()}',
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            'Worker POS terminal \u2022 ${config.title.toUpperCase()}',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 4),
           const Text(
             'Select your assigned branch and enter your 4-digit PIN to begin.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
@@ -402,12 +381,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               final entered = _pinCtrl.text.trim();
               final w = branch.workers.where((x) => x.verifyPin(entered));
               if (w.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.statusRed,
-                    content: Text('Wrong PIN for ${branch.name}!'),
-                  ),
-                );
+                TmgMessenger.error(context, 'Wrong PIN for ${branch.name}!');
                 _pinFocusNode.requestFocus();
                 return;
               }
@@ -443,26 +417,21 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             key: const Key('pos_unlock_button'),
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
               padding: const EdgeInsets.symmetric(vertical: 18),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
               textStyle: const TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
               ),
             ),
             onPressed: () {
               final entered = _pinCtrl.text.trim();
               final w = branch.workers.where((x) => x.verifyPin(entered));
               if (w.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.statusRed,
-                    content: Text('Wrong PIN for ${branch.name}!'),
-                  ),
-                );
+                TmgMessenger.error(context, 'Wrong PIN for ${branch.name}!');
                 _pinFocusNode.requestFocus();
                 return;
               }
@@ -479,7 +448,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               });
             },
             icon: const Icon(Icons.lock_open),
-            label: const Text('UNLOCK BRANCH POS'),
+            label: const Text('Unlock branch POS'),
           ),
         ],
       );
@@ -532,7 +501,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         fontSize: 16,
                         color: TmgColors.primaryNavy,
                       ),
@@ -543,7 +512,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11,
-                        color: Colors.black54,
+                        color: TmgColors.textSecondary,
                       ),
                     ),
                   ],
@@ -667,12 +636,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   : sigCtrl.text.trim(),
                             );
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Signed document routed to Business Owner approval queue!',
-                                ),
-                              ),
+                            TmgMessenger.info(
+                              context,
+                              'Signed document routed to Business Owner approval queue!',
                             );
                           },
                           child: const Text('Sign & Route'),
@@ -691,7 +657,15 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 onPressed: () => _openPosShiftMenu(context, branch, biz),
               ),
               TextButton.icon(
-                onPressed: () {
+                onPressed: () async {
+                  final ok = await showTmgConfirm(
+                    context,
+                    title: 'Clear cart?',
+                    message: 'Remove all items from this cart?',
+                    confirmLabel: 'Clear',
+                    destructive: true,
+                  );
+                  if (!ok || !context.mounted) return;
                   widget.store.clearCart();
                   setState(() {
                     _unlocked = false;
@@ -711,7 +685,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -733,29 +707,23 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       branch.id,
                     );
                     if (found == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusRed,
-                          content: Text(
-                            'Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!',
-                          ),
-                        ),
+                      TmgMessenger.error(
+                        context,
+                        'Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!',
                       );
                       return;
                     }
                     if (found.isOutOfStock) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusRed,
-                          content: Text('${found.name} is OUT OF STOCK!'),
-                        ),
+                      TmgMessenger.error(
+                        context,
+                        '${found.name} is OUT OF STOCK!',
                       );
                       return;
                     }
                     widget.store.addToCart(found, 1);
                   },
-                  icon: const Icon(Icons.qr_code_scanner, size: 18),
-                  label: const Text('SCAN BARCODE'),
+                  icon: const Icon(Icons.qr_code_scanner, size: 20),
+                  label: const Text('Scan barcode'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -769,7 +737,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   ),
                   onPressed: () =>
                       _showQuickCustomSaleDialog(context, branch, config),
-                  icon: const Icon(Icons.edit_note, size: 18),
+                  icon: const Icon(Icons.edit_note, size: 20),
                   label: const Text('+ Quick Custom Sale'),
                 ),
               ),
@@ -792,17 +760,17 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     )
                   : null,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: TmgColors.onBrand,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: TmgColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: TmgColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(
                   color: TmgColors.primaryNavy,
                   width: 1.5,
@@ -823,13 +791,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 _searchCtrl.clear();
                 setState(() {});
                 _searchFocusNode.requestFocus();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    duration: const Duration(milliseconds: 900),
-                    backgroundColor: TmgColors.statusGreen,
-                    content: Text('Scanned +1 ${found.name}'),
-                  ),
-                );
+                TmgMessenger.success(context, 'Scanned +1 ${found.name}');
               }
             },
           ),
@@ -840,10 +802,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: [
-                  Colors.transparent,
-                  Colors.black,
-                  Colors.black,
-                  Colors.transparent,
+                  TmgColors.transparent,
+                  TmgColors.textPrimary,
+                  TmgColors.textPrimary,
+                  TmgColors.transparent,
                 ],
                 stops: [0.0, 0.02, 0.98, 1.0],
               ).createShader(bounds),
@@ -863,8 +825,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           cat,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: sel ? Colors.white : TmgColors.primaryNavy,
+                            fontWeight: FontWeight.w700,
+                            color: sel
+                                ? TmgColors.onBrand
+                                : TmgColors.primaryNavy,
                           ),
                         ),
                         selected: sel,
@@ -918,25 +882,25 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 final badgeColor = out
                     ? TmgColors.statusRed
                     : low
-                    ? Colors.orange.shade800
+                    ? TmgColors.warning
                     : item.trackStock
                     ? TmgColors.statusGreen
-                    : Colors.indigo;
+                    : TmgColors.info;
                 return Card(
-                  color: Colors.white,
+                  color: TmgColors.onBrand,
                   elevation: 2,
-                  shadowColor: Colors.black12,
+                  shadowColor: TmgColors.border,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                     side: BorderSide(
                       color: inCartQty > 0
                           ? TmgColors.primaryNavy
-                          : Colors.grey.shade200,
+                          : TmgColors.border,
                       width: inCartQty > 0 ? 1.5 : 1.0,
                     ),
                   ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: out ? null : () => widget.store.addToCart(item, 1),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -946,7 +910,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             Container(
                               height: 84,
                               decoration: BoxDecoration(
-                                color: Colors.grey.shade50,
+                                color: TmgColors.bgLight,
                                 borderRadius: const BorderRadius.vertical(
                                   top: Radius.circular(14),
                                 ),
@@ -969,7 +933,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: TmgColors.onBrand,
                                   border: Border.all(
                                     color: badgeColor.withValues(alpha: 0.5),
                                   ),
@@ -978,8 +942,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 child: Text(
                                   badgeLabel,
                                   style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
                                     color: badgeColor,
                                   ),
                                 ),
@@ -998,9 +962,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 9,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: Colors.black45,
+                                    color: TmgColors.textSecondary,
                                     letterSpacing: 0.6,
                                   ),
                                 ),
@@ -1025,8 +989,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                     ),
                                     maxLines: 1,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
                                       color: TmgColors.primaryNavy,
                                     ),
                                   ),
@@ -1036,7 +1000,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   FilledButton(
                                     style: FilledButton.styleFrom(
                                       backgroundColor: out
-                                          ? Colors.grey
+                                          ? TmgColors.textMuted
                                           : TmgColors.statusGreen,
                                       minimumSize: const Size(
                                         double.infinity,
@@ -1046,7 +1010,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                           MaterialTapTargetSize.shrinkWrap,
                                       padding: EdgeInsets.zero,
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(11),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     onPressed: out
@@ -1055,8 +1019,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                     child: Text(
                                       out ? 'Out of Stock' : '+ Add',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        color: TmgColors.onBrand,
                                         fontSize: 14,
                                       ),
                                     ),
@@ -1066,7 +1030,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                     height: 44,
                                     decoration: BoxDecoration(
                                       color: TmgColors.primaryNavy,
-                                      borderRadius: BorderRadius.circular(11),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
                                       children: [
@@ -1078,8 +1042,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                               height: 44,
                                               child: Icon(
                                                 Icons.remove,
-                                                color: Colors.white,
-                                                size: 22,
+                                                color: TmgColors.onBrand,
+                                                size: 20,
                                               ),
                                             ),
                                           ),
@@ -1090,8 +1054,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                             '$inCartQty',
                                             textAlign: TextAlign.center,
                                             style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w900,
+                                              color: TmgColors.onBrand,
+                                              fontWeight: FontWeight.w800,
                                               fontSize: 16,
                                             ),
                                           ),
@@ -1110,8 +1074,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                               height: 44,
                                               child: Icon(
                                                 Icons.add,
-                                                color: Colors.white,
-                                                size: 22,
+                                                color: TmgColors.onBrand,
+                                                size: 20,
                                               ),
                                             ),
                                           ),
@@ -1132,11 +1096,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         ];
         final cartChildren = <Widget>[
           Card(
-            color: Colors.white,
+            color: TmgColors.onBrand,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.grey.shade300),
+              side: BorderSide(color: TmgColors.border),
             ),
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -1151,7 +1115,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       Text(
                         'CURRENT POS CART (${cartItems.length})',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           fontSize: 14,
                           color: TmgColors.primaryNavy,
                         ),
@@ -1160,14 +1124,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         ActionChip(
                           avatar: const Icon(
                             Icons.play_arrow,
-                            size: 15,
+                            size: 16,
                             color: TmgColors.primaryNavy,
                           ),
                           label: Text(
                             'Recall Held (${_heldOrders.length})',
                             style: const TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           onPressed: () async {
@@ -1213,7 +1177,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                                 trailing: IconButton(
                                                   icon: const Icon(
                                                     Icons.delete_outline,
-                                                    color: Colors.red,
+                                                    color: TmgColors.negative,
                                                   ),
                                                   onPressed: () {
                                                     setState(
@@ -1308,13 +1272,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               _customerNameCtrl.clear();
                               _customerPhoneCtrl.clear();
                             });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                duration: Duration(seconds: 2),
-                                content: Text(
-                                  'Order parked! Tap "Recall Held" anytime to resume.',
-                                ),
-                              ),
+                            TmgMessenger.info(
+                              context,
+                              'Order parked! Tap "Recall Held" anytime to resume.',
                             );
                           },
                           icon: const Icon(
@@ -1325,14 +1285,22 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           label: const Text(
                             'Hold',
                             style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       if (cartItems.isNotEmpty)
                         TextButton(
-                          onPressed: () {
+                          onPressed: () async {
+                            final ok = await showTmgConfirm(
+                              context,
+                              title: 'Clear cart?',
+                              message: 'Remove all items from this cart?',
+                              confirmLabel: 'Clear',
+                              destructive: true,
+                            );
+                            if (!ok || !context.mounted) return;
                             widget.store.clearCart();
                             setState(() {
                               _discountCtrl.clear();
@@ -1341,7 +1309,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           },
                           child: const Text(
                             'Clear',
-                            style: TextStyle(color: Colors.red, fontSize: 11.5),
+                            style: TextStyle(
+                              color: TmgColors.negative,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                     ],
@@ -1355,14 +1326,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             Icon(
                               Icons.shopping_cart_outlined,
                               size: 44,
-                              color: Colors.grey.shade400,
+                              color: TmgColors.disabled,
                             ),
                             const SizedBox(height: 10),
                             const Text(
                               'Cart is empty',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 15,
+                                fontSize: 16,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -1370,7 +1341,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               'Tap a product to add it here.',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.black54,
+                                color: TmgColors.textSecondary,
                               ),
                             ),
                           ],
@@ -1408,15 +1379,15 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                       c.item.sellingPriceUGX,
                                     ),
                                     style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: Colors.black54,
+                                      fontSize: 12,
+                                      color: TmgColors.textSecondary,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Container(
                                     decoration: BoxDecoration(
                                       border: Border.all(
-                                        color: Colors.grey.shade300,
+                                        color: TmgColors.border,
                                       ),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
@@ -1439,7 +1410,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                         Text(
                                           '${c.quantity}',
                                           style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                         IconButton(
@@ -1468,7 +1439,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             Text(
                               widget.store.formatMoney(c.total),
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 13,
                                 color: TmgColors.primaryNavy,
                               ),
@@ -1485,7 +1456,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           flex: 2,
                           child: TextField(
                             controller: _discountCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: _discountType == 'PERCENT'
                                   ? 'Discount (%)'
@@ -1664,7 +1637,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                       : 'Phone (Optional)',
                                   hintText: selectedCountry.sampleLocalNumber,
                                   prefixIcon: InkWell(
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(8),
                                     onTap: () async {
                                       final picked =
                                           await showEnterpriseCountryPicker(
@@ -1688,14 +1661,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                           Text(
                                             selectedCountry.flagEmoji,
                                             style: const TextStyle(
-                                              fontSize: 15,
+                                              fontSize: 16,
                                             ),
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
                                             selectedCountry.dialCode,
                                             style: const TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: 12,
                                               fontWeight: FontWeight.w700,
                                               color: TmgColors.primaryNavy,
                                             ),
@@ -1703,7 +1676,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                           const Icon(
                                             Icons.arrow_drop_down,
                                             size: 16,
-                                            color: Colors.black54,
+                                            color: TmgColors.textSecondary,
                                           ),
                                         ],
                                       ),
@@ -1720,11 +1693,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'PAYMENT METHOD',
+                      'Payment method',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54,
+                        fontWeight: FontWeight.w700,
+                        color: TmgColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1733,10 +1706,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                         colors: [
-                          Colors.transparent,
-                          Colors.black,
-                          Colors.black,
-                          Colors.transparent,
+                          TmgColors.transparent,
+                          TmgColors.textPrimary,
+                          TmgColors.textPrimary,
+                          TmgColors.transparent,
                         ],
                         stops: [0.0, 0.02, 0.98, 1.0],
                       ).createShader(bounds),
@@ -1763,7 +1736,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   },
                                   size: 16,
                                   color: sel
-                                      ? Colors.white
+                                      ? TmgColors.onBrand
                                       : TmgColors.primaryNavy,
                                 ),
                                 padding: const EdgeInsets.symmetric(
@@ -1774,9 +1747,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   pm.displayName,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     color: sel
-                                        ? Colors.white
+                                        ? TmgColors.onBrand
                                         : TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -1797,7 +1770,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         'Split payment',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       value: _splitPayment,
@@ -1825,7 +1798,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       TextField(
                         key: const Key('pos_split_amount_input'),
                         controller: _splitAmountCtrl,
-                        keyboardType: TextInputType.number,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: InputDecoration(
                           labelText:
                               'Amount via ${_splitMethod.displayName} (rest via ${_paymentMethod.displayName})',
@@ -1855,14 +1830,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             'Discount:',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.deepOrange,
+                              color: TmgColors.warning,
                             ),
                           ),
                           Text(
                             '-${widget.store.formatMoney(discountUGX)}',
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Colors.deepOrange,
+                              color: TmgColors.warning,
                             ),
                           ),
                         ],
@@ -1875,7 +1850,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           child: TextField(
                             key: const Key('pos_vat_rate_input'),
                             controller: _taxRateCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'VAT / Tax (%)',
                               border: OutlineInputBorder(),
@@ -1922,7 +1899,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: TmgColors.primaryNavy,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1931,7 +1908,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             child: Text(
                               'TOTAL TO PAY:\n${_paymentMethod.displayName}',
                               style: const TextStyle(
-                                color: Colors.white70,
+                                color: TmgColors.onBrandMuted,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 height: 1.3,
@@ -1941,8 +1918,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           Text(
                             widget.store.formatMoney(finalPayable),
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
+                              color: TmgColors.onBrand,
+                              fontWeight: FontWeight.w800,
                               fontSize: 20,
                             ),
                           ),
@@ -1957,7 +1934,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       TextField(
                         key: const Key('pos_cash_tendered_input'),
                         controller: _tenderedCtrl,
-                        keyboardType: TextInputType.number,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'Cash tendered',
                           border: OutlineInputBorder(),
@@ -1988,8 +1967,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   : 'STILL OWED: ${widget.store.formatMoney(-diff)}',
                               key: const Key('pos_change_due_text'),
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
                                 color: diff >= 0
                                     ? TmgColors.statusGreen
                                     : TmgColors.statusRed,
@@ -2002,7 +1981,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     const SizedBox(height: 8),
                     TextField(
                       controller: _expCtrl,
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
                         labelText:
                             'Shift Expenses (${widget.store.currencyCode.trim().isEmpty ? 'USD' : widget.store.currencyCode.trim()}) - Optional',
@@ -2016,7 +1997,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.statusGreen,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         key: const Key('pos_complete_sale_button'),
@@ -2032,11 +2013,22 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 rawDiscountVal: rawDiscountVal,
                                 taxRatePercent: taxRatePercent,
                               ),
-                        icon: const Icon(Icons.receipt_long),
+                        icon: _isCheckingOut
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: TmgColors.onBrand,
+                                ),
+                              )
+                            : const Icon(Icons.receipt_long),
                         label: Text(
                           biz.isBlocked
-                              ? 'SHOP BLOCKED BY TMG'
-                              : 'COMPLETE SALE & GENERATE RECEIPT (${widget.store.formatMoney(finalPayable)})',
+                              ? 'Shop blocked by TMG'
+                              : _isCheckingOut
+                              ? 'Processing...'
+                              : 'Complete sale & generate receipt (${widget.store.formatMoney(finalPayable)})',
                         ),
                       ),
                     ),
@@ -2052,7 +2044,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                   onPressed: biz.isBlocked
@@ -2062,13 +2054,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           branch,
                           _workerName,
                         ),
-                  icon: const Icon(Icons.point_of_sale, size: 17),
+                  icon: const Icon(Icons.point_of_sale, size: 16),
                   label: const Text(
-                    'CLOSE SHIFT & RECONCILE',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    'Close shift & reconcile',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -2086,13 +2075,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           branch,
                           _workerName,
                         ),
-                  icon: const Icon(Icons.lock_clock, size: 17),
+                  icon: const Icon(Icons.lock_clock, size: 16),
                   label: const Text(
-                    'SHOP CLOSED',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    'Shop closed',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -2105,7 +2091,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             branchId: branch.id,
             currentRole: 'WORKER',
             currentSenderName: _workerName,
-            title: 'MESSAGE OWNER',
+            title: 'Message owner',
           ),
         ];
         return Column(
@@ -2127,7 +2113,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           ),
                         ),
                         SizedBox(
-                          width: TmgBreakpoints.fixedPaneWidth(constraints.maxWidth),
+                          width: TmgBreakpoints.fixedPaneWidth(
+                            constraints.maxWidth,
+                          ),
                           child: ListView(
                             padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
                             children: cartChildren,
@@ -2165,10 +2153,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
                 decoration: BoxDecoration(
                   color: TmgColors.primaryNavy,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
+                      color: TmgColors.textPrimary.withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -2186,7 +2174,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white70,
+                              color: TmgColors.onBrandMuted,
                             ),
                           ),
                           FittedBox(
@@ -2196,9 +2184,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               widget.store.formatMoney(finalPayable),
                               maxLines: 1,
                               style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: TmgColors.onBrand,
                               ),
                             ),
                           ),
@@ -2207,8 +2195,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     ),
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white54),
+                        foregroundColor: TmgColors.onBrand,
+                        side: const BorderSide(color: TmgColors.onBrand54),
                         minimumSize: const Size(0, 50),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -2225,14 +2213,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       },
                       child: const Text(
                         'Cart',
-                        style: TextStyle(fontWeight: FontWeight.w900),
+                        style: TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.statusGreen,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                         minimumSize: const Size(0, 52),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         shape: RoundedRectangleBorder(
@@ -2256,12 +2244,12 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               taxRatePercent: taxRatePercent,
                               refocusSearchAfter: true,
                             ),
-                      icon: const Icon(Icons.flash_on, size: 18),
+                      icon: const Icon(Icons.flash_on, size: 20),
                       label: const Text(
-                        'FAST PAY',
+                        'Fast pay',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -2319,7 +2307,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         photoData.isEmpty
                             ? 'Add Photo (Optional)'
                             : 'Change Photo',
-                        style: const TextStyle(fontSize: 11.5),
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ),
                   ),
@@ -2336,7 +2324,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               const SizedBox(height: 8),
               TextField(
                 controller: priceCtrl,
-                keyboardType: TextInputType.number,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'Unit Price (${widget.store.currencyCode}) *',
                 ),
@@ -2344,7 +2332,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               const SizedBox(height: 8),
               TextField(
                 controller: qtyCtrl,
-                keyboardType: TextInputType.number,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(labelText: 'Quantity'),
               ),
             ],
@@ -2357,7 +2345,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.statusGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final price = double.tryParse(priceCtrl.text) ?? 0;
@@ -2393,7 +2381,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        title: const Text('WHY IS SHOP CLOSED? (24H RULE)'),
+        title: const Text('WHY IS Shop closed? (24H RULE)'),
         scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2442,12 +2430,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 workerName: workerName,
               );
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Day marked GREY = CLOSED by $workerName with valid reason.',
-                  ),
-                ),
+              TmgMessenger.info(
+                context,
+                'Day marked GREY = CLOSED by $workerName with valid reason.',
               );
             },
             child: const Text('Confirm Closed Reason'),
@@ -2494,7 +2479,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     countedParsed == null
                         ? 'Count the drawer cash, then enter the actual amount.'
                         : 'Expected Drawer Cash: ${widget.store.formatMoney(expected)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
                   if (errText != null)
@@ -2504,7 +2489,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         errText!,
                         style: const TextStyle(
                           color: TmgColors.statusRed,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -2512,7 +2497,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   TextField(
                     key: const Key('pos_counted_cash_field'),
                     controller: countedCtrl,
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     onChanged: (_) => setD(() {}),
                     decoration: InputDecoration(
                       labelText:
@@ -2538,7 +2525,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     const Text(
                       'Z-Summary (today)',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
                     ),
@@ -2561,7 +2548,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 widget.store.formatMoney(e.value),
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
@@ -2597,7 +2584,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.executiveGreen,
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: countedParsed == null
                     ? null
@@ -2613,13 +2600,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           return;
                         }
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: TmgColors.executiveGreen,
-                            content: Text(
-                              'Shift reconciled (${res.entry!.status}) \u2022 Variance: ${widget.store.formatMoney(res.entry!.variance)}',
-                            ),
-                          ),
+                        TmgMessenger.info(
+                          context,
+                          'Shift reconciled (${res.entry!.status}) \u2022 Variance: ${widget.store.formatMoney(res.entry!.variance)}',
                         );
                       },
                 child: const Text('Confirm Shift Close'),
@@ -2651,7 +2634,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               Text(
                 'SHIFT & BRANCH OPERATIONS \u00E2\u20AC\u00A2 ${branch.name.toUpperCase()}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                   color: TmgColors.primaryNavy,
                 ),
@@ -2677,13 +2660,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     requestedQty: 10,
                     notes: 'Requested from POS',
                   );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: TmgColors.primaryNavy,
-                      content: Text(
-                        'Restock request sent to Owner for ${first.name} (+10).',
-                      ),
-                    ),
+                  TmgMessenger.info(
+                    context,
+                    'Restock request sent to Owner for ${first.name} (+10).',
                   );
                 },
               ),

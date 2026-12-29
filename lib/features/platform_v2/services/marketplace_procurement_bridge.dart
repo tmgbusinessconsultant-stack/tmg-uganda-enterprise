@@ -1,4 +1,4 @@
-﻿import '../../../models/supplier_order.dart';
+import '../../../models/supplier_order.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../../../services/procurement/procurement_engine.dart';
 import '../../../services/security/audit_log_service.dart';
@@ -26,7 +26,8 @@ class MarketplaceProcurementBridge {
 
   static void clearForTest() => _convertedQuotationToReqId.clear();
 
-  static Future<MarketplaceProcurementConversionResult> convertAcceptedQuotation({
+  static Future<MarketplaceProcurementConversionResult>
+  convertAcceptedQuotation({
     required TmgStore store,
     required MarketplaceQuotation quotation,
     required String branchId,
@@ -51,7 +52,8 @@ class MarketplaceProcurementBridge {
         actor != MarketplaceRfqActor.platformAdmin) {
       return const MarketplaceProcurementConversionResult(
         success: false,
-        message: 'Only the authorized buyer business can convert this quotation.',
+        message:
+            'Only the authorized buyer business can convert this quotation.',
       );
     }
 
@@ -63,15 +65,19 @@ class MarketplaceProcurementBridge {
     }
 
     // 2. Status & expiry check
-    final normalizedStatus = MarketplaceRfqPolicy.normalizeStatus(quotation.status);
+    final normalizedStatus = MarketplaceRfqPolicy.normalizeStatus(
+      quotation.status,
+    );
     if (normalizedStatus != MarketplaceRfqPolicy.statusAccepted &&
         normalizedStatus != MarketplaceRfqPolicy.statusConverted) {
       return MarketplaceProcurementConversionResult(
         success: false,
-        message: 'Quotation must be ACCEPTED by the buyer before conversion (current: $normalizedStatus).',
+        message:
+            'Quotation must be ACCEPTED by the buyer before conversion (current: $normalizedStatus).',
       );
     }
-    if (quotation.isExpired && normalizedStatus != MarketplaceRfqPolicy.statusConverted) {
+    if (quotation.isExpired &&
+        normalizedStatus != MarketplaceRfqPolicy.statusConverted) {
       return const MarketplaceProcurementConversionResult(
         success: false,
         message: 'Quotation has expired. Request an updated quotation from the seller.',
@@ -98,7 +104,8 @@ class MarketplaceProcurementBridge {
           success: true,
           wasAlreadyConverted: true,
           requisition: existingReq,
-          message: 'Quotation already converted to Purchase Request ${existingReq.id}.',
+          message:
+              'Quotation already converted to Purchase Request ${existingReq.id}.',
         );
       }
     }
@@ -123,7 +130,9 @@ class MarketplaceProcurementBridge {
     ];
     final resolvedBranchId = branchId.trim().isNotEmpty
         ? branchId.trim()
-        : (buyerBiz.branches.isNotEmpty ? buyerBiz.branches.first.id : 'main_branch');
+        : (buyerBiz.branches.isNotEmpty
+              ? buyerBiz.branches.first.id
+              : 'main_branch');
     final req = ProcurementEngine.createPurchaseRequest(
       store: store,
       branchId: resolvedBranchId,
@@ -146,7 +155,8 @@ class MarketplaceProcurementBridge {
     return MarketplaceProcurementConversionResult(
       success: true,
       requisition: req,
-      message: 'Purchase Request ${req.id} created from Quotation ${quotation.quotationId}.',
+      message:
+          'Purchase Request ${req.id} created from Quotation ${quotation.quotationId}.',
     );
   }
 }

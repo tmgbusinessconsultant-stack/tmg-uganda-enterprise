@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/security/enterprise_sso_engine.dart';
@@ -32,16 +33,20 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
   }
 
   Future<void> _savePolicy() async {
-    final domain = _domainCtrl.text.trim().toLowerCase().replaceFirst(RegExp(r'^@'), '');
+    final domain = _domainCtrl.text.trim().toLowerCase().replaceFirst(
+      RegExp(r'^@'),
+      '',
+    );
     final tenant = _tenantCtrl.text.trim();
     final domainError = domain.isEmpty
         ? 'Corporate Domain is required.'
         : !RegExp(r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$')
-                .hasMatch(domain)
-            ? 'Enter a valid corporate domain (e.g. company.com).'
-            : null;
-    final tenantError =
-        tenant.isEmpty ? 'Tenant / Client ID is required.' : null;
+              .hasMatch(domain)
+        ? 'Enter a valid corporate domain (e.g. company.com).'
+        : null;
+    final tenantError = tenant.isEmpty
+        ? 'Tenant / Client ID is required.'
+        : null;
     setState(() {
       _domainError = domainError;
       _tenantError = tenantError;
@@ -69,8 +74,8 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
     final emailError = email.isEmpty
         ? 'Corporate Email is required.'
         : !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
-            ? 'Enter a valid corporate email address.'
-            : null;
+        ? 'Enter a valid corporate email address.'
+        : null;
     setState(() => _probeEmailError = emailError);
     if (emailError != null) return;
 
@@ -93,23 +98,23 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Enterprise SSO & Domain Governance',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [
           Card(
-            color: Colors.amber.shade50,
+            color: TmgColors.warningSurface,
             child: const ListTile(
               dense: true,
-              leading: Icon(Icons.info_outline, color: Colors.deepOrange),
+              leading: Icon(Icons.info_outline, color: TmgColors.warning),
               title: Text(
                 'DEMO / NOT CONNECTED TO AN IDENTITY PROVIDER',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
               subtitle: Text(
                 'Policies are stored locally and login probes are simulated. No corporate SSO or MFA provider is contacted or enforced.',
@@ -120,13 +125,17 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
           const SizedBox(height: 8),
           if (_banner != null) ...[
             Card(
-              color: Colors.blue.shade50,
+              color: TmgColors.infoSurface,
               child: ListTile(
                 dense: true,
-                leading: const Icon(Icons.verified_user, color: Colors.indigo),
-                title: Text(_banner!,
-                    style: const TextStyle(
-                        fontSize: 11.5, fontWeight: FontWeight.bold)),
+                leading: const Icon(Icons.verified_user, color: TmgColors.info),
+                title: Text(
+                  _banner!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -140,9 +149,10 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                   const Text(
                     'CONFIGURE CORPORATE IDENTITY FEDERATION',
                     style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField(
@@ -153,11 +163,15 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                       border: OutlineInputBorder(),
                     ),
                     items: SsoIdentityProvider.values
-                        .map((p) => DropdownMenuItem(
-                              value: p,
-                              child: Text(p.label,
-                                  style: const TextStyle(fontSize: 11.5)),
-                            ))
+                        .map(
+                          (p) => DropdownMenuItem(
+                            value: p,
+                            child: Text(
+                              p.label,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _provider = v);
@@ -206,17 +220,26 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                           ),
                           items: const [
                             DropdownMenuItem(
-                                value: 'WORKER',
-                                child: Text('WORKER',
-                                    style: TextStyle(fontSize: 11))),
+                              value: 'WORKER',
+                              child: Text(
+                                'WORKER',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
                             DropdownMenuItem(
-                                value: 'SUPERVISOR',
-                                child: Text('SUPERVISOR',
-                                    style: TextStyle(fontSize: 11))),
+                              value: 'SUPERVISOR',
+                              child: Text(
+                                'SUPERVISOR',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
                             DropdownMenuItem(
-                                value: 'BOSS',
-                                child: Text('BOSS',
-                                    style: TextStyle(fontSize: 11))),
+                              value: 'BOSS',
+                              child: Text(
+                                'BOSS',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
                           ],
                           onChanged: (v) {
                             if (v != null) setState(() => _defaultRole = v);
@@ -229,12 +252,14 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: _savePolicy,
-                    icon: const Icon(Icons.security, size: 15),
-                    label: const Text('Bind Corporate SSO Domain',
-                        style: TextStyle(fontSize: 11.5)),
+                    icon: const Icon(Icons.security, size: 16),
+                    label: const Text(
+                      'Bind Corporate SSO Domain',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                 ],
               ),
@@ -250,9 +275,10 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                   const Text(
                     'TEST CORPORATE SSO & AUTO ROLE PROVISIONING',
                     style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -272,12 +298,14 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.statusGreen,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: _testSsoSignIn,
-                    icon: const Icon(Icons.login, size: 15),
-                    label: const Text('Simulate Corporate SSO Login',
-                        style: TextStyle(fontSize: 11.5)),
+                    icon: const Icon(Icons.login, size: 16),
+                    label: const Text(
+                      'Simulate Corporate SSO Login',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                 ],
               ),
@@ -287,23 +315,29 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
           Text(
             'ACTIVE DOMAIN POLICIES (${policies.length}) & SSO SESSIONS (${sessions.length})',
             style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 6),
           ...policies.map(
             (p) => Card(
               child: ListTile(
                 dense: true,
-                title: Text('@${p.domain} • ${p.provider.label}',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 12)),
+                title: Text(
+                  '@${p.domain} • ${p.provider.label}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
                 subtitle: Text(
-                    'Tenant: ${p.tenantId} • Default Role: ${p.defaultRole} • MFA Required: ${p.requireMfa}',
-                    style: const TextStyle(fontSize: 10.5)),
+                  'Tenant: ${p.tenantId} • Default Role: ${p.defaultRole} • MFA Required: ${p.requireMfa}',
+                  style: const TextStyle(fontSize: 11),
+                ),
                 trailing: const Chip(
-                  label: Text('LOCAL DEMO', style: TextStyle(fontSize: 9.5)),
+                  label: Text('LOCAL DEMO', style: TextStyle(fontSize: 11)),
                   visualDensity: VisualDensity.compact,
                 ),
               ),
@@ -315,13 +349,16 @@ class _EnterpriseSsoScreenState extends State<EnterpriseSsoScreen> {
                 dense: true,
                 leading: Icon(
                   s.allowed ? Icons.check_circle : Icons.block,
-                  color: s.allowed ? TmgColors.statusGreen : Colors.red,
+                  color: s.allowed ? TmgColors.statusGreen : TmgColors.negative,
                 ),
-                title: Text('${s.email} -> ${s.provisionedRole}',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 11.5)),
-                subtitle:
-                    Text(s.message, style: const TextStyle(fontSize: 10.5)),
+                title: Text(
+                  '${s.email} -> ${s.provisionedRole}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+                subtitle: Text(s.message, style: const TextStyle(fontSize: 11)),
               ),
             ),
           ),

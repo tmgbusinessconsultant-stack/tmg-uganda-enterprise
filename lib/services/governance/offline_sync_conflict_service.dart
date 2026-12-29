@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../../models/auth_session_context.dart';
 import '../../models/document_governance_models.dart';
 import 'tenant_governance_repository.dart';
@@ -7,7 +9,8 @@ import 'tenant_governance_repository.dart';
 class SyncQueueEntry {
   final String id;
   final String tenantId;
-  final String entityType; // 'document_version', 'workflow', 'comment', 'share_grant'
+  final String
+  entityType; // 'document_version', 'workflow', 'comment', 'share_grant'
   final String entityId;
   final int baseVersion;
   final int localVersion;
@@ -30,46 +33,46 @@ class SyncQueueEntry {
   });
 
   SyncQueueEntry copyWith({String? status}) => SyncQueueEntry(
-        id: id,
-        tenantId: tenantId,
-        entityType: entityType,
-        entityId: entityId,
-        baseVersion: baseVersion,
-        localVersion: localVersion,
-        status: status ?? this.status,
-        queuedBy: queuedBy,
-        queuedAt: queuedAt,
-        payload: payload,
-      );
+    id: id,
+    tenantId: tenantId,
+    entityType: entityType,
+    entityId: entityId,
+    baseVersion: baseVersion,
+    localVersion: localVersion,
+    status: status ?? this.status,
+    queuedBy: queuedBy,
+    queuedAt: queuedAt,
+    payload: payload,
+  );
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'tenantId': tenantId,
-        'entityType': entityType,
-        'entityId': entityId,
-        'baseVersion': baseVersion,
-        'localVersion': localVersion,
-        'status': status,
-        'queuedBy': queuedBy,
-        'queuedAt': queuedAt.toIso8601String(),
-        'payload': payload,
-      };
+    'id': id,
+    'tenantId': tenantId,
+    'entityType': entityType,
+    'entityId': entityId,
+    'baseVersion': baseVersion,
+    'localVersion': localVersion,
+    'status': status,
+    'queuedBy': queuedBy,
+    'queuedAt': queuedAt.toIso8601String(),
+    'payload': payload,
+  };
 
   factory SyncQueueEntry.fromMap(Map<String, dynamic> m) => SyncQueueEntry(
-        id: (m['id'] as String?) ?? '',
-        tenantId: (m['tenantId'] as String?) ?? '',
-        entityType: (m['entityType'] as String?) ?? 'document_version',
-        entityId: (m['entityId'] as String?) ?? '',
-        baseVersion: (m['baseVersion'] as num?)?.toInt() ?? 0,
-        localVersion: (m['localVersion'] as num?)?.toInt() ?? 1,
-        status: (m['status'] as String?) ?? 'pending',
-        queuedBy: (m['queuedBy'] as String?) ?? '',
-        queuedAt: DateTime.tryParse((m['queuedAt'] as String?) ?? '') ??
-            DateTime.now(),
-        payload: m['payload'] is Map
-            ? Map<String, dynamic>.from(m['payload'] as Map)
-            : const {},
-      );
+    id: (m['id'] as String?) ?? '',
+    tenantId: (m['tenantId'] as String?) ?? '',
+    entityType: (m['entityType'] as String?) ?? 'document_version',
+    entityId: (m['entityId'] as String?) ?? '',
+    baseVersion: (m['baseVersion'] as num?)?.toInt() ?? 0,
+    localVersion: (m['localVersion'] as num?)?.toInt() ?? 1,
+    status: (m['status'] as String?) ?? 'pending',
+    queuedBy: (m['queuedBy'] as String?) ?? '',
+    queuedAt:
+        DateTime.tryParse((m['queuedAt'] as String?) ?? '') ?? DateTime.now(),
+    payload: m['payload'] is Map
+        ? Map<String, dynamic>.from(m['payload'] as Map)
+        : const {},
+  );
 }
 
 class VersionConflictRecord {
@@ -80,7 +83,8 @@ class VersionConflictRecord {
   final DocumentVersion localBranchVersion;
   final DocumentVersion remoteHeadVersion;
   final String status; // 'conflict_detected', 'resolved'
-  final String? resolutionStrategy; // 'keep_local_as_next', 'accept_remote', 'merged'
+  final String?
+  resolutionStrategy; // 'keep_local_as_next', 'accept_remote', 'merged'
   final DateTime detectedAt;
 
   const VersionConflictRecord({
@@ -98,30 +102,29 @@ class VersionConflictRecord {
   VersionConflictRecord copyWith({
     String? status,
     String? resolutionStrategy,
-  }) =>
-      VersionConflictRecord(
-        id: id,
-        tenantId: tenantId,
-        documentId: documentId,
-        baseVersion: baseVersion,
-        localBranchVersion: localBranchVersion,
-        remoteHeadVersion: remoteHeadVersion,
-        status: status ?? this.status,
-        resolutionStrategy: resolutionStrategy ?? this.resolutionStrategy,
-        detectedAt: detectedAt,
-      );
+  }) => VersionConflictRecord(
+    id: id,
+    tenantId: tenantId,
+    documentId: documentId,
+    baseVersion: baseVersion,
+    localBranchVersion: localBranchVersion,
+    remoteHeadVersion: remoteHeadVersion,
+    status: status ?? this.status,
+    resolutionStrategy: resolutionStrategy ?? this.resolutionStrategy,
+    detectedAt: detectedAt,
+  );
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'tenantId': tenantId,
-        'documentId': documentId,
-        'baseVersion': baseVersion,
-        'localBranchVersion': localBranchVersion.toMap(),
-        'remoteHeadVersion': remoteHeadVersion.toMap(),
-        'status': status,
-        'resolutionStrategy': resolutionStrategy,
-        'detectedAt': detectedAt.toIso8601String(),
-      };
+    'id': id,
+    'tenantId': tenantId,
+    'documentId': documentId,
+    'baseVersion': baseVersion,
+    'localBranchVersion': localBranchVersion.toMap(),
+    'remoteHeadVersion': remoteHeadVersion.toMap(),
+    'status': status,
+    'resolutionStrategy': resolutionStrategy,
+    'detectedAt': detectedAt.toIso8601String(),
+  };
 
   factory VersionConflictRecord.fromMap(Map<String, dynamic> m) =>
       VersionConflictRecord(
@@ -137,7 +140,8 @@ class VersionConflictRecord {
         ),
         status: (m['status'] as String?) ?? 'conflict_detected',
         resolutionStrategy: m['resolutionStrategy'] as String?,
-        detectedAt: DateTime.tryParse((m['detectedAt'] as String?) ?? '') ??
+        detectedAt:
+            DateTime.tryParse((m['detectedAt'] as String?) ?? '') ??
             DateTime.now(),
       );
 }
@@ -176,12 +180,18 @@ class OfflineSyncConflictService {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
 
       final q = (decoded['queue'] as List? ?? const [])
-          .map((e) => SyncQueueEntry.fromMap(Map<String, dynamic>.from(e as Map)))
+          .map(
+            (e) => SyncQueueEntry.fromMap(Map<String, dynamic>.from(e as Map)),
+          )
           .toList();
       if (q.isNotEmpty) _queueByTenant[tenantId] = q;
 
       final c = (decoded['conflicts'] as List? ?? const [])
-          .map((e) => VersionConflictRecord.fromMap(Map<String, dynamic>.from(e as Map)))
+          .map(
+            (e) => VersionConflictRecord.fromMap(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          )
           .toList();
       if (c.isNotEmpty) _conflictsByTenant[tenantId] = c;
     }
@@ -191,23 +201,30 @@ class OfflineSyncConflictService {
     final box = await Hive.openBox<String>(hiveBoxName);
     final payload = {
       'tenantId': tenantId,
-      'queue': (_queueByTenant[tenantId] ?? const []).map((e) => e.toMap()).toList(),
-      'conflicts': (_conflictsByTenant[tenantId] ?? const []).map((c) => c.toMap()).toList(),
+      'queue': (_queueByTenant[tenantId] ?? const [])
+          .map((e) => e.toMap())
+          .toList(),
+      'conflicts': (_conflictsByTenant[tenantId] ?? const [])
+          .map((c) => c.toMap())
+          .toList(),
     };
     await box.put(tenantId, jsonEncode(payload));
   }
 
   List<SyncQueueEntry> pendingEntriesForSession(AuthSessionContext session) =>
       List.unmodifiable(
-        (_queueByTenant[session.tenantId] ?? const [])
-            .where((e) => e.status == 'pending'),
+        (_queueByTenant[session.tenantId] ?? const []).where(
+          (e) => e.status == 'pending',
+        ),
       );
 
-  List<VersionConflictRecord> unresolvedConflictsForSession(AuthSessionContext session) =>
-      List.unmodifiable(
-        (_conflictsByTenant[session.tenantId] ?? const [])
-            .where((c) => c.status == 'conflict_detected'),
-      );
+  List<VersionConflictRecord> unresolvedConflictsForSession(
+    AuthSessionContext session,
+  ) => List.unmodifiable(
+    (_conflictsByTenant[session.tenantId] ?? const []).where(
+      (c) => c.status == 'conflict_detected',
+    ),
+  );
 
   /// Enqueues an offline mutation (create, edit, approval, comment) into Hive storage.
   Future<SyncQueueEntry> enqueueOfflineMutation({
@@ -218,7 +235,10 @@ class OfflineSyncConflictService {
     int localVersion = 1,
     Map<String, dynamic> payload = const {},
   }) async {
-    final list = _queueByTenant.putIfAbsent(session.tenantId, () => <SyncQueueEntry>[]);
+    final list = _queueByTenant.putIfAbsent(
+      session.tenantId,
+      () => <SyncQueueEntry>[],
+    );
     final now = DateTime.now();
     final entry = SyncQueueEntry(
       id: 'syn_${now.microsecondsSinceEpoch}_${list.length}',
@@ -245,8 +265,10 @@ class OfflineSyncConflictService {
     required TenantGovernanceRepository governanceRepo,
   }) async {
     final list = _queueByTenant[session.tenantId] ?? <SyncQueueEntry>[];
-    final conflicts =
-        _conflictsByTenant.putIfAbsent(session.tenantId, () => <VersionConflictRecord>[]);
+    final conflicts = _conflictsByTenant.putIfAbsent(
+      session.tenantId,
+      () => <VersionConflictRecord>[],
+    );
     int synced = 0;
     final newlyDetected = <VersionConflictRecord>[];
 
@@ -267,7 +289,8 @@ class OfflineSyncConflictService {
             extractedText: (entry.payload['extractedText'] as String?) ?? '',
             createdBy: entry.queuedBy,
             changeSummary:
-                (entry.payload['changeSummary'] as String?) ?? 'Offline branch edit',
+                (entry.payload['changeSummary'] as String?) ??
+                'Offline branch edit',
           );
           final conflict = VersionConflictRecord(
             id: 'cnf_${DateTime.now().microsecondsSinceEpoch}_${conflicts.length}',
@@ -311,7 +334,8 @@ class OfflineSyncConflictService {
   Future<VersionConflictRecord?> resolveConflict({
     required AuthSessionContext session,
     required String conflictId,
-    required String resolutionStrategy, // 'keep_local_as_next', 'accept_remote', 'merged'
+    required String
+    resolutionStrategy, // 'keep_local_as_next', 'accept_remote', 'merged'
     required TenantGovernanceRepository governanceRepo,
   }) async {
     final list = _conflictsByTenant[session.tenantId] ?? [];

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../models/message_model.dart';
 import '../../../services/messaging/conversation_authorization_service.dart';
@@ -13,7 +14,8 @@ class CommunicationsHubScreen extends StatefulWidget {
   const CommunicationsHubScreen({super.key, required this.store});
 
   @override
-  State<CommunicationsHubScreen> createState() => _CommunicationsHubScreenState();
+  State<CommunicationsHubScreen> createState() =>
+      _CommunicationsHubScreenState();
 }
 
 class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
@@ -24,7 +26,8 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedBranchId = widget.store.loggedInBranchId ??
+    _selectedBranchId =
+        widget.store.loggedInBranchId ??
         (widget.store.activeBusiness.branches.isNotEmpty
             ? widget.store.activeBusiness.branches.first.id
             : 'ALL');
@@ -46,8 +49,11 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
       return Scaffold(
         appBar: AppBar(
           backgroundColor: TmgColors.primaryNavy,
-          foregroundColor: Colors.white,
-          title: const Text('TMG Unified Enterprise Communications', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          foregroundColor: TmgColors.onBrand,
+          title: const Text(
+            'TMG Unified Enterprise Communications',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
         ),
         body: Center(
           child: Padding(
@@ -58,17 +64,27 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: const [
-                    Icon(Icons.lock_outline, size: 40, color: TmgColors.statusRed),
+                    Icon(
+                      Icons.lock_outline,
+                      size: 40,
+                      color: TmgColors.statusRed,
+                    ),
                     SizedBox(height: 12),
                     Text(
                       'Verified Session Required',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
                     ),
                     SizedBox(height: 6),
                     Text(
                       'Sign in with an authorized business owner, staff, or partner session to view or send messages.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: Colors.black54),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: TmgColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -79,8 +95,10 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
       );
     }
 
-    final canAccessExecutiveChannel = actor.isModerator || actor.role == 'ADMIN';
-    if (!canAccessExecutiveChannel && _selectedChannel == MessageChannel.adminToBoss) {
+    final canAccessExecutiveChannel =
+        actor.isModerator || actor.role == 'ADMIN';
+    if (!canAccessExecutiveChannel &&
+        _selectedChannel == MessageChannel.adminToBoss) {
       _selectedChannel = MessageChannel.bossToWorker;
     }
 
@@ -109,8 +127,8 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
                   'TMG COMMUNICATIONS HUB',
                   style: TextStyle(
                     color: TmgColors.accentGold,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
                   ),
                 ),
               ),
@@ -118,14 +136,22 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
           ),
           const SizedBox(height: 12),
           TextField(
-            onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
-            style: const TextStyle(color: Colors.white, fontSize: 12.5),
+            onChanged: (v) =>
+                setState(() => _searchQuery = v.trim().toLowerCase()),
+            style: const TextStyle(color: TmgColors.onBrand, fontSize: 13),
             decoration: InputDecoration(
               hintText: 'Filter branches...',
-              hintStyle: const TextStyle(color: Colors.white54, fontSize: 12),
-              prefixIcon: const Icon(Icons.search, color: Colors.white54, size: 18),
+              hintStyle: const TextStyle(
+                color: TmgColors.onBrand54,
+                fontSize: 12,
+              ),
+              prefixIcon: const Icon(
+                Icons.search,
+                color: TmgColors.onBrand54,
+                size: 20,
+              ),
               filled: true,
-              fillColor: Colors.white10,
+              fillColor: TmgColors.onBrand54,
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -139,7 +165,8 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
             label: 'Team & Branch Chat',
             subtitle: 'Staff & daily operations',
             selected: _selectedChannel == MessageChannel.bossToWorker,
-            onTap: () => setState(() => _selectedChannel = MessageChannel.bossToWorker),
+            onTap: () =>
+                setState(() => _selectedChannel = MessageChannel.bossToWorker),
           ),
           if (canAccessExecutiveChannel) ...[
             const SizedBox(height: 6),
@@ -148,29 +175,50 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
               label: 'Executive & Support',
               subtitle: 'Owner & platform governance',
               selected: _selectedChannel == MessageChannel.adminToBoss,
-              onTap: () => setState(() => _selectedChannel = MessageChannel.adminToBoss),
+              onTap: () =>
+                  setState(() => _selectedChannel = MessageChannel.adminToBoss),
             ),
           ],
           if (allowedBranches.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Text(
               'AUTHORIZED BRANCHES',
-              style: TextStyle(color: Colors.white54, fontSize: 10.5, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: TmgColors.onBrand54,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 6),
             ...allowedBranches
-                .where((b) => _searchQuery.isEmpty || b.name.toLowerCase().contains(_searchQuery))
+                .where(
+                  (b) =>
+                      _searchQuery.isEmpty ||
+                      b.name.toLowerCase().contains(_searchQuery),
+                )
                 .map(
                   (br) => Material(
-                    color: Colors.transparent,
+                    color: TmgColors.transparent,
                     child: ListTile(
                       dense: true,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                       selected: _selectedBranchId == br.id,
-                      selectedTileColor: Colors.white12,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      leading: const Icon(Icons.store_mall_directory_outlined, color: TmgColors.accentGold, size: 16),
-                      title: Text(br.name, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      selectedTileColor: TmgColors.onBrand54,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      leading: const Icon(
+                        Icons.store_mall_directory_outlined,
+                        color: TmgColors.accentGold,
+                        size: 16,
+                      ),
+                      title: Text(
+                        br.name,
+                        style: const TextStyle(
+                          color: TmgColors.onBrand,
+                          fontSize: 12,
+                        ),
+                      ),
                       onTap: () => setState(() => _selectedBranchId = br.id),
                     ),
                   ),
@@ -188,7 +236,9 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
         child: TmgChatBox(
           store: widget.store,
           channel: _selectedChannel,
-          branchId: canAccessExecutiveChannel ? _selectedBranchId : actor.branchId,
+          branchId: canAccessExecutiveChannel
+              ? _selectedBranchId
+              : actor.branchId,
           currentRole: actor.role,
           currentSenderName: actor.displayName,
           title: channelTitle,
@@ -199,8 +249,8 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
     final contextPanel = Container(
       width: 260,
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        border: Border(left: BorderSide(color: Colors.grey.shade300)),
+        color: TmgColors.bgLight,
+        border: Border(left: BorderSide(color: TmgColors.border)),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -208,16 +258,38 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
         children: [
           const Text(
             'WORKSPACE CONTEXT',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: TmgColors.primaryNavy),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              color: TmgColors.primaryNavy,
+            ),
           ),
           const Divider(),
-          Text(biz.businessName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+          Text(
+            biz.businessName,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          ),
           const SizedBox(height: 4),
-          Text('Verified Actor: ${actor.displayName} (${actor.role})', style: const TextStyle(fontSize: 12, color: Colors.black87)),
-          Text('Plan: ${biz.planName}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          Text(
+            'Verified Actor: ${actor.displayName} (${actor.role})',
+            style: const TextStyle(fontSize: 12, color: TmgColors.textPrimary),
+          ),
+          Text(
+            'Plan: ${biz.planName}',
+            style: const TextStyle(
+              fontSize: 12,
+              color: TmgColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: 12),
-          Text('Pending Sync Queue: ${widget.store.pendingSyncCount}', style: const TextStyle(fontSize: 12)),
-          Text('Partner Jobs: ${widget.store.allPartnerJobs.length}', style: const TextStyle(fontSize: 12)),
+          Text(
+            'Pending Sync Queue: ${widget.store.pendingSyncCount}',
+            style: const TextStyle(fontSize: 12),
+          ),
+          Text(
+            'Partner Jobs: ${widget.store.allPartnerJobs.length}',
+            style: const TextStyle(fontSize: 12),
+          ),
         ],
       ),
     );
@@ -225,8 +297,11 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
-        title: const Text('TMG Unified Enterprise Communications', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+        foregroundColor: TmgColors.onBrand,
+        title: const Text(
+          'TMG Unified Enterprise Communications',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
         actions: [
           if (!isDesktop)
             Padding(
@@ -245,26 +320,37 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
                 Container(
                   width: double.infinity,
                   color: TmgColors.primaryNavy,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('Team Chat'),
-                        selected: _selectedChannel == MessageChannel.bossToWorker,
-                        onSelected: (_) => setState(() => _selectedChannel = MessageChannel.bossToWorker),
-                      ),
-                      if (canAccessExecutiveChannel) ...[
-                        const SizedBox(width: 8),
+                      children: [
                         ChoiceChip(
-                          label: const Text('Executive & Support'),
-                          selected: _selectedChannel == MessageChannel.adminToBoss,
-                          onSelected: (_) => setState(() => _selectedChannel = MessageChannel.adminToBoss),
+                          label: const Text('Team Chat'),
+                          selected:
+                              _selectedChannel == MessageChannel.bossToWorker,
+                          onSelected: (_) => setState(
+                            () =>
+                                _selectedChannel = MessageChannel.bossToWorker,
+                          ),
                         ),
+                        if (canAccessExecutiveChannel) ...[
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: const Text('Executive & Support'),
+                            selected:
+                                _selectedChannel == MessageChannel.adminToBoss,
+                            onSelected: (_) => setState(
+                              () =>
+                                  _selectedChannel = MessageChannel.adminToBoss,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
                   ),
                 ),
                 chatArea,
@@ -281,21 +367,28 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: selected ? Colors.white12 : Colors.transparent,
+      color: selected ? TmgColors.onBrand54 : TmgColors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: ListTile(
         dense: true,
         onTap: onTap,
-        leading: Icon(icon, color: selected ? TmgColors.accentGold : Colors.white70, size: 18),
+        leading: Icon(
+          icon,
+          color: selected ? TmgColors.accentGold : TmgColors.onBrandMuted,
+          size: 20,
+        ),
         title: Text(
           label,
           style: TextStyle(
-            color: selected ? TmgColors.accentGold : Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 12.5,
+            color: selected ? TmgColors.accentGold : TmgColors.onBrand,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
           ),
         ),
-        subtitle: Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(color: TmgColors.onBrandMuted, fontSize: 11),
+        ),
       ),
     );
   }

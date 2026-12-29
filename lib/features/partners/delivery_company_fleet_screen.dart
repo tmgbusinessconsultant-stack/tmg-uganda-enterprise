@@ -10,6 +10,8 @@ import '../../models/delivery_company_models.dart';
 import '../../models/partners/partner_job.dart';
 import '../../services/offline/tmg_store.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class DeliveryCompanyFleetScreen extends StatefulWidget {
   final TmgStore store;
 
@@ -52,12 +54,7 @@ class _DeliveryCompanyFleetScreenState
 
   void _showSnack(String msg, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: isError ? TmgColors.statusRed : TmgColors.primaryNavy,
-        content: Text(msg),
-      ),
-    );
+    TmgMessenger.error(context, msg);
   }
 
   void _openRegisterCompanyDialog() {
@@ -656,7 +653,7 @@ class _DeliveryCompanyFleetScreenState
             children: [
               const Text(
                 'Upload photographic proof of handover (JPG/PNG) and enter recipient OTP.',
-                style: TextStyle(fontSize: 12.5),
+                style: TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -705,7 +702,7 @@ class _DeliveryCompanyFleetScreenState
                 Text(
                   'Attached Proof: $photoFileName',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: TmgColors.statusGreen,
                   ),
@@ -766,7 +763,7 @@ class _DeliveryCompanyFleetScreenState
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           '3PL Delivery Company Fleet Portal',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
@@ -801,7 +798,7 @@ class _DeliveryCompanyFleetScreenState
                     const Text(
                       '3PL Fleet & Last-Mile Dispatch',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -809,7 +806,10 @@ class _DeliveryCompanyFleetScreenState
                     const Text(
                       'Register your logistics company for KYC review, or sign in as an authenticated Fleet Manager or Employed Driver.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black54, fontSize: 13),
+                      style: TextStyle(
+                        color: TmgColors.textSecondary,
+                        fontSize: 13,
+                      ),
                     ),
                     const SizedBox(height: 18),
                     FilledButton.icon(
@@ -842,10 +842,10 @@ class _DeliveryCompanyFleetScreenState
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
-                    color: Colors.amber.shade100,
+                    color: TmgColors.warningSurface,
                     child: const Row(
                       children: [
-                        Icon(Icons.verified_user_outlined, size: 18),
+                        Icon(Icons.verified_user_outlined, size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -875,7 +875,7 @@ class _DeliveryCompanyFleetScreenState
                                   : '${company.companyName} (${company.city})',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 15,
+                                fontSize: 16,
                                 color: TmgColors.primaryNavy,
                               ),
                             ),
@@ -969,7 +969,7 @@ class _DeliveryCompanyFleetScreenState
               padding: EdgeInsets.all(14),
               child: Text(
                 'No active dispatches yet.',
-                style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                style: TextStyle(fontSize: 13, color: TmgColors.textSecondary),
               ),
             ),
           )
@@ -1085,7 +1085,10 @@ class _DeliveryCompanyFleetScreenState
                 padding: EdgeInsets.all(14),
                 child: Text(
                   'No eligible open delivery jobs right now.',
-                  style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: TmgColors.textSecondary,
+                  ),
                 ),
               ),
             )

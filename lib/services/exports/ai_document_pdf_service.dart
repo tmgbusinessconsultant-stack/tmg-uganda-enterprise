@@ -1,126 +1,273 @@
 import 'dart:typed_data';
+
+import '../../core/localization/language_governance_engine.dart';
+import '../../core/localization/tmg_doc_labels.dart';
+
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'pdf_unicode_theme_service.dart';
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
 import 'package:printing/printing.dart';
+
 import '../../core/config/market_config.dart';
+import '../document_standards/ai_document_design_registry.dart';
+import 'pdf_unicode_theme_service.dart';
+import 'tmg_pdf_design.dart';
 
 class AiDocumentPdfService {
-  static String _asciiSafe(String raw) {
-    return raw
-        .replaceAll('\u2022', '-')
-        .replaceAll('\u2014', '-')
-        .replaceAll('\u2013', '-')
-        .replaceAll('\u2019', "'")
-        .replaceAll('\u201C', '"')
-        .replaceAll('\u201D', '"');
+  static String _clean(String raw) => raw
+      .replaceAll('**', '')
+      .replaceAll('__', '')
+      .replaceAll(RegExp(r'`'), '')
+      .trim();
+
+  static bool _isTableRow(String l) =>
+      l.trim().startsWith('|') && l.trim().endsWith('|');
+  static bool _isTableSep(String l) =>
+      _isTableRow(l) && RegExp(r'^[\|\-\:\s]+$').hasMatch(l.trim());
+  static List<String> _cells(String l) => l
+      .trim()
+      .substring(1, l.trim().length - 1)
+      .split('|')
+      .map(_clean)
+      .toList();
+
+  static List<pw.Widget> _renderBody(String content) {
+    final lines = content.split('\n');
+    final out = <pw.Widget>[];
+    var i = 0;
+    while (i < lines.length) {
+      final line = lines[i].trim();
+      if (line.isEmpty || RegExp(r'^[=\-]{3,}$').hasMatch(line)) {
+        out.add(pw.SizedBox(height: 6));
+        i++;
+        continue;
+      }
+      if (_isTableRow(line)) {
+        final rows = <List<String>>[];
+        while (i < lines.length && _isTableRow(lines[i])) {
+          if (!_isTableSep(lines[i])) rows.add(_cells(lines[i]));
+          i++;
+        }
+        if (rows.isNotEmpty) {
+          out.add(
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 6),
+              child: pw.TableHelper.fromTextArray(
+                headers: rows.first.map(TmgPdfShaper.shape).toList(),
+                data: rows
+                    .skip(1)
+                    .map((r) => r.map(TmgPdfShaper.shape).toList())
+                    .toList(),
+                headerStyle: TmgPdfText.tableHeader,
+                headerDecoration: const pw.BoxDecoration(
+                  color: TmgPdfColors.brand,
+                ),
+                cellStyle: TmgPdfText.body,
+                cellPadding: const pw.EdgeInsets.all(5),
+                border: pw.TableBorder.all(
+                  color: TmgPdfColors.border,
+                  width: 0.5,
+                ),
+                oddRowDecoration: const pw.BoxDecoration(
+                  color: TmgPdfColors.background,
+                ),
+              ),
+            ),
+          );
+        }
+        continue;
+      }
+      if (line.startsWith('#')) {
+        final level = RegExp(r'^#+').firstMatch(line)!.group(0)!.length;
+        out.add(
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 12, bottom: 4),
+            child: TmgText(
+              _clean(line.replaceAll(RegExp(r'^#+\s*'), '')),
+              style: level <= 1 ? TmgPdfText.title : TmgPdfText.heading,
+            ),
+          ),
+        );
+      } else if (RegExp('^([-\\*\\u2022]|\\d+[\\.\\)])\\s+').hasMatch(line)) {
+        out.add(
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(left: 14, bottom: 3),
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                TmgText('\u2022  ', style: TmgPdfText.body),
+                pw.Expanded(
+                  child: TmgText(
+                    _clean(
+                      line.replaceAll(
+                        RegExp('^([-\\*\\u2022]|\\d+[\\.\\)])\\s+'),
+                        '',
+                      ),
+                    ),
+                    style: TmgPdfText.body,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else {
+        out.add(
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 4),
+            child: TmgText(
+              _clean(line),
+              style: TmgPdfText.body.copyWith(lineSpacing: 1.35),
+            ),
+          ),
+        );
+      }
+      i++;
+    }
+    return out;
   }
+
+  static pw.Widget _signBlock(String label, String dateLabel) => pw.Padding(
+    padding: const pw.EdgeInsets.only(top: 28),
+    child: pw.Row(
+      children: [
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Container(height: 0.8, color: TmgPdfColors.textSecondary),
+              pw.SizedBox(height: 4),
+              TmgText(label, style: TmgPdfText.muted),
+            ],
+          ),
+        ),
+        pw.SizedBox(width: 32),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Container(height: 0.8, color: TmgPdfColors.textSecondary),
+              pw.SizedBox(height: 4),
+              TmgText(dateLabel, style: TmgPdfText.muted),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   static Future<Uint8List> buildDocumentPdfBytes({
     required String toolTitle,
     required String content,
     required MarketConfig marketConfig,
+    String slug = 'generic',
+    bool isRtl = false,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
+    final L = TmgGenericDocLabels.of(language);
+    final D = TmgDocLabels.of(language);
+    final rtl = isRtl || language == SupportedLanguage.arabic;
+    final design = AiDocumentDesignRegistry.bySlug(slug);
     final pdfTheme = await PdfUnicodeThemeService.loadTheme();
     final pdf = pw.Document(theme: pdfTheme);
-    final dateStr = DateFormat('dd MMM yyyy \u2022 HH:mm').format(DateTime.now());
-    final lines = _asciiSafe(content).split('\n');
+    final dateStr = DateFormat('dd MMM yyyy').format(DateTime.now());
+    final people = design.family == AiDocFamily.people;
 
     pdf.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
-        header: (ctx) => pw.Container(
-          padding: const pw.EdgeInsets.only(bottom: 10),
-          margin: const pw.EdgeInsets.only(bottom: 14),
-          decoration: const pw.BoxDecoration(
-            border: pw.Border(bottom: pw.BorderSide(color: PdfColor.fromInt(0xFFD4AF37), width: 1.5)),
-          ),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Text(
-                    'TMG BUSINESS CONSULTING',
-                    style: pw.TextStyle(
-                      fontSize: 13,
-                      fontWeight: pw.FontWeight.bold,
-                      color: const PdfColor.fromInt(0xFF0A192F),
+        pageFormat: TmgPdfPaper.a4.format,
+        margin: TmgPdfPaper.a4.margin,
+        header: people
+            ? null
+            : (ctx) => pw.Container(
+                padding: const pw.EdgeInsets.only(bottom: 8),
+                margin: const pw.EdgeInsets.only(bottom: 12),
+                decoration: const pw.BoxDecoration(
+                  border: pw.Border(
+                    bottom: pw.BorderSide(
+                      color: TmgPdfColors.executiveGold,
+                      width: 1.5,
                     ),
                   ),
-                  pw.Text(
-                    'Strategic Solutions & Growth Advisory (${marketConfig.hqLocationLabel})',
-                    style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
-                  ),
-                ],
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        TmgText(
+                          L.consulting,
+                          style: pw.TextStyle(
+                            fontSize: 13,
+                            fontWeight: pw.FontWeight.bold,
+                            color: TmgPdfColors.brand,
+                          ),
+                        ),
+                        TmgText(
+                          '${L.strategic} (${marketConfig.hqLocationLabel})',
+                          style: TmgPdfText.small,
+                        ),
+                      ],
+                    ),
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      children: [
+                        TmgText(
+                          TmgGenericDocLabels.classification(
+                            design.classification.label,
+                            language,
+                          ).toUpperCase(),
+                          style: pw.TextStyle(
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                            color: TmgPdfColors.negative,
+                          ),
+                        ),
+                        TmgText(dateStr, style: TmgPdfText.small),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              pw.Text(
-                dateStr,
-                style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
-              ),
-            ],
-          ),
-        ),
         footer: (ctx) => pw.Container(
           padding: const pw.EdgeInsets.only(top: 8),
           decoration: const pw.BoxDecoration(
-            border: pw.Border(top: pw.BorderSide(color: PdfColors.grey300, width: 0.8)),
+            border: pw.Border(
+              top: pw.BorderSide(color: TmgPdfColors.border, width: 0.8),
+            ),
           ),
           child: pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text(
-                'Generated by TMG AI Business Suite (${marketConfig.currencyCode}) \u2022 tmgbusinessconsulting.com',
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+              TmgText(
+                people ? '' : '${L.aiSuite} (${marketConfig.currencyCode})',
+                style: TmgPdfText.small,
               ),
-              pw.Text(
-                'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+              TmgText(
+                '${L.page} ${ctx.pageNumber} ${L.ofWord} ${ctx.pagesCount}',
+                style: TmgPdfText.small,
               ),
             ],
           ),
         ),
         build: (ctx) => [
-          pw.Text(
-            _asciiSafe(toolTitle.toUpperCase()),
-            style: pw.TextStyle(
-              fontSize: 16,
-              fontWeight: pw.FontWeight.bold,
-              color: const PdfColor.fromInt(0xFF0A192F),
+          tmgPdfDirection(
+            isRtl: rtl,
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                TmgText(toolTitle.toUpperCase(), style: TmgPdfText.title),
+                pw.SizedBox(height: 10),
+                ..._renderBody(content),
+                if (design.approvalBlock) _signBlock(L.approved, D.date),
+                if (design.signatureBlock) _signBlock(L.signed, D.date),
+              ],
             ),
           ),
-          pw.SizedBox(height: 12),
-          ...lines.map((line) {
-            final trimmed = line.trim();
-            if (trimmed.isEmpty) return pw.SizedBox(height: 6);
-            if (trimmed.startsWith('#')) {
-              return pw.Padding(
-                padding: const pw.EdgeInsets.only(top: 8, bottom: 4),
-                child: pw.Text(
-                  trimmed.replaceAll(RegExp(r'^#+\s*'), ''),
-                  style: pw.TextStyle(
-                    fontSize: 12,
-                    fontWeight: pw.FontWeight.bold,
-                    color: const PdfColor.fromInt(0xFF0A192F),
-                  ),
-                ),
-              );
-            }
-            return pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 3),
-              child: pw.Text(
-                trimmed,
-                style: const pw.TextStyle(fontSize: 10, lineSpacing: 1.35),
-              ),
-            );
-          }),
         ],
       ),
     );
-
     return pdf.save();
   }
 
@@ -129,11 +276,16 @@ class AiDocumentPdfService {
     required String toolTitle,
     required String content,
     required MarketConfig marketConfig,
+    bool isRtl = false,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
     final bytes = await buildDocumentPdfBytes(
       toolTitle: toolTitle,
       content: content,
       marketConfig: marketConfig,
+      slug: slug,
+      isRtl: isRtl,
+      language: language,
     );
     await Printing.sharePdf(
       bytes: bytes,

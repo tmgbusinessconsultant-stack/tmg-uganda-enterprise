@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../models/document_governance_models.dart';
 import '../../../models/personal_finance_models.dart';
@@ -55,7 +56,9 @@ class DocumentReviewGovernanceSheet extends StatelessWidget {
       );
     }
 
-    final comments = collaborationService.activeCommentsForDocument(document.id);
+    final comments = collaborationService.activeCommentsForDocument(
+      document.id,
+    );
     final retention = governanceService.retentionPolicyForDocument(document.id);
 
     return Card(
@@ -71,7 +74,7 @@ class DocumentReviewGovernanceSheet extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade100,
+                  color: TmgColors.warningSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Text(
@@ -92,7 +95,10 @@ class DocumentReviewGovernanceSheet extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'Retention Lock: ${retention.name} (${retention.retentionYears} yrs)',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
             const SizedBox(height: 12),

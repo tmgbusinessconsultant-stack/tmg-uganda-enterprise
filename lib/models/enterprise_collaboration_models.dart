@@ -1,9 +1,4 @@
-enum ShareAccessLevel {
-  viewer,
-  externalReviewer,
-  commenter,
-  editor,
-}
+enum ShareAccessLevel { viewer, externalReviewer, commenter, editor }
 
 class PermissionCheckResult {
   final String documentId;
@@ -31,17 +26,17 @@ class PermissionCheckResult {
   });
 
   Map<String, dynamic> effectivePermissionsMap() => {
-        'documentId': documentId,
-        'actorId': actorId,
-        'source': source,
-        'isExternalReviewer': isExternalReviewer,
-        'canView': canView,
-        'canComment': canComment,
-        'canEdit': canEdit,
-        'canShare': canShare,
-        'canDelete': canDelete,
-        'reason': reason,
-      };
+    'documentId': documentId,
+    'actorId': actorId,
+    'source': source,
+    'isExternalReviewer': isExternalReviewer,
+    'canView': canView,
+    'canComment': canComment,
+    'canEdit': canEdit,
+    'canShare': canShare,
+    'canDelete': canDelete,
+    'reason': reason,
+  };
 }
 
 class DocumentShareGrant {
@@ -55,7 +50,8 @@ class DocumentShareGrant {
   final DateTime grantedAt;
   final DateTime? expiresAt;
   final bool revoked;
-  final String? magicTokenHash; // SHA-256(token) only - raw token is never persisted
+  final String?
+  magicTokenHash; // SHA-256(token) only - raw token is never persisted
 
   const DocumentShareGrant({
     required this.id,
@@ -99,18 +95,18 @@ class DocumentShareGrant {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'documentId': documentId,
-        'recipientId': recipientId,
-        'recipientName': recipientName,
-        'isExternalReviewer': isExternalReviewer,
-        'accessLevel': accessLevel.name,
-        'grantedBy': grantedBy,
-        'grantedAt': grantedAt.toIso8601String(),
-        'expiresAt': expiresAt?.toIso8601String(),
-        'revoked': revoked,
-        'hasMagicLink': magicTokenHash != null,
-      };
+    'id': id,
+    'documentId': documentId,
+    'recipientId': recipientId,
+    'recipientName': recipientName,
+    'isExternalReviewer': isExternalReviewer,
+    'accessLevel': accessLevel.name,
+    'grantedBy': grantedBy,
+    'grantedAt': grantedAt.toIso8601String(),
+    'expiresAt': expiresAt?.toIso8601String(),
+    'revoked': revoked,
+    'hasMagicLink': magicTokenHash != null,
+  };
 }
 
 class ExternalReviewerInviteResult {
@@ -183,21 +179,21 @@ class DocumentComment {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'documentId': documentId,
-        'versionNumber': versionNumber,
-        'parentCommentId': parentCommentId,
-        'authorId': authorId,
-        'authorName': authorName,
-        'isExternal': isExternal,
-        'text': deleted ? '[deleted]' : text,
-        'mentions': mentions,
-        'resolved': resolved,
-        'resolvedBy': resolvedBy,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt?.toIso8601String(),
-        'deleted': deleted,
-      };
+    'id': id,
+    'documentId': documentId,
+    'versionNumber': versionNumber,
+    'parentCommentId': parentCommentId,
+    'authorId': authorId,
+    'authorName': authorName,
+    'isExternal': isExternal,
+    'text': deleted ? '[deleted]' : text,
+    'mentions': mentions,
+    'resolved': resolved,
+    'resolvedBy': resolvedBy,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt?.toIso8601String(),
+    'deleted': deleted,
+  };
 }
 
 class VersionDiffLine {

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
+
 import '../../models/auth_session_context.dart';
 import '../../models/document_governance_models.dart';
 import '../../models/personal_finance_models.dart';
@@ -25,7 +27,11 @@ class GovernanceInputValidator {
     return null;
   }
 
-  static String? validateName(String value, {required String fieldName, int maxLength = maxSpaceNameLength}) {
+  static String? validateName(
+    String value, {
+    required String fieldName,
+    int maxLength = maxSpaceNameLength,
+  }) {
     final clean = value.trim();
     if (clean.isEmpty) return '$fieldName cannot be empty.';
     if (clean.length > maxLength) {
@@ -111,7 +117,9 @@ class ComplianceOperationsService {
         dispositionEligible++;
         if (policy.autoArchive && doc.workflowStatus != 'archived') {
           autoArchived++;
-          updatedDocs.add(doc.copyWith(workflowStatus: 'archived', updatedAt: now));
+          updatedDocs.add(
+            doc.copyWith(workflowStatus: 'archived', updatedAt: now),
+          );
         } else {
           updatedDocs.add(doc);
         }

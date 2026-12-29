@@ -72,7 +72,9 @@ class BusinessWebsite {
       generatedSubdomain: (map['generatedSubdomain'] ?? '').toString(),
       customDomain: (map['customDomain'] ?? '').toString(),
       published: map['published'] == true,
-      createdAt: DateTime.tryParse((map['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse((map['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 }

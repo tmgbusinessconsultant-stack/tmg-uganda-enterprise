@@ -6,6 +6,8 @@ import '../../../services/offline/tmg_store.dart';
 import '../domain/agenda_event_model.dart';
 import '../services/unified_agenda_engine.dart';
 
+import '../../../widgets/tmg_messenger.dart';
+
 class UnifiedAgendaSheet extends StatefulWidget {
   const UnifiedAgendaSheet({super.key, required this.store});
   final TmgStore store;
@@ -97,12 +99,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
     _noteCtrl.clear();
     if (!mounted) return;
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: TmgColors.statusGreen,
-        content: Text('Added to Unified Agenda & Calendar!'),
-      ),
-    );
+    TmgMessenger.success(context, 'Added to Unified Agenda & Calendar!');
   }
 
   @override
@@ -145,8 +142,8 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                     child: Text(
                       'Unified Agenda & Smart Calendar',
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                       ),
                     ),
                   ),
@@ -154,7 +151,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                     tooltip: 'Ask Gemmie AI for Morning Briefing',
                     icon: const Icon(
                       Icons.auto_awesome,
-                      color: Color(0xFFD97706),
+                      color: TmgColors.warning,
                     ),
                     onPressed: () {
                       final brief =
@@ -204,7 +201,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                   'Events on ${_formatDate(_selectedDay)} (${visibleEvents.length})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
+                    fontSize: 13,
                     color: TmgColors.primaryNavy,
                   ),
                 ),
@@ -214,13 +211,16 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: TmgColors.background,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: TmgColors.borderSubtle),
                   ),
                   child: const Text(
                     'No scheduled deadlines or reminders for this window. Add a personal, business, or admin reminder below.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                 )
               else
@@ -228,7 +228,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
               const Divider(height: 22),
               const Text(
                 'Quick Add Reminder / Deadline',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<AgendaEventCategory>(
@@ -246,7 +246,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                         child: Text(
                           c.label,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5),
+                          style: const TextStyle(fontSize: 13),
                         ),
                       ),
                     )
@@ -275,10 +275,10 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                     height: 44,
                     child: OutlinedButton.icon(
                       onPressed: _pickNewDate,
-                      icon: const Icon(Icons.event, size: 15),
+                      icon: const Icon(Icons.event, size: 16),
                       label: Text(
                         _formatDate(_newEventDate),
-                        style: const TextStyle(fontSize: 11.5),
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ),
                   );
@@ -318,7 +318,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: _saveNewReminder,
                     icon: const Icon(Icons.add, size: 16),
@@ -362,7 +362,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: TmgColors.onBrand,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: TmgColors.borderSubtle),
       ),
@@ -385,8 +385,8 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                   '${monthNames[_focusedMonth.month - 1]} ${_focusedMonth.year}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
                   ),
                 ),
               ),
@@ -407,31 +407,31 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
             children: [
               Text(
                 'Sun',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
               Text(
                 'Mon',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
               Text(
                 'Tue',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
               Text(
                 'Wed',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
               Text(
                 'Thu',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
               Text(
                 'Fri',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
               Text(
                 'Sat',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -476,9 +476,11 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                           Text(
                             '$dayNum',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: isSelected ? Colors.white : Colors.black87,
+                              color: isSelected
+                                  ? TmgColors.onBrand
+                                  : TmgColors.textPrimary,
                             ),
                           ),
                           if (dotColor != null)
@@ -488,7 +490,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                               height: 5,
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? Colors.amberAccent
+                                    ? TmgColors.executiveGold
                                     : dotColor,
                                 shape: BoxShape.circle,
                               ),
@@ -509,9 +511,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
   Widget _buildEventCard(AgendaEventItem ev) {
     final badgeColor = ev.isOverdue
         ? TmgColors.statusRed
-        : (ev.isDueToday
-              ? const Color(0xFFD97706)
-              : Color(ev.category.colorHex));
+        : (ev.isDueToday ? TmgColors.warning : Color(ev.category.colorHex));
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
@@ -528,7 +528,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
           ev.title,
           style: TextStyle(
             fontWeight: FontWeight.w800,
-            fontSize: 12.5,
+            fontSize: 13,
             decoration: ev.completed ? TextDecoration.lineThrough : null,
           ),
         ),
@@ -545,7 +545,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                       ev.completed
                           ? Icons.check_circle
                           : Icons.radio_button_unchecked,
-                      size: 18,
+                      size: 20,
                       color: TmgColors.statusGreen,
                     ),
                     onPressed: () async {
@@ -555,7 +555,7 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                     },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    icon: const Icon(Icons.delete_outline, size: 20),
                     onPressed: () async {
                       await UnifiedAgendaEngine.deleteReminder(ev.id);
                       if (!mounted) return;
@@ -570,8 +570,8 @@ class _UnifiedAgendaSheetState extends State<UnifiedAgendaSheet> {
                       ? 'Overdue'
                       : (ev.isDueToday ? 'Today' : 'Upcoming'),
                   style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

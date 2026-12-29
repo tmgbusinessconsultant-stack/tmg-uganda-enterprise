@@ -38,6 +38,7 @@ class ReconciledFinancialSummary {
     required this.duplicateExpenseEntriesSkipped,
   });
 
+  bool get hasCogsData => cogs > 0;
   bool get isSalesReconciled => salesReconciliationDelta.abs() < 0.01;
 }
 
@@ -49,12 +50,17 @@ class FinancialReconciliationService {
     required List<ExpenseModel> expenses,
     required List<PosReceiptModel> receipts,
     required List<CatalogItemModel> items,
+    DateTime? from,
+    DateTime? to,
   }) {
+    bool inPeriod(DateTime d) =>
+        (from == null || !d.isBefore(from)) && (to == null || d.isBefore(to));
     final scopedRecords = <DailyRecordModel>[];
     final seenRecordIds = <String>{};
     for (final r in records) {
       if (r.businessId != businessId) continue;
       if (branchId != 'ALL' && r.branchId != branchId) continue;
+      if (!inPeriod(r.date)) continue;
       if (r.id.isNotEmpty && !seenRecordIds.add(r.id)) continue;
       scopedRecords.add(r);
     }
@@ -86,6 +92,7 @@ class FinancialReconciliationService {
     for (final e in expenses) {
       if (e.businessId != businessId) continue;
       if (branchId != 'ALL' && e.branchId != branchId) continue;
+      if (!inPeriod(e.date)) continue;
       if (e.id.isNotEmpty && !seenExpenseIds.add(e.id)) {
         duplicateExpenseEntriesSkipped++;
         continue;
@@ -123,6 +130,7 @@ class FinancialReconciliationService {
     for (final rec in receipts) {
       if (rec.businessId != businessId) continue;
       if (branchId != 'ALL' && rec.branchId != branchId) continue;
+      if (!inPeriod(rec.createdAt)) continue;
       if (rec.id.isNotEmpty && !seenReceiptIds.add(rec.id)) continue;
       if (rec.status == ReceiptStatus.voided ||
           rec.status == ReceiptStatus.cancelled) {
@@ -139,7 +147,10 @@ class FinancialReconciliationService {
       }
     }
 
-    if (!hasValidReceipts && scopedItems.isNotEmpty) {
+    if (!hasValidReceipts &&
+        scopedItems.isNotEmpty &&
+        from == null &&
+        to == null) {
       cogs = scopedItems.fold<double>(
         0.0,
         (s, i) => s + (i.costPriceUGX * i.unitsSold),

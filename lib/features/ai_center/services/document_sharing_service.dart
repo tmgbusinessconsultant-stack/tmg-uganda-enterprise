@@ -30,7 +30,9 @@ class DocumentSharingService {
       accessLevel: accessLevel,
       sharedBy: user.userName,
       sharedAt: now,
-      expiresAt: expiresInDays != null && expiresInDays > 0 ? now.add(Duration(days: expiresInDays)) : null,
+      expiresAt: expiresInDays != null && expiresInDays > 0
+          ? now.add(Duration(days: expiresInDays))
+          : null,
     );
     doc.shares.insert(0, grant);
 

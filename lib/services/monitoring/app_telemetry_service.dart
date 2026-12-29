@@ -1,5 +1,7 @@
-﻿import 'dart:ui' as ui;
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
+
 import '../security/audit_log_service.dart';
 
 class TelemetryEventRecord {
@@ -37,12 +39,42 @@ class PerformanceTraceStat {
 class AppTelemetryService {
   static final List<TelemetryEventRecord> _events = [];
   static final Map<String, PerformanceTraceStat> _traces = {
-    'login': PerformanceTraceStat(name: 'login', count: 1, totalMs: 145, maxMs: 145),
-    'invoice_create': PerformanceTraceStat(name: 'invoice_create', count: 1, totalMs: 92, maxMs: 92),
-    'receipt_generate': PerformanceTraceStat(name: 'receipt_generate', count: 1, totalMs: 68, maxMs: 68),
-    'report_export': PerformanceTraceStat(name: 'report_export', count: 1, totalMs: 210, maxMs: 210),
-    'document_generate': PerformanceTraceStat(name: 'document_generate', count: 1, totalMs: 185, maxMs: 185),
-    'currency_convert': PerformanceTraceStat(name: 'currency_convert', count: 1, totalMs: 12, maxMs: 12),
+    'login': PerformanceTraceStat(
+      name: 'login',
+      count: 1,
+      totalMs: 145,
+      maxMs: 145,
+    ),
+    'invoice_create': PerformanceTraceStat(
+      name: 'invoice_create',
+      count: 1,
+      totalMs: 92,
+      maxMs: 92,
+    ),
+    'receipt_generate': PerformanceTraceStat(
+      name: 'receipt_generate',
+      count: 1,
+      totalMs: 68,
+      maxMs: 68,
+    ),
+    'report_export': PerformanceTraceStat(
+      name: 'report_export',
+      count: 1,
+      totalMs: 210,
+      maxMs: 210,
+    ),
+    'document_generate': PerformanceTraceStat(
+      name: 'document_generate',
+      count: 1,
+      totalMs: 185,
+      maxMs: 185,
+    ),
+    'currency_convert': PerformanceTraceStat(
+      name: 'currency_convert',
+      count: 1,
+      totalMs: 12,
+      maxMs: 12,
+    ),
   };
 
   static bool _initialized = false;
@@ -54,14 +86,24 @@ class AppTelemetryService {
   static int _failedSyncOps = 0;
   static int _failedDocumentExports = 0;
 
-  static List<TelemetryEventRecord> get recentEvents => List.unmodifiable(_events);
-  static Map<String, PerformanceTraceStat> get traces => Map.unmodifiable(_traces);
+  static List<TelemetryEventRecord> get recentEvents =>
+      List.unmodifiable(_events);
+  static Map<String, PerformanceTraceStat> get traces =>
+      Map.unmodifiable(_traces);
 
-  static double get crashFreeUsersPercent =>
-      _totalUsers <= 0 ? 100.0 : (((_totalUsers - _affectedUsers) / _totalUsers) * 100.0).clamp(0.0, 100.0);
+  static double get crashFreeUsersPercent => _totalUsers <= 0
+      ? 100.0
+      : (((_totalUsers - _affectedUsers) / _totalUsers) * 100.0).clamp(
+          0.0,
+          100.0,
+        );
 
-  static double get crashFreeSessionsPercent =>
-      _totalSessions <= 0 ? 100.0 : (((_totalSessions - _crashedSessions) / _totalSessions) * 100.0).clamp(0.0, 100.0);
+  static double get crashFreeSessionsPercent => _totalSessions <= 0
+      ? 100.0
+      : (((_totalSessions - _crashedSessions) / _totalSessions) * 100.0).clamp(
+          0.0,
+          100.0,
+        );
 
   static int get avgStartupMs => _avgStartupMs;
   static int get failedSyncOps => _failedSyncOps;
@@ -73,12 +115,16 @@ class AppTelemetryService {
     _avgStartupMs = ((_avgStartupMs + startupMs) / 2).round();
   }
 
-  static void recordFailedSync({String reason = 'Offline queue retry pending'}) {
+  static void recordFailedSync({
+    String reason = 'Offline queue retry pending',
+  }) {
     _failedSyncOps++;
     logBreadcrumb('SYNC_FAILURE: $reason');
   }
 
-  static void recordFailedExport({String reason = 'Document export interrupted'}) {
+  static void recordFailedExport({
+    String reason = 'Document export interrupted',
+  }) {
     _failedDocumentExports++;
     logBreadcrumb('EXPORT_FAILURE: $reason');
   }
@@ -97,7 +143,10 @@ class AppTelemetryService {
     }
   }
 
-  static Future<T> traceAsync<T>(String traceName, Future<T> Function() action) async {
+  static Future<T> traceAsync<T>(
+    String traceName,
+    Future<T> Function() action,
+  ) async {
     final sw = Stopwatch()..start();
     try {
       final result = await action();
@@ -111,8 +160,15 @@ class AppTelemetryService {
     }
   }
 
-  static void recordTrace(String traceName, int durationMs, {bool success = true}) {
-    final stat = _traces.putIfAbsent(traceName, () => PerformanceTraceStat(name: traceName));
+  static void recordTrace(
+    String traceName,
+    int durationMs, {
+    bool success = true,
+  }) {
+    final stat = _traces.putIfAbsent(
+      traceName,
+      () => PerformanceTraceStat(name: traceName),
+    );
     stat.count++;
     stat.totalMs += durationMs;
     if (durationMs > stat.maxMs) stat.maxMs = durationMs;

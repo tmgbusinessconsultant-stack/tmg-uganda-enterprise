@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/partners/partner_job.dart';
 import '../../models/partners/partner_profile.dart';
 import '../../models/partners/partner_wallet.dart';
 import '../../models/partners/partner_withdrawal_request.dart';
 import '../../services/offline/tmg_store.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class PartnerHubScreen extends StatefulWidget {
   final TmgStore store;
@@ -26,13 +29,16 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
   int _tabIndex = 0;
 
   PartnerProfile get _currentPartner => widget.store.allPartners.firstWhere(
-        (p) => p.partnerId == widget.partner.partnerId,
-        orElse: () => widget.partner,
-      );
+    (p) => p.partnerId == widget.partner.partnerId,
+    orElse: () => widget.partner,
+  );
 
   PartnerWallet get _wallet =>
       widget.store.allPartnerWallets[_currentPartner.partnerId] ??
-      PartnerWallet(partnerId: _currentPartner.partnerId, currencyCode: _currentPartner.currencyCode);
+      PartnerWallet(
+        partnerId: _currentPartner.partnerId,
+        currencyCode: _currentPartner.currencyCode,
+      );
 
   void _openWithdrawalDialog(PartnerProfile p, PartnerWallet w) {
     final amountCtrl = TextEditingController(
@@ -51,12 +57,17 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
             children: [
               Text(
                 'Available Balance: ${w.currencyCode} ${w.availableBalance.toStringAsFixed(2)}',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: TmgColors.primaryNavy),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.primaryNavy,
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: amountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Amount (${w.currencyCode})',
                   border: const OutlineInputBorder(),
@@ -72,8 +83,14 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                   isDense: true,
                 ),
                 items: const [
-                  DropdownMenuItem(value: 'Mobile Money', child: Text('Mobile Money')),
-                  DropdownMenuItem(value: 'Bank Transfer', child: Text('Bank Transfer')),
+                  DropdownMenuItem(
+                    value: 'Mobile Money',
+                    child: Text('Mobile Money'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Bank Transfer',
+                    child: Text('Bank Transfer'),
+                  ),
                   DropdownMenuItem(value: 'PayPal', child: Text('PayPal')),
                 ],
                 onChanged: (v) {
@@ -99,7 +116,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final amt = double.tryParse(amountCtrl.text.trim()) ?? 0.0;
@@ -110,12 +127,13 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                   payoutAccount: accountCtrl.text.trim(),
                 );
                 if (err != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                  TmgMessenger.info(context, err);
                   return;
                 }
                 Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Withdrawal request for ${w.currencyCode} ${amt.toStringAsFixed(2)} submitted.')),
+                TmgMessenger.info(
+                  context,
+                  'Withdrawal request for ${w.currencyCode} ${amt.toStringAsFixed(2)} submitted.',
                 );
               },
               child: const Text('Submit Withdrawal'),
@@ -146,15 +164,24 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
           backgroundColor: const Color(0xFFF5F7FB),
           appBar: AppBar(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             elevation: 0,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.fullName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(
+                  p.fullName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 Text(
                   '${p.type.label} | ${p.countryCode}',
-                  style: const TextStyle(fontSize: 11.5, color: Colors.white70),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: TmgColors.onBrandMuted,
+                  ),
                 ),
               ],
             ),
@@ -177,7 +204,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,26 +212,37 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: p.isVerified
                                 ? TmgColors.statusGreen.withValues(alpha: 0.22)
-                                : Colors.amber.withValues(alpha: 0.25),
+                                : TmgColors.executiveGold.withValues(
+                                    alpha: 0.25,
+                                  ),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                p.isVerified ? Icons.verified_rounded : Icons.hourglass_top_rounded,
+                                p.isVerified
+                                    ? Icons.verified_rounded
+                                    : Icons.hourglass_top_rounded,
                                 size: 14,
-                                color: p.isVerified ? const Color(0xFF6EE7B7) : Colors.amberAccent,
+                                color: p.isVerified
+                                    ? const Color(0xFF6EE7B7)
+                                    : TmgColors.executiveGold,
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                p.isVerified ? 'VERIFIED PARTNER' : 'PENDING VERIFICATION',
+                                p.isVerified
+                                    ? 'VERIFIED PARTNER'
+                                    : 'PENDING VERIFICATION',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: TmgColors.onBrand,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -215,20 +253,23 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                         const SizedBox(width: 8),
                         Flexible(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.14),
+                              color: TmgColors.onBrand.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
                               overflow: TextOverflow.ellipsis,
-                            '\u2B50 ${p.averageRating.toStringAsFixed(1)} \u2022 Trust ${p.trustScore.toStringAsFixed(0)}/100',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                              '\u2B50 ${p.averageRating.toStringAsFixed(1)} \u2022 Trust ${p.trustScore.toStringAsFixed(0)}/100',
+                              style: const TextStyle(
+                                color: TmgColors.onBrand,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
-                        ),
                           ),
                         ),
                       ],
@@ -237,25 +278,36 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                     Row(
                       children: [
                         Icon(
-                          p.availability.isOnline ? Icons.circle : Icons.pause_circle_outline,
+                          p.availability.isOnline
+                              ? Icons.circle
+                              : Icons.pause_circle_outline,
                           size: 12,
-                          color: p.availability.isOnline ? const Color(0xFF6EE7B7) : Colors.amberAccent,
+                          color: p.availability.isOnline
+                              ? const Color(0xFF6EE7B7)
+                              : TmgColors.executiveGold,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            p.availability.isOnline ? 'Online & Accepting Dispatch' : 'Offline (Paused)',
-                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                            p.availability.isOnline
+                                ? 'Online & Accepting Dispatch'
+                                : 'Offline (Paused)',
+                            style: const TextStyle(
+                              color: TmgColors.onBrand,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         Switch(
                           value: p.availability.isOnline,
                           activeThumbColor: const Color(0xFF6EE7B7),
-                          onChanged: (val) => widget.store.updatePartnerAvailability(
-                            partnerId: p.partnerId,
-                            isOnline: val,
-                            isAcceptingJobs: val,
-                          ),
+                          onChanged: (val) =>
+                              widget.store.updatePartnerAvailability(
+                                partnerId: p.partnerId,
+                                isOnline: val,
+                                isAcceptingJobs: val,
+                              ),
                         ),
                       ],
                     ),
@@ -268,7 +320,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                           size: 14,
                           color: widget.store.partnerLocationTracker.isTracking
                               ? const Color(0xFF6EE7B7)
-                              : Colors.white70,
+                              : TmgColors.onBrandMuted,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -277,7 +329,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                                 ? 'Live GPS Telemetry: Broadcasting'
                                 : 'Live GPS Telemetry: Paused',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: TmgColors.onBrand,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -289,13 +341,17 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                           onChanged: (enable) async {
                             if (enable) {
                               final messenger = ScaffoldMessenger.of(context);
-                              final ok = await widget.store.startLivePartnerGps(p.partnerId);
+                              final ok = await widget.store.startLivePartnerGps(
+                                p.partnerId,
+                              );
                               if (!mounted) return;
                               setState(() {});
                               if (!ok) {
                                 messenger.showSnackBar(
                                   const SnackBar(
-                                    content: Text('Enable device location permissions to broadcast live GPS.'),
+                                    content: Text(
+                                      'Enable device location permissions to broadcast live GPS.',
+                                    ),
                                   ),
                                 );
                               }
@@ -308,20 +364,28 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                         ),
                       ],
                     ),
-                    if (p.complianceStatusAt(DateTime.now()) != PartnerComplianceStatus.valid) ...[
+                    if (p.complianceStatusAt(DateTime.now()) !=
+                        PartnerComplianceStatus.valid) ...[
                       const SizedBox(height: 6),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
-                          color: p.complianceStatusAt(DateTime.now()) == PartnerComplianceStatus.expired
-                              ? Colors.redAccent.withValues(alpha: 0.25)
-                              : Colors.amber.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(10),
+                          color:
+                              p.complianceStatusAt(DateTime.now()) ==
+                                  PartnerComplianceStatus.expired
+                              ? TmgColors.negative.withValues(alpha: 0.25)
+                              : TmgColors.executiveGold.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: p.complianceStatusAt(DateTime.now()) == PartnerComplianceStatus.expired
-                                ? Colors.redAccent
-                                : Colors.amberAccent,
+                            color:
+                                p.complianceStatusAt(DateTime.now()) ==
+                                    PartnerComplianceStatus.expired
+                                ? TmgColors.negative
+                                : TmgColors.executiveGold,
                           ),
                         ),
                         child: Row(
@@ -329,18 +393,21 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                             Icon(
                               Icons.warning_amber_rounded,
                               size: 16,
-                              color: p.complianceStatusAt(DateTime.now()) == PartnerComplianceStatus.expired
-                                  ? Colors.redAccent
-                                  : Colors.amberAccent,
+                              color:
+                                  p.complianceStatusAt(DateTime.now()) ==
+                                      PartnerComplianceStatus.expired
+                                  ? TmgColors.negative
+                                  : TmgColors.executiveGold,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                p.complianceStatusAt(DateTime.now()) == PartnerComplianceStatus.expired
+                                p.complianceStatusAt(DateTime.now()) ==
+                                        PartnerComplianceStatus.expired
                                     ? 'Compliance document expired. Renew KYC/license to accept jobs.'
                                     : 'Compliance document expiring within 30 days. Renew soon to avoid auto-suspension.',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: TmgColors.onBrand,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -353,25 +420,34 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                     const SizedBox(height: 8),
                     const Text(
                       'Available Earnings Balance',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      style: TextStyle(
+                        color: TmgColors.onBrandMuted,
+                        fontSize: 12,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${w.currencyCode} ${w.availableBalance.toStringAsFixed(2)}',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
+                        color: TmgColors.onBrand,
+                        fontSize: 32,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        _metricPill('Escrow Hold', '${w.currencyCode} ${w.pendingPayouts.toStringAsFixed(0)}'),
+                        _metricPill(
+                          'Escrow Hold',
+                          '${w.currencyCode} ${w.pendingPayouts.toStringAsFixed(0)}',
+                        ),
                         const SizedBox(width: 10),
                         _metricPill('Completed', '${p.completedJobs} jobs'),
                         const SizedBox(width: 10),
-                        _metricPill('Lifetime', '${w.currencyCode} ${w.lifetimeEarnings.toStringAsFixed(0)}'),
+                        _metricPill(
+                          'Lifetime',
+                          '${w.currencyCode} ${w.lifetimeEarnings.toStringAsFixed(0)}',
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -380,7 +456,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                       child: LinearProgressIndicator(
                         value: (p.trustScore / 100.0).clamp(0.05, 1.0),
                         minHeight: 5,
-                        backgroundColor: Colors.white12,
+                        backgroundColor: TmgColors.onBrand54,
                         color: const Color(0xFF6EE7B7),
                       ),
                     ),
@@ -390,9 +466,21 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
               const SizedBox(height: 14),
               SegmentedButton<int>(
                 segments: [
-                  ButtonSegment(value: 0, label: Text('Open Jobs (${openJobs.length})'), icon: const Icon(Icons.work_outline)),
-                  ButtonSegment(value: 1, label: Text('My Tasks (${myJobs.length})'), icon: const Icon(Icons.local_shipping_outlined)),
-                  const ButtonSegment(value: 2, label: Text('Wallet'), icon: Icon(Icons.account_balance_wallet_outlined)),
+                  ButtonSegment(
+                    value: 0,
+                    label: Text('Open Jobs (${openJobs.length})'),
+                    icon: const Icon(Icons.work_outline),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    label: Text('My Tasks (${myJobs.length})'),
+                    icon: const Icon(Icons.local_shipping_outlined),
+                  ),
+                  const ButtonSegment(
+                    value: 2,
+                    label: Text('Wallet'),
+                    icon: Icon(Icons.account_balance_wallet_outlined),
+                  ),
                 ],
                 selected: {_tabIndex},
                 onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
@@ -402,17 +490,22 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                 if (!p.isVerified)
                   Card(
                     color: const Color(0xFFFFFBEB),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: const Padding(
                       padding: EdgeInsets.all(14),
                       child: Row(
                         children: [
-                          Icon(Icons.info_outline, color: Colors.amber),
+                          Icon(
+                            Icons.info_outline,
+                            color: TmgColors.executiveGold,
+                          ),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               'Your KYC ID is under review. Once approved by TMG Admin, you can accept open branch & client jobs.',
-                              style: TextStyle(fontSize: 12.5),
+                              style: TextStyle(fontSize: 13),
                             ),
                           ),
                         ],
@@ -424,7 +517,9 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                     child: Padding(
                       padding: EdgeInsets.all(20),
                       child: Center(
-                        child: Text('No open jobs in your area right now. Check back soon!'),
+                        child: Text(
+                          'No open jobs in your area right now. Check back soon!',
+                        ),
                       ),
                     ),
                   )
@@ -432,7 +527,9 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                   ...openJobs.map(
                     (job) => Card(
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
@@ -443,14 +540,22 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                                 Expanded(
                                   child: Text(
                                     job.title,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: TmgColors.statusGreen.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(10),
+                                    color: TmgColors.statusGreen.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     '${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(0)}',
@@ -463,12 +568,27 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text('Pickup: ${job.pickupLocation}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-                            Text('Dropoff: ${job.dropoffLocation}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                            Text(
+                              'Pickup: ${job.pickupLocation}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: TmgColors.textSecondary,
+                              ),
+                            ),
+                            Text(
+                              'Dropoff: ${job.dropoffLocation}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: TmgColors.textSecondary,
+                              ),
+                            ),
                             if (job.platformFeePercent > 0)
                               Text(
                                 'Gross ${job.currencyCode} ${job.rewardAmount.toStringAsFixed(0)} | Net Payout after ${job.platformFeePercent.toStringAsFixed(0)}% fee',
-                                style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: TmgColors.textSecondary,
+                                ),
                               ),
                             const SizedBox(height: 10),
                             SizedBox(
@@ -476,17 +596,20 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: TmgColors.primaryNavy,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  foregroundColor: TmgColors.onBrand,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
                                 onPressed: p.isVerified
                                     ? () {
-                                        final err = widget.store.acceptPartnerJob(
-                                          jobId: job.jobId,
-                                          partnerId: p.partnerId,
-                                        );
+                                        final err = widget.store
+                                            .acceptPartnerJob(
+                                              jobId: job.jobId,
+                                              partnerId: p.partnerId,
+                                            );
                                         if (err != null) {
-                                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                                          TmgMessenger.info(context, err);
                                         } else {
                                           setState(() => _tabIndex = 1);
                                         }
@@ -505,7 +628,11 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                   const Card(
                     child: Padding(
                       padding: EdgeInsets.all(20),
-                      child: Center(child: Text('You have no active tasks yet. Accept a job from Open Jobs!')),
+                      child: Center(
+                        child: Text(
+                          'You have no active tasks yet. Accept a job from Open Jobs!',
+                        ),
+                      ),
                     ),
                   )
                 else
@@ -513,25 +640,41 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                     final usesEscrow = job.platformFeePercent > 0;
                     Widget trailing;
                     if (job.status == PartnerJobStatus.paid) {
-                      trailing = const Icon(Icons.check_circle, color: TmgColors.statusGreen);
+                      trailing = const Icon(
+                        Icons.check_circle,
+                        color: TmgColors.statusGreen,
+                      );
                     } else if (job.status == PartnerJobStatus.pendingApproval) {
                       trailing = Chip(
-                        backgroundColor: Colors.amber.shade100,
-                        label: const Text('Awaiting Escrow', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        backgroundColor: TmgColors.warningSurface,
+                        label: const Text(
+                          'Awaiting Escrow',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       );
                     } else if (job.status == PartnerJobStatus.disputed) {
                       trailing = Chip(
-                        backgroundColor: Colors.red.shade100,
-                        label: const Text('Disputed', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        backgroundColor: TmgColors.negativeSurface,
+                        label: const Text(
+                          'Disputed',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       );
                     } else {
                       trailing = ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.statusGreen,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: () {
-                          final proof = 'verified_pod_${DateTime.now().millisecondsSinceEpoch}';
+                          final proof =
+                              'verified_pod_${DateTime.now().millisecondsSinceEpoch}';
                           if (usesEscrow) {
                             widget.store.submitPartnerJobForApproval(
                               jobId: job.jobId,
@@ -544,22 +687,35 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                             );
                           }
                         },
-                        child: Text(usesEscrow ? 'Submit Delivery Proof' : 'Complete & Get Paid'),
+                        child: Text(
+                          usesEscrow
+                              ? 'Submit Delivery Proof'
+                              : 'Complete & Get Paid',
+                        ),
                       );
                     }
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: ListTile(
-                        title: Text(job.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('Status: ${job.status.name.toUpperCase()} | ${job.dropoffLocation}'),
+                        title: Text(
+                          job.title,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          'Status: ${job.status.name.toUpperCase()} | ${job.dropoffLocation}',
+                        ),
                         trailing: trailing,
                       ),
                     );
                   }),
               ] else ...[
                 Card(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(
@@ -568,15 +724,29 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Withdrawable Balance', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                              const Text(
+                                'Withdrawable Balance',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: TmgColors.textSecondary,
+                                ),
+                              ),
                               Text(
                                 '${w.currencyCode} ${w.availableBalance.toStringAsFixed(2)}',
-                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: TmgColors.primaryNavy),
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: TmgColors.primaryNavy,
+                                ),
                               ),
                               if (w.pendingPayouts > 0)
                                 Text(
                                   'Escrow Pending: ${w.currencyCode} ${w.pendingPayouts.toStringAsFixed(2)}',
-                                  style: TextStyle(fontSize: 11.5, color: Colors.orange.shade800, fontWeight: FontWeight.w600),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: TmgColors.warning,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                             ],
                           ),
@@ -584,10 +754,12 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.primaryNavy,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
-                          onPressed: w.availableBalance > 0 ? () => _openWithdrawalDialog(p, w) : null,
-                          icon: const Icon(Icons.outbox_rounded, size: 17),
+                          onPressed: w.availableBalance > 0
+                              ? () => _openWithdrawalDialog(p, w)
+                              : null,
+                          icon: const Icon(Icons.outbox_rounded, size: 16),
                           label: const Text('Request Withdrawal'),
                         ),
                       ],
@@ -598,24 +770,31 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                 if (myWithdrawals.isNotEmpty) ...[
                   const Padding(
                     padding: EdgeInsets.only(bottom: 6),
-                    child: Text('Withdrawal Requests', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                    child: Text(
+                      'Withdrawal Requests',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
                   ),
                   ...myWithdrawals.map(
                     (req) => Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: req.status == PartnerWithdrawalStatus.paid
+                          backgroundColor:
+                              req.status == PartnerWithdrawalStatus.paid
                               ? const Color(0xFFE6F4EA)
-                              : Colors.amber.shade50,
+                              : TmgColors.warningSurface,
                           child: Icon(
                             req.status == PartnerWithdrawalStatus.paid
                                 ? Icons.check_circle_outline
                                 : Icons.schedule_rounded,
                             color: req.status == PartnerWithdrawalStatus.paid
                                 ? TmgColors.statusGreen
-                                : Colors.orange.shade800,
-                            size: 18,
+                                : TmgColors.warning,
+                            size: 20,
                           ),
                         ),
                         title: Text(
@@ -634,7 +813,11 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                   const Card(
                     child: Padding(
                       padding: EdgeInsets.all(20),
-                      child: Center(child: Text('No earnings transactions yet. Complete your first job to earn!')),
+                      child: Center(
+                        child: Text(
+                          'No earnings transactions yet. Complete your first job to earn!',
+                        ),
+                      ),
                     ),
                   )
                 else
@@ -645,15 +828,21 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: isDebit ? const Color(0xFFFEE2E2) : const Color(0xFFE6F4EA),
+                          backgroundColor: isDebit
+                              ? const Color(0xFFFEE2E2)
+                              : const Color(0xFFE6F4EA),
                           child: Icon(
                             isDebit ? Icons.arrow_upward : Icons.arrow_downward,
-                            color: isDebit ? TmgColors.statusRed : TmgColors.statusGreen,
-                            size: 18,
+                            color: isDebit
+                                ? TmgColors.statusRed
+                                : TmgColors.statusGreen,
+                            size: 20,
                           ),
                         ),
                         title: Text(
-                          isDebit ? tx.sourceCategory : '${tx.sourceCategory} Payout',
+                          isDebit
+                              ? tx.sourceCategory
+                              : '${tx.sourceCategory} Payout',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
@@ -662,8 +851,10 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                         trailing: Text(
                           '${isDebit ? '-' : '+'}${tx.currencyCode} $absAmt',
                           style: TextStyle(
-                            color: isDebit ? TmgColors.statusRed : TmgColors.statusGreen,
-                            fontWeight: FontWeight.bold,
+                            color: isDebit
+                                ? TmgColors.statusRed
+                                : TmgColors.statusGreen,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -682,19 +873,29 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.12),
+          color: TmgColors.onBrand.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: TmgColors.onBrandMuted,
+                fontSize: 11,
+              ),
+            ),
             const SizedBox(height: 2),
             Text(
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+              style: const TextStyle(
+                color: TmgColors.onBrand,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
             ),
           ],
         ),

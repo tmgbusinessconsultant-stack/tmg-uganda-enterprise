@@ -6,6 +6,8 @@ import '../../core/theme/app_theme.dart';
 import '../../models/v4_sectors_model.dart';
 import '../../services/offline/tmg_store.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class IndustryModulesScreen extends StatefulWidget {
   final TmgStore store;
   const IndustryModulesScreen({super.key, required this.store});
@@ -43,10 +45,9 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Prepared parent fee notice for ${s.studentName}'),
-        ),
+      TmgMessenger.info(
+        context,
+        'Prepared parent fee notice for ${s.studentName}',
       );
     }
   }
@@ -67,12 +68,9 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Prepared order alert for ${o.orderNumber} (${o.tableOrCustomer})',
-          ),
-        ),
+      TmgMessenger.info(
+        context,
+        'Prepared order alert for ${o.orderNumber} (${o.tableOrCustomer})',
       );
     }
   }
@@ -92,10 +90,9 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Prepared patient notice for ${rx.patientName}'),
-        ),
+      TmgMessenger.info(
+        context,
+        'Prepared patient notice for ${rx.patientName}',
       );
     }
   }
@@ -111,7 +108,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: Text(
           activeSector == BusinessType.pharmacy
               ? 'Pharmacy & Clinic Operations'
@@ -120,36 +117,39 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
               : activeSector == BusinessType.restaurant
               ? 'Restaurant & Kitchen Operations'
               : 'Sector Modules: Pharmacy, School & Kitchen',
-          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       body: Column(
         children: [
           if (isCustomMulti)
             Container(
-              color: Colors.white,
+              color: TmgColors.onBrand,
               padding: const EdgeInsets.all(10),
-              child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<int>(
-                segments: [
-                  ButtonSegment(
-                    value: 0,
-                    icon: const Icon(Icons.local_pharmacy, size: 16),
-                    label: Text('Pharmacy (${rxList.length})'),
-                  ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: const Icon(Icons.school, size: 16),
-                    label: Text('School (${students.length})'),
-                  ),
-                  ButtonSegment(
-                    value: 2,
-                    icon: const Icon(Icons.restaurant, size: 16),
-                    label: Text('Kitchen (${orders.length})'),
-                  ),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (s) => setState(() => _tab = s.first),
-              )),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedButton<int>(
+                  segments: [
+                    ButtonSegment(
+                      value: 0,
+                      icon: const Icon(Icons.local_pharmacy, size: 16),
+                      label: Text('Pharmacy (${rxList.length})'),
+                    ),
+                    ButtonSegment(
+                      value: 1,
+                      icon: const Icon(Icons.school, size: 16),
+                      label: Text('School (${students.length})'),
+                    ),
+                    ButtonSegment(
+                      value: 2,
+                      icon: const Icon(Icons.restaurant, size: 16),
+                      label: Text('Kitchen (${orders.length})'),
+                    ),
+                  ],
+                  selected: {_tab},
+                  onSelectionChanged: (s) => setState(() => _tab = s.first),
+                ),
+              ),
             ),
           Expanded(
             child: ListView(
@@ -160,7 +160,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                 // =============================================================
                 if (_tab == 0) ...[
                   Card(
-                    color: Colors.teal.shade50,
+                    color: TmgColors.activeSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -174,16 +174,16 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                   'PHARMACY & CLINIC DISPENSING',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${rxList.where((r) => !r.isDispensed).length} Pending \u2022 ${rxList.where((r) => r.isDispensed).length} Dispensed',
                                   style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -194,11 +194,11 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () =>
                                 _showNewPrescriptionDialog(context),
-                            icon: const Icon(Icons.medical_services, size: 18),
+                            icon: const Icon(Icons.medical_services, size: 20),
                             label: const Text('New Rx'),
                           ),
                         ],
@@ -231,14 +231,14 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                         : Icons.medication,
                                     color: rx.isDispensed
                                         ? TmgColors.statusGreen
-                                        : Colors.orange,
+                                        : TmgColors.warning,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       '${rx.patientName} \u2022 ${rx.medicinesSummary}',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -249,7 +249,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                               Text(
                                 'Dosage: ${rx.dosageInstructions} \u2022 Dr. ${rx.doctorName}\n'
                                 'Fee: ${widget.store.formatMoney(rx.totalFeeUGX)}${rx.allergiesOrNotes.isNotEmpty ? " \u2022 Notes: ${rx.allergiesOrNotes}" : ""}',
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: 12),
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -260,14 +260,14 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                     const Chip(
                                       label: Text(
                                         'DISPENSED',
-                                        style: TextStyle(fontSize: 10),
+                                        style: TextStyle(fontSize: 11),
                                       ),
                                     )
                                   else
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: TmgColors.statusGreen,
-                                        foregroundColor: Colors.white,
+                                        foregroundColor: TmgColors.onBrand,
                                       ),
                                       onPressed: () {
                                         widget.store.dispensePrescription(
@@ -277,19 +277,19 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                       },
                                       child: const Text(
                                         'Dispense',
-                                        style: TextStyle(fontSize: 11.5),
+                                        style: TextStyle(fontSize: 12),
                                       ),
                                     ),
                                   OutlinedButton.icon(
                                     onPressed: () => _notifyPatientWhatsApp(rx),
                                     icon: const Icon(
                                       Icons.chat,
-                                      size: 15,
+                                      size: 16,
                                       color: TmgColors.statusGreen,
                                     ),
                                     label: const Text(
                                       'Notify Patient',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -306,7 +306,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                 // =============================================================
                 if (_tab == 1) ...[
                   Card(
-                    color: Colors.indigo.shade50,
+                    color: TmgColors.infoSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -320,16 +320,16 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                   'TERM FEES COLLECTED / UNPAID BALANCE',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   'Paid: ${widget.store.formatMoney(widget.store.totalSchoolFeesCollectedUGX)} \u2022 Bal: ${widget.store.formatMoney(widget.store.totalSchoolFeesBalanceUGX)}',
                                   style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -340,10 +340,10 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => _showAddStudentDialog(context),
-                            icon: const Icon(Icons.person_add, size: 18),
+                            icon: const Icon(Icons.person_add, size: 20),
                             label: const Text('Admit Student'),
                           ),
                         ],
@@ -377,8 +377,8 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                       s.className,
                                       style: const TextStyle(
                                         color: TmgColors.accentGold,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -387,7 +387,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                     child: Text(
                                       '${s.studentName} (${s.admissionNumber})',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -399,13 +399,13 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                 'Parent: ${s.guardianPhone.isEmpty ? "N/A" : s.guardianPhone}\n'
                                 'Billed: ${widget.store.formatMoney(s.termFeesBilledUGX)} \u2022 Paid: ${widget.store.formatMoney(s.termFeesPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(s.feeBalanceUGX)}',
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   color: s.feeBalanceUGX > 0
                                       ? TmgColors.statusRed
                                       : TmgColors.statusGreen,
                                   fontWeight: s.feeBalanceUGX > 0
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -416,26 +416,26 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: TmgColors.statusGreen,
-                                      foregroundColor: Colors.white,
+                                      foregroundColor: TmgColors.onBrand,
                                     ),
                                     onPressed: () =>
                                         _showPaySchoolFeeDialog(context, s),
-                                    icon: const Icon(Icons.payments, size: 15),
+                                    icon: const Icon(Icons.payments, size: 16),
                                     label: const Text(
                                       'Record Fee',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () => _notifyParentWhatsApp(s),
                                     icon: const Icon(
                                       Icons.chat,
-                                      size: 15,
+                                      size: 16,
                                       color: TmgColors.statusGreen,
                                     ),
                                     label: const Text(
                                       'Notify Parent',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -451,7 +451,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                 // =============================================================
                 if (_tab == 2) ...[
                   Card(
-                    color: Colors.amber.shade50,
+                    color: TmgColors.warningSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -465,16 +465,16 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                   'LIVE KITCHEN & TABLE ORDERS',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${orders.where((o) => o.status != "Served").length} Active Tickets \u2022 ${orders.length} Total',
                                   style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -485,10 +485,10 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => _showNewOrderDialog(context),
-                            icon: const Icon(Icons.add_shopping_cart, size: 18),
+                            icon: const Icon(Icons.add_shopping_cart, size: 20),
                             label: const Text('New Order'),
                           ),
                         ],
@@ -520,11 +520,11 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                     backgroundColor: o.status == 'Served'
                                         ? TmgColors.statusGreen
                                         : (o.status == 'Ready'
-                                              ? Colors.blue
-                                              : Colors.orange),
+                                              ? TmgColors.info
+                                              : TmgColors.warning),
                                     child: const Icon(
                                       Icons.restaurant_menu,
-                                      color: Colors.white,
+                                      color: TmgColors.onBrand,
                                       size: 16,
                                     ),
                                   ),
@@ -533,7 +533,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                     child: Text(
                                       '${o.orderNumber} \u2022 ${o.orderType} (${o.tableOrCustomer})',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -544,7 +544,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                               Text(
                                 'Items: ${o.itemsSummary}\n'
                                 'Total: ${widget.store.formatMoney(o.totalUGX)} \u2022 Status: ${o.status.toUpperCase()}',
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: 12),
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -555,14 +555,14 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                     const Chip(
                                       label: Text(
                                         'SERVED',
-                                        style: TextStyle(fontSize: 10),
+                                        style: TextStyle(fontSize: 11),
                                       ),
                                     )
                                   else
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: TmgColors.primaryNavy,
-                                        foregroundColor: Colors.white,
+                                        foregroundColor: TmgColors.onBrand,
                                       ),
                                       onPressed: () {
                                         widget.store
@@ -579,12 +579,12 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                                         _notifyOrderCustomerWhatsApp(o),
                                     icon: const Icon(
                                       Icons.chat,
-                                      size: 15,
+                                      size: 16,
                                       color: TmgColors.statusGreen,
                                     ),
                                     label: const Text(
                                       'Order Ready Alert',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -694,7 +694,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               if (patCtrl.text.trim().isEmpty || medsCtrl.text.trim().isEmpty) {
@@ -791,7 +791,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final bill = double.tryParse(billCtrl.text) ?? 0;
@@ -841,7 +841,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final err = widget.store.recordSchoolFeePayment(
@@ -849,12 +849,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
                 paymentUGX: double.tryParse(payCtrl.text) ?? 0,
               );
               if (err != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.statusRed,
-                    content: Text(err),
-                  ),
-                );
+                TmgMessenger.error(context, err);
                 return;
               }
               setState(() {});
@@ -936,7 +931,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final total = double.tryParse(totalCtrl.text) ?? 0;

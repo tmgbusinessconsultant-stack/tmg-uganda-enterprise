@@ -1,6 +1,10 @@
-﻿import 'dart:async';
+import 'dart:async';
+
+import '../core/localization/language_governance_engine.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../core/config/market_config.dart';
 import '../core/theme/app_theme.dart';
 import '../models/ai_history_item.dart';
@@ -8,9 +12,12 @@ import '../services/exports/ai_document_docx_service.dart';
 import '../services/exports/ai_document_pdf_service.dart';
 import '../services/history/ai_document_history_service.dart';
 
+import 'tmg_messenger.dart';
+
 class TmgUniversalDocumentEditor extends StatefulWidget {
   final AiHistoryItem document;
   final MarketConfig marketConfig;
+  final SupportedLanguage language;
   final ValueChanged<AiHistoryItem>? onDocumentUpdated;
   final VoidCallback? onDeleted;
   final bool enableAutoSave;
@@ -19,16 +26,19 @@ class TmgUniversalDocumentEditor extends StatefulWidget {
     super.key,
     required this.document,
     required this.marketConfig,
+    this.language = SupportedLanguage.english,
     this.onDocumentUpdated,
     this.onDeleted,
     this.enableAutoSave = true,
   });
 
   @override
-  State<TmgUniversalDocumentEditor> createState() => _TmgUniversalDocumentEditorState();
+  State<TmgUniversalDocumentEditor> createState() =>
+      _TmgUniversalDocumentEditorState();
 }
 
-class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor> {
+class _TmgUniversalDocumentEditorState
+    extends State<TmgUniversalDocumentEditor> {
   late AiHistoryItem _doc;
   late TextEditingController _titleCtrl;
   late TextEditingController _bodyCtrl;
@@ -60,7 +70,10 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
     });
   }
 
-  Future<void> _persist({required bool incrementVersion, String? status}) async {
+  Future<void> _persist({
+    required bool incrementVersion,
+    String? status,
+  }) async {
     final updated = await AiDocumentHistoryService.updateContent(
       _doc,
       _bodyCtrl.text,
@@ -71,7 +84,9 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
     if (!mounted) return;
     setState(() {
       _doc = updated;
-      _saveStateLabel = incrementVersion ? 'Saved V${updated.version}' : 'Auto-Saved';
+      _saveStateLabel = incrementVersion
+          ? 'Saved V${updated.version}'
+          : 'Auto-Saved';
     });
     widget.onDocumentUpdated?.call(updated);
   }
@@ -96,16 +111,25 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: const Text('Rename Document'),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Document Title', border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+            labelText: 'Document Title',
+            border: OutlineInputBorder(),
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Rename')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Rename'),
+          ),
         ],
       ),
     );
@@ -124,11 +148,15 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: TmgColors.onBrand,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: TmgColors.borderSubtle),
             boxShadow: const [
-              BoxShadow(color: Color(0x0F000000), blurRadius: 14, offset: Offset(0, 4)),
+              BoxShadow(
+                color: Color(0x0F000000),
+                blurRadius: 14,
+                offset: Offset(0, 4),
+              ),
             ],
           ),
           child: Column(
@@ -140,30 +168,63 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
                     child: TextField(
                       controller: _titleCtrl,
                       onChanged: (_) => _scheduleAutoSave(),
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: TmgColors.textDark),
-                      decoration: const InputDecoration(border: InputBorder.none, hintText: 'Untitled Executive Document', isDense: true),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: TmgColors.textDark,
+                      ),
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        hintText: 'Untitled Executive Document',
+                        isDense: true,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: isFinal ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                      color: isFinal
+                          ? const Color(0xFFDCFCE7)
+                          : const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '${_doc.status} - V${_doc.version}',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: isFinal ? const Color(0xFF166534) : const Color(0xFF92400E)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: isFinal
+                            ? const Color(0xFF166534)
+                            : const Color(0xFF92400E),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(_saveStateLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: TmgColors.executiveGreen)),
+                  Text(
+                    _saveStateLabel,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: TmgColors.executiveGreen,
+                    ),
+                  ),
                 ],
               ),
               const Divider(height: 20),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: TmgColors.bgLight, borderRadius: BorderRadius.circular(12), border: Border.all(color: TmgColors.borderSubtle)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: TmgColors.bgLight,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: TmgColors.borderSubtle),
+                ),
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -171,29 +232,69 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
                   children: [
                     _toolBtn('B', 'Bold', () => _insertFormatting('**', '**')),
                     _toolBtn('I', 'Italic', () => _insertFormatting('*', '*')),
-                    _toolBtn('H1', 'Heading 1', () => _insertFormatting('\n# ')),
-                    _toolBtn('H2', 'Heading 2', () => _insertFormatting('\n## ')),
-                    _toolBtn('List', 'Bullet Item', () => _insertFormatting('\n- ')),
-                    _toolBtn('+ Section', 'Add Section', () => _insertFormatting('\n\n## NEW SECTION\n')),
+                    _toolBtn(
+                      'H1',
+                      'Heading 1',
+                      () => _insertFormatting('\n# '),
+                    ),
+                    _toolBtn(
+                      'H2',
+                      'Heading 2',
+                      () => _insertFormatting('\n## '),
+                    ),
+                    _toolBtn(
+                      'List',
+                      'Bullet Item',
+                      () => _insertFormatting('\n- '),
+                    ),
+                    _toolBtn(
+                      '+ Section',
+                      'Add Section',
+                      () => _insertFormatting('\n\n## NEW SECTION\n'),
+                    ),
                     const SizedBox(width: 6),
                     ActionChip(
-                      avatar: const Icon(Icons.edit, size: 15),
-                      label: const Text('Rename', style: TextStyle(fontSize: 11.5)),
+                      avatar: const Icon(Icons.edit, size: 16),
+                      label: const Text(
+                        'Rename',
+                        style: TextStyle(fontSize: 12),
+                      ),
                       onPressed: _renameDialog,
                     ),
                     ActionChip(
-                      avatar: const Icon(Icons.copy_all, size: 15),
-                      label: const Text('Duplicate', style: TextStyle(fontSize: 11.5)),
+                      avatar: const Icon(Icons.copy_all, size: 16),
+                      label: const Text(
+                        'Duplicate',
+                        style: TextStyle(fontSize: 12),
+                      ),
                       onPressed: () async {
-                        final copy = await AiDocumentHistoryService.duplicate(_doc);
+                        final copy = await AiDocumentHistoryService.duplicate(
+                          _doc,
+                        );
                         if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Duplicated as "${copy.toolTitle}" in Vault.')));
+                        TmgMessenger.info(
+                          context,
+                          'Duplicated as "${copy.toolTitle}" in Vault.',
+                        );
                       },
                     ),
                     ActionChip(
-                      avatar: Icon(isFinal ? Icons.edit_note : Icons.verified, size: 15, color: TmgColors.executiveGreen),
-                      label: Text(isFinal ? 'Set Draft' : 'Mark Final', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                      onPressed: () => _persist(incrementVersion: false, status: isFinal ? 'DRAFT' : 'FINAL'),
+                      avatar: Icon(
+                        isFinal ? Icons.edit_note : Icons.verified,
+                        size: 16,
+                        color: TmgColors.executiveGreen,
+                      ),
+                      label: Text(
+                        isFinal ? 'Set Draft' : 'Mark Final',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onPressed: () => _persist(
+                        incrementVersion: false,
+                        status: isFinal ? 'DRAFT' : 'FINAL',
+                      ),
                     ),
                   ],
                 ),
@@ -204,12 +305,19 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
                 onChanged: (_) => _scheduleAutoSave(),
                 maxLines: null,
                 minLines: 14,
-                style: const TextStyle(fontSize: 15, height: 1.6, color: TmgColors.textDark),
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.6,
+                  color: TmgColors.textDark,
+                ),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: TmgColors.onBrand,
                   contentPadding: const EdgeInsets.all(16),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: TmgColors.borderSubtle)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: TmgColors.borderSubtle),
+                  ),
                   hintText: 'Edit your executive document here...',
                 ),
               ),
@@ -220,10 +328,20 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
                 alignment: WrapAlignment.spaceBetween,
                 children: [
                   ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: TmgColors.executiveGreen, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TmgColors.executiveGreen,
+                      foregroundColor: TmgColors.onBrand,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                    ),
                     onPressed: () => _persist(incrementVersion: true),
-                    icon: const Icon(Icons.save, size: 17),
-                    label: Text('Save Version (V${_doc.version + 1})', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    icon: const Icon(Icons.save, size: 16),
+                    label: Text(
+                      'Save Version (V${_doc.version + 1})',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                   Wrap(
                     spacing: 8,
@@ -232,23 +350,46 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
                       OutlinedButton.icon(
                         onPressed: () async {
                           await _persist(incrementVersion: false);
-                          await AiDocumentPdfService.shareOrDownloadPdf(slug: _doc.toolSlug, toolTitle: _titleCtrl.text.trim(), content: _bodyCtrl.text, marketConfig: widget.marketConfig);
+                          await AiDocumentPdfService.shareOrDownloadPdf(
+                            slug: _doc.toolSlug,
+                            toolTitle: _titleCtrl.text.trim(),
+                            content: _bodyCtrl.text,
+                            marketConfig: widget.marketConfig,
+                            language: widget.language,
+                          );
                         },
-                        icon: const Icon(Icons.picture_as_pdf, size: 16, color: Colors.redAccent),
+                        icon: const Icon(
+                          Icons.picture_as_pdf,
+                          size: 16,
+                          color: TmgColors.negative,
+                        ),
                         label: const Text('Export PDF'),
                       ),
                       OutlinedButton.icon(
                         onPressed: () async {
                           await _persist(incrementVersion: false);
-                          await AiDocumentDocxService.exportDocx(title: _titleCtrl.text.trim(), content: _bodyCtrl.text, slug: _doc.toolSlug);
+                          await AiDocumentDocxService.exportDocx(
+                            title: _titleCtrl.text.trim(),
+                            content: _bodyCtrl.text,
+                            slug: _doc.toolSlug,
+                          );
                         },
-                        icon: const Icon(Icons.description, size: 16, color: Colors.blueAccent),
+                        icon: const Icon(
+                          Icons.description,
+                          size: 16,
+                          color: TmgColors.info,
+                        ),
                         label: const Text('Export DOCX'),
                       ),
                       OutlinedButton.icon(
                         onPressed: () {
-                          Clipboard.setData(ClipboardData(text: _bodyCtrl.text));
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied document text to clipboard!')));
+                          Clipboard.setData(
+                            ClipboardData(text: _bodyCtrl.text),
+                          );
+                          TmgMessenger.info(
+                            context,
+                            'Copied document text to clipboard!',
+                          );
                         },
                         icon: const Icon(Icons.copy, size: 16),
                         label: const Text('Copy'),
@@ -259,8 +400,15 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
                             await AiDocumentHistoryService.delete(_doc.id);
                             widget.onDeleted?.call();
                           },
-                          icon: const Icon(Icons.delete_outline, size: 16, color: TmgColors.statusRed),
-                          label: const Text('Delete', style: TextStyle(color: TmgColors.statusRed)),
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            size: 16,
+                            color: TmgColors.statusRed,
+                          ),
+                          label: const Text(
+                            'Delete',
+                            style: TextStyle(color: TmgColors.statusRed),
+                          ),
                         ),
                     ],
                   ),
@@ -281,15 +429,21 @@ class _TmgUniversalDocumentEditorState extends State<TmgUniversalDocumentEditor>
         borderRadius: BorderRadius.circular(8),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: TmgColors.borderSubtle)),
-          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: TmgColors.textDark)),
+          decoration: BoxDecoration(
+            color: TmgColors.onBrand,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: TmgColors.borderSubtle),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              color: TmgColors.textDark,
+            ),
+          ),
         ),
       ),
     );
   }
 }
-
-
-
-
-

@@ -1,9 +1,10 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
 import '../../models/expense_model.dart';
 import '../offline/tmg_store.dart';
 import '../persistence/enterprise_persistence_service.dart';
 import '../security/audit_log_service.dart';
+
 enum AssetCategory {
   vehicle,
   generator,
@@ -12,12 +13,14 @@ enum AssetCategory {
   computerOrPrinter,
   machinery,
 }
+
 enum AssetOperationalStatus {
   operational,
   underMaintenance,
   outOfService,
   retired,
 }
+
 enum MaintenanceTicketStatus {
   open,
   assigned,
@@ -25,6 +28,7 @@ enum MaintenanceTicketStatus {
   completed,
   cancelled,
 }
+
 class EnterpriseAsset {
   final String id;
   final String assetCode;
@@ -53,47 +57,52 @@ class EnterpriseAsset {
     this.status = AssetOperationalStatus.operational,
     DateTime? acquiredAt,
     this.nextServiceDue,
-  })  : currentBookValue = currentBookValue ?? purchaseCost,
-        acquiredAt = acquiredAt ?? DateTime.now();
+  }) : currentBookValue = currentBookValue ?? purchaseCost,
+       acquiredAt = acquiredAt ?? DateTime.now();
   bool get isServiceOverdue =>
       nextServiceDue != null && DateTime.now().isAfter(nextServiceDue!);
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'assetCode': assetCode,
-        'businessId': businessId,
-        'branchId': branchId,
-        'name': name,
-        'category': category.name,
-        'serialOrPlate': serialOrPlate,
-        'purchaseCost': purchaseCost,
-        'currentBookValue': currentBookValue,
-        'totalMaintenanceCost': totalMaintenanceCost,
-        'status': status.name,
-        'acquiredAt': acquiredAt.toIso8601String(),
-        'nextServiceDue': nextServiceDue?.toIso8601String(),
-      };
+    'id': id,
+    'assetCode': assetCode,
+    'businessId': businessId,
+    'branchId': branchId,
+    'name': name,
+    'category': category.name,
+    'serialOrPlate': serialOrPlate,
+    'purchaseCost': purchaseCost,
+    'currentBookValue': currentBookValue,
+    'totalMaintenanceCost': totalMaintenanceCost,
+    'status': status.name,
+    'acquiredAt': acquiredAt.toIso8601String(),
+    'nextServiceDue': nextServiceDue?.toIso8601String(),
+  };
   factory EnterpriseAsset.fromMap(Map<String, dynamic> m) => EnterpriseAsset(
-        id: m['id'] as String,
-        assetCode: (m['assetCode'] as String?) ?? 'AST-001',
-        businessId: m['businessId'] as String,
-        branchId: m['branchId'] as String,
-        name: (m['name'] as String?) ?? 'Asset',
-        category: AssetCategory.values.firstWhere(
-          (e) => e.name == m['category'],
-          orElse: () => AssetCategory.machinery,
-        ),
-        serialOrPlate: (m['serialOrPlate'] as String?) ?? '',
-        purchaseCost: (m['purchaseCost'] as num?)?.toDouble() ?? 0,
-        currentBookValue: (m['currentBookValue'] as num?)?.toDouble(),
-        totalMaintenanceCost: (m['totalMaintenanceCost'] as num?)?.toDouble() ?? 0,
-        status: AssetOperationalStatus.values.firstWhere(
-          (e) => e.name == m['status'],
-          orElse: () => AssetOperationalStatus.operational,
-        ),
-        acquiredAt: m['acquiredAt'] != null ? DateTime.tryParse(m['acquiredAt'] as String) : null,
-        nextServiceDue: m['nextServiceDue'] != null ? DateTime.tryParse(m['nextServiceDue'] as String) : null,
-      );
+    id: m['id'] as String,
+    assetCode: (m['assetCode'] as String?) ?? 'AST-001',
+    businessId: m['businessId'] as String,
+    branchId: m['branchId'] as String,
+    name: (m['name'] as String?) ?? 'Asset',
+    category: AssetCategory.values.firstWhere(
+      (e) => e.name == m['category'],
+      orElse: () => AssetCategory.machinery,
+    ),
+    serialOrPlate: (m['serialOrPlate'] as String?) ?? '',
+    purchaseCost: (m['purchaseCost'] as num?)?.toDouble() ?? 0,
+    currentBookValue: (m['currentBookValue'] as num?)?.toDouble(),
+    totalMaintenanceCost: (m['totalMaintenanceCost'] as num?)?.toDouble() ?? 0,
+    status: AssetOperationalStatus.values.firstWhere(
+      (e) => e.name == m['status'],
+      orElse: () => AssetOperationalStatus.operational,
+    ),
+    acquiredAt: m['acquiredAt'] != null
+        ? DateTime.tryParse(m['acquiredAt'] as String)
+        : null,
+    nextServiceDue: m['nextServiceDue'] != null
+        ? DateTime.tryParse(m['nextServiceDue'] as String)
+        : null,
+  );
 }
+
 class MaintenanceTicket {
   final String id;
   final String businessId;
@@ -128,23 +137,24 @@ class MaintenanceTicket {
     this.completedAt,
   }) : createdAt = createdAt ?? DateTime.now();
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'assetId': assetId,
-        'assetName': assetName,
-        'issueDescription': issueDescription,
-        'isPreventive': isPreventive,
-        'priority': priority,
-        'assignedTechnician': assignedTechnician,
-        'technicianPhone': technicianPhone,
-        'status': status.name,
-        'repairCost': repairCost,
-        'resolutionNotes': resolutionNotes,
-        'createdAt': createdAt.toIso8601String(),
-        'completedAt': completedAt?.toIso8601String(),
-      };
-  factory MaintenanceTicket.fromMap(Map<String, dynamic> m) => MaintenanceTicket(
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'assetId': assetId,
+    'assetName': assetName,
+    'issueDescription': issueDescription,
+    'isPreventive': isPreventive,
+    'priority': priority,
+    'assignedTechnician': assignedTechnician,
+    'technicianPhone': technicianPhone,
+    'status': status.name,
+    'repairCost': repairCost,
+    'resolutionNotes': resolutionNotes,
+    'createdAt': createdAt.toIso8601String(),
+    'completedAt': completedAt?.toIso8601String(),
+  };
+  factory MaintenanceTicket.fromMap(Map<String, dynamic> m) =>
+      MaintenanceTicket(
         id: m['id'] as String,
         businessId: m['businessId'] as String,
         branchId: m['branchId'] as String,
@@ -161,10 +171,15 @@ class MaintenanceTicket {
         ),
         repairCost: (m['repairCost'] as num?)?.toDouble() ?? 0,
         resolutionNotes: (m['resolutionNotes'] as String?) ?? '',
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
-        completedAt: m['completedAt'] != null ? DateTime.tryParse(m['completedAt'] as String) : null,
+        createdAt: m['createdAt'] != null
+            ? DateTime.tryParse(m['createdAt'] as String)
+            : null,
+        completedAt: m['completedAt'] != null
+            ? DateTime.tryParse(m['completedAt'] as String)
+            : null,
       );
 }
+
 class AssetMaintenanceEngine {
   static final List _assets = [];
   static final List _tickets = [];
@@ -178,10 +193,8 @@ class AssetMaintenanceEngine {
     _assets.clear();
     _tickets.clear();
   }
-  static void hydrateFromDisk({
-    required List assets,
-    required List tickets,
-  }) {
+
+  static void hydrateFromDisk({required List assets, required List tickets}) {
     _assets
       ..clear()
       ..addAll(assets);
@@ -189,6 +202,7 @@ class AssetMaintenanceEngine {
       ..clear()
       ..addAll(tickets);
   }
+
   static EnterpriseAsset registerAsset({
     required TmgStore store,
     required String branchId,
@@ -217,12 +231,16 @@ class AssetMaintenanceEngine {
     AuditLogService.record(
       businessId: biz.id,
       actorRole: store.currentUserRole ?? 'BOSS',
-      actorName: store.loggedInUserName.isEmpty ? biz.bossName : store.loggedInUserName,
+      actorName: store.loggedInUserName.isEmpty
+          ? biz.bossName
+          : store.loggedInUserName,
       action: 'ASSET_REGISTERED',
-      details: 'Registered $code (${asset.name}) valued at ${CurrencyService.format(purchaseCost, biz.currencyCode)}.',
+      details:
+          'Registered $code (${asset.name}) valued at ${CurrencyService.format(purchaseCost, biz.currencyCode)}.',
     );
     return asset;
   }
+
   static MaintenanceTicket? openMaintenanceTicket({
     required TmgStore store,
     required String assetId,
@@ -254,10 +272,12 @@ class AssetMaintenanceEngine {
       channel: 'IN_APP',
       recipient: biz.phone,
       title: 'Maintenance Ticket ${ticket.id}: ${asset.name}',
-      body: '${isPreventive ? "Scheduled Service" : "Breakdown ($priority)"}: ${ticket.issueDescription}',
+      body:
+          '${isPreventive ? "Scheduled Service" : "Breakdown ($priority)"}: ${ticket.issueDescription}',
     );
     return ticket;
   }
+
   static String? assignTechnician({
     required String ticketId,
     required String technicianName,
@@ -272,6 +292,7 @@ class AssetMaintenanceEngine {
     EnterprisePersistenceService.saveMaintenanceTicket(ticket);
     return null;
   }
+
   static String? completeWorkOrder({
     required TmgStore store,
     required String ticketId,
@@ -295,7 +316,9 @@ class AssetMaintenanceEngine {
       final asset = _assets[assetIdx];
       asset.status = AssetOperationalStatus.operational;
       asset.totalMaintenanceCost += repairCost;
-      asset.nextServiceDue = DateTime.now().add(Duration(days: nextServiceInDays));
+      asset.nextServiceDue = DateTime.now().add(
+        Duration(days: nextServiceInDays),
+      );
       EnterprisePersistenceService.saveAsset(asset);
     }
     EnterprisePersistenceService.saveMaintenanceTicket(ticket);
@@ -306,9 +329,12 @@ class AssetMaintenanceEngine {
           businessId: biz.id,
           branchId: ticket.branchId,
           category: 'Asset Maintenance',
-          description: '${ticket.id} - ${ticket.assetName}: ${ticket.resolutionNotes}',
+          description:
+              '${ticket.id} - ${ticket.assetName}: ${ticket.resolutionNotes}',
           amountUGX: repairCost,
-          recordedBy: store.loggedInUserName.isEmpty ? biz.bossName : store.loggedInUserName,
+          recordedBy: store.loggedInUserName.isEmpty
+              ? biz.bossName
+              : store.loggedInUserName,
           date: DateTime.now(),
         ),
       );
@@ -316,9 +342,12 @@ class AssetMaintenanceEngine {
     AuditLogService.record(
       businessId: biz.id,
       actorRole: store.currentUserRole ?? 'BOSS',
-      actorName: store.loggedInUserName.isEmpty ? biz.bossName : store.loggedInUserName,
+      actorName: store.loggedInUserName.isEmpty
+          ? biz.bossName
+          : store.loggedInUserName,
       action: 'MAINTENANCE_WORK_ORDER_COMPLETED',
-      details: 'Completed ${ticket.id} on ${ticket.assetName} (${CurrencyService.format(repairCost, biz.currencyCode)}).',
+      details:
+          'Completed ${ticket.id} on ${ticket.assetName} (${CurrencyService.format(repairCost, biz.currencyCode)}).',
     );
     return null;
   }

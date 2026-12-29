@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_service.dart';
 import '../services/subscription_payment_service.dart';
@@ -24,14 +25,32 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
 
   void _openFleetFilterSheet(BuildContext context) {
     const options = <Map<String, String>>[
-      {'code': 'ALL', 'label': 'All Registered Workspaces', 'sub': 'Show complete global client fleet'},
-      {'code': 'PAID', 'label': 'Active & Paid Accounts', 'sub': 'Zero overdue balance'},
-      {'code': 'DUE', 'label': 'Balance Due / Renewal', 'sub': 'Accounts with pending subscription balance'},
-      {'code': 'BLOCKED', 'label': 'Suspended / Locked Accounts', 'sub': 'Accounts under billing or security lock'},
+      {
+        'code': 'ALL',
+        'label': 'All Registered Workspaces',
+        'sub': 'Show complete global client fleet',
+      },
+      {
+        'code': 'PAID',
+        'label': 'Active & Paid Accounts',
+        'sub': 'Zero overdue balance',
+      },
+      {
+        'code': 'DUE',
+        'label': 'Balance Due / Renewal',
+        'sub': 'Accounts with pending subscription balance',
+      },
+      {
+        'code': 'BLOCKED',
+        'label': 'Suspended / Locked Accounts',
+        'sub': 'Accounts under billing or security lock',
+      },
     ];
     showModalBottomSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -42,16 +61,42 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Filter Client Fleet', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  const Text(
+                    'Filter Client Fleet',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
                 ],
               ),
               ...options.map((opt) {
                 final selected = activeFilter == opt['code'];
                 return ListTile(
-                  title: Text(opt['label']!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: Text(opt['sub']!, style: const TextStyle(fontSize: 11.5)),
-                  trailing: Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, color: selected ? TmgColors.statusGreen : Colors.grey),
+                  title: Text(
+                    opt['label']!,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  subtitle: Text(
+                    opt['sub']!,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  trailing: Icon(
+                    selected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: selected
+                        ? TmgColors.statusGreen
+                        : TmgColors.textMuted,
+                  ),
                   onTap: () {
                     onSelectFilter(opt['code']!);
                     onSelectTab(0);
@@ -69,7 +114,9 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
   void _openCurrencySheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -80,27 +127,49 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Admin Reporting Currency', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: TmgColors.primaryNavy)),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  const Text(
+                    'Admin Reporting Currency',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
                 ],
               ),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
                   children: CurrencyService.allCurrencies
-                      .map((c) => ListTile(
-                            dense: true,
-                            title: Text('${c.code} \u2022 ${c.name}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                            trailing: Icon(
-                              CurrencyService.currencyCode == c.code ? Icons.check_circle : Icons.radio_button_unchecked,
-                              color: CurrencyService.currencyCode == c.code ? TmgColors.statusGreen : Colors.grey,
+                      .map(
+                        (c) => ListTile(
+                          dense: true,
+                          title: Text(
+                            '${c.code} \u2022 ${c.name}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
                             ),
-                            onTap: () {
-                              CurrencyService.setActiveCompanyCurrency(c.code);
-                              onCurrencyChanged();
-                              Navigator.pop(ctx);
-                            },
-                          ))
+                          ),
+                          trailing: Icon(
+                            CurrencyService.currencyCode == c.code
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
+                            color: CurrencyService.currencyCode == c.code
+                                ? TmgColors.statusGreen
+                                : TmgColors.textMuted,
+                          ),
+                          onTap: () {
+                            CurrencyService.setActiveCompanyCurrency(c.code);
+                            onCurrencyChanged();
+                            Navigator.pop(ctx);
+                          },
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -113,7 +182,8 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pendingSubs = SubscriptionPaymentService.instance.pendingIntents.length;
+    final pendingSubs =
+        SubscriptionPaymentService.instance.pendingIntents.length;
     final totalUsers = TmgPlatformV2Service.instance.allUsers.length;
 
     return Column(
@@ -126,20 +196,35 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 onTap: () => _openFleetFilterSheet(context),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: TmgColors.onBrand,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: TmgColors.border),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.filter_list, size: 16, color: TmgColors.primaryNavy),
+                      const Icon(
+                        Icons.filter_list,
+                        size: 16,
+                        color: TmgColors.primaryNavy,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text('Fleet Filter: $activeFilter ($totalClients)', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        child: Text(
+                          'Fleet Filter: $activeFilter ($totalClients)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                      const Icon(Icons.keyboard_arrow_down, size: 18),
+                      const Icon(Icons.keyboard_arrow_down, size: 20),
                     ],
                   ),
                 ),
@@ -150,7 +235,10 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: () => _openCurrencySheet(context),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: TmgColors.primaryNavy,
                   borderRadius: BorderRadius.circular(20),
@@ -158,9 +246,20 @@ class AdminExecutiveQuickHubCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(CurrencyService.currencyCode, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                    Text(
+                      CurrencyService.currencyCode,
+                      style: const TextStyle(
+                        color: TmgColors.onBrand,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.keyboard_arrow_down, size: 16, color: Colors.amberAccent),
+                    const Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 16,
+                      color: TmgColors.executiveGold,
+                    ),
                   ],
                 ),
               ),
@@ -233,35 +332,51 @@ class _AdminTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
+          color: TmgColors.onBrand,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: TmgColors.border),
         ),
         child: Row(
           children: [
             CircleAvatar(
               radius: 17,
-              backgroundColor: Colors.blue.shade50,
-              child: Icon(icon, size: 18, color: TmgColors.primaryNavy),
+              backgroundColor: TmgColors.infoSurface,
+              child: Icon(icon, size: 20, color: TmgColors.primaryNavy),
             ),
             const SizedBox(width: 8),
             Expanded(
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.black54)),
-],
-),
-),
-],
-),
-),
-);
-}
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: TmgColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

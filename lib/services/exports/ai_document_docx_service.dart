@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../history/ai_document_history_service.dart';
 import 'docx_validator.dart';
 
@@ -26,7 +28,9 @@ class AiDocumentDocxService {
   }
 
   static bool _isTableRow(String trimmed) {
-    return trimmed.startsWith('|') && trimmed.endsWith('|') && trimmed.length >= 3;
+    return trimmed.startsWith('|') &&
+        trimmed.endsWith('|') &&
+        trimmed.length >= 3;
   }
 
   static bool _isTableSeparator(String trimmed) {
@@ -208,28 +212,43 @@ class AiDocumentDocxService {
       i++;
     }
 
-    const xmlDecl = '<' '?xml version="1.0" encoding="UTF-8" standalone="yes"?' '>';
-    const ctNs = 'http://' 'schemas.openxmlformats.org/package/2006/content-types';
-    const relsNs = 'http://' 'schemas.openxmlformats.org/package/2006/relationships';
-    const docRelType = 'http://' 'schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument';
-    const wMainNs = 'http://' 'schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const xmlDecl =
+        '<'
+        '?xml version="1.0" encoding="UTF-8" standalone="yes"?'
+        '>';
+    const ctNs =
+        'http://'
+        'schemas.openxmlformats.org/package/2006/content-types';
+    const relsNs =
+        'http://'
+        'schemas.openxmlformats.org/package/2006/relationships';
+    const docRelType =
+        'http://'
+        'schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument';
+    const wMainNs =
+        'http://'
+        'schemas.openxmlformats.org/wordprocessingml/2006/main';
 
-    const contentTypesXml = '$xmlDecl\n'
+    const contentTypesXml =
+        '$xmlDecl\n'
         '<Types xmlns="$ctNs">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
         '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
         '</Types>';
 
-    const relsXml = '$xmlDecl\n'
+    const relsXml =
+        '$xmlDecl\n'
         '<Relationships xmlns="$relsNs">'
         '<Relationship Id="rId1" Type="$docRelType" Target="word/document.xml"/>'
         '</Relationships>';
 
-    const documentRelsXml = '$xmlDecl\n'
+    const documentRelsXml =
+        '$xmlDecl\n'
         '<Relationships xmlns="$relsNs"/>';
 
-    final documentXml = '''$xmlDecl
+    final documentXml =
+        '''$xmlDecl
 <w:document xmlns:w="$wMainNs">
   <w:body>
     $body
@@ -263,11 +282,14 @@ class AiDocumentDocxService {
     final bytes = buildDocxBytes(title: title, content: content);
     final validation = DocxValidator.validate(bytes);
     if (!validation.valid) {
-      throw Exception('DOCX validation failed: ${validation.errors.join(', ')}');
+      throw Exception(
+        'DOCX validation failed: ${validation.errors.join(', ')}',
+      );
     }
 
     final safeSlug = slug.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final fileName = 'TMG_${safeSlug}_${DateTime.now().millisecondsSinceEpoch}.docx';
+    final fileName =
+        'TMG_${safeSlug}_${DateTime.now().millisecondsSinceEpoch}.docx';
     final xFile = XFile.fromData(
       bytes,
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -276,13 +298,8 @@ class AiDocumentDocxService {
 
     AiDocumentHistoryService.logEvent('$title Exported DOCX');
     await SharePlus.instance.share(
-      ShareParams(
-        files: [xFile],
-        text: title,
-        subject: title,
-      ),
+      ShareParams(files: [xFile], text: title, subject: title),
     );
     return xFile;
   }
 }
-

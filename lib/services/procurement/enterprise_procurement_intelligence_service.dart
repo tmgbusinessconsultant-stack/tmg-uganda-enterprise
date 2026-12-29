@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../../models/supplier_order.dart';
 import '../accounting/enterprise_accounting_engine.dart';
 import '../security/audit_log_service.dart';
@@ -48,21 +50,21 @@ class GoodsReceivedNote {
   });
 
   Map<String, dynamic> toMap() => {
-        'grnId': grnId,
-        'businessId': businessId,
-        'requisitionId': requisitionId,
-        'supplierId': supplierId,
-        'supplierName': supplierName,
-        'orderedQuantity': orderedQuantity,
-        'receivedQuantity': receivedQuantity,
-        'damagedQuantity': damagedQuantity,
-        'acceptedValue': acceptedValue,
-        'deliveredOnTime': deliveredOnTime,
-        'matchStatus': matchStatus.name,
-        'receivedBy': receivedBy,
-        'receivedAtUtc': receivedAtUtc.toIso8601String(),
-        'linkedJournalId': linkedJournalId,
-      };
+    'grnId': grnId,
+    'businessId': businessId,
+    'requisitionId': requisitionId,
+    'supplierId': supplierId,
+    'supplierName': supplierName,
+    'orderedQuantity': orderedQuantity,
+    'receivedQuantity': receivedQuantity,
+    'damagedQuantity': damagedQuantity,
+    'acceptedValue': acceptedValue,
+    'deliveredOnTime': deliveredOnTime,
+    'matchStatus': matchStatus.name,
+    'receivedBy': receivedBy,
+    'receivedAtUtc': receivedAtUtc.toIso8601String(),
+    'linkedJournalId': linkedJournalId,
+  };
 }
 
 class SupplierPerformanceScorecard {
@@ -100,8 +102,13 @@ class EnterpriseProcurementIntelligenceService {
 
   static Future<void> _persist(String businessId) async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box<String>(_boxName) : await Hive.openBox<String>(_boxName);
-      await box.put(businessId.trim(), jsonEncode(grnsForBusiness(businessId).map((g) => g.toMap()).toList()));
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
+      await box.put(
+        businessId.trim(),
+        jsonEncode(grnsForBusiness(businessId).map((g) => g.toMap()).toList()),
+      );
     } catch (e) {
       // Safe offline/test fallback
     }
@@ -128,7 +135,9 @@ class EnterpriseProcurementIntelligenceService {
       supplierName: supplierName,
       currencyCode: currencyCode,
       items: items,
-      stage: autoApprove ? ProcurementStage.poIssued : ProcurementStage.pendingApproval,
+      stage: autoApprove
+          ? ProcurementStage.poIssued
+          : ProcurementStage.pendingApproval,
       approvedBy: autoApprove ? requestedBy : null,
       approvedAt: autoApprove ? now : null,
     );
@@ -148,7 +157,10 @@ class EnterpriseProcurementIntelligenceService {
   }) async {
     final orderedQty = requisition.items.fold<int>(0, (s, i) => s + i.qty);
     final safeOrdered = orderedQty <= 0 ? 1 : orderedQty;
-    final goodQty = (receivedQuantity - damagedQuantity).clamp(0, receivedQuantity);
+    final goodQty = (receivedQuantity - damagedQuantity).clamp(
+      0,
+      receivedQuantity,
+    );
     final unitAvg = requisition.totalAmount / safeOrdered;
     final acceptedVal = double.parse((goodQty * unitAvg).toStringAsFixed(2));
 
@@ -169,11 +181,20 @@ class EnterpriseProcurementIntelligenceService {
       final je = await EnterpriseAccountingEngine.postJournalEntry(
         businessId: requisition.businessId,
         reference: 'GRN-${now.millisecondsSinceEpoch}',
-        description: 'GRN Inventory Receipt: ${requisition.supplierName} (${requisition.id})',
+        description:
+            'GRN Inventory Receipt: ${requisition.supplierName} (${requisition.id})',
         postedBy: receivedBy,
         lines: [
-          JournalLine(accountCode: '1200', debit: acceptedVal, memo: 'Inventory received (${requisition.id})'),
-          JournalLine(accountCode: '2000', credit: acceptedVal, memo: 'Accounts payable (${requisition.supplierName})'),
+          JournalLine(
+            accountCode: '1200',
+            debit: acceptedVal,
+            memo: 'Inventory received (${requisition.id})',
+          ),
+          JournalLine(
+            accountCode: '2000',
+            credit: acceptedVal,
+            memo: 'Accounts payable (${requisition.supplierName})',
+          ),
         ],
       );
       journalId = je.id;
@@ -202,13 +223,16 @@ class EnterpriseProcurementIntelligenceService {
       actorName: receivedBy,
       actorRole: 'PROCUREMENT',
       action: 'GRN_RECORDED',
-      details: '${grn.grnId} (${matchStatus.label}): Received $receivedQuantity/$orderedQty from ${requisition.supplierName}',
+      details:
+          '${grn.grnId} (${matchStatus.label}): Received $receivedQuantity/$orderedQty from ${requisition.supplierName}',
     );
     await _persist(requisition.businessId);
     return grn;
   }
 
-  static List<SupplierPerformanceScorecard> evaluateSuppliers(String businessId) {
+  static List<SupplierPerformanceScorecard> evaluateSuppliers(
+    String businessId,
+  ) {
     final grns = grnsForBusiness(businessId);
     final grouped = <String, List<GoodsReceivedNote>>{};
     for (final g in grns) {
@@ -230,14 +254,18 @@ class EnterpriseProcurementIntelligenceService {
         totDmg += g.damagedQuantity;
       }
       final fillPct = ((totRec / totOrd) * 100.0).clamp(0.0, 100.0);
-      final qualityPct = totRec <= 0 ? 100.0 : (((totRec - totDmg) / totRec) * 100.0).clamp(0.0, 100.0);
+      final qualityPct = totRec <= 0
+          ? 100.0
+          : (((totRec - totDmg) / totRec) * 100.0).clamp(0.0, 100.0);
 
-      final weighted = (onTimePct * 0.40 + fillPct * 0.35 + qualityPct * 0.25).round().clamp(0, 100);
+      final weighted = (onTimePct * 0.40 + fillPct * 0.35 + qualityPct * 0.25)
+          .round()
+          .clamp(0, 100);
       final tier = weighted >= 90
           ? 'TIER-1 PREFERRED'
           : weighted >= 75
-              ? 'APPROVED'
-              : 'PROBATION';
+          ? 'APPROVED'
+          : 'PROBATION';
 
       cards.add(
         SupplierPerformanceScorecard(

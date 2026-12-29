@@ -1,4 +1,5 @@
 import '../partners/post_partner_job_sheet.dart';
+import '../../core/localization/language_governance_engine.dart';
 import '../../services/analytics/dashboard_intelligence_engine.dart';
 import '../../services/analytics/enterprise_effectiveness_scorecard.dart';
 import '../../widgets/dashboard_intelligence_approval_sheet.dart';
@@ -37,6 +38,7 @@ import '../../core/constants/bos_architecture.dart';
 import '../../services/analytics/performance_inspector_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/tmg_components.dart';
 import '../../widgets/boss_enterprise_bi_and_docs_card.dart';
 import '../../models/business_model.dart';
 import '../../models/daily_record_model.dart';
@@ -47,6 +49,8 @@ import '../../services/offline/tmg_store.dart';
 import '../retail/pos_receipts_customers_sheet.dart';
 import '../../widgets/power_bi_chart.dart';
 import '../../widgets/tmg_chat_box.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class BossDashboardScreen extends StatefulWidget {
   final TmgStore store;
@@ -113,13 +117,13 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: Colors.white,
+                  color: TmgColors.onBrand,
                   border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
                 ),
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1320),
+                    constraints: const BoxConstraints(maxWidth: 1440),
                     child: Column(
                       children: [
                         Padding(
@@ -141,18 +145,22 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: TmgColors.primaryNavy,
-                                    borderRadius: BorderRadius.circular(7),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     biz.isPersonal
                                         ? 'PERSONAL WALLET'
-                                        : config.title.toUpperCase(),
+                                        : config.title
+                                              .split('/')
+                                              .first
+                                              .trim()
+                                              .toUpperCase(),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: TmgColors.accentGold,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w900,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
                                       letterSpacing: 0.5,
                                     ),
                                   ),
@@ -236,22 +244,39 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
+                                    horizontal: 10,
+                                    vertical: 7,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
+                                    color: TmgColors.background,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: const Color(0xFFCBD5E1),
                                     ),
                                   ),
-                                  child: Text(
-                                    biz.currencyCode,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: TmgColors.primaryNavy,
+                                  child: InkWell(
+                                    onTap: () =>
+                                        ExecutiveQuickHubCard.openCurrencySheet(
+                                          context,
+                                          () => setState(() {}),
+                                        ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          biz.currencyCode,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: TmgColors.primaryNavy,
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.keyboard_arrow_down,
+                                          size: 14,
+                                          color: TmgColors.primaryNavy,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -273,33 +298,33 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   );
                                   _openGlobalEnterpriseSearch(context);
                                 },
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
                                     vertical: 9,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.grey.shade100,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: Colors.black12),
+                                    color: TmgColors.bgLight,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: TmgColors.border),
                                   ),
                                   child: const Row(
                                     children: [
                                       Icon(
                                         Icons.search,
-                                        size: 17,
+                                        size: 16,
                                         color: TmgColors.primaryNavy,
                                       ),
                                       SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          'Global Search: Customers, Stock, Receipts, Ledger...',
+                                          'Search customers, stock, receipts',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.black54,
+                                            color: TmgColors.textSecondary,
                                           ),
                                         ),
                                       ),
@@ -394,14 +419,14 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: TmgColors.statusRed,
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
                                         '${widget.store.unreadNotificationCount}',
                                         style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.bold,
+                                          color: TmgColors.onBrand,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ),
@@ -463,9 +488,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       child: ChoiceChip(
                                         avatar: Icon(
                                           t.icon,
-                                          size: 15,
+                                          size: 16,
                                           color: selected
-                                              ? Colors.white
+                                              ? TmgColors.onBrand
                                               : TmgColors.primaryNavy,
                                         ),
                                         label: Text(
@@ -474,13 +499,13 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                             color: selected
-                                                ? Colors.white
+                                                ? TmgColors.onBrand
                                                 : TmgColors.primaryNavy,
                                           ),
                                         ),
                                         selected: selected,
                                         selectedColor: TmgColors.primaryNavy,
-                                        backgroundColor: Colors.grey.shade100,
+                                        backgroundColor: TmgColors.bgLight,
                                         visualDensity: VisualDensity.compact,
                                         onSelected: (_) =>
                                             setState(() => _subTab = t.value),
@@ -500,9 +525,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1320),
+                    constraints: const BoxConstraints(maxWidth: 1440),
                     child: ListView(
-                      padding: const EdgeInsets.all(14),
+                      padding: EdgeInsets.all(
+                        MediaQuery.sizeOf(context).width >= 840 ? 24 : 16,
+                      ),
                       children: [
                         if (biz.isPersonal) ...[
                           _buildPersonalWorkspaceHub(
@@ -521,10 +548,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             onOpenBranchesTab: () =>
                                 setState(() => _subTab = 1),
                             onCurrencyChanged: () => setState(() {}),
+                            showHeader: false,
+                            showActions: _subTab != 0,
                           ),
                         if (widget.store.shouldShowBroadcastAdFor(biz.id))
                           Card(
-                            color: Colors.indigo.shade900,
+                            color: TmgColors.primaryNavy,
                             child: ListTile(
                               dense: true,
                               leading: const Icon(
@@ -534,15 +563,15 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               title: Text(
                                 'TMG PLATFORM ANNOUNCEMENT',
                                 style: TextStyle(
-                                  color: Colors.amberAccent,
-                                  fontWeight: FontWeight.bold,
+                                  color: TmgColors.executiveGold,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 11,
                                 ),
                               ),
                               subtitle: Text(
                                 widget.store.clientBroadcastAd,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: TmgColors.onBrand,
                                   fontSize: 12,
                                 ),
                               ),
@@ -550,8 +579,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 tooltip: 'Dismiss announcement',
                                 icon: const Icon(
                                   Icons.close,
-                                  color: Colors.white70,
-                                  size: 18,
+                                  color: TmgColors.onBrandMuted,
+                                  size: 20,
                                 ),
                                 onPressed: () =>
                                     widget.store.dismissBroadcastAdFor(biz.id),
@@ -560,14 +589,14 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           ),
                         if (biz.hasActivePriceNotice)
                           Card(
-                            color: Colors.amber.shade100,
+                            color: TmgColors.warningSurface,
                             child: Padding(
                               padding: const EdgeInsets.all(10),
                               child: Row(
                                 children: [
                                   const Icon(
                                     Icons.campaign,
-                                    color: Colors.orange,
+                                    color: TmgColors.warning,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -593,28 +622,28 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               dense: true,
                               leading: const Icon(
                                 Icons.lock_open,
-                                color: Colors.white,
+                                color: TmgColors.onBrand,
                               ),
                               title: const Text(
                                 'ACCOUNT UNLOCKED BY TMG ADMIN',
                                 style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
+                                  color: TmgColors.onBrand,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                 ),
                               ),
                               subtitle: Text(
                                 'Full POS sales & branch operations have been restored. Thank you for partnering with TMG!',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: TmgColors.onBrand,
                                   fontSize: 11,
                                 ),
                               ),
                               trailing: IconButton(
                                 icon: const Icon(
                                   Icons.close,
-                                  color: Colors.white,
-                                  size: 18,
+                                  color: TmgColors.onBrand,
+                                  size: 20,
                                 ),
                                 onPressed: () =>
                                     widget.store.dismissUnlockNotice(biz.id),
@@ -634,8 +663,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ? 'SHOP BLOCKED: Pay TMG balance via PayPal / Card to unlock sales entry.'
                                           : 'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
                                       style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
+                                        color: TmgColors.onBrand,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -643,7 +672,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   const SizedBox(width: 8),
                                   ElevatedButton(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.white,
+                                      backgroundColor: TmgColors.surface,
                                       foregroundColor: TmgColors.statusRed,
                                     ),
                                     onPressed: () =>
@@ -666,7 +695,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               child: ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: TmgColors.primaryNavy,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: TmgColors.onBrand,
                                 ),
                                 onPressed: () => Navigator.push(
                                   context,
@@ -682,7 +711,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   'Water Utility (${widget.store.waterCustomersForActiveCompany().length})',
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -700,37 +729,146 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           'Selected Branch',
                                           (_, name) => name,
                                         );
-                              final operatingProfit =
-                                  financials.operatingProfit;
+                              final now30 = DateTime.now();
+                              final d30 = now30.subtract(
+                                const Duration(days: 30),
+                              );
+                              final d60 = now30.subtract(
+                                const Duration(days: 60),
+                              );
+                              final cur = widget.store.reconciledFinancials(
+                                branchId: _selectedBranchId,
+                                from: d30,
+                                to: now30,
+                              );
+                              final prev = widget.store.reconciledFinancials(
+                                branchId: _selectedBranchId,
+                                from: d60,
+                                to: d30,
+                              );
+                              String delta(
+                                double c,
+                                double p, {
+                                bool invert = false,
+                              }) {
+                                if (p == 0) {
+                                  return c == 0
+                                      ? 'No change vs prior 30d'
+                                      : 'New vs prior 30d';
+                                }
+                                final pct = (c - p) / p.abs() * 100;
+                                return '${pct >= 0 ? '\u25B2' : '\u25BC'} ${pct.abs().toStringAsFixed(1)}% vs prior 30d';
+                              }
+
+                              final lowStock = branchItems
+                                  .where((i) => i.isLowStock)
+                                  .length;
+                              bool? deltaGood(
+                                double c,
+                                double p, {
+                                bool invert = false,
+                              }) {
+                                if (p == 0) return null;
+                                final pct = (c - p) / p.abs() * 100;
+                                return invert ? pct <= 0 : pct >= 0;
+                              }
+
+                              List<double> dailySpark(bool sales) {
+                                final today = DateTime(
+                                  now30.year,
+                                  now30.month,
+                                  now30.day,
+                                );
+                                return List.generate(14, (i) {
+                                  final day = today.subtract(
+                                    Duration(days: 13 - i),
+                                  );
+                                  return widget.store.records
+                                      .where(
+                                        (r) =>
+                                            (_selectedBranchId == 'ALL' ||
+                                                r.branchId ==
+                                                    _selectedBranchId) &&
+                                            r.date.year == day.year &&
+                                            r.date.month == day.month &&
+                                            r.date.day == day.day,
+                                      )
+                                      .fold<double>(
+                                        0,
+                                        (s, r) =>
+                                            s +
+                                            (sales
+                                                ? r.totalSalesUGX
+                                                : r.totalExpensesUGX),
+                                      );
+                                });
+                              }
+
                               final cards = [
-                                _kpiCard(
-                                  'TOTAL SALES',
-                                  widget.store.formatMoney(totalSales),
-                                  TmgColors.executiveGreen,
-                                  subtitle: financials.refundsTotal > 0
-                                      ? 'Net sales after refunds'
-                                      : 'Reconciled net sales',
+                                TmgKpiCard(
+                                  label: 'SALES \u00B7 30D',
+                                  value: TmgFormat.kpiMoney(
+                                    widget.store.currencyCode,
+                                    cur.netSales,
+                                  ),
+                                  deltaLabel: delta(
+                                    cur.netSales,
+                                    prev.netSales,
+                                  ),
+                                  deltaGood: deltaGood(
+                                    cur.netSales,
+                                    prev.netSales,
+                                  ),
+                                  sparkValues: dailySpark(true),
                                 ),
-                                _kpiCard(
-                                  'OPERATING PROFIT',
-                                  widget.store.formatMoney(operatingProfit),
-                                  operatingProfit >= 0
-                                      ? TmgColors.primaryNavy
-                                      : TmgColors.statusRed,
-                                  subtitle:
-                                      'Gross ${widget.store.formatMoney(financials.grossProfit)} less exp ${widget.store.formatMoney(totalExpenses)}',
+                                TmgKpiCard(
+                                  label: cur.hasCogsData
+                                      ? 'OPERATING PROFIT \u00B7 30D'
+                                      : 'PROFIT (NO COGS) \u00B7 30D',
+                                  value: TmgFormat.kpiMoney(
+                                    widget.store.currencyCode,
+                                    cur.operatingProfit,
+                                  ),
+                                  deltaLabel: cur.hasCogsData
+                                      ? delta(
+                                          cur.operatingProfit,
+                                          prev.operatingProfit,
+                                        )
+                                      : 'No POS cost data in period',
+                                  deltaGood: cur.hasCogsData
+                                      ? deltaGood(
+                                          cur.operatingProfit,
+                                          prev.operatingProfit,
+                                        )
+                                      : false,
                                 ),
-                                _kpiCard(
-                                  'BRANCH ITEMS',
-                                  '${branchItems.length}',
-                                  TmgColors.accentGold,
-                                  subtitle: 'Catalog SKUs in scope',
+                                TmgKpiCard(
+                                  label: 'EXPENSES \u00B7 30D',
+                                  value: TmgFormat.kpiMoney(
+                                    widget.store.currencyCode,
+                                    cur.totalOperatingExpenses,
+                                  ),
+                                  deltaLabel: delta(
+                                    cur.totalOperatingExpenses,
+                                    prev.totalOperatingExpenses,
+                                    invert: true,
+                                  ),
+                                  deltaGood: deltaGood(
+                                    cur.totalOperatingExpenses,
+                                    prev.totalOperatingExpenses,
+                                    invert: true,
+                                  ),
+                                  sparkValues: dailySpark(false),
                                 ),
-                                _kpiCard(
-                                  'SHIFT RECORDS',
-                                  '${filteredRecords.length}',
-                                  const Color(0xFF0284C7),
-                                  subtitle: 'Completed shift logs',
+                                TmgKpiCard(
+                                  label: 'LOW STOCK',
+                                  value: '$lowStock',
+                                  deltaLabel:
+                                      'of ${branchItems.length} SKUs \u00B7 $pendingMoMoCount MoMo pending',
+                                  deltaGood: null,
+                                  valueColor: lowStock > 0
+                                      ? TmgColors.negative
+                                      : TmgColors.positive,
                                 ),
                               ];
                               return Column(
@@ -743,8 +881,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       vertical: 10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(10),
+                                      color: TmgColors.onBrand,
+                                      borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: TmgColors.borderSubtle,
                                       ),
@@ -770,7 +908,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                 'EXECUTIVE LEDGER \u2022 $selectedBranchName',
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
-                                                  fontSize: 11.5,
+                                                  fontSize: 12,
                                                   fontWeight: FontWeight.w800,
                                                   color: TmgColors.deepNavy,
                                                   letterSpacing: 0.3,
@@ -780,7 +918,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ],
                                         ),
                                         Text(
-                                          'Cumulative Shift Ledger \u2022 Currency: ${biz.currencyCode} \u2022 Expenses: ${widget.store.formatMoney(totalExpenses)}',
+                                          'Last 30 days vs prior 30',
                                           style: const TextStyle(
                                             fontSize: 11,
                                             color: TmgColors.textMuted,
@@ -797,7 +935,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         context,
                                       ).scale(1.0);
                                       final isDesktop =
-                                          constraints.maxWidth >= 900;
+                                          constraints.maxWidth >= 840;
                                       final isCompactPhone =
                                           constraints.maxWidth < 380 ||
                                           textScale > 1.25;
@@ -859,40 +997,23 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             },
                           ),
                           const SizedBox(height: 10),
+                          if (!biz.isPersonal)
+                            ExecutiveQuickHubCard(
+                              store: widget.store,
+                              selectedBranchId: _selectedBranchId,
+                              onSelectBranch: (id) =>
+                                  setState(() => _selectedBranchId = id),
+                              onOpenBranchesTab: () =>
+                                  setState(() => _subTab = 1),
+                              onCurrencyChanged: () => setState(() {}),
+                              showHeader: false,
+                            ),
                           Card(
                             child: Padding(
                               padding: const EdgeInsets.all(12),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Expanded(
-                                        child: Text(
-                                          'SALES, PROFIT & AI ANALYTICS',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ),
-                                      Flexible(
-                                        child: Chip(
-                                          label: Text(
-                                            config.title,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 10,
-                                            ),
-                                          ),
-                                          visualDensity: VisualDensity.compact,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
                                   Container(
                                     padding: const EdgeInsets.only(
                                       top: 4,
@@ -975,7 +1096,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           ),
                           const SizedBox(height: 10),
                           Card(
-                            color: const Color(0xFFF8FAFC),
+                            color: TmgColors.background,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                               side: const BorderSide(
@@ -988,7 +1109,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 child: Icon(
                                   Icons.grid_view_rounded,
                                   color: TmgColors.executiveGold,
-                                  size: 18,
+                                  size: 20,
                                 ),
                               ),
                               title: const Text(
@@ -1000,7 +1121,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               ),
                               subtitle: const Text(
                                 'Receipts, HR & Payroll, Exports, Governance, Forecasting, AI Copilot & Webhooks',
-                                style: TextStyle(fontSize: 11.5),
+                                style: TextStyle(fontSize: 12),
                               ),
                               trailing: FilledButton.tonalIcon(
                                 onPressed: () => setState(() => _subTab = 3),
@@ -1010,6 +1131,15 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'ACTION REQUIRED TODAY',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           Builder(
                             builder: (ctx) {
                               final pendingPos =
@@ -1064,7 +1194,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ActionChip(
                                       avatar: const Icon(
                                         Icons.shopping_bag,
-                                        size: 15,
+                                        size: 16,
                                         color: TmgColors.primaryNavy,
                                       ),
                                       label: Text(
@@ -1091,8 +1221,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ActionChip(
                                       avatar: const Icon(
                                         Icons.build_circle,
-                                        size: 15,
-                                        color: Colors.deepOrange,
+                                        size: 16,
+                                        color: TmgColors.warning,
                                       ),
                                       label: Text(
                                         'Assets Due: $dueAssets',
@@ -1118,7 +1248,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ActionChip(
                                       avatar: const Icon(
                                         Icons.filter_alt,
-                                        size: 15,
+                                        size: 16,
                                         color: TmgColors.statusGreen,
                                       ),
                                       label: Text(
@@ -1145,8 +1275,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ActionChip(
                                       avatar: const Icon(
                                         Icons.verified_user,
-                                        size: 15,
-                                        color: Colors.purple,
+                                        size: 16,
+                                        color: TmgColors.info,
                                       ),
                                       label: Text(
                                         'Approvals Waiting: $waitingApprovals',
@@ -1173,25 +1303,28 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               );
                             },
                           ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'ACTION REQUIRED TODAY',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                          if (PerformanceInspectorEngine.inspect(widget.store)
+                              .isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 6),
+                              child: Text(
+                                'No actions required today.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: TmgColors.textMuted,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
                           ...PerformanceInspectorEngine.inspect(widget.store)
                               .take(2)
                               .map(
                                 (v) => Card(
                                   color:
                                       v.severity == InspectorSeverity.critical
-                                      ? Colors.red.shade50
+                                      ? TmgColors.negativeSurface
                                       : v.severity == InspectorSeverity.warning
-                                      ? Colors.amber.shade50
-                                      : Colors.indigo.shade50,
+                                      ? TmgColors.warningSurface
+                                      : TmgColors.infoSurface,
                                   child: Padding(
                                     padding: const EdgeInsets.all(10),
                                     child: Column(
@@ -1209,7 +1342,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                             .warning
                                                   ? Icons.bolt
                                                   : Icons.auto_graph,
-                                              size: 18,
+                                              size: 20,
                                               color: TmgColors.primaryNavy,
                                             ),
                                             const SizedBox(width: 6),
@@ -1217,16 +1350,16 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                               child: Text(
                                                 v.headline,
                                                 style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 13,
                                                 ),
                                               ),
                                             ),
                                             Text(
                                               v.financialImpactLabel,
                                               style: const TextStyle(
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.bold,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
                                                 color: TmgColors.statusGreen,
                                               ),
                                             ),
@@ -1236,8 +1369,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         Text(
                                           v.recommendation,
                                           style: const TextStyle(
-                                            fontSize: 11.5,
-                                            color: Colors.black87,
+                                            fontSize: 12,
+                                            color: TmgColors.textPrimary,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -1247,7 +1380,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor:
                                                   TmgColors.primaryNavy,
-                                              foregroundColor: Colors.white,
+                                              foregroundColor:
+                                                  TmgColors.onBrand,
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 12,
@@ -1271,7 +1405,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                     style: const TextStyle(
                                                       fontSize: 14,
                                                       fontWeight:
-                                                          FontWeight.bold,
+                                                          FontWeight.w700,
                                                     ),
                                                   ),
                                                   content:
@@ -1282,7 +1416,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                               const TextStyle(
                                                                 fontFamily:
                                                                     'monospace',
-                                                                fontSize: 11.5,
+                                                                fontSize: 12,
                                                               ),
                                                         ),
                                                       ),
@@ -1298,7 +1432,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             },
                                             icon: const Icon(
                                               Icons.play_circle_fill,
-                                              size: 15,
+                                              size: 16,
                                             ),
                                             label: Text(
                                               v.documentActionLabel,
@@ -1315,13 +1449,28 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               ),
                           const SizedBox(height: 12),
                           const Text(
-                            'SMART SHOP-HOUR, STOCK & EXPIRY ALERTS',
+                            'STOCK & EXPIRY ALERTS',
                             style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
                           const SizedBox(height: 6),
+                          if (AlertEngine.evaluateAlerts(
+                            business: biz,
+                            records: filteredRecords,
+                            items: branchItems,
+                          ).isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 6),
+                              child: Text(
+                                'No stock or expiry alerts.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: TmgColors.textMuted,
+                                ),
+                              ),
+                            ),
                           ...AlertEngine.evaluateAlerts(
                                 business: biz,
                                 records: filteredRecords,
@@ -1331,10 +1480,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               .map(
                                 (a) => Card(
                                   color: a.severity == 'RED'
-                                      ? Colors.red.shade50
+                                      ? TmgColors.negativeSurface
                                       : a.severity == 'YELLOW'
-                                      ? Colors.amber.shade50
-                                      : Colors.blue.shade50,
+                                      ? TmgColors.warningSurface
+                                      : TmgColors.infoSurface,
                                   child: ListTile(
                                     dense: true,
                                     leading: Icon(
@@ -1346,7 +1495,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     title: Text(
                                       a.title,
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -1372,7 +1521,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               children: [
@@ -1390,16 +1539,16 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       const Text(
                                         'Executive Operations & Enterprise Suite',
                                         style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w900,
+                                          color: TmgColors.onBrand,
+                                          fontWeight: FontWeight.w800,
                                           fontSize: 14,
                                         ),
                                       ),
                                       Text(
                                         '${biz.businessName} \u2022 All daily operations, BI reporting, governance & AI tools in one organized hub',
                                         style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 11.5,
+                                          color: TmgColors.onBrandMuted,
+                                          fontSize: 12,
                                         ),
                                       ),
                                     ],
@@ -1412,9 +1561,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           const Text(
                             'CATEGORY 1: SALES, OPERATIONS & WORKSPACES',
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Colors.black54,
+                              color: TmgColors.textSecondary,
                               letterSpacing: 0.4,
                             ),
                           ),
@@ -1445,7 +1594,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   icon: Icons.business_center,
                                   title: 'Operations & HR',
                                   subtitle: 'Suppliers, Expenses, Payroll',
-                                  color: Colors.teal.shade700,
+                                  color: TmgColors.positive,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1469,7 +1618,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   subtitle: SubSectorProfile.profilesForSector(
                                     biz.businessType,
                                   ).first.operationsTabLabel,
-                                  color: Colors.indigo.shade700,
+                                  color: TmgColors.info,
                                   onTap: () =>
                                       _openSectorWorkspace(context, biz),
                                 ),
@@ -1500,7 +1649,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   title: 'Enterprise BOS Suite',
                                   subtitle:
                                       'Procurement, Assets, CRM & Approvals',
-                                  color: Colors.deepPurple.shade700,
+                                  color: TmgColors.info,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1519,7 +1668,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   icon: Icons.shield_outlined,
                                   title: 'Governance Center',
                                   subtitle: 'Health Score, Backup & Audit',
-                                  color: Colors.blueGrey.shade800,
+                                  color: TmgColors.textDark,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1538,9 +1687,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           const Text(
                             'BI, ANALYTICS & AI INTELLIGENCE',
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Colors.black54,
+                              color: TmgColors.textSecondary,
                               letterSpacing: 0.4,
                             ),
                           ),
@@ -1552,7 +1701,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   icon: Icons.hub_outlined,
                                   title: 'Multi-Branch Command Center',
                                   subtitle: 'Branch Health Matrix, Leaderboard & Stock Transfers',
-                                  color: Colors.teal.shade800,
+                                  color: TmgColors.executiveGreen,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1570,7 +1719,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   icon: Icons.analytics_outlined,
                                   title: 'Enterprise Reporting Hub',
                                   subtitle: 'Board PDF, CSV, JSON & DOCX',
-                                  color: Colors.indigo.shade800,
+                                  color: TmgColors.primaryNavy,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1592,7 +1741,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   icon: Icons.psychology_outlined,
                                   title: 'AI Executive Co-Pilot',
                                   subtitle: 'Board Briefings, Risk Alerts & Action Recommendations',
-                                  color: Colors.deepPurple.shade800,
+                                  color: TmgColors.primaryNavy,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1610,7 +1759,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   title: 'Scheduled Executive Digests',
                                   subtitle:
                                       'Daily/Weekly WhatsApp & Email Briefs',
-                                  color: Colors.teal.shade900,
+                                  color: TmgColors.executiveGreen,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1628,9 +1777,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           const Text(
                             'GOVERNANCE, RBAC & INTEGRATIONS',
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Colors.black54,
+                              color: TmgColors.textSecondary,
                               letterSpacing: 0.4,
                             ),
                           ),
@@ -1643,7 +1792,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   title: 'External API & Webhooks',
                                   subtitle:
                                       'REST API Keys & HMAC-SHA256 Streams',
-                                  color: Colors.blueGrey.shade800,
+                                  color: TmgColors.textDark,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1660,7 +1809,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   icon: Icons.admin_panel_settings_outlined,
                                   title: 'Role Delegation & RBAC',
                                   subtitle: 'Acting Authority, Limits & Dual Sign-Off',
-                                  color: Colors.deepOrange.shade800,
+                                  color: TmgColors.warning,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1681,7 +1830,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   icon: Icons.trending_up_outlined,
                                   title: 'Enterprise Forecasting',
                                   subtitle: '30/60/90-Day Cashflow & Scenario Modeling',
-                                  color: Colors.cyan.shade900,
+                                  color: TmgColors.primaryNavy,
                                   onTap: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -1700,7 +1849,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   title: 'Post Partner Job',
                                   subtitle:
                                       'Dispatch verified partners & deliveries',
-                                  color: Colors.green.shade800,
+                                  color: TmgColors.executiveGreen,
                                   onTap: () => showModalBottomSheet(
                                     context: context,
                                     isScrollControlled: true,
@@ -1729,7 +1878,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: TmgColors.primaryNavy,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                   ),
                                   onPressed: () {
                                     Navigator.of(context).push(
@@ -1749,7 +1898,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     'Data Management & Encrypted Backup',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -1768,7 +1917,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     'Logout All Devices',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -1782,8 +1931,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             ),
                             margin: const EdgeInsets.only(bottom: 10),
                             decoration: BoxDecoration(
-                              color: Colors.indigo.shade50,
-                              borderRadius: BorderRadius.circular(10),
+                              color: TmgColors.infoSurface,
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: TmgColors.primaryNavy.withValues(
                                   alpha: 0.25,
@@ -1801,16 +1950,16 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     Text(
                                       '${biz.planName.toUpperCase()} QUOTA:',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
                                         color: TmgColors.primaryNavy,
                                       ),
                                     ),
                                     Text(
                                       'Branches: ${biz.branches.length} / ${biz.maxBranchesAllowed == 999 ? "Unlimited" : biz.maxBranchesAllowed}  \u2022  Workers: ${biz.totalWorkerCount} / ${biz.maxWorkersAllowed == 999 ? "Unlimited" : biz.maxWorkersAllowed}',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
                                       ),
                                     ),
                                   ],
@@ -1833,7 +1982,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                               .clamp(1, 999))
                                                       .clamp(0.05, 1.0),
                                               minHeight: 5,
-                                              backgroundColor: Colors.white,
+                                              backgroundColor:
+                                                  TmgColors.surface,
                                               color: TmgColors.primaryNavy,
                                             ),
                                           ),
@@ -1854,7 +2004,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                               .clamp(1, 999))
                                                       .clamp(0.05, 1.0),
                                               minHeight: 5,
-                                              backgroundColor: Colors.white,
+                                              backgroundColor:
+                                                  TmgColors.surface,
                                               color: TmgColors.statusGreen,
                                             ),
                                           ),
@@ -1871,13 +2022,13 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: TmgColors.primaryNavy,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                   ),
                                   onPressed: () =>
                                       _showAddBranchDialog(context),
                                   icon: const Icon(
                                     Icons.add_business,
-                                    size: 18,
+                                    size: 20,
                                   ),
                                   label: const Text('+ Add Branch'),
                                 ),
@@ -1887,11 +2038,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: TmgColors.statusGreen,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                   ),
                                   onPressed: () =>
                                       _showAddWorkerDialog(context, biz),
-                                  icon: const Icon(Icons.person_add, size: 18),
+                                  icon: const Icon(Icons.person_add, size: 20),
                                   label: const Text('+ Hire Worker'),
                                 ),
                               ),
@@ -1901,16 +2052,16 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           const Text(
                             'STAFF ACCESS & PIN SECURITY (BOSS CONTROLLED)',
                             style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12,
-                              color: Colors.black54,
+                              color: TmgColors.textSecondary,
                             ),
                           ),
                           const Text(
                             'If a worker leaves or is dismissed, tap "Change PIN / Replace" to assign a new worker & PIN, or tap "Revoke" to remove access immediately.',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.black54,
+                              color: TmgColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -1931,7 +2082,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             branch.name,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
+                                              fontWeight: FontWeight.w700,
                                               fontSize: 14,
                                             ),
                                           ),
@@ -1953,7 +2104,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         'No workers assigned yet. Tap "+ Hire Worker" above.',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.grey,
+                                          color: TmgColors.textMuted,
                                         ),
                                       )
                                     else
@@ -1964,12 +2115,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ),
                                           padding: const EdgeInsets.all(10),
                                           decoration: BoxDecoration(
-                                            color: Colors.grey.shade50,
+                                            color: TmgColors.bgLight,
                                             borderRadius: BorderRadius.circular(
                                               10,
                                             ),
                                             border: Border.all(
-                                              color: Colors.black12,
+                                              color: TmgColors.border,
                                             ),
                                           ),
                                           child: Column(
@@ -1989,7 +2140,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                       w.role == 'SUPERVISOR'
                                                           ? Icons.verified_user
                                                           : Icons.person,
-                                                      color: Colors.white,
+                                                      color: TmgColors.onBrand,
                                                       size: 16,
                                                     ),
                                                   ),
@@ -2007,7 +2158,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .bold,
-                                                                fontSize: 13.5,
+                                                                fontSize: 14,
                                                               ),
                                                         ),
                                                         const SizedBox(
@@ -2016,7 +2167,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                         Text(
                                                           '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Access: PIN Protected',
                                                           style: const TextStyle(
-                                                            fontSize: 11.5,
+                                                            fontSize: 12,
                                                             color: TmgColors
                                                                 .statusGreen,
                                                             fontWeight:
@@ -2047,7 +2198,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                     label: const Text(
                                                       'Change PIN / Replace',
                                                       style: TextStyle(
-                                                        fontSize: 11.5,
+                                                        fontSize: 12,
                                                       ),
                                                     ),
                                                   ),
@@ -2065,7 +2216,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                     label: const Text(
                                                       'Revoke',
                                                       style: TextStyle(
-                                                        fontSize: 11.5,
+                                                        fontSize: 12,
                                                       ),
                                                     ),
                                                     onPressed: () {
@@ -2074,17 +2225,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                             branchId: branch.id,
                                                             workerId: w.id,
                                                           );
-                                                      ScaffoldMessenger.of(
+                                                      TmgMessenger.error(
                                                         context,
-                                                      ).showSnackBar(
-                                                        SnackBar(
-                                                          backgroundColor:
-                                                              TmgColors
-                                                                  .statusRed,
-                                                          content: Text(
-                                                            'Access revoked for ${w.name}. Their old PIN is now invalid.',
-                                                          ),
-                                                        ),
+                                                        'Access revoked for ${w.name}. Their old PIN is now invalid.',
                                                       );
                                                     },
                                                   ),
@@ -2111,14 +2254,14 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       const Icon(
                                         Icons.devices_other,
                                         color: TmgColors.primaryNavy,
-                                        size: 18,
+                                        size: 20,
                                       ),
                                       const SizedBox(width: 8),
                                       const Expanded(
                                         child: Text(
                                           'ACTIVE DEVICES & SECURITY CENTER',
                                           style: TextStyle(
-                                            fontWeight: FontWeight.bold,
+                                            fontWeight: FontWeight.w700,
                                             fontSize: 13,
                                           ),
                                         ),
@@ -2131,8 +2274,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                               ? 'This ID: ${snap.data!.substring(0, 10)}...'
                                               : '',
                                           style: const TextStyle(
-                                            fontSize: 10.5,
-                                            color: Colors.black54,
+                                            fontSize: 11,
+                                            color: TmgColors.textSecondary,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -2143,8 +2286,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   const Text(
                                     'Monitor phones & browsers signed into your business. Tap Revoke to immediately lock out a lost or dismissed staff device.',
                                     style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: Colors.black54,
+                                      fontSize: 12,
+                                      color: TmgColors.textSecondary,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
@@ -2182,11 +2325,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           Container(
                                             padding: const EdgeInsets.all(10),
                                             decoration: BoxDecoration(
-                                              color: Colors.grey.shade50,
+                                              color: TmgColors.bgLight,
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(12),
                                               border: Border.all(
-                                                color: Colors.black12,
+                                                color: TmgColors.border,
                                               ),
                                             ),
                                             child: Row(
@@ -2207,8 +2350,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                         '$agentLabel (Current Session)',
                                                         style: const TextStyle(
                                                           fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 12.5,
+                                                              FontWeight.w700,
+                                                          fontSize: 13,
                                                         ),
                                                       ),
                                                       Text(
@@ -2288,8 +2431,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                           ),
                                                       decoration: BoxDecoration(
                                                         color: dev.revoked
-                                                            ? Colors.red.shade50
-                                                            : Colors.white,
+                                                            ? TmgColors
+                                                                  .negativeSurface
+                                                            : TmgColors.onBrand,
                                                         borderRadius:
                                                             BorderRadius.circular(
                                                               10,
@@ -2299,7 +2443,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                               ? Colors
                                                                     .red
                                                                     .shade200
-                                                              : Colors.black12,
+                                                              : TmgColors
+                                                                    .border,
                                                         ),
                                                       ),
                                                       child: Row(
@@ -2314,7 +2459,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                                       .statusRed
                                                                 : TmgColors
                                                                       .primaryNavy,
-                                                            size: 19,
+                                                            size: 20,
                                                           ),
                                                           const SizedBox(
                                                             width: 10,
@@ -2408,7 +2553,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                           const Text(
                             'DAILY ATTENDANCE & AUDIT LOG (GREEN / GREY / RED)',
                             style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -2439,7 +2584,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   label,
                                   style: TextStyle(
                                     color: color,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -2450,7 +2595,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                         // SUB-TAB 2: MULTIMEDIA CHAT & MOMO BILLING
                         if (_subTab == 2) ...[
                           Card(
-                            color: Colors.indigo.shade50,
+                            color: TmgColors.infoSurface,
                             child: Padding(
                               padding: const EdgeInsets.all(12),
                               child: Column(
@@ -2473,15 +2618,15 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             Text(
                                               'SUBSCRIPTION: ${biz.planName} (${widget.store.formatMoney(biz.monthlyFeeUGX)}/mo)',
                                               style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 13,
                                               ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
                                               'Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}${pendingMoMoCount > 0 ? " \u2022 $pendingMoMoCount receipt(s) pending" : ""}',
                                               style: const TextStyle(
-                                                fontSize: 11.5,
+                                                fontSize: 12,
                                               ),
                                             ),
                                             if (biz.monthlyFeeUGX > 0) ...[
@@ -2495,7 +2640,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                               biz.monthlyFeeUGX)
                                                           .clamp(0.05, 1.0),
                                                   minHeight: 5,
-                                                  backgroundColor: Colors.white,
+                                                  backgroundColor:
+                                                      TmgColors.surface,
                                                   color:
                                                       biz.balanceRemainingUGX <=
                                                           0
@@ -2526,20 +2672,21 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             ),
                                         icon: const Icon(
                                           Icons.receipt_long,
-                                          size: 15,
+                                          size: 16,
                                         ),
                                         label: const Text(
                                           'Invoices',
                                           style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12,
                                           ),
                                         ),
                                       ),
                                       ElevatedButton.icon(
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: TmgColors.accentGold,
-                                          foregroundColor: Colors.black,
+                                          foregroundColor:
+                                              TmgColors.textPrimary,
                                         ),
                                         onPressed: () =>
                                             _showSubmitMoMoDialog(context, biz),
@@ -2550,8 +2697,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         label: const Text(
                                           'Pay / Upgrade',
                                           style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12,
                                           ),
                                         ),
                                       ),
@@ -2590,10 +2737,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   return Card(
                                     margin: const EdgeInsets.only(bottom: 6),
                                     color: isRejected
-                                        ? Colors.red.shade50
+                                        ? TmgColors.negativeSurface
                                         : isVerified
-                                        ? Colors.green.shade50
-                                        : Colors.amber.shade50,
+                                        ? TmgColors.activeSurface
+                                        : TmgColors.warningSurface,
                                     child: ListTile(
                                       dense: true,
                                       leading: Icon(
@@ -2607,8 +2754,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       title: Text(
                                         'Ref: ${p.transactionRef} \u2022 ${widget.store.formatMoney(p.amountUGX)}${p.requestedPlanName != null ? " (${p.requestedPlanName})" : ""}',
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
                                         ),
                                       ),
                                       subtitle: Text(
@@ -2618,7 +2765,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             ? 'Status: $statusLabel \u2014 Credited to your account.'
                                             : 'Status: $statusLabel \u2014 Will auto-activate once verified.',
                                         style: TextStyle(
-                                          fontSize: 10.5,
+                                          fontSize: 11,
                                           color: badgeColor,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -2778,7 +2925,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final ok = widget.store.updateWorkerCredentialsByBoss(
@@ -2789,13 +2936,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               );
               if (!ok) return;
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  backgroundColor: TmgColors.statusGreen,
-                  content: Text(
-                    'Updated ${nameCtrl.text.trim()} with new PIN! Old PIN is locked out.',
-                  ),
-                ),
+              TmgMessenger.success(
+                context,
+                'Updated ${nameCtrl.text.trim()} with new PIN! Old PIN is locked out.',
               );
             },
             child: const Text('Save New PIN'),
@@ -2876,7 +3019,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: () {
                           Navigator.pop(ctx);
@@ -2930,15 +3073,15 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: isUpgrade
-                            ? Colors.green.shade50
-                            : Colors.indigo.shade50,
+                            ? TmgColors.activeSurface
+                            : TmgColors.infoSurface,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '${isUpgrade ? "UPGRADE INCLUDES: " : "INCLUDES: "}${currentOpt['desc']}',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           color: isUpgrade
                               ? TmgColors.statusGreen
                               : TmgColors.primaryNavy,
@@ -2990,7 +3133,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.statusGreen,
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () {
                   final amt = double.tryParse(amountCtrl.text) ?? 0;
@@ -3003,15 +3146,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     requestedPlanFeeUGX: selectedTargetFee,
                   );
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: TmgColors.statusGreen,
-                      content: Text(
-                        isUpgrade
-                            ? 'Upgrade to $selectedTargetPlan submitted! Auto-activates once TMG Admin verifies Ref: ${refCtrl.text.trim().toUpperCase()}.'
-                            : 'MoMo receipt submitted! Status: PENDING VERIFICATION.',
-                      ),
-                    ),
+                  TmgMessenger.success(
+                    context,
+                    isUpgrade
+                        ? 'Upgrade to $selectedTargetPlan submitted! Auto-activates once TMG Admin verifies Ref: ${refCtrl.text.trim().toUpperCase()}.'
+                        : 'MoMo receipt submitted! Status: PENDING VERIFICATION.',
                   );
                 },
                 child: Text(
@@ -3030,13 +3169,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
   void _showAddBranchDialog(BuildContext context) {
     final biz = widget.store.activeBusiness;
     if (biz.branches.length >= biz.maxBranchesAllowed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: TmgColors.statusRed,
-          content: Text(
-            '${biz.planName} allows max ${biz.maxBranchesAllowed} branch(es). Upgrade your plan in Chat & Billing to add more branches!',
-          ),
-        ),
+      TmgMessenger.error(
+        context,
+        '${biz.planName} allows max ${biz.maxBranchesAllowed} branch(es). Upgrade your plan in Chat & Billing to add more branches!',
       );
       return;
     }
@@ -3095,13 +3230,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
 
   void _showAddWorkerDialog(BuildContext context, BusinessModel biz) {
     if (biz.totalWorkerCount >= biz.maxWorkersAllowed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: TmgColors.statusRed,
-          content: Text(
-            '${biz.planName} allows max ${biz.maxWorkersAllowed} staff member(s). Upgrade your plan in Chat & Billing to hire more staff!',
-          ),
-        ),
+      TmgMessenger.error(
+        context,
+        '${biz.planName} allows max ${biz.maxWorkersAllowed} staff member(s). Upgrade your plan in Chat & Billing to hire more staff!',
       );
       return;
     }
@@ -3147,7 +3278,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () {
                       Navigator.pop(ctx);
@@ -3235,100 +3366,6 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
     );
   }
 
-  Widget _kpiCard(String title, String value, Color color, {String? subtitle}) {
-    final upper = title.toUpperCase();
-    final icon = upper.contains('SALE') || upper.contains('REV')
-        ? Icons.payments_rounded
-        : upper.contains('PROFIT')
-        ? Icons.account_balance_wallet_rounded
-        : upper.contains('ITEM')
-        ? Icons.inventory_2_rounded
-        : Icons.receipt_long_rounded;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: TmgColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: TmgColors.deepNavy.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 3.5,
-            width: 36,
-            margin: const EdgeInsets.only(bottom: 10),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: TmgColors.textMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 16, color: color),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: const TextStyle(
-                color: TmgColors.deepNavy,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ),
-          if (subtitle != null && subtitle.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: TmgColors.textMuted,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   void _openGlobalEnterpriseSearch(BuildContext context) {
     final searchCtrl = TextEditingController();
     String filter = 'ALL';
@@ -3366,8 +3403,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                         child: Text(
                           'Global Enterprise Search',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
                           ),
                         ),
                       ),
@@ -3406,7 +3443,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             child: ChoiceChip(
                               label: Text(
                                 entry.$2,
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: 12),
                               ),
                               selected: filter == entry.$1,
                               onSelected: (_) =>
@@ -3422,7 +3459,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                         ? const Center(
                             child: Text(
                               'No matching records found.',
-                              style: TextStyle(color: Colors.black54),
+                              style: TextStyle(color: TmgColors.textSecondary),
                             ),
                           )
                         : ListView.separated(
@@ -3440,8 +3477,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   child: Text(
                                     hit.type.code.substring(0, 2),
                                     style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
                                       color: TmgColors.primaryNavy,
                                     ),
                                   ),
@@ -3449,19 +3486,19 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 title: Text(
                                   hit.title,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 13,
                                   ),
                                 ),
                                 subtitle: Text(
                                   "${hit.type.label} \u2022 ${hit.subtitle}",
-                                  style: const TextStyle(fontSize: 11.5),
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                                 trailing: Text(
                                   hit.amountOrMeta,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
                                     color: TmgColors.statusGreen,
                                   ),
                                 ),
@@ -3502,7 +3539,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                 const Expanded(
                   child: Text(
                     'Notification Center Outbox',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
                 IconButton(
@@ -3513,7 +3550,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
             ),
             const Text(
               'Local notification outbox only. WhatsApp, SMS and email delivery are not connected or confirmed.',
-              style: TextStyle(fontSize: 11.5, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
             ),
             const SizedBox(height: 10),
             Flexible(
@@ -3523,7 +3560,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                       child: Center(
                         child: Text(
                           'No notifications dispatched yet.',
-                          style: TextStyle(color: Colors.black54),
+                          style: TextStyle(color: TmgColors.textSecondary),
                         ),
                       ),
                     )
@@ -3542,28 +3579,28 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 : Icons.schedule,
                             color: n['channel'] == 'IN_APP'
                                 ? TmgColors.statusGreen
-                                : Colors.deepOrange,
-                            size: 18,
+                                : TmgColors.warning,
+                            size: 20,
                           ),
                           title: Text(
                             "${n['title']} (${n['channel']})",
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
                           ),
                           subtitle: Text(
                             n['body']?.toString() ?? '',
-                            style: const TextStyle(fontSize: 11.5),
+                            style: const TextStyle(fontSize: 12),
                           ),
                           trailing: Text(
                             n['channel'] == 'IN_APP'
                                 ? (n['status']?.toString() ?? 'LOCAL')
                                 : 'QUEUED \u2022 NOT CONFIRMED',
                             style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.deepOrange,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: TmgColors.warning,
                             ),
                           ),
                         );
@@ -3589,12 +3626,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
       child: Container(
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: TmgColors.onBrand,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withValues(alpha: 0.25)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: TmgColors.textPrimary.withValues(alpha: 0.03),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
@@ -3605,7 +3642,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
             CircleAvatar(
               radius: 17,
               backgroundColor: color.withValues(alpha: 0.12),
-              child: Icon(icon, size: 18, color: color),
+              child: Icon(icon, size: 20, color: color),
             ),
             const SizedBox(width: 9),
             Expanded(
@@ -3617,7 +3654,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
                   ),
@@ -3627,8 +3664,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10.5,
-                      color: Colors.black54,
+                      fontSize: 11,
+                      color: TmgColors.textSecondary,
                     ),
                   ),
                 ],
@@ -3707,8 +3744,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               const Text(
                 'EXECUTIVE MODULES & CONSULTING EXPORTS',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
                   color: TmgColors.primaryNavy,
                 ),
               ),
@@ -3727,6 +3764,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                         business: biz,
                         records: filteredRecords,
                         items: branchItems,
+                        language: SupportedLanguage.fromCode(
+                          widget.store.preferredLanguageCode,
+                        ),
                       );
                   SharePlus.instance.share(ShareParams(text: summary));
                 },
@@ -3735,7 +3775,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                 dense: true,
                 leading: const Icon(
                   Icons.picture_as_pdf,
-                  color: Colors.redAccent,
+                  color: TmgColors.negative,
                 ),
                 title: const Text(
                   'Export Consulting PDF Report',
@@ -3747,12 +3787,18 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     business: biz,
                     records: filteredRecords,
                     items: branchItems,
+                    language: SupportedLanguage.fromCode(
+                      widget.store.preferredLanguageCode,
+                    ),
                   );
                 },
               ),
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.table_chart, color: Colors.teal),
+                leading: const Icon(
+                  Icons.table_chart,
+                  color: TmgColors.positive,
+                ),
                 title: const Text(
                   'Export Excel Workbook (.xlsx)',
                   style: TextStyle(fontWeight: FontWeight.w600),
@@ -3763,6 +3809,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     business: biz,
                     records: filteredRecords,
                     items: branchItems,
+                    language: SupportedLanguage.fromCode(
+                      widget.store.preferredLanguageCode,
+                    ),
                   );
                 },
               ),
@@ -3795,7 +3844,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               ))
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.apartment, color: Colors.indigo),
+                  leading: const Icon(Icons.apartment, color: TmgColors.info),
                   title: const Text(
                     'Real Estate & Property Rentals',
                     style: TextStyle(fontWeight: FontWeight.w600),
@@ -3825,9 +3874,13 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                   ))
                 ListTile(
                   dense: true,
-                  leading: const Icon(
-                    Icons.medical_services,
-                    color: Colors.deepOrange,
+                  leading: Icon(
+                    biz.businessType.name == 'school'
+                        ? Icons.school
+                        : biz.businessType.name == 'restaurant'
+                        ? Icons.restaurant
+                        : Icons.medical_services,
+                    color: TmgColors.warning,
                   ),
                   title: Text(
                     '${(BusinessTypeConfig.configs[biz.businessType]?.primaryActionLabel ?? "Sector")} Module',
@@ -3869,7 +3922,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: const Color(0xFF0A192F),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: TmgColors.accentGold, width: 1.2),
           ),
           child: Column(
@@ -3887,9 +3940,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     child: Text(
                       'Personal Workspace \u2022 My Wallet ($ccy)',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13.5,
+                        color: TmgColors.onBrand,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
                       ),
                     ),
                   ),
@@ -3900,13 +3953,13 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF24A148),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       'Score: $score/100',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                        color: TmgColors.onBrand,
+                        fontWeight: FontWeight.w800,
                         fontSize: 11,
                       ),
                     ),
@@ -3917,8 +3970,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               Text(
                 'Income: ${CurrencyService.format(income, ccy)}  \u2022  Expenses: ${CurrencyService.format(expenses, ccy)}  \u2022  Net Saved: ${CurrencyService.format(netSavings, ccy)}',
                 style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 11.5,
+                  color: TmgColors.onBrandMuted,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -3929,24 +3982,22 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color(0xFF0F62FE).withValues(alpha: 0.4),
-            ),
+            color: TmgColors.onBrand,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: TmgColors.info.withValues(alpha: 0.4)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Row(
                 children: [
-                  Icon(Icons.lock_outline, color: Color(0xFF0F62FE), size: 19),
+                  Icon(Icons.lock_outline, color: TmgColors.info, size: 20),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Business Operations Locked (Personal Mode)',
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         fontSize: 13,
                         color: TmgColors.primaryNavy,
                       ),
@@ -3958,8 +4009,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
               const Text(
                 'POS Terminal, Barcode Inventory, Staff & Cashier PINs, Multi-Branch, and Marketplace Seller are locked on Personal accounts. Upgrade anytime without losing any of your data.',
                 style: TextStyle(
-                  fontSize: 11.5,
-                  color: Colors.black54,
+                  fontSize: 12,
+                  color: TmgColors.textSecondary,
                   height: 1.3,
                 ),
               ),
@@ -3984,21 +4035,21 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                       context: context,
                       currencyCode: biz.currencyCode,
                     ),
-                    icon: const Icon(Icons.workspace_premium, size: 17),
+                    icon: const Icon(Icons.workspace_premium, size: 16),
                     label: const Text(
                       'Upgrade Personal Premium',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
+                        fontSize: 12,
                       ),
                     ),
                   ),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F62FE),
-                      foregroundColor: Colors.white,
+                      backgroundColor: TmgColors.info,
+                      foregroundColor: TmgColors.onBrand,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
@@ -4008,14 +4059,14 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                       ),
                     ),
                     onPressed: () => _openUpgradeToBusinessDialog(context),
-                    icon: const Icon(Icons.storefront, size: 17),
+                    icon: const Icon(Icons.storefront, size: 16),
                     label: const Text(
                       'Start / Convert to Business',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -4045,8 +4096,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
           title: const Text(
             'Upgrade Personal to Business Workspace',
             style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
               color: TmgColors.primaryNavy,
             ),
           ),
@@ -4059,7 +4110,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                 children: [
                   const Text(
                     'All existing income, expenses, savings, and receipts stay intact on your exact same account ID and Owner PIN.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   if (err != null)
@@ -4069,7 +4123,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                         err!,
                         style: const TextStyle(
                           color: TmgColors.statusRed,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -4135,8 +4189,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F62FE),
-                foregroundColor: Colors.white,
+                backgroundColor: TmgColors.info,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final res = widget.store.upgradePersonalToBusiness(
@@ -4150,13 +4204,9 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                 } else {
                   Navigator.pop(ctx);
                   setState(() {});
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      backgroundColor: Color(0xFF24A148),
-                      content: Text(
-                        'Upgraded to Business Workspace! All your previous data was preserved.',
-                      ),
-                    ),
+                  TmgMessenger.success(
+                    context,
+                    'Upgraded to Business Workspace! All your previous data was preserved.',
                   );
                 }
               },

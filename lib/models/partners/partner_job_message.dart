@@ -22,16 +22,16 @@ class PartnerJobMessage {
   });
 
   Map<String, dynamic> toJson() => {
-        'messageId': messageId,
-        'jobId': jobId,
-        'businessId': businessId,
-        'partnerId': partnerId,
-        'senderRole': senderRole,
-        'senderName': senderName,
-        'body': body,
-        'attachmentUrl': attachmentUrl,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'messageId': messageId,
+    'jobId': jobId,
+    'businessId': businessId,
+    'partnerId': partnerId,
+    'senderRole': senderRole,
+    'senderName': senderName,
+    'body': body,
+    'attachmentUrl': attachmentUrl,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory PartnerJobMessage.fromJson(Map<String, dynamic> json) {
     return PartnerJobMessage(
@@ -43,7 +43,9 @@ class PartnerJobMessage {
       senderName: (json['senderName'] ?? '').toString(),
       body: (json['body'] ?? '').toString(),
       attachmentUrl: json['attachmentUrl']?.toString(),
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+
 import '../../models/document_governance_models.dart';
 import '../../models/enterprise_collaboration_models.dart';
 import '../../models/personal_finance_models.dart';
@@ -147,9 +148,12 @@ class EnterpriseCollaborationService {
     }
 
     // Resolve highest privilege among active grants for actorId
-    matchingGrants.sort((a, b) => b.accessLevel.index.compareTo(a.accessLevel.index));
+    matchingGrants.sort(
+      (a, b) => b.accessLevel.index.compareTo(a.accessLevel.index),
+    );
     final top = matchingGrants.first;
-    if (top.isExternalReviewer || top.accessLevel == ShareAccessLevel.externalReviewer) {
+    if (top.isExternalReviewer ||
+        top.accessLevel == ShareAccessLevel.externalReviewer) {
       return PermissionCheckResult(
         documentId: document.id,
         actorId: actorId,
@@ -250,7 +254,8 @@ class EnterpriseCollaborationService {
     if (isExternalReviewer && !spec.workflowsEnabled) {
       return GovernanceActionResult<DocumentShareGrant>(
         success: false,
-        error: 'External reviewer sharing requires Business or Enterprise tier.',
+        error:
+            'External reviewer sharing requires Business or Enterprise tier.',
         requiredUpgradeTier: 'business',
       );
     }
@@ -261,7 +266,9 @@ class EnterpriseCollaborationService {
       recipientId: recipientId.trim(),
       recipientName: recipientName.trim(),
       isExternalReviewer: isExternalReviewer,
-      accessLevel: isExternalReviewer ? ShareAccessLevel.externalReviewer : accessLevel,
+      accessLevel: isExternalReviewer
+          ? ShareAccessLevel.externalReviewer
+          : accessLevel,
       grantedBy: grantedBy,
       grantedAt: now,
       expiresAt: validFor != null ? now.add(validFor) : null,
@@ -281,11 +288,15 @@ class EnterpriseCollaborationService {
         'isExternalReviewer': isExternalReviewer,
       },
     );
-    return GovernanceActionResult<DocumentShareGrant>(success: true, data: grant);
+    return GovernanceActionResult<DocumentShareGrant>(
+      success: true,
+      data: grant,
+    );
   }
 
   /// Issues a time-boxed external reviewer session returning the one-time token while storing ONLY its SHA-256 hash.
-  GovernanceActionResult<ExternalReviewerInviteResult> createExternalReviewerSession({
+  GovernanceActionResult<ExternalReviewerInviteResult>
+  createExternalReviewerSession({
     required String tierKey,
     required TmgVaultDocument document,
     required String reviewerEmail,
@@ -297,7 +308,8 @@ class EnterpriseCollaborationService {
   }) {
     final rng = Random.secure();
     final rawBytes = List.generate(24, (int _) => rng.nextInt(256));
-    final rawToken = 'tmg_ext${rawBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
+    final rawToken =
+        'tmg_ext${rawBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
     final tokenHash = GovernanceSha256.hexDigest(rawToken);
     final shareRes = shareDocument(
       tierKey: tierKey,
@@ -351,7 +363,10 @@ class EnterpriseCollaborationService {
       performedBy: revokedBy,
       metadata: {'grantId': grantId, 'recipientId': updated.recipientId},
     );
-    return GovernanceActionResult<DocumentShareGrant>(success: true, data: updated);
+    return GovernanceActionResult<DocumentShareGrant>(
+      success: true,
+      data: updated,
+    );
   }
 
   /// Service-enforced document update: blocks viewers, commenters, and external reviewers.
@@ -389,7 +404,10 @@ class EnterpriseCollaborationService {
       performedBy: actorId,
       metadata: {'source': access.source},
     );
-    return GovernanceActionResult<TmgVaultDocument>(success: true, data: updated);
+    return GovernanceActionResult<TmgVaultDocument>(
+      success: true,
+      data: updated,
+    );
   }
 
   /// Service-enforced document version creation: hard-blocks external reviewers and non-editors.
@@ -567,7 +585,10 @@ class EnterpriseCollaborationService {
         'isExternal': access.isExternalReviewer,
       },
     );
-    return GovernanceActionResult<DocumentComment>(success: true, data: comment);
+    return GovernanceActionResult<DocumentComment>(
+      success: true,
+      data: comment,
+    );
   }
 
   GovernanceActionResult<DocumentComment> editComment({
@@ -604,7 +625,10 @@ class EnterpriseCollaborationService {
       performedBy: actorId,
       metadata: {'commentId': commentId},
     );
-    return GovernanceActionResult<DocumentComment>(success: true, data: updated);
+    return GovernanceActionResult<DocumentComment>(
+      success: true,
+      data: updated,
+    );
   }
 
   GovernanceActionResult<bool> deleteComment({
@@ -622,7 +646,8 @@ class EnterpriseCollaborationService {
       );
     }
     final current = _comments[idx];
-    if (current.authorId != actorId && actorRole != WorkflowRole.administrator) {
+    if (current.authorId != actorId &&
+        actorRole != WorkflowRole.administrator) {
       return const GovernanceActionResult<bool>(
         success: false,
         error: 'Only the author or an administrator can delete this comment.',
@@ -641,7 +666,7 @@ class EnterpriseCollaborationService {
   }
 
   /// Line-by-line redline comparison between two immutable DocumentVersion snapshots.
-    static DocumentVersionComparison compareVersions({
+  static DocumentVersionComparison compareVersions({
     required DocumentVersion older,
     required DocumentVersion newer,
   }) {
@@ -760,43 +785,59 @@ class EnterpriseCollaborationService {
         .map((g) => g.toMap())
         .toList();
 
-    final timeline = <Map<String, dynamic>>[
-      ...auditTrail.map((a) => {
-            'type': 'audit',
-            'timestamp': a.timestamp.toUtc().toIso8601String(),
-            'actor': a.performedBy,
-            'action': a.action,
-            'details': a.toMap(),
-          }),
-      ...docComments.map((c) => {
-            'type': 'comment',
-            'timestamp': c.createdAt.toUtc().toIso8601String(),
-            'actor': c.authorId,
-            'action': 'CommentAdded',
-            'details': c.toMap(),
-          }),
-      ...docGrants.map((g) => {
-            'type': 'share_grant',
-            'timestamp': g.grantedAt.toUtc().toIso8601String(),
-            'actor': g.grantedBy,
-            'action': g.isExternalReviewer ? 'ExternalReviewerInvited' : 'ShareGranted',
-            'details': g.toMap(),
-          }),
-      ...versions.map((v) => {
-            'type': 'version',
-            'timestamp': v.createdAt.toUtc().toIso8601String(),
-            'actor': v.createdBy,
-            'action': 'VersionCreated',
-            'details': v.toMap(),
-          }),
-      ...sigs.map((s) => {
-            'type': 'signature',
-            'timestamp': s.signedAt.toUtc().toIso8601String(),
-            'actor': s.signerId,
-            'action': 'DocumentSigned',
-            'details': s.toMap(),
-          }),
-    ]..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
+    final timeline =
+        <Map<String, dynamic>>[
+          ...auditTrail.map(
+            (a) => {
+              'type': 'audit',
+              'timestamp': a.timestamp.toUtc().toIso8601String(),
+              'actor': a.performedBy,
+              'action': a.action,
+              'details': a.toMap(),
+            },
+          ),
+          ...docComments.map(
+            (c) => {
+              'type': 'comment',
+              'timestamp': c.createdAt.toUtc().toIso8601String(),
+              'actor': c.authorId,
+              'action': 'CommentAdded',
+              'details': c.toMap(),
+            },
+          ),
+          ...docGrants.map(
+            (g) => {
+              'type': 'share_grant',
+              'timestamp': g.grantedAt.toUtc().toIso8601String(),
+              'actor': g.grantedBy,
+              'action': g.isExternalReviewer
+                  ? 'ExternalReviewerInvited'
+                  : 'ShareGranted',
+              'details': g.toMap(),
+            },
+          ),
+          ...versions.map(
+            (v) => {
+              'type': 'version',
+              'timestamp': v.createdAt.toUtc().toIso8601String(),
+              'actor': v.createdBy,
+              'action': 'VersionCreated',
+              'details': v.toMap(),
+            },
+          ),
+          ...sigs.map(
+            (s) => {
+              'type': 'signature',
+              'timestamp': s.signedAt.toUtc().toIso8601String(),
+              'actor': s.signerId,
+              'action': 'DocumentSigned',
+              'details': s.toMap(),
+            },
+          ),
+        ]..sort(
+          (a, b) =>
+              (a['timestamp'] as String).compareTo(b['timestamp'] as String),
+        );
 
     final payload = <String, dynamic>{
       'schemaVersion': 'tmg_compliance_export_v2',

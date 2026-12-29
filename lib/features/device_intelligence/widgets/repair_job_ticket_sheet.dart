@@ -17,6 +17,8 @@ import '../../../services/exports/receipt_print_service.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../services/device_intelligence_engine.dart';
 
+import '../../../widgets/tmg_messenger.dart';
+
 class RepairTicketRecord {
   final String ticketId;
   final String branchId;
@@ -86,12 +88,15 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
   void initState() {
     super.initState();
     final bizSector = widget.store.activeBusiness.businessType;
-    final effectiveSchemaSector = (bizSector == BusinessType.hardware ||
+    final effectiveSchemaSector =
+        (bizSector == BusinessType.hardware ||
             bizSector == BusinessType.service ||
             bizSector == BusinessType.logistics)
         ? bizSector
         : BusinessType.service;
-    _sectorSchema = IndustryFormMetadataRegistry.schemaFor(effectiveSchemaSector);
+    _sectorSchema = IndustryFormMetadataRegistry.schemaFor(
+      effectiveSchemaSector,
+    );
     for (final f in _sectorSchema.fields) {
       if (f.fieldType == SectorFieldType.dropdown && f.options.isNotEmpty) {
         _sectorDropdowns[f.key] = f.options.first;
@@ -249,10 +254,9 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
       currencyCode: biz.currencyCode,
     );
     if (wa == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Add a valid customer phone number for WhatsApp.'),
-        ),
+      TmgMessenger.info(
+        context,
+        'Add a valid customer phone number for WhatsApp.',
       );
       return;
     }
@@ -329,7 +333,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
       builder: (ctx, scrollCtrl) => Container(
         padding: const EdgeInsets.all(16),
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: TmgColors.onBrand,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: ListView(
@@ -340,25 +344,25 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                 const Icon(
                   Icons.build_circle,
                   color: TmgColors.primaryNavy,
-                  size: 22,
+                  size: 20,
                 ),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
                     'Repair Job Tickets & Spare Parts',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: () =>
                       setState(() => _showIntakeForm = !_showIntakeForm),
                   icon: Icon(
                     _showIntakeForm ? Icons.close : Icons.add,
-                    size: 17,
+                    size: 16,
                   ),
                   label: Text(_showIntakeForm ? 'Cancel' : 'New Ticket'),
                 ),
@@ -367,12 +371,12 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
             const SizedBox(height: 4),
             const Text(
               'Auto-links Device Studio diagnostics, deducts branch spare parts, sends WhatsApp updates, and bills to POS.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
             ),
             if (_showIntakeForm) ...[
               const SizedBox(height: 12),
               Card(
-                color: const Color(0xFFF8FAFC),
+                color: TmgColors.background,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -384,7 +388,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
+                            color: TmgColors.negativeSurface,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: TmgColors.statusRed),
                           ),
@@ -447,9 +451,13 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                             ),
                             TextField(
                               controller: _laborCtrl,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               decoration: InputDecoration(
-                                labelText: 'Labor Fee (${widget.store.activeBusiness.currencyCode})',
+                                labelText:
+                                    'Labor Fee (${widget.store.activeBusiness.currencyCode})',
                                 border: const OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -470,7 +478,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                         const Text(
                           'Attach Spare Parts from Branch Catalog:',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -509,12 +517,12 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.statusGreen,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: _createTicket,
                           icon: const Icon(
                             Icons.check_circle_outline,
-                            size: 18,
+                            size: 20,
                           ),
                           label: const Text('Save Repair Ticket & Sync'),
                         ),
@@ -531,7 +539,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                 child: Center(
                   child: Text(
                     'No active repair tickets yet. Tap "New Ticket" to log a device intake.',
-                    style: TextStyle(color: Colors.black54),
+                    style: TextStyle(color: TmgColors.textSecondary),
                   ),
                 ),
               )
@@ -550,8 +558,8 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                               child: Text(
                                 '${t.ticketId} - ${t.deviceModel} (${t.serialOrImei})',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
                                 ),
                               ),
                             ),
@@ -573,7 +581,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                                             s,
                                             style: TextStyle(
                                               fontSize: 12,
-                                              fontWeight: FontWeight.bold,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                           ),
                                         ),
@@ -591,14 +599,14 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                           'Customer: ${t.customerName}${t.customerPhone.isNotEmpty ? " (${t.customerPhone})" : ""} - ${DateFormat('dd MMM HH:mm').format(t.createdAt)}',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.black87,
+                            color: TmgColors.textPrimary,
                           ),
                         ),
                         Text(
                           'Scope: ${t.faultNotes} - Parts: ${t.spareParts.length} - Total: ${widget.store.formatMoney(t.grandTotal)}',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.black54,
+                            color: TmgColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -610,24 +618,24 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                               onPressed: () => _sendWhatsAppStatus(t),
                               icon: const Icon(
                                 Icons.chat,
-                                size: 15,
+                                size: 16,
                                 color: Color(0xFF16A34A),
                               ),
                               label: const Text(
                                 'WhatsApp Update',
-                                style: TextStyle(fontSize: 11.5),
+                                style: TextStyle(fontSize: 12),
                               ),
                             ),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: TmgColors.primaryNavy,
-                                foregroundColor: Colors.white,
+                                foregroundColor: TmgColors.onBrand,
                               ),
                               onPressed: () => _sendTicketToPosCart(t),
-                              icon: const Icon(Icons.point_of_sale, size: 15),
+                              icon: const Icon(Icons.point_of_sale, size: 16),
                               label: const Text(
                                 'Bill to POS Cart',
-                                style: TextStyle(fontSize: 11.5),
+                                style: TextStyle(fontSize: 12),
                               ),
                             ),
                           ],

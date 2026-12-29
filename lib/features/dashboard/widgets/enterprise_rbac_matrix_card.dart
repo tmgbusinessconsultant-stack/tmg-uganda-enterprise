@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../services/security/enterprise_rbac_engine.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class EnterpriseRbacMatrixCard extends StatefulWidget {
   final String businessId;
@@ -32,22 +35,28 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
       key: const Key('enterprise_rbac_matrix_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.14)),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF0F294A).withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.admin_panel_settings_outlined, size: 18, color: Color(0xFF0F294A)),
+              const Icon(
+                Icons.admin_panel_settings_outlined,
+                size: 20,
+                color: Color(0xFF0F294A),
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'Enterprise RBAC & Granular Permission Matrix (12 Roles)',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F294A),
                   ),
@@ -55,7 +64,11 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
               ),
               Text(
                 '$grantedCount/$totalPossible Grants',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.positive,
+                ),
               ),
             ],
           ),
@@ -63,23 +76,28 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              EnterpriseRole.accountingManager,
-              EnterpriseRole.procurementManager,
-              EnterpriseRole.hrManager,
-              EnterpriseRole.complianceOfficer,
-              EnterpriseRole.branchManager,
-              EnterpriseRole.auditorReadOnly,
-              EnterpriseRole.workerCashier,
-            ].map((role) {
-              final selected = role == _selectedRole;
-              return ChoiceChip(
-                key: ValueKey('rbac_role_chip_${role.code}'),
-                label: Text(role.label, style: const TextStyle(fontSize: 11)),
-                selected: selected,
-                onSelected: (bool _) => setState(() => _selectedRole = role),
-              );
-            }).toList(),
+            children:
+                [
+                  EnterpriseRole.accountingManager,
+                  EnterpriseRole.procurementManager,
+                  EnterpriseRole.hrManager,
+                  EnterpriseRole.complianceOfficer,
+                  EnterpriseRole.branchManager,
+                  EnterpriseRole.auditorReadOnly,
+                  EnterpriseRole.workerCashier,
+                ].map((role) {
+                  final selected = role == _selectedRole;
+                  return ChoiceChip(
+                    key: ValueKey('rbac_role_chip_${role.code}'),
+                    label: Text(
+                      role.label,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    selected: selected,
+                    onSelected: (bool _) =>
+                        setState(() => _selectedRole = role),
+                  );
+                }).toList(),
           ),
           const SizedBox(height: 10),
           ...EnterpriseModule.values.map((mod) {
@@ -89,7 +107,7 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Column(
@@ -97,7 +115,11 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
                 children: [
                   Text(
                     mod.label,
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F294A)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F294A),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Wrap(
@@ -111,7 +133,9 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
                         action: act,
                       );
                       return InkWell(
-                        key: ValueKey('rbac_perm_${_selectedRole.code}_${mod.name}_${act.name}'),
+                        key: ValueKey(
+                          'rbac_perm_${_selectedRole.code}_${mod.name}_${act.name}',
+                        ),
                         onTap: () async {
                           await EnterpriseRbacEngine.setCustomOverride(
                             businessId: widget.businessId,
@@ -123,28 +147,38 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
                           );
                           if (!mounted) return;
                           setState(() {
-                            _statusMsg = '${_selectedRole.label}: ${mod.label} [${act.label}] -> ${!allowed ? "ALLOWED" : "REVOKED"}.';
+                            _statusMsg =
+                                '${_selectedRole.label}: ${mod.label} [${act.label}] -> ${!allowed ? "ALLOWED" : "REVOKED"}.';
                           });
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: allowed
-                                ? const Color(0xFF16A34A).withValues(alpha: 0.14)
-                                : const Color(0xFF94A3B8).withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(6),
+                                ? const Color(0xFF16A34A)
+                                      .withValues(alpha: 0.14)
+                                : const Color(0xFF94A3B8)
+                                      .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: allowed
-                                  ? const Color(0xFF16A34A).withValues(alpha: 0.5)
-                                  : const Color(0xFF94A3B8).withValues(alpha: 0.4),
+                                  ? const Color(0xFF16A34A)
+                                        .withValues(alpha: 0.5)
+                                  : const Color(0xFF94A3B8)
+                                        .withValues(alpha: 0.4),
                             ),
                           ),
                           child: Text(
                             '${allowed ? "ALLOW" : "DENY"} ${act.label}',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: allowed ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                              color: allowed
+                                  ? const Color(0xFF15803D)
+                                  : const Color(0xFF64748B),
                             ),
                           ),
                         ),
@@ -162,12 +196,16 @@ class _EnterpriseRbacMatrixCardState extends State<EnterpriseRbacMatrixCard> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: TmgColors.positive.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 _statusMsg!,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F294A),
+                ),
               ),
             ),
           ],

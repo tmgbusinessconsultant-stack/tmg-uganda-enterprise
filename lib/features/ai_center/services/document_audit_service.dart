@@ -13,13 +13,14 @@ class DocumentAuditService {
     _events
       ..clear()
       ..addAll(
-        rawList
-            .whereType<Map<dynamic, dynamic>>()
-            .map((m) => DocumentAuditEvent.fromJson(Map<String, dynamic>.from(m))),
+        rawList.whereType<Map<dynamic, dynamic>>().map(
+          (m) => DocumentAuditEvent.fromJson(Map<String, dynamic>.from(m)),
+        ),
       );
   }
 
-  List<Map<String, dynamic>> toJsonList() => _events.map((e) => e.toJson()).toList();
+  List<Map<String, dynamic>> toJsonList() =>
+      _events.map((e) => e.toJson()).toList();
 
   void record({
     required TmgUserContext user,

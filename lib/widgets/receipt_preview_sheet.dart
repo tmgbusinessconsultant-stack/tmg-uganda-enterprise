@@ -17,22 +17,6 @@ import '../models/pos_receipt_model.dart';
 import '../services/exports/receipt_print_service.dart';
 import '../services/offline/tmg_store.dart';
 
-Future<void> _prepareArabicRtlReceiptIfNeeded({
-  required BusinessModel biz,
-  required PosReceiptModel receipt,
-  required bool isGlobal,
-  required SupportedLanguage resolvedLang,
-}) async {
-  if (resolvedLang == SupportedLanguage.arabic) {
-    await ReceiptPrintService.buildArabicRtlReceiptPdfBytes(
-      business: biz,
-      receipt: receipt,
-      isGlobal: isGlobal,
-    );
-    AdoptionTelemetryStore.recordRtlPdfRender(succeeded: true);
-  }
-}
-
 enum PosReceiptRegistrationState { notAttempted, pending, confirmed, failed }
 
 final Map<String, PosReceiptRegistrationState> _receiptRegistrationStates =
@@ -110,312 +94,357 @@ void showReceiptPreviewSheet(
     receipt.customerPhone,
     currencyCode: biz.currencyCode,
   );
-  final resolvedLang = LanguagePrecedenceEngine.resolve(
+  CustomerModel? customer;
+  for (final x in store.allCustomers) {
+    if (x.id == receipt.customerId) customer = x;
+  }
+  var selectedLang = LanguagePrecedenceEngine.resolve(
+    customerManualSelection: SupportedLanguage.tryParse(
+      customer?.preferredLanguage,
+    ),
+    staffManualSelection: SupportedLanguage.tryParse(
+      store.preferredLanguageCode,
+    ),
+    aiDetectedLanguage: LanguagePrecedenceEngine.detectFromText(
+      receipt.customerName,
+    ),
     businessDefaultLanguage: SupportedLanguage.tryParse(biz.defaultLanguage),
   );
-  AdoptionTelemetryStore.recordLanguageUsage(language: resolvedLang);
+  AdoptionTelemetryStore.recordLanguageUsage(language: selectedLang);
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'RECEIPT \u2022 ${receipt.receiptNumber}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(ctx),
-              ),
-            ],
-          ),
-          Text(
-            '${receipt.businessName ?? biz.businessName} (${receipt.branchName}) \u2022 Cashier: ${receipt.cashierName}',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-            ),
-          ),
-          Text(
-            'Customer: ${receipt.customerName}${receipt.maskedCustomerPhone.isNotEmpty ? " (${receipt.maskedCustomerPhone})" : ""} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}',
-            style: const TextStyle(fontSize: 12, color: Colors.black54),
-          ),
-          const Divider(),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 220),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: receipt.items.length,
-              itemBuilder: (_, i) {
-                final line = receipt.items[i];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${line.quantity}x ${line.name} (@ ${fmt.format(line.unitPriceUGX)})',
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ),
-                      Text(
-                        store.formatMoney(line.lineTotalUGX),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheetState) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'RECEIPT \u2022 ${receipt.receiptNumber}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
                   ),
-                );
-              },
-            ),
-          ),
-          const Divider(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Subtotal:'),
-              Text(store.formatMoney(receipt.subtotalUGX)),
-            ],
-          ),
-          if (receipt.discountUGX > 0)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Discount (${receipt.discountLabel ?? "Promo"}):',
-                  style: const TextStyle(color: Colors.deepOrange),
                 ),
-                Text(
-                  '-${store.formatMoney(receipt.discountUGX)}',
-                  style: const TextStyle(color: Colors.deepOrange),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(ctx),
                 ),
               ],
             ),
-          if (receipt.taxAmount > 0)
+            Text(
+              '${receipt.businessName ?? biz.businessName} (${receipt.branchName}) \u2022 Cashier: ${receipt.cashierName}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: TmgColors.textPrimary,
+              ),
+            ),
+            Text(
+              'Customer: ${receipt.customerName}${receipt.maskedCustomerPhone.isNotEmpty ? " (${receipt.maskedCustomerPhone})" : ""} \u2022 ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: TmgColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Client language:',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  ),
+                ),
+                for (final lang in SupportedLanguage.values)
+                  ChoiceChip(
+                    label: Text(lang.code.toUpperCase()),
+                    selected: selectedLang == lang,
+                    onSelected: (_) {
+                      setSheetState(() => selectedLang = lang);
+                      store.setCustomerPreferredLanguage(
+                        receipt.customerId,
+                        lang.code,
+                      );
+                    },
+                  ),
+              ],
+            ),
+            const Divider(),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 220),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: receipt.items.length,
+                itemBuilder: (_, i) {
+                  final line = receipt.items[i];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${line.quantity}x ${line.name} (@ ${fmt.format(line.unitPriceUGX)})',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                        Text(
+                          store.formatMoney(line.lineTotalUGX),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            const Divider(),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Tax / VAT (${receipt.taxRatePercent.toStringAsFixed(1)}%${receipt.taxInclusive ? " incl." : ""}):',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                Text(
-                  store.formatMoney(receipt.taxAmount),
-                  style: const TextStyle(fontSize: 12),
-                ),
+                const Text('Subtotal:'),
+                Text(store.formatMoney(receipt.subtotalUGX)),
               ],
             ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'FINAL TOTAL:',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              Text(
-                store.formatMoney(receipt.finalTotalUGX),
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 17,
-                  color: TmgColors.statusGreen,
-                ),
-              ),
-            ],
-          ),
-          if (receipt.paymentTenders.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            ...receipt.paymentTenders.map(
-              (t) => Row(
+            if (receipt.discountUGX > 0)
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Paid via ${t.method.displayNameFor(isGlobal: isGlobal)}:',
-                    style: const TextStyle(fontSize: 12),
+                    'Discount (${receipt.discountLabel ?? "Promo"}):',
+                    style: const TextStyle(color: TmgColors.warning),
                   ),
                   Text(
-                    store.formatMoney(t.amount),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    '-${store.formatMoney(receipt.discountUGX)}',
+                    style: const TextStyle(color: TmgColors.warning),
                   ),
                 ],
               ),
-            ),
-          ],
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Chip(
-                backgroundColor: receipt.isCreditSale
-                    ? Colors.orange.shade100
-                    : Colors.green.shade100,
-                label: Text(
-                  'Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}',
+            if (receipt.taxAmount > 0)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Tax / VAT (${receipt.taxRatePercent.toStringAsFixed(1)}%${receipt.taxInclusive ? " incl." : ""}):',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    store.formatMoney(receipt.taxAmount),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'FINAL TOTAL:',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+                Text(
+                  store.formatMoney(receipt.finalTotalUGX),
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: TmgColors.statusGreen,
                   ),
                 ),
+              ],
+            ),
+            if (receipt.paymentTenders.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              ...receipt.paymentTenders.map(
+                (t) => Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Paid via ${t.method.displayNameFor(isGlobal: isGlobal)}:',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    Text(
+                      store.formatMoney(t.amount),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (receipt.receiptSignature != null &&
-                  receipt.receiptSignature!.isNotEmpty)
+            ],
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
                 Chip(
-                  backgroundColor: Colors.blueGrey.shade50,
+                  backgroundColor: receipt.isCreditSale
+                      ? TmgColors.warningSurface
+                      : TmgColors.activeSurface,
                   label: Text(
-                    'Sig: ${receipt.receiptSignature}',
+                    'Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}',
                     style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
                     ),
                   ),
                 ),
-              ActionChip(
-                avatar: const Icon(
-                  Icons.qr_code_2,
-                  size: 16,
-                  color: Color(0xFF0F766E),
-                ),
-                label: const Text(
-                  'QR Product Passport',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-                ),
-                onPressed: () => launchUrl(
-                  Uri.parse(receipt.qrPassportUrl),
-                  mode: LaunchMode.externalApplication,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+                if (receipt.receiptSignature != null &&
+                    receipt.receiptSignature!.isNotEmpty)
+                  Chip(
+                    backgroundColor: TmgColors.bgLight,
+                    label: Text(
+                      'Sig: ${receipt.receiptSignature}',
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11,
+                      ),
+                    ),
                   ),
-                  onPressed: () {
-                    CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(
-                      businessId: biz.id,
-                      branchId: receipt.branchId,
-                      customerId: receipt.customerId ?? 'GUEST',
-                      recipient: receipt.customerName,
-                      channel: 'PDF',
-                      templateUsed: 'RECEIPT',
-                      actorRole: store.currentUserRole ?? 'WORKER',
-                      actorName: receipt.cashierName,
-                      customAuditEvent: 'CUSTOMER_RECEIPT_PRINTED',
-                    );
-                    ReceiptPrintService.printReceiptPdf(
-                      business: biz,
-                      receipt: receipt,
-                      isGlobal: isGlobal,
-                    );
-                  },
-                  icon: const Icon(Icons.print, size: 18),
-                  label: const Text('Print PDF'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: TmgColors.statusGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+                ActionChip(
+                  avatar: const Icon(
+                    Icons.qr_code_2,
+                    size: 16,
+                    color: Color(0xFF0F766E),
                   ),
-                  onPressed: () {
-                    CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(
-                      businessId: biz.id,
-                      branchId: receipt.branchId,
-                      customerId: receipt.customerId ?? 'GUEST',
-                      recipient: receipt.customerName,
-                      channel: 'PDF',
-                      templateUsed: 'RECEIPT',
-                      actorRole: store.currentUserRole ?? 'WORKER',
-                      actorName: receipt.cashierName,
-                      customAuditEvent: 'CUSTOMER_RECEIPT_SHARED',
-                    );
-                    _prepareArabicRtlReceiptIfNeeded(
-                      biz: biz,
-                      receipt: receipt,
-                      isGlobal: isGlobal,
-                      resolvedLang: resolvedLang,
-                    );
-                    ReceiptPrintService.shareReceiptPdf(
-                      business: biz,
-                      receipt: receipt,
-                      isGlobal: isGlobal,
-                    );
-                  },
-                  icon: const Icon(Icons.picture_as_pdf, size: 18),
-                  label: const Text('Share PDF'),
+                  label: const Text(
+                    'QR Product Passport',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                  onPressed: () => launchUrl(
+                    Uri.parse(receipt.qrPassportUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          if (waDigits != null) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF15803D),
-                  side: const BorderSide(color: Color(0xFF16A34A)),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                ),
-                onPressed: () {
-                  final text = ReceiptPrintService.buildWhatsAppReceiptText(
-                    business: biz,
-                    receipt: receipt,
-                    isGlobal: isGlobal,
-                  );
-                  CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(
-                    businessId: biz.id,
-                    branchId: receipt.branchId,
-                    customerId: receipt.customerId ?? 'GUEST',
-                    recipient: '+$waDigits',
-                    channel: 'WHATSAPP',
-                    templateUsed: 'RECEIPT',
-                    actorRole: store.currentUserRole ?? 'WORKER',
-                    actorName: receipt.cashierName,
-                  );
-                  final uri = Uri.https('wa.me', '/$waDigits', {'text': text});
-                  launchUrl(
-                    uri,
-                    mode: kIsWeb
-                        ? LaunchMode.platformDefault
-                        : LaunchMode.externalApplication,
-                    webOnlyWindowName: '_blank',
-                  );
-                },
-                icon: const Icon(Icons.chat, size: 17),
-                label: Text('Send Direct WhatsApp to ${receipt.customerPhone}'),
-              ),
+              ],
             ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TmgColors.primaryNavy,
+                      foregroundColor: TmgColors.onBrand,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    onPressed: () {
+                      CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(
+                        businessId: biz.id,
+                        branchId: receipt.branchId,
+                        customerId: receipt.customerId ?? 'GUEST',
+                        recipient: receipt.customerName,
+                        channel: 'PDF',
+                        templateUsed: 'RECEIPT',
+                        actorRole: store.currentUserRole ?? 'WORKER',
+                        actorName: receipt.cashierName,
+                        customAuditEvent: 'CUSTOMER_RECEIPT_PRINTED',
+                      );
+                      ReceiptPrintService.printReceiptPdf(
+                        business: biz,
+                        receipt: receipt,
+                        isGlobal: isGlobal,
+                        language: selectedLang,
+                      );
+                    },
+                    icon: const Icon(Icons.print, size: 20),
+                    label: const Text('Print PDF'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TmgColors.statusGreen,
+                      foregroundColor: TmgColors.onBrand,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    onPressed: () {
+                      CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(
+                        businessId: biz.id,
+                        branchId: receipt.branchId,
+                        customerId: receipt.customerId ?? 'GUEST',
+                        recipient: receipt.customerName,
+                        channel: 'PDF',
+                        templateUsed: 'RECEIPT',
+                        actorRole: store.currentUserRole ?? 'WORKER',
+                        actorName: receipt.cashierName,
+                        customAuditEvent: 'CUSTOMER_RECEIPT_SHARED',
+                      );
+                      ReceiptPrintService.shareReceiptPdf(
+                        business: biz,
+                        receipt: receipt,
+                        isGlobal: isGlobal,
+                        language: selectedLang,
+                      );
+                    },
+                    icon: const Icon(Icons.picture_as_pdf, size: 20),
+                    label: const Text('Share PDF'),
+                  ),
+                ),
+              ],
+            ),
+            if (waDigits != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF15803D),
+                    side: const BorderSide(color: Color(0xFF16A34A)),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                  onPressed: () {
+                    final text =
+                        ReceiptPrintService.buildLocalizedWhatsAppReceiptText(
+                          business: biz,
+                          receipt: receipt,
+                          language: selectedLang,
+                          isGlobal: isGlobal,
+                        );
+                    CustomerDeliveryIntelligenceEngine.recordOutboundDelivery(
+                      businessId: biz.id,
+                      branchId: receipt.branchId,
+                      customerId: receipt.customerId ?? 'GUEST',
+                      recipient: '+$waDigits',
+                      channel: 'WHATSAPP',
+                      templateUsed: 'RECEIPT',
+                      actorRole: store.currentUserRole ?? 'WORKER',
+                      actorName: receipt.cashierName,
+                    );
+                    final uri = Uri.https('wa.me', '/$waDigits', {
+                      'text': text,
+                    });
+                    launchUrl(
+                      uri,
+                      mode: kIsWeb
+                          ? LaunchMode.platformDefault
+                          : LaunchMode.externalApplication,
+                      webOnlyWindowName: '_blank',
+                    );
+                  },
+                  icon: const Icon(Icons.chat, size: 16),
+                  label: Text(
+                    'Send Direct WhatsApp to ${receipt.customerPhone}',
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     ),
   );

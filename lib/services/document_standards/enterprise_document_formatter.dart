@@ -1,4 +1,5 @@
 import '../../core/config/market_config.dart';
+import 'ai_document_design_registry.dart';
 import 'document_branding_engine.dart';
 import 'document_cover_page_builder.dart';
 import 'document_quality_scorer.dart';
@@ -17,14 +18,41 @@ class EnterpriseDocumentFormatter {
     String clientOrganization = 'Client Enterprise',
     String preparedFor = 'Executive Leadership & Stakeholders',
     DateTime? generatedAt,
+  }) => formatDeliverableScored(
+    slug: slug,
+    title: title,
+    userBrief: userBrief,
+    coreBody: coreBody,
+    marketConfig: marketConfig,
+    workspaceRole: workspaceRole,
+    clientOrganization: clientOrganization,
+    preparedFor: preparedFor,
+    generatedAt: generatedAt,
+  ).text;
+
+  static ({String text, DocumentQualityScore score}) formatDeliverableScored({
+    required String slug,
+    required String title,
+    required String userBrief,
+    required String coreBody,
+    required MarketConfig marketConfig,
+    String workspaceRole = 'BOSS',
+    String clientOrganization = 'Client Enterprise',
+    String preparedFor = 'Executive Leadership & Stakeholders',
+    DateTime? generatedAt,
   }) {
     if (coreBody.contains(DocumentBrandingEngine.studioName) &&
         coreBody.contains('TMG AI QUALITY SCORE')) {
-      return coreBody;
+      return (
+        text: coreBody,
+        score: DocumentQualityScorer.evaluate(slug: slug, content: coreBody),
+      );
     }
     final now = (generatedAt ?? DateTime.now()).toUtc();
     final formattedDate = DocumentVersioningEngine.formatDate(now);
-    final classificationEnum = DocumentBrandingEngine.resolveClassification(slug);
+    final classificationEnum = DocumentBrandingEngine.resolveClassification(
+      slug,
+    );
     final classification = classificationEnum.label;
     final documentId = DocumentBrandingEngine.generateDocumentId(
       slug: slug,
@@ -60,52 +88,41 @@ class EnterpriseDocumentFormatter {
     var normalizedBody = sanitizeText(coreBody);
     if (slug == 'business-contracts' &&
         !normalizedBody.toLowerCase().contains('qualified legal counsel')) {
-      normalizedBody = '$normalizedBody\n\n'
+      normalizedBody =
+          '$normalizedBody\n\n'
           'IMPORTANT:\n'
           'This document is an AI-generated business draft.\n'
           'It must be reviewed by qualified legal counsel before execution.';
     }
-    final initialVersionControl =
-        DocumentVersioningEngine.buildVersionControlBlock(
-      documentId: documentId,
-      ownerRole: ownerRole,
-      generatedAt: now,
-      version: '1.0',
-      revision: 0,
-      status: 'Draft',
-      approvalStatus: 'Pending',
-    );
-    final preliminaryAssembly = [
-      header,
-      coverPage,
-      snapshot,
-      normalizedBody,
-      initialVersionControl,
-    ].join('\n\n');
+    final design = AiDocumentDesignRegistry.bySlug(slug);
+    final isPeople = design.family == AiDocFamily.people;
     final score = DocumentQualityScorer.evaluate(
       slug: slug,
-      content: preliminaryAssembly,
+      content: normalizedBody,
     );
     final finalStatus = DocumentReleaseGate.evaluate(score).label;
     final finalVersionControl =
         DocumentVersioningEngine.buildVersionControlBlock(
-      documentId: documentId,
-      ownerRole: ownerRole,
-      generatedAt: now,
-      version: '1.0',
-      revision: 0,
-      status: finalStatus,
-      approvalStatus: 'Pending',
-    );
+          documentId: documentId,
+          ownerRole: ownerRole,
+          generatedAt: now,
+          version: '1.0',
+          revision: 0,
+          status: finalStatus,
+          approvalStatus: 'Pending',
+        );
     final assembledWithoutScore = [
-      header,
-      coverPage,
-      snapshot,
+      if (!isPeople) header,
+      if (!isPeople) coverPage,
+      if (design.family == AiDocFamily.board ||
+          design.family == AiDocFamily.commercial ||
+          design.family == AiDocFamily.audit)
+        snapshot,
       normalizedBody,
-      finalVersionControl,
+      if (!isPeople) finalVersionControl,
     ].join('\n\n');
     final qualityFooter = DocumentQualityScorer.formatQualityFooter(score);
-    return '$assembledWithoutScore\n\n$qualityFooter\n';
+    return (text: '$assembledWithoutScore\n\n$qualityFooter\n', score: score);
   }
 
   static String sanitizeText(String text) {

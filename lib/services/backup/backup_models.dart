@@ -1,4 +1,4 @@
-﻿class WorkspaceBackup {
+class WorkspaceBackup {
   static const String currentVersion = 'TMG_WORKSPACE_V1';
   final String version;
   final String exportedAt;
@@ -33,21 +33,21 @@
   });
 
   Map<String, dynamic> toJson() => {
-        'version': version,
-        'exportedAt': exportedAt,
-        'business': business,
-        'catalog': catalog,
-        'workers': workers,
-        'sales': sales,
-        'payroll': payroll,
-        'procurement': procurement,
-        'assets': assets,
-        'maintenance': maintenance,
-        'crm': crm,
-        'approvals': approvals,
-        'settings': settings,
-        'auditLogs': auditLogs,
-      };
+    'version': version,
+    'exportedAt': exportedAt,
+    'business': business,
+    'catalog': catalog,
+    'workers': workers,
+    'sales': sales,
+    'payroll': payroll,
+    'procurement': procurement,
+    'assets': assets,
+    'maintenance': maintenance,
+    'crm': crm,
+    'approvals': approvals,
+    'settings': settings,
+    'auditLogs': auditLogs,
+  };
 
   factory WorkspaceBackup.fromJson(Map<String, dynamic> json) {
     return WorkspaceBackup(

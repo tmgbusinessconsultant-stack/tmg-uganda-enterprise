@@ -1,8 +1,10 @@
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
 import 'package:printing/printing.dart';
 
+import '../../core/localization/language_governance_engine.dart';
 import '../../core/utils/currency_service.dart';
 import '../customers/crm_pipeline_engine.dart';
 import '../exports/pdf_font_service.dart';
@@ -276,6 +278,141 @@ class EnterpriseForecastingEngine {
   }
 
   static Future<void> exportForecastPdf(EnterpriseForecastReport report) async {
+    final lang = LanguageGovernancePolicyStore.defaultLanguageForBusiness(
+      report.businessId,
+    );
+    String tr(String s) {
+      const ar = {
+        '30 / 60 / 90-DAY PREDICTIVE FORECAST': 'توقعات 30 / 60 / 90 يوماً',
+        'Business': 'النشاط التجاري',
+        'Scenario': 'السيناريو',
+        'Generated': 'تم الإنشاء',
+        'Best Case': 'أفضل حالة',
+        'Base Case': 'الحالة الأساسية',
+        'Worst Case': 'أسوأ حالة',
+        'Estimated Cash Runway': 'مدة السيولة النقدية المقدرة',
+        'Days': 'أيام',
+        'Day Horizon': 'أفق يوم',
+        'Revenue': 'الإيرادات',
+        'Expenses': 'المصروفات',
+        'Net Cashflow': 'صافي التدفق النقدي',
+        'Ending Cash': 'النقد الختامي',
+        'EXECUTIVE EARLY-WARNING ALERTS': 'تنبيهات الإنذار المبكر',
+        'CRITICAL': 'حرج',
+        'WARNING': 'تحذير',
+        'INFO': 'معلومات',
+        'Cash Runway Alert': 'تنبيه السيولة النقدية',
+        'High-Probability Stockout': 'احتمال عالٍ لنفاد المخزون',
+        'Operating Margin Compression': 'انخفاض هامش التشغيل',
+        'Healthy 90-Day Cash & Margin Trajectory':
+            'مسار نقدي وهامش صحي لمدة 90 يوماً',
+        'Under': 'في ظل',
+        'projected 30-day net cashflow is':
+            'صافي التدفق النقدي المتوقع لمدة 30 يوماً هو',
+        'Tighten discretionary spend and accelerate AR collections.':
+            'قلل الإنفاق التقديري وسرع تحصيل الذمم.',
+        'inventory item(s) face stock depletion within 14 days at current sales velocity.':
+            'عنصر مخزون يواجه النفاد خلال 14 يوماً.',
+        'Projected operating margin is below the 12.0% enterprise target threshold.':
+            'هامش التشغيل المتوقع أقل من عتبة 12.0%.',
+        'Projected 90-day ending cash reaches':
+            'يصل النقد الختامي المتوقع لمدة 90 يوماً إلى',
+        'with strong runway': 'مع سيولة قوية',
+        'days': 'أيام',
+      };
+      const sw = {
+        '30 / 60 / 90-DAY PREDICTIVE FORECAST': 'UTABIRI WA SIKU 30 / 60 / 90',
+        'Business': 'Biashara',
+        'Scenario': 'Hali',
+        'Generated': 'Imetengenezwa',
+        'Best Case': 'Hali Bora',
+        'Base Case': 'Hali ya Msingi',
+        'Worst Case': 'Hali Mbaya',
+        'Estimated Cash Runway': 'Muda wa Fedha Unaokadiriwa',
+        'Days': 'Siku',
+        'Day Horizon': 'Muda wa Siku',
+        'Revenue': 'Mapato',
+        'Expenses': 'Matumizi',
+        'Net Cashflow': 'Mtiririko Halisi wa Fedha',
+        'Ending Cash': 'Fedha ya Mwisho',
+        'EXECUTIVE EARLY-WARNING ALERTS': 'TAHADHARI ZA MAPEMA',
+        'CRITICAL': 'MUHIMU',
+        'WARNING': 'ONYO',
+        'INFO': 'TAARIFA',
+        'Cash Runway Alert': 'Tahadhari ya Fedha',
+        'High-Probability Stockout': 'Uwezekano Mkubwa wa Kuisha Hisa',
+        'Operating Margin Compression': 'Kupungua kwa Faida ya Uendeshaji',
+        'Healthy 90-Day Cash & Margin Trajectory':
+            'Mwelekeo Mzuri wa Fedha wa Siku 90',
+        'Under': 'Chini ya',
+        'projected 30-day net cashflow is':
+            'mtiririko halisi wa fedha wa siku 30 unaokadiriwa ni',
+        'Tighten discretionary spend and accelerate AR collections.':
+            'Punguza matumizi na harakisha ukusanyaji wa madeni.',
+        'inventory item(s) face stock depletion within 14 days at current sales velocity.':
+            'vipengele vya hisa vitakwisha ndani ya siku 14.',
+        'Projected operating margin is below the 12.0% enterprise target threshold.':
+            'Faida ya uendeshaji iko chini ya 12.0%.',
+        'Projected 90-day ending cash reaches':
+            'Fedha ya mwisho ya siku 90 inafikia',
+        'with strong runway': 'na muda mzuri',
+        'days': 'siku',
+      };
+      const lg = {
+        '30 / 60 / 90-DAY PREDICTIVE FORECAST':
+            'OKULAGULA KWENNAKU 30 / 60 / 90',
+        'Business': 'Bizinesi',
+        'Scenario': 'Embeera',
+        'Generated': 'Ekoleddwa',
+        'Best Case': 'Ekirungi Ennyo',
+        'Base Case': 'Ekyabulijjo',
+        'Worst Case': 'Ekibi Ennyo',
+        'Estimated Cash Runway': 'Obuwangaazi bwEnsiiimbi',
+        'Days': 'Ennaku',
+        'Day Horizon': 'Ennaku',
+        'Revenue': 'Enyingiza',
+        'Expenses': 'Ensasanya',
+        'Net Cashflow': 'Ensiiimbi Ezisigadde',
+        'Ending Cash': 'Ensiiimbi Ezisembayo',
+        'EXECUTIVE EARLY-WARNING ALERTS': 'OKULABULA KWABAKULU',
+        'CRITICAL': 'OBUZIBU',
+        'WARNING': 'OKULABULA',
+        'INFO': 'AMAWULIRE',
+        'Cash Runway Alert': 'Okulabula kwEnsiiimbi',
+        'High-Probability Stockout': 'Ebyamaguzi Binaaweerawo',
+        'Operating Margin Compression': 'Amagoba Gakendeera',
+        'Healthy 90-Day Cash & Margin Trajectory':
+            'Ensiiimbi Namagoba Birungi mu Nnaku 90',
+        'Under': 'Wansi wa',
+        'projected 30-day net cashflow is':
+            'ensiiimbi ezisuubirwa mu nnaku 30 ze',
+        'Tighten discretionary spend and accelerate AR collections.':
+            'Kendeza ensasanya era oyanguye okusolooza ensiiimbi.',
+        'inventory item(s) face stock depletion within 14 days at current sales velocity.':
+            'ebyamaguzi binaaweerawo mu nnaku 14 ku mutindo gwokutunda.',
+        'Projected operating margin is below the 12.0% enterprise target threshold.':
+            'Amagoba agasuubirwa gali wansi wa 12.0%.',
+        'Projected 90-day ending cash reaches':
+            'Ensiiimbi ezisembayo mu nnaku 90 zituuka ku',
+        'with strong runway': 'nobuwaangaazi obulungi',
+        'days': 'ennaku',
+      };
+      final m = lang == SupportedLanguage.arabic
+          ? ar
+          : lang == SupportedLanguage.swahili
+          ? sw
+          : lang == SupportedLanguage.luganda
+          ? lg
+          : const <String, String>{};
+      var out = s;
+      final keys = m.keys.toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
+      for (final k in keys) {
+        out = out.replaceAll(k, m[k]!);
+      }
+      return out;
+    }
+
     final pdf = await PdfFontService.createUnicodeDocument();
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     final curr = report.currencyCode;
@@ -284,41 +421,41 @@ class EnterpriseForecastingEngine {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (ctx) => [
-          pw.Text(
-            'TMG ENTERPRISE — 30 / 60 / 90-DAY PREDICTIVE FORECAST',
-            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          TmgText(
+            'TMG ENTERPRISE — ${tr('30 / 60 / 90-DAY PREDICTIVE FORECAST')}',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
-          pw.Text(
-            'Business: ${report.businessName} • Scenario: ${report.scenario.label} • Generated: ${fmt.format(report.generatedAt)}',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${tr('Business')}: ${report.businessName} • ${tr('Scenario')}: ${tr(report.scenario.label)} • ${tr('Generated')}: ${fmt.format(report.generatedAt)}',
+            style: const pw.TextStyle(fontSize: 11),
           ),
-          pw.Text(
-            'Estimated Cash Runway: ${report.estimatedCashRunwayDays} Days',
+          TmgText(
+            '${tr('Estimated Cash Runway')}: ${report.estimatedCashRunwayDays} ${tr('Days')}',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.Divider(),
           ...report.horizons.map(
             (h) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 6),
-              child: pw.Text(
-                '${h.days}-Day Horizon: Revenue ${CurrencyService.format(h.projectedRevenue, curr)} | Expenses ${CurrencyService.format(h.projectedExpenses, curr)} | Net Cashflow ${CurrencyService.format(h.projectedNetCashflow, curr)} | Ending Cash ${CurrencyService.format(h.projectedEndingCash, curr)}',
-                style: const pw.TextStyle(fontSize: 9.5),
+              child: TmgText(
+                '${h.days}-${tr('Day Horizon')}: ${tr('Revenue')} ${CurrencyService.format(h.projectedRevenue, curr)} | ${tr('Expenses')} ${CurrencyService.format(h.projectedExpenses, curr)} | ${tr('Net Cashflow')} ${CurrencyService.format(h.projectedNetCashflow, curr)} | ${tr('Ending Cash')} ${CurrencyService.format(h.projectedEndingCash, curr)}',
+                style: const pw.TextStyle(fontSize: 11),
               ),
             ),
           ),
           pw.Divider(),
-          pw.Text(
-            'EXECUTIVE EARLY-WARNING ALERTS',
+          TmgText(
+            tr('EXECUTIVE EARLY-WARNING ALERTS'),
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
           ...report.warnings.map(
             (w) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 5),
-              child: pw.Text(
-                '• [${w.severity}] ${w.title}: ${w.detail}',
-                style: const pw.TextStyle(fontSize: 9.5),
+              child: TmgText(
+                '• [${tr(w.severity)}] ${tr(w.title)}: ${tr(w.detail)}',
+                style: const pw.TextStyle(fontSize: 11),
               ),
             ),
           ),

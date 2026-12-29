@@ -1,16 +1,6 @@
-﻿enum MarketplaceSubmissionState {
-  draft,
-  pendingSync,
-  submitted,
-  failed,
-}
+enum MarketplaceSubmissionState { draft, pendingSync, submitted, failed }
 
-enum MarketplaceRfqActor {
-  buyer,
-  seller,
-  platformAdmin,
-  unauthorized,
-}
+enum MarketplaceRfqActor { buyer, seller, platformAdmin, unauthorized }
 
 class MarketplaceRfqTransitionResult {
   final bool allowed;
@@ -35,7 +25,9 @@ class MarketplaceRfqPolicy {
 
   static String normalizeStatus(String raw) {
     final s = raw.trim().toUpperCase();
-    if (s == 'CONVERTED TO SALE' || s == statusConverted) return statusConverted;
+    if (s == 'CONVERTED TO SALE' || s == statusConverted) {
+      return statusConverted;
+    }
     if (s == 'CONFIRMED' || s == statusAccepted) return statusAccepted;
     if (s == statusQuoted) return statusQuoted;
     if (s == statusDeclined) return statusDeclined;

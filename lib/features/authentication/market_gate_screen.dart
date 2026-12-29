@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../core/config/market_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/tmg_brand_logo.dart';
@@ -44,11 +45,16 @@ class TmgMarketGateScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 32),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF97316).withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFF97316).withValues(alpha: 0.5)),
+                      border: Border.all(
+                        color: const Color(0xFFF97316).withValues(alpha: 0.5),
+                      ),
                     ),
                     child: const Text(
                       'BUILT FOR AFRICA. READY FOR THE WORLD.',
@@ -65,8 +71,8 @@ class TmgMarketGateScreen extends StatelessWidget {
                     'One System. Two Worlds.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
+                      color: TmgColors.onBrand,
+                      fontWeight: FontWeight.w800,
                       fontSize: isWide ? 42 : 28,
                       height: 1.15,
                     ),
@@ -77,7 +83,11 @@ class TmgMarketGateScreen extends StatelessWidget {
                     child: const Text(
                       'Run your entire business from one platform. Sales, inventory, payroll, AI insights, and customer management in one simple system.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70, fontSize: 14.5, height: 1.5),
+                      style: TextStyle(
+                        color: TmgColors.onBrandMuted,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -88,7 +98,10 @@ class TmgMarketGateScreen extends StatelessWidget {
                     children: [
                       _heroTrustPill(Icons.offline_bolt, 'Works Offline'),
                       _heroTrustPill(Icons.auto_awesome, 'AI Powered'),
-                      _heroTrustPill(Icons.payments_outlined, 'Mobile Money Ready'),
+                      _heroTrustPill(
+                        Icons.payments_outlined,
+                        'Mobile Money Ready',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 28),
@@ -101,8 +114,10 @@ class TmgMarketGateScreen extends StatelessWidget {
                             MarketConfig.ugandaConfig,
                             isPrimary: true,
                             coreSummary: 'POS + Inventory + Payroll + CRM',
-                            operationsSummary: 'Works 100% offline. MTN MoMo + Airtel Money.',
-                            plansSummary: 'Plans: Free (${MarketConfig.ugandaConfig.formatPrice(0)}) \u2022 Starter (${MarketConfig.ugandaConfig.formatPrice(20000)} / month) \u2022 Business (${MarketConfig.ugandaConfig.formatPrice(50000)} / month)',
+                            operationsSummary:
+                                'Works 100% offline. MTN MoMo + Airtel Money.',
+                            plansSummary:
+                                'Plans: Free (${MarketConfig.ugandaConfig.formatPrice(0)}) \u2022 Starter (${MarketConfig.ugandaConfig.formatPrice(20000)} / month) \u2022 Business (${MarketConfig.ugandaConfig.formatPrice(50000)} / month)',
                           ),
                         ),
                         const SizedBox(width: 20),
@@ -111,7 +126,8 @@ class TmgMarketGateScreen extends StatelessWidget {
                             MarketConfig.globalConfig,
                             isPrimary: false,
                             coreSummary: 'POS + Inventory + Payroll + CRM',
-                            operationsSummary: 'Cloud + Offline Sync. PayPal + Card Ready.',
+                            operationsSummary:
+                                'Cloud + Offline Sync. PayPal + Card Ready.',
                             plansSummary: 'Plans: Free (USD 0) \u2022 Starter (\$9 / month) \u2022 Business (\$19 / month)',
                           ),
                         ),
@@ -124,15 +140,18 @@ class TmgMarketGateScreen extends StatelessWidget {
                           MarketConfig.ugandaConfig,
                           isPrimary: true,
                           coreSummary: 'POS + Inventory + Payroll + CRM',
-                          operationsSummary: 'Works 100% offline. MTN MoMo + Airtel Money.',
-                          plansSummary: 'Plans: Free (${MarketConfig.ugandaConfig.formatPrice(0)}) \u2022 Starter (${MarketConfig.ugandaConfig.formatPrice(20000)} / month) \u2022 Business (${MarketConfig.ugandaConfig.formatPrice(50000)} / month)',
+                          operationsSummary:
+                              'Works 100% offline. MTN MoMo + Airtel Money.',
+                          plansSummary:
+                              'Plans: Free (${MarketConfig.ugandaConfig.formatPrice(0)}) \u2022 Starter (${MarketConfig.ugandaConfig.formatPrice(20000)} / month) \u2022 Business (${MarketConfig.ugandaConfig.formatPrice(50000)} / month)',
                         ),
                         const SizedBox(height: 16),
                         _buildMarketCard(
                           MarketConfig.globalConfig,
                           isPrimary: false,
                           coreSummary: 'POS + Inventory + Payroll + CRM',
-                          operationsSummary: 'Cloud + Offline Sync. PayPal + Card Ready.',
+                          operationsSummary:
+                              'Cloud + Offline Sync. PayPal + Card Ready.',
                           plansSummary: 'Plans: Free (USD 0) \u2022 Starter (\$9 / month) \u2022 Business (\$19 / month)',
                         ),
                       ],
@@ -143,8 +162,8 @@ class TmgMarketGateScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0F1E36),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: TmgColors.onBrand54),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,7 +182,11 @@ class TmgMarketGateScreen extends StatelessWidget {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            _platformChip('TMG Business Suite', 'POS \u2022 Inventory \u2022 Payroll \u2022 CRM', () => onSelectMarket(TmgMarket.uganda)),
+                            _platformChip(
+                              'TMG Business Suite',
+                              'POS \u2022 Inventory \u2022 Payroll \u2022 CRM',
+                              () => onSelectMarket(TmgMarket.uganda),
+                            ),
                           ],
                         ),
                       ],
@@ -173,13 +196,17 @@ class TmgMarketGateScreen extends StatelessWidget {
                   const Text(
                     'Operating Across Africa & Middle East',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12),
+                    style: TextStyle(
+                      color: TmgColors.onBrandMuted,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
                     'Kampala, Uganda | Doha, Qatar',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white54, fontSize: 11.5),
+                    style: TextStyle(color: TmgColors.onBrand54, fontSize: 12),
                   ),
                 ],
               ),
@@ -194,34 +221,40 @@ class TmgMarketGateScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
+        color: TmgColors.onBrand.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: TmgColors.onBrand54),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: const Color(0xFFFDBA74)),
+          Icon(icon, size: 16, color: const Color(0xFFFDBA74)),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+            style: const TextStyle(
+              color: TmgColors.onBrand,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
     );
   }
+
   Widget _platformChip(String title, String subtitle, VoidCallback onTap) {
     return ActionChip(
       backgroundColor: const Color(0xFF172A46),
-      side: const BorderSide(color: Colors.white24),
+      side: const BorderSide(color: TmgColors.onBrand54),
       label: Text(
         '$title \u2014 $subtitle',
-        style: const TextStyle(color: Colors.white, fontSize: 11.5),
+        style: const TextStyle(color: TmgColors.onBrand, fontSize: 12),
       ),
       onPressed: onTap,
     );
   }
+
   Widget _buildMarketCard(
     MarketConfig cfg, {
     required bool isPrimary,
@@ -235,12 +268,12 @@ class TmgMarketGateScreen extends StatelessWidget {
         color: isPrimary ? const Color(0xFF10233F) : const Color(0xFF0E1B30),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isPrimary ? const Color(0xFFF97316) : Colors.white24,
+          color: isPrimary ? const Color(0xFFF97316) : TmgColors.onBrand54,
           width: isPrimary ? 2 : 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
+            color: TmgColors.textPrimary.withValues(alpha: 0.25),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -253,28 +286,31 @@ class TmgMarketGateScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: isPrimary
                       ? const Color(0xFFF97316).withValues(alpha: 0.2)
-                      : Colors.cyanAccent.withValues(alpha: 0.14),
+                      : TmgColors.info.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '${cfg.regionLabel.toUpperCase()} (${cfg.routePrefix})',
                   style: TextStyle(
-                    color: isPrimary ? const Color(0xFFFDBA74) : Colors.cyanAccent,
+                    color: isPrimary ? const Color(0xFFFDBA74) : TmgColors.info,
                     fontWeight: FontWeight.w800,
-                    fontSize: 10.5,
+                    fontSize: 11,
                   ),
                 ),
               ),
               Text(
                 cfg.currencyCode,
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
+                  color: TmgColors.onBrand,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
                 ),
               ),
             ],
@@ -283,27 +319,35 @@ class TmgMarketGateScreen extends StatelessWidget {
           Text(
             cfg.brandTitle,
             style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
+              color: TmgColors.onBrand,
+              fontWeight: FontWeight.w800,
               fontSize: 20,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             coreSummary,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5),
+            style: const TextStyle(
+              color: TmgColors.onBrand,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             operationsSummary,
-            style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.4),
+            style: const TextStyle(
+              color: TmgColors.onBrandMuted,
+              fontSize: 13,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 12),
           Text(
             plansSummary,
             style: const TextStyle(
               color: Color(0xFFFDBA74),
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
               fontSize: 12,
             ),
           ),
@@ -312,18 +356,25 @@ class TmgMarketGateScreen extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: isPrimary ? const Color(0xFFF97316) : TmgColors.statusGreen,
-                foregroundColor: Colors.white,
+                backgroundColor: isPrimary
+                    ? const Color(0xFFF97316)
+                    : TmgColors.statusGreen,
+                foregroundColor: TmgColors.onBrand,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               onPressed: () => onSelectMarket(cfg.market),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 20),
               label: Text(
                 isPrimary
                     ? 'Enter TMG Uganda / East Africa (${cfg.routePrefix})'
                     : 'Enter TMG Global / International (${cfg.routePrefix})',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
               ),
             ),
           ),
@@ -332,4 +383,3 @@ class TmgMarketGateScreen extends StatelessWidget {
     );
   }
 }
-

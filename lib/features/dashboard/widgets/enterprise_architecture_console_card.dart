@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../../services/platform_core/enterprise_architecture_core.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class EnterpriseArchitectureConsoleCard extends StatefulWidget {
   final String businessId;
@@ -23,7 +26,8 @@ class EnterpriseArchitectureConsoleCard extends StatefulWidget {
       _EnterpriseArchitectureConsoleCardState();
 }
 
-class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectureConsoleCard> {
+class _EnterpriseArchitectureConsoleCardState
+    extends State<EnterpriseArchitectureConsoleCard> {
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   List<EnterpriseSearchHit> _hits = const <EnterpriseSearchHit>[];
@@ -64,22 +68,28 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
         key: const Key('enterprise_architecture_console_card'),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.18)),
+          color: TmgColors.onBrand,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: const Color(0xFF0F294A).withValues(alpha: 0.18),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.architecture_outlined, size: 18, color: Color(0xFF0F294A)),
+                const Icon(
+                  Icons.architecture_outlined,
+                  size: 20,
+                  color: Color(0xFF0F294A),
+                ),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
                     'Enterprise Global Search (Ctrl+K) & Organization Settings',
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF0F294A),
                     ),
@@ -87,7 +97,11 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
                 ),
                 Text(
                   telemetry.overallSystemStatus,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF16A34A)),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF16A34A),
+                  ),
                 ),
               ],
             ),
@@ -99,9 +113,11 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
               onChanged: _runSearch,
               decoration: InputDecoration(
                 isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIcon: const Icon(Icons.search, size: 20),
                 hintText: 'Ctrl+K Global Search across Documents, Tasks, CRM, Assets, HR & Portals...',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
             if (_hits.isNotEmpty) ...[
@@ -111,7 +127,11 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Text(
                     '• [${h.moduleLabel}] ${h.title} — ${h.subtitle}',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0F294A),
+                    ),
                   ),
                 );
               }),
@@ -122,9 +142,21 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
               runSpacing: 6,
               children: [
                 _pill('Org', settings.displayName, const Color(0xFF0F294A)),
-                _pill('Currency/TZ', '${settings.primaryCurrency} • ${settings.timezone}', Colors.indigo),
-                _pill('Capabilities', '${telemetry.registeredCapabilitiesCount} Domains (1:1 Owner)', Colors.teal),
-                _pill('Event Bus', '${telemetry.eventBusPublishedCount} Events (${telemetry.eventBusErrorCount} Err)', const Color(0xFF16A34A)),
+                _pill(
+                  'Currency/TZ',
+                  '${settings.primaryCurrency} • ${settings.timezone}',
+                  TmgColors.info,
+                ),
+                _pill(
+                  'Capabilities',
+                  '${telemetry.registeredCapabilitiesCount} Domains (1:1 Owner)',
+                  TmgColors.positive,
+                ),
+                _pill(
+                  'Event Bus',
+                  '${telemetry.eventBusPublishedCount} Events (${telemetry.eventBusErrorCount} Err)',
+                  const Color(0xFF16A34A),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -132,30 +164,44 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
               key: const ValueKey('sync_central_org_settings_btn'),
               onPressed: () async {
                 final updated = await CentralOrganizationSettingsStore.save(
-                  profile: settings.copyWith(timezone: 'Asia/Qatar', enforceExecutiveMfa: true),
+                  profile: settings.copyWith(
+                    timezone: 'Asia/Qatar',
+                    enforceExecutiveMfa: true,
+                  ),
                   updatedBy: widget.bossName,
                 );
                 if (!mounted) return;
                 setState(() {
-                  _statusMsg = 'Central Org Settings synced for "${updated.displayName}" (${updated.primaryCurrency} / ${updated.timezone}).';
+                  _statusMsg =
+                      'Central Org Settings synced for "${updated.displayName}" (${updated.primaryCurrency} / ${updated.timezone}).';
                 });
               },
-              icon: const Icon(Icons.tune_outlined, size: 15),
-              label: const Text('Sync Central Organization Settings', style: TextStyle(fontSize: 11.5)),
+              icon: const Icon(Icons.tune_outlined, size: 16),
+              label: const Text(
+                'Sync Central Organization Settings',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
             if (_statusMsg != null) ...[
               const SizedBox(height: 6),
               Container(
                 key: const Key('v4_architecture_status_banner'),
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.teal.withValues(alpha: 0.1),
+                  color: TmgColors.positive.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   _statusMsg!,
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F294A),
+                  ),
                 ),
               ),
             ],
@@ -173,7 +219,14 @@ class _EnterpriseArchitectureConsoleCardState extends State<EnterpriseArchitectu
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text('$label: $val', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+      child: Text(
+        '$label: $val',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
     );
   }
 }

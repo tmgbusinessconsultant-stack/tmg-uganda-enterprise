@@ -13,6 +13,8 @@ import '../services/analytics/tmg_live_ai_service.dart';
 import '../services/analytics/tmg_offline_feature_coach.dart';
 import '../services/offline/tmg_store.dart';
 
+import 'tmg_messenger.dart';
+
 class _CopilotMsg {
   final bool isUser;
   final String text;
@@ -221,7 +223,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
               child: Text(
                 line.substring(4).trim(),
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: isError ? TmgColors.statusRed : TmgColors.deepNavy,
                 ),
@@ -255,13 +257,16 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
         if (secondaryPart.isNotEmpty) ...[
           const SizedBox(height: 6),
           Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            data: Theme.of(context)
+                .copyWith(dividerColor: TmgColors.transparent),
             child: ExpansionTile(
               tilePadding: const EdgeInsets.symmetric(horizontal: 8),
               childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
               dense: true,
-              collapsedBackgroundColor: Colors.white.withValues(alpha: 0.7),
-              backgroundColor: Colors.white.withValues(alpha: 0.9),
+              collapsedBackgroundColor: TmgColors.onBrand.withValues(
+                alpha: 0.7,
+              ),
+              backgroundColor: TmgColors.surface.withValues(alpha: 0.9),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -271,7 +276,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
               title: const Text(
                 'Shift Context & Security Guardrails',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: TmgColors.primaryNavy,
                 ),
@@ -301,7 +306,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: isError
-                ? Colors.red.shade50
+                ? TmgColors.negativeSurface
                 : TmgColors.primaryNavy.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
@@ -314,7 +319,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
             children: [
               Icon(
                 isError ? Icons.lock_outline : Icons.insights_rounded,
-                size: 15,
+                size: 16,
                 color: isError ? TmgColors.statusRed : TmgColors.primaryNavy,
               ),
               const SizedBox(width: 6),
@@ -345,9 +350,9 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: TmgColors.onBrand,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.indigo.shade100),
+                      border: Border.all(color: TmgColors.infoSurface),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,8 +361,8 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                         Text(
                           m.label,
                           style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.black54,
+                            fontSize: 11,
+                            color: TmgColors.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -365,8 +370,8 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                         Text(
                           m.value,
                           style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
                             color: TmgColors.primaryNavy,
                           ),
                         ),
@@ -390,7 +395,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                   const Text(
                     '• ',
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -407,8 +412,8 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
           Text(
             'Verified Source: ${resp.sourceReferences.join(' • ')}',
             style: const TextStyle(
-              fontSize: 10,
-              color: Colors.black54,
+              fontSize: 11,
+              color: TmgColors.textSecondary,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -427,18 +432,13 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                 ),
                 label: const Text(
                   'Copy',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                 ),
                 visualDensity: VisualDensity.compact,
-                backgroundColor: Colors.white,
+                backgroundColor: TmgColors.surface,
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: resp.answer));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Copied to clipboard'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
+                  TmgMessenger.info(context, 'Copied to clipboard');
                 },
               ),
               ...resp.actions.map(
@@ -453,12 +453,12 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                   label: Text(
                     act.label,
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   visualDensity: VisualDensity.compact,
-                  backgroundColor: Colors.white,
+                  backgroundColor: TmgColors.surface,
                   onPressed: () {
                     if (act.promptOrRoute == 'insert_composer') {
                       Navigator.push(
@@ -493,13 +493,10 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                   ),
                   label: const Text(
                     'Executive Briefing',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                   visualDensity: VisualDensity.compact,
-                  backgroundColor: Colors.white,
+                  backgroundColor: TmgColors.surface,
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -519,13 +516,10 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                   ),
                   label: const Text(
                     'Open Agenda',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                   visualDensity: VisualDensity.compact,
-                  backgroundColor: Colors.white,
+                  backgroundColor: TmgColors.surface,
                   onPressed: () {
                     showModalBottomSheet(
                       context: context,
@@ -582,7 +576,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                 const Icon(
                   Icons.auto_awesome,
                   color: TmgColors.accentGold,
-                  size: 22,
+                  size: 20,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -595,8 +589,8 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
                         ),
                       ),
                       Text(
@@ -612,7 +606,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11,
-                          color: Colors.black54,
+                          color: TmgColors.textSecondary,
                         ),
                       ),
                     ],
@@ -626,7 +620,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                                   widget.store.activeBusinessId
                                       .trim()
                                       .startsWith('demo'))
-                              ? Colors.amber.shade800
+                              ? TmgColors.warning
                               : TmgColors.primaryNavy),
                     label: Text(
                       hasLiveKey
@@ -638,9 +632,9 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                                 ? 'DEMO'
                                 : 'OFFLINE'),
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        color: TmgColors.onBrand,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     visualDensity: VisualDensity.compact,
@@ -690,7 +684,7 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                         margin: const EdgeInsets.symmetric(vertical: 4),
                         padding: const EdgeInsets.all(11),
                         decoration: BoxDecoration(
-                          color: Colors.indigo.shade50,
+                          color: TmgColors.infoSurface,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Row(
@@ -726,15 +720,15 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                       decoration: BoxDecoration(
                         color: msg.isUser
                             ? TmgColors.primaryNavy
-                            : Colors.indigo.shade50,
+                            : TmgColors.infoSurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: msg.isUser
                           ? Text(
                               msg.text,
                               style: const TextStyle(
-                                fontSize: 12.5,
-                                color: Colors.white,
+                                fontSize: 13,
+                                color: TmgColors.onBrand,
                               ),
                             )
                           : (msg.structured != null
@@ -749,9 +743,9 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
             const Text(
               'SUGGESTED PROMPTS OR ASK ANYTHING:',
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: TmgColors.textSecondary,
               ),
             ),
             const SizedBox(height: 4),
@@ -804,13 +798,13 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                     onSubmitted: _sendQuestion,
                     decoration: InputDecoration(
                       hintText: 'Ask TMG Copilot about sales, stock, help, or drafts...',
-                      hintStyle: const TextStyle(fontSize: 12.5),
+                      hintStyle: const TextStyle(fontSize: 13),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
@@ -825,11 +819,11 @@ class _TmgAiCopilotSheetState extends State<TmgAiCopilotSheet> {
                       vertical: 14,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   onPressed: () => _sendQuestion(_qCtrl.text),
-                  child: const Icon(Icons.send_rounded, size: 18),
+                  child: const Icon(Icons.send_rounded, size: 20),
                 ),
               ],
             ),

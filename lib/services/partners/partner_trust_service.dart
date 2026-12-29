@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import '../../models/partners/partner_job.dart';
 import '../../models/partners/partner_profile.dart';
 
@@ -17,17 +18,27 @@ class PartnerMatchResult {
 }
 
 class PartnerTrustService {
-  static double calculateTrustScore(PartnerProfile profile, {double responseSpeedScore = 0.85}) {
+  static double calculateTrustScore(
+    PartnerProfile profile, {
+    double responseSpeedScore = 0.85,
+  }) {
     final verificationPoints = profile.isVerified ? 15.0 : 0.0;
     final completionRatio = profile.totalAssignedJobs <= 0
         ? 1.0
         : (profile.completedJobs / profile.totalAssignedJobs).clamp(0.0, 1.0);
     final completionPoints = completionRatio * 35.0;
     final ratingPoints = (profile.averageRating.clamp(0.0, 5.0) / 5.0) * 30.0;
-    final volumeBonus = (profile.successfulDeliveries / 25.0).clamp(0.0, 1.0) * 10.0;
+    final volumeBonus =
+        (profile.successfulDeliveries / 25.0).clamp(0.0, 1.0) * 10.0;
     final speedBonus = responseSpeedScore.clamp(0.0, 1.0) * 10.0;
     final disputePenalty = profile.disputesCount * 15.0;
-    final raw = verificationPoints + completionPoints + ratingPoints + volumeBonus + speedBonus - disputePenalty;
+    final raw =
+        verificationPoints +
+        completionPoints +
+        ratingPoints +
+        volumeBonus +
+        speedBonus -
+        disputePenalty;
     return double.parse(raw.clamp(0.0, 100.0).toStringAsFixed(1));
   }
 
@@ -38,8 +49,12 @@ class PartnerTrustService {
     required double responseSpeedScore,
     double workloadScore = 1.0,
   }) {
-    final trust = calculateTrustScore(profile, responseSpeedScore: responseSpeedScore);
-    final weighted = (0.35 * trust) +
+    final trust = calculateTrustScore(
+      profile,
+      responseSpeedScore: responseSpeedScore,
+    );
+    final weighted =
+        (0.35 * trust) +
         (0.25 * (proximityScore.clamp(0.0, 1.0) * 100.0)) +
         (0.15 * (workloadScore.clamp(0.0, 1.0) * 100.0)) +
         (0.15 * (priceCompetitivenessScore.clamp(0.0, 1.0) * 100.0)) +
@@ -47,12 +62,21 @@ class PartnerTrustService {
     return double.parse(weighted.clamp(0.0, 100.0).toStringAsFixed(1));
   }
 
-  static double calculateDistanceKm(double lat1, double lng1, double lat2, double lng2) {
+  static double calculateDistanceKm(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
     const earthRadiusKm = 6371.0;
     final dLat = _degToRad(lat2 - lat1);
     final dLng = _degToRad(lng2 - lng1);
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
-        math.cos(_degToRad(lat1)) * math.cos(_degToRad(lat2)) * math.sin(dLng / 2) * math.sin(dLng / 2);
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(_degToRad(lat1)) *
+            math.cos(_degToRad(lat2)) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
     final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
     return double.parse((earthRadiusKm * c).toStringAsFixed(2));
   }
@@ -76,7 +100,12 @@ class PartnerTrustService {
           job.pickupLng != null &&
           p.lastLat != null &&
           p.lastLng != null) {
-        distKm = calculateDistanceKm(p.lastLat!, p.lastLng!, job.pickupLat!, job.pickupLng!);
+        distKm = calculateDistanceKm(
+          p.lastLat!,
+          p.lastLng!,
+          job.pickupLat!,
+          job.pickupLng!,
+        );
         if (maxRadiusKm != null && distKm > maxRadiusKm) {
           continue;
         }
@@ -84,7 +113,9 @@ class PartnerTrustService {
       } else if (maxRadiusKm != null) {
         continue;
       }
-      final cap = p.availability.maxDailyJobs <= 0 ? 1 : p.availability.maxDailyJobs;
+      final cap = p.availability.maxDailyJobs <= 0
+          ? 1
+          : p.availability.maxDailyJobs;
       final workloadScore = (1.0 - (p.activeJobs / cap)).clamp(0.0, 1.0);
       final score = calculateMatchScore(
         profile: p,

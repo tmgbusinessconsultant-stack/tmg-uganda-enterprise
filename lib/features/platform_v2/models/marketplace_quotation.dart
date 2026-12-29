@@ -1,4 +1,4 @@
-﻿import '../../../models/supplier_order.dart';
+import '../../../models/supplier_order.dart';
 import '../services/marketplace_rfq_policy.dart';
 
 class MarketplaceQuotationLineItem {
@@ -19,20 +19,20 @@ class MarketplaceQuotationLineItem {
   double get lineTotal => quantity * unitPrice;
 
   OrderItem toOrderItem() => OrderItem(
-        name: productName,
-        qty: quantity,
-        unit: unitLabel,
-        expectedPrice: unitPrice,
-      );
+    name: productName,
+    qty: quantity,
+    unit: unitLabel,
+    expectedPrice: unitPrice,
+  );
 
   Map<String, dynamic> toMap() => {
-        'productId': productId,
-        'productName': productName,
-        'quantity': quantity,
-        'unitLabel': unitLabel,
-        'unitPrice': unitPrice,
-        'lineTotal': lineTotal,
-      };
+    'productId': productId,
+    'productName': productName,
+    'quantity': quantity,
+    'unitLabel': unitLabel,
+    'unitPrice': unitPrice,
+    'lineTotal': lineTotal,
+  };
 
   factory MarketplaceQuotationLineItem.fromMap(Map<String, dynamic> m) {
     return MarketplaceQuotationLineItem(
@@ -105,14 +105,19 @@ class MarketplaceQuotation {
       return 'Quotation must include at least one line item.';
     }
     for (final line in lineItems) {
-      if (line.productName.trim().isEmpty || line.quantity <= 0 || line.unitPrice < 0) {
+      if (line.productName.trim().isEmpty ||
+          line.quantity <= 0 ||
+          line.unitPrice < 0) {
         return 'Invalid line item quantity or unit price in quotation.';
       }
     }
     if (taxAmount < 0 || deliveryFee < 0) {
       return 'Tax and delivery fee cannot be negative.';
     }
-    final computedSubtotal = lineItems.fold<double>(0, (s, l) => s + l.lineTotal);
+    final computedSubtotal = lineItems.fold<double>(
+      0,
+      (s, l) => s + l.lineTotal,
+    );
     if ((computedSubtotal - subtotal).abs() > 0.01) {
       return 'Quotation subtotal does not match line items.';
     }
@@ -150,35 +155,39 @@ class MarketplaceQuotation {
   }
 
   Map<String, dynamic> toMap() => {
-        'quotationId': quotationId,
-        'rfqId': rfqId,
-        'revisionNumber': revisionNumber,
-        'sellerBusinessId': sellerBusinessId,
-        'sellerName': sellerName,
-        'buyerBusinessId': buyerBusinessId,
-        'buyerUid': buyerUid,
-        'buyerName': buyerName,
-        'currencyCode': currencyCode,
-        'lineItems': lineItems.map((l) => l.toMap()).toList(),
-        'subtotal': subtotal,
-        'taxAmount': taxAmount,
-        'deliveryFee': deliveryFee,
-        'totalAmount': totalAmount,
-        'paymentTerms': paymentTerms,
-        'deliveryTerms': deliveryTerms,
-        'notes': notes,
-        'status': status,
-        'validUntilUtc': validUntil.toUtc().toIso8601String(),
-        'createdAtUtc': createdAt.toUtc().toIso8601String(),
-        'issuedByUid': issuedByUid,
-      };
+    'quotationId': quotationId,
+    'rfqId': rfqId,
+    'revisionNumber': revisionNumber,
+    'sellerBusinessId': sellerBusinessId,
+    'sellerName': sellerName,
+    'buyerBusinessId': buyerBusinessId,
+    'buyerUid': buyerUid,
+    'buyerName': buyerName,
+    'currencyCode': currencyCode,
+    'lineItems': lineItems.map((l) => l.toMap()).toList(),
+    'subtotal': subtotal,
+    'taxAmount': taxAmount,
+    'deliveryFee': deliveryFee,
+    'totalAmount': totalAmount,
+    'paymentTerms': paymentTerms,
+    'deliveryTerms': deliveryTerms,
+    'notes': notes,
+    'status': status,
+    'validUntilUtc': validUntil.toUtc().toIso8601String(),
+    'createdAtUtc': createdAt.toUtc().toIso8601String(),
+    'issuedByUid': issuedByUid,
+  };
 
   factory MarketplaceQuotation.fromMap(String id, Map<String, dynamic> m) {
     final items = (m['lineItems'] is List)
         ? (m['lineItems'] as List)
-            .whereType<Map>()
-            .map((e) => MarketplaceQuotationLineItem.fromMap(Map<String, dynamic>.from(e)))
-            .toList()
+              .whereType<Map>()
+              .map(
+                (e) => MarketplaceQuotationLineItem.fromMap(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .toList()
         : <MarketplaceQuotationLineItem>[];
     return MarketplaceQuotation(
       quotationId: (m['quotationId'] ?? id).toString(),
@@ -199,9 +208,11 @@ class MarketplaceQuotation {
       deliveryTerms: (m['deliveryTerms'] ?? 'Standard Delivery').toString(),
       notes: (m['notes'] ?? '').toString(),
       status: (m['status'] ?? MarketplaceRfqPolicy.statusQuoted).toString(),
-      validUntil: DateTime.tryParse((m['validUntilUtc'] ?? '').toString()) ??
+      validUntil:
+          DateTime.tryParse((m['validUntilUtc'] ?? '').toString()) ??
           DateTime.now().add(const Duration(days: 7)),
-      createdAt: DateTime.tryParse((m['createdAtUtc'] ?? '').toString()) ??
+      createdAt:
+          DateTime.tryParse((m['createdAtUtc'] ?? '').toString()) ??
           DateTime.now(),
       issuedByUid: (m['issuedByUid'] ?? '').toString(),
     );

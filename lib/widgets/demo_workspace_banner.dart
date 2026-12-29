@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../core/theme/app_theme.dart';
 import '../services/offline/tmg_store.dart';
 
@@ -20,7 +21,7 @@ class DemoWorkspaceBanner extends StatelessWidget {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
-        border: Border(bottom: BorderSide(color: Colors.greenAccent, width: 1)),
+        border: Border(bottom: BorderSide(color: TmgColors.positive, width: 1)),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -31,14 +32,18 @@ class DemoWorkspaceBanner extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.timer_outlined, color: Colors.lightGreenAccent, size: 17),
+              const Icon(
+                Icons.timer_outlined,
+                color: TmgColors.positive,
+                size: 16,
+              ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   'LIVE DEMO WORKSPACE \u2022 ${store.demoRemainingFormatted}',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: TmgColors.onBrand,
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
                   ),
@@ -53,8 +58,11 @@ class DemoWorkspaceBanner extends StatelessWidget {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.executiveGold,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  foregroundColor: TmgColors.textPrimary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -62,19 +70,25 @@ class DemoWorkspaceBanner extends StatelessWidget {
                 icon: const Icon(Icons.rocket_launch, size: 14),
                 label: const Text(
                   'Convert to My Real Business',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                 ),
               ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white38),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  foregroundColor: TmgColors.onBrand,
+                  side: const BorderSide(color: TmgColors.onBrand54),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 onPressed: () => store.exitDemoWorkspace(openRegister: false),
-                child: const Text('Exit Demo', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                child: const Text(
+                  'Exit Demo',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),

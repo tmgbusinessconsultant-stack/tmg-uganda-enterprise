@@ -1,6 +1,7 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/security/audit_compliance_engine.dart';
@@ -22,29 +23,33 @@ class _AuditComplianceDashboardScreenState
   String _roleFilter = 'ALL';
   AuditModuleFilter _moduleFilter = AuditModuleFilter.all;
   AuditDateWindow _dateWindow = AuditDateWindow.allTime;
-  late Future<List> _entriesFuture =
-      AuditLogService.all(businessId: widget.store.activeBusiness.id);
+  late Future<List> _entriesFuture = AuditLogService.all(
+    businessId: widget.store.activeBusiness.id,
+  );
   @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
   }
+
   void _reload() {
     setState(() {
-      _entriesFuture =
-          AuditLogService.all(businessId: widget.store.activeBusiness.id);
+      _entriesFuture = AuditLogService.all(
+        businessId: widget.store.activeBusiness.id,
+      );
     });
   }
+
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Audit & Compliance Center',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
@@ -87,13 +92,16 @@ class _AuditComplianceDashboardScreenState
                           const Text(
                             'COMPLIANCE SCORE',
                             style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold),
+                              color: TmgColors.onBrandMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 3),
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: TmgColors.statusGreen,
                               borderRadius: BorderRadius.circular(12),
@@ -101,9 +109,10 @@ class _AuditComplianceDashboardScreenState
                             child: Text(
                               '${metrics.complianceScore}/100',
                               style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11.5),
+                                color: TmgColors.onBrand,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                         ],
@@ -111,8 +120,10 @@ class _AuditComplianceDashboardScreenState
                       const SizedBox(height: 8),
                       Text(
                         'Approvals: ${metrics.approvalsGranted} • Rejected: ${metrics.rejectedActions} • Backups: ${metrics.backupEvents} • Restores: ${metrics.restoreEvents} • Syncs: ${metrics.syncEvents}',
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 11.5),
+                        style: const TextStyle(
+                          color: TmgColors.onBrand,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -123,11 +134,12 @@ class _AuditComplianceDashboardScreenState
                 controller: _searchCtrl,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(Icons.search, size: 20),
                   hintText: 'Search actor, action, PO, backup, approval...',
                   isDense: true,
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.clear, size: 16),
@@ -148,8 +160,10 @@ class _AuditComplianceDashboardScreenState
                         (r) => Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
-                            label: Text('Role: $r',
-                                style: const TextStyle(fontSize: 10.5)),
+                            label: Text(
+                              'Role: $r',
+                              style: const TextStyle(fontSize: 11),
+                            ),
                             selected: _roleFilter == r,
                             onSelected: (_) => setState(() => _roleFilter = r),
                           ),
@@ -167,8 +181,10 @@ class _AuditComplianceDashboardScreenState
                         (m) => Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
-                            label: Text(m.label,
-                                style: const TextStyle(fontSize: 10.5)),
+                            label: Text(
+                              m.label,
+                              style: const TextStyle(fontSize: 11),
+                            ),
                             selected: _moduleFilter == m,
                             onSelected: (_) =>
                                 setState(() => _moduleFilter = m),
@@ -187,8 +203,10 @@ class _AuditComplianceDashboardScreenState
                         (w) => Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
-                            label: Text(w.label,
-                                style: const TextStyle(fontSize: 10.5)),
+                            label: Text(
+                              w.label,
+                              style: const TextStyle(fontSize: 11),
+                            ),
                             selected: _dateWindow == w,
                             onSelected: (_) => setState(() => _dateWindow = w),
                           ),
@@ -207,9 +225,11 @@ class _AuditComplianceDashboardScreenState
                       final csv = AuditComplianceEngine.buildAuditCsv(filtered);
                       SharePlus.instance.share(ShareParams(text: csv));
                     },
-                    icon: const Icon(Icons.table_chart, size: 15),
-                    label: const Text('Export CSV',
-                        style: TextStyle(fontSize: 11)),
+                    icon: const Icon(Icons.table_chart, size: 16),
+                    label: const Text(
+                      'Export CSV',
+                      style: TextStyle(fontSize: 11),
+                    ),
                   ),
                   OutlinedButton.icon(
                     onPressed: () {
@@ -219,22 +239,26 @@ class _AuditComplianceDashboardScreenState
                       );
                       SharePlus.instance.share(ShareParams(text: jsonStr));
                     },
-                    icon: const Icon(Icons.code, size: 15),
-                    label: const Text('Export JSON',
-                        style: TextStyle(fontSize: 11)),
+                    icon: const Icon(Icons.code, size: 16),
+                    label: const Text(
+                      'Export JSON',
+                      style: TextStyle(fontSize: 11),
+                    ),
                   ),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () => AuditComplianceEngine.exportAuditPdf(
                       business: biz,
                       entries: filtered,
                     ),
-                    icon: const Icon(Icons.picture_as_pdf, size: 15),
-                    label: const Text('Export Audit PDF',
-                        style: TextStyle(fontSize: 11)),
+                    icon: const Icon(Icons.picture_as_pdf, size: 16),
+                    label: const Text(
+                      'Export Audit PDF',
+                      style: TextStyle(fontSize: 11),
+                    ),
                   ),
                 ],
               ),
@@ -242,9 +266,10 @@ class _AuditComplianceDashboardScreenState
               Text(
                 'MATCHING AUDIT EVENTS (${filtered.length})',
                 style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black54),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 6),
               if (filtered.isEmpty)
@@ -265,7 +290,9 @@ class _AuditComplianceDashboardScreenState
                       title: Text(
                         '${e.action} • ${e.actorName} (${e.actorRole})',
                         style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 12),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                       subtitle: Text(
                         '${AuditComplianceEngine.classifyModule(e).label} • ${DateFormat('dd MMM yyyy, HH:mm').format(e.timestamp)}\n${e.details}',
@@ -281,4 +308,3 @@ class _AuditComplianceDashboardScreenState
     );
   }
 }
-

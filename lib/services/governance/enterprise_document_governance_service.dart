@@ -43,8 +43,9 @@ class EnterpriseDocumentGovernanceService {
   }) {
     final spec = TmgDynamicQuotaService.resolveTier(tierKey);
     if (!spec.hasAuditTrail) return null;
-    final prevHash =
-        _auditLog.isEmpty ? AuditEntry.genesisHash : _auditLog.last.entryHash;
+    final prevHash = _auditLog.isEmpty
+        ? AuditEntry.genesisHash
+        : _auditLog.last.entryHash;
     final now = DateTime.now();
     final entry = AuditEntry(
       id: 'aud${now.microsecondsSinceEpoch}${_auditLog.length}',
@@ -102,7 +103,10 @@ class EnterpriseDocumentGovernanceService {
         'contentHash': version.contentHash,
       },
     );
-    return GovernanceActionResult<DocumentVersion>(success: true, data: version);
+    return GovernanceActionResult<DocumentVersion>(
+      success: true,
+      data: version,
+    );
   }
 
   /// Submits a document for approval (requires Initiator, Reviewer, Approver, or Administrator).
@@ -123,8 +127,9 @@ class EnterpriseDocumentGovernanceService {
       );
     }
     final now = DateTime.now();
-    final existingIdx =
-        _workflows.indexWhere((w) => w.documentId == document.id);
+    final existingIdx = _workflows.indexWhere(
+      (w) => w.documentId == document.id,
+    );
     final DocumentWorkflow wf;
     if (existingIdx != -1) {
       wf = _workflows[existingIdx].copyWith(
@@ -217,7 +222,8 @@ class EnterpriseDocumentGovernanceService {
         actorRole != WorkflowRole.administrator) {
       return GovernanceActionResult<DocumentWorkflow>(
         success: false,
-        error: 'Role violation: ${actorRole.name} is not permitted to $nextStatus documents.',
+        error:
+            'Role violation: ${actorRole.name} is not permitted to $nextStatus documents.',
       );
     }
     if (nextStatus == 'archived' &&
@@ -225,7 +231,8 @@ class EnterpriseDocumentGovernanceService {
         actorRole != WorkflowRole.administrator) {
       return GovernanceActionResult<DocumentWorkflow>(
         success: false,
-        error: 'Role violation: ${actorRole.name} is not permitted to archive documents.',
+        error:
+            'Role violation: ${actorRole.name} is not permitted to archive documents.',
       );
     }
     // Segregation of duties: submitter cannot approve their own document (unless administrator override)
@@ -254,8 +261,8 @@ class EnterpriseDocumentGovernanceService {
     final actionLabel = nextStatus == 'approved'
         ? 'DocumentApproved'
         : nextStatus == 'rejected'
-            ? 'DocumentRejected'
-            : 'WorkflowUpdated';
+        ? 'DocumentRejected'
+        : 'WorkflowUpdated';
     recordAudit(
       tierKey: tierKey,
       entityId: current.documentId,
@@ -268,7 +275,10 @@ class EnterpriseDocumentGovernanceService {
         'actorRole': actorRole.name,
       },
     );
-    return GovernanceActionResult<DocumentWorkflow>(success: true, data: updated);
+    return GovernanceActionResult<DocumentWorkflow>(
+      success: true,
+      data: updated,
+    );
   }
 
   /// Applies an MVP electronic Signature Stamp with deterministic SHA-256 hash & audit log.

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
 
 import 'pdf_unicode_theme_service.dart';
 
@@ -17,6 +18,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
 import 'receipt_print_service.dart';
+import 'tmg_pdf_design.dart';
+import '../../core/localization/language_governance_engine.dart';
+import '../../core/localization/tmg_doc_labels.dart';
 
 class VoucherPrintService {
   static String _fmtVoucherMoney(double amount, BusinessModel business) {
@@ -37,7 +41,9 @@ class VoucherPrintService {
     required String totalLabel,
     required double totalAmountUGX,
     String? footerNote,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
+    final l = TmgDocLabels.of(language);
     final pdfTheme = await PdfUnicodeThemeService.loadTheme();
     final pdf = pw.Document(theme: pdfTheme);
 
@@ -61,35 +67,35 @@ class VoucherPrintService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.center,
                   children: [
-                    pw.Text(
+                    TmgText(
                       business.bossName.toUpperCase(),
                       style: pw.TextStyle(
                         fontWeight: pw.FontWeight.bold,
                         fontSize: 11.5,
-                        color: PdfColors.white,
+                        color: TmgPdfColors.onBrand,
                       ),
                       textAlign: pw.TextAlign.center,
                     ),
                     if (business.address.isNotEmpty)
-                      pw.Text(
+                      TmgText(
                         business.address,
                         style: const pw.TextStyle(
                           fontSize: 7.5,
-                          color: PdfColors.white,
+                          color: TmgPdfColors.onBrand,
                         ),
                         textAlign: pw.TextAlign.center,
                       ),
-                    pw.Text(
+                    TmgText(
                       'Tel: ${business.phone}${business.email.isNotEmpty ? " | ${business.email}" : ""}',
                       style: const pw.TextStyle(
                         fontSize: 7.5,
-                        color: PdfColors.white,
+                        color: TmgPdfColors.onBrand,
                       ),
                       textAlign: pw.TextAlign.center,
                     ),
                     if (business.taxNumber.isNotEmpty ||
                         business.vatNumber.isNotEmpty)
-                      pw.Text(
+                      TmgText(
                         '${business.taxNumber.isNotEmpty ? "TIN: ${business.taxNumber}" : ""}${business.taxNumber.isNotEmpty && business.vatNumber.isNotEmpty ? " | " : ""}${business.vatNumber.isNotEmpty ? "VAT: ${business.vatNumber}" : ""}',
                         style: pw.TextStyle(
                           fontSize: 7.5,
@@ -110,8 +116,8 @@ class VoucherPrintService {
                 ),
                 color: PdfColor.fromHex('#EEF3F8'),
                 child: pw.Center(
-                  child: pw.Text(
-                    voucherTitle.toUpperCase(),
+                  child: TmgText(
+                    l.translateKnown(voucherTitle).toUpperCase(),
                     style: pw.TextStyle(
                       fontWeight: pw.FontWeight.bold,
                       fontSize: 9.5,
@@ -121,19 +127,19 @@ class VoucherPrintService {
                 ),
               ),
               pw.Divider(),
-              pw.Text(
-                'Ref #: $referenceCode',
+              TmgText(
+                '${l.ref}: $referenceCode',
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 8.5,
                 ),
               ),
-              pw.Text(
-                'Date: ${DateFormat('dd MMM yyyy HH:mm').format(DateTime.now())}',
+              TmgText(
+                '${l.date}: ${DateFormat('dd MMM yyyy HH:mm').format(DateTime.now())}',
                 style: const pw.TextStyle(fontSize: 8),
               ),
-              pw.Text(
-                '$partyLabel: $partyName${partyPhone != null && partyPhone.isNotEmpty ? " ($partyPhone)" : ""}',
+              TmgText(
+                '${l.translateKnown(partyLabel)}: $partyName${partyPhone != null && partyPhone.isNotEmpty ? " ($partyPhone)" : ""}',
                 style: const pw.TextStyle(fontSize: 8.5),
               ),
               pw.Divider(),
@@ -144,12 +150,12 @@ class VoucherPrintService {
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
                       pw.Expanded(
-                        child: pw.Text(
-                          entry.key,
+                        child: TmgText(
+                          l.translateKnown(entry.key),
                           style: const pw.TextStyle(fontSize: 8.5),
                         ),
                       ),
-                      pw.Text(
+                      TmgText(
                         entry.value,
                         style: pw.TextStyle(
                           fontWeight: pw.FontWeight.bold,
@@ -164,14 +170,14 @@ class VoucherPrintService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text(
-                    totalLabel,
+                  TmgText(
+                    l.translateKnown(totalLabel),
                     style: pw.TextStyle(
                       fontWeight: pw.FontWeight.bold,
                       fontSize: 10.5,
                     ),
                   ),
-                  pw.Text(
+                  TmgText(
                     _fmtVoucherMoney(totalAmountUGX, business),
                     style: pw.TextStyle(
                       fontWeight: pw.FontWeight.bold,
@@ -183,14 +189,14 @@ class VoucherPrintService {
               pw.Divider(),
               if (footerNote != null && footerNote.isNotEmpty)
                 pw.Center(
-                  child: pw.Text(
-                    footerNote,
+                  child: TmgText(
+                    l.translateKnown(footerNote),
                     textAlign: pw.TextAlign.center,
                     style: const pw.TextStyle(fontSize: 8),
                   ),
                 ),
               pw.Center(
-                child: pw.Text(
+                child: TmgText(
                   'TMG Business Suite | by TMG Business Consulting',
                   style: const pw.TextStyle(fontSize: 7),
                 ),
@@ -215,7 +221,9 @@ class VoucherPrintService {
     required String totalLabel,
     required double totalAmountUGX,
     String? footerNote,
+    SupportedLanguage initialLanguage = SupportedLanguage.english,
   }) {
+    var selectedLang = initialLanguage;
     final waDigits = ReceiptPrintService.normalizeUgandaWhatsAppDigits(
       partyPhone,
     );
@@ -223,186 +231,217 @@ class VoucherPrintService {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final l = TmgDocLabels.of(selectedLang);
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    '$voucherTitle | $referenceCode',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: TmgColors.primaryNavy,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${l.translateKnown(voucherTitle)} | $referenceCode',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: TmgColors.primaryNavy,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${l.translateKnown(partyLabel)}: $partyName${partyPhone != null && partyPhone.isNotEmpty ? " ($partyPhone)" : ""}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: TmgColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final lang in SupportedLanguage.values)
+                      ChoiceChip(
+                        label: Text(lang.code.toUpperCase()),
+                        selected: selectedLang == lang,
+                        onSelected: (_) =>
+                            setSheetState(() => selectedLang = lang),
+                      ),
+                  ],
+                ),
+                const Divider(),
+                ...lineItems.entries.map(
+                  (e) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          l.translateKnown(e.key),
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                        Text(
+                          e.value,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            ),
-            Text(
-              '$partyLabel: $partyName${partyPhone != null && partyPhone.isNotEmpty ? " ($partyPhone)" : ""}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.black87,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const Divider(),
-            ...lineItems.entries.map(
-              (e) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
+                const Divider(),
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(e.key, style: const TextStyle(fontSize: 12.5)),
                     Text(
-                      e.value,
+                      l.translateKnown(totalLabel),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 12.5,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      _fmtVoucherMoney(totalAmountUGX, business),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: TmgColors.statusGreen,
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
-            const Divider(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  totalLabel,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          foregroundColor: TmgColors.onBrand,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () async {
+                          final bytes = await buildVoucherPdfBytes(
+                            business: business,
+                            voucherTitle: voucherTitle,
+                            referenceCode: referenceCode,
+                            partyLabel: partyLabel,
+                            partyName: partyName,
+                            partyPhone: partyPhone,
+                            lineItems: lineItems,
+                            totalLabel: totalLabel,
+                            totalAmountUGX: totalAmountUGX,
+                            footerNote: footerNote,
+                            language: selectedLang,
+                          );
+                          await Printing.layoutPdf(
+                            name: '${referenceCode}_Voucher',
+                            onLayout: (_) async => bytes,
+                          );
+                        },
+                        icon: const Icon(Icons.print, size: 20),
+                        label: const Text('Print PDF'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.statusGreen,
+                          foregroundColor: TmgColors.onBrand,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () async {
+                          final bytes = await buildVoucherPdfBytes(
+                            business: business,
+                            voucherTitle: voucherTitle,
+                            referenceCode: referenceCode,
+                            partyLabel: partyLabel,
+                            partyName: partyName,
+                            partyPhone: partyPhone,
+                            lineItems: lineItems,
+                            totalLabel: totalLabel,
+                            totalAmountUGX: totalAmountUGX,
+                            footerNote: footerNote,
+                            language: selectedLang,
+                          );
+                          await Printing.sharePdf(
+                            bytes: bytes,
+                            filename: '${referenceCode}_Voucher.pdf',
+                          );
+                        },
+                        icon: const Icon(Icons.picture_as_pdf, size: 20),
+                        label: const Text('Share PDF (WhatsApp)'),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  _fmtVoucherMoney(totalAmountUGX, business),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: TmgColors.statusGreen,
+                if (waDigits != null) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF15803D),
+                        side: const BorderSide(color: Color(0xFF16A34A)),
+                      ),
+                      onPressed: () {
+                        final summary = StringBuffer()
+                          ..writeln(
+                            '${business.bossName.toUpperCase()} | ${l.translateKnown(voucherTitle)}',
+                          )
+                          ..writeln('${l.ref}: $referenceCode')
+                          ..writeln(
+                            '${l.translateKnown(partyLabel)}: $partyName',
+                          );
+                        lineItems.forEach(
+                          (k, v) =>
+                              summary.writeln('| ${l.translateKnown(k)}: $v'),
+                        );
+                        summary.writeln(
+                          '${l.translateKnown(totalLabel)}: ${_fmtVoucherMoney(totalAmountUGX, business)}',
+                        );
+                        final uri = Uri.https('wa.me', '/$waDigits', {
+                          'text': summary.toString(),
+                        });
+                        launchUrl(
+                          uri,
+                          mode: kIsWeb
+                              ? LaunchMode.platformDefault
+                              : LaunchMode.externalApplication,
+                          webOnlyWindowName: '_blank',
+                        );
+                      },
+                      icon: const Icon(Icons.chat, size: 16),
+                      label: Text('Send Direct WhatsApp to $partyPhone'),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: () async {
-                      final bytes = await buildVoucherPdfBytes(
-                        business: business,
-                        voucherTitle: voucherTitle,
-                        referenceCode: referenceCode,
-                        partyLabel: partyLabel,
-                        partyName: partyName,
-                        partyPhone: partyPhone,
-                        lineItems: lineItems,
-                        totalLabel: totalLabel,
-                        totalAmountUGX: totalAmountUGX,
-                        footerNote: footerNote,
-                      );
-                      await Printing.layoutPdf(
-                        name: '${referenceCode}_Voucher',
-                        onLayout: (_) async => bytes,
-                      );
-                    },
-                    icon: const Icon(Icons.print, size: 18),
-                    label: const Text('Print PDF'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: TmgColors.statusGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: () async {
-                      final bytes = await buildVoucherPdfBytes(
-                        business: business,
-                        voucherTitle: voucherTitle,
-                        referenceCode: referenceCode,
-                        partyLabel: partyLabel,
-                        partyName: partyName,
-                        partyPhone: partyPhone,
-                        lineItems: lineItems,
-                        totalLabel: totalLabel,
-                        totalAmountUGX: totalAmountUGX,
-                        footerNote: footerNote,
-                      );
-                      await Printing.sharePdf(
-                        bytes: bytes,
-                        filename: '${referenceCode}_Voucher.pdf',
-                      );
-                    },
-                    icon: const Icon(Icons.picture_as_pdf, size: 18),
-                    label: const Text('Share PDF (WhatsApp)'),
-                  ),
-                ),
-              ],
-            ),
-            if (waDigits != null) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF15803D),
-                    side: const BorderSide(color: Color(0xFF16A34A)),
-                  ),
-                  onPressed: () {
-                    final summary = StringBuffer()
-                      ..writeln(
-                        '${business.bossName.toUpperCase()} | $voucherTitle',
-                      )
-                      ..writeln('Ref #: $referenceCode')
-                      ..writeln('$partyLabel: $partyName');
-                    lineItems.forEach((k, v) => summary.writeln('| $k: $v'));
-                    summary.writeln(
-                      '$totalLabel: ${_fmtVoucherMoney(totalAmountUGX, business)}',
-                    );
-                    final uri = Uri.https('wa.me', '/$waDigits', {
-                      'text': summary.toString(),
-                    });
-                    launchUrl(
-                      uri,
-                      mode: kIsWeb
-                          ? LaunchMode.platformDefault
-                          : LaunchMode.externalApplication,
-                      webOnlyWindowName: '_blank',
-                    );
-                  },
-                  icon: const Icon(Icons.chat, size: 17),
-                  label: Text('Send Direct WhatsApp to $partyPhone'),
-                ),
-              ),
-            ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
-  static String buildPurchaseOrderWhatsappText({required SupplierOrder order}) {
+  static String buildPurchaseOrderWhatsappText({
+    required SupplierOrder order,
+    SupportedLanguage language = SupportedLanguage.english,
+  }) {
+    final l = TmgDocLabels.of(language);
     final itemsSummary = order.items
         .map((it) => '${it.name} x${it.qty} ${it.unit}')
         .join(', ');
@@ -411,11 +450,11 @@ class VoucherPrintService {
       order.totalAmount,
       order.currencyCode,
     );
-    return 'Hello ${order.supplierName}, New Purchase Order ${order.id}\n'
-        'Deliver To: ${order.branchName}\n'
-        'Items: $itemsSummary\n'
-        'Total: $totalStr\n'
-        'Needed By: $neededStr\n'
+    return '${l.purchaseOrder} ${order.id} - ${order.supplierName}\n'
+        '${l.deliverTo}: ${order.branchName}\n'
+        '${l.items}: $itemsSummary\n'
+        '${l.total}: $totalStr\n'
+        '${l.neededBy}: $neededStr\n'
         'PO PDF attached / See app for details.';
   }
 
@@ -423,7 +462,9 @@ class VoucherPrintService {
     required BusinessModel business,
     required SupplierOrder order,
     String supplierPhone = '',
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
+    final l = TmgDocLabels.of(language);
     final pdfTheme = await PdfUnicodeThemeService.loadTheme();
     final pdf = pw.Document(theme: pdfTheme);
     final dateStr = DateFormat('dd MMM yyyy').format(order.createdAt);
@@ -437,25 +478,25 @@ class VoucherPrintService {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
-                'PURCHASE ORDER - ${business.bossName.toUpperCase()}',
+              TmgText(
+                '${l.purchaseOrder} - ${business.bossName.toUpperCase()}',
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 16,
                 ),
               ),
               pw.SizedBox(height: 6),
-              pw.Text('Order #: ${order.id}  |  Date: $dateStr'),
-              pw.Text(
-                'Supplier: ${order.supplierName}${supplierPhone.trim().isNotEmpty ? ' | Phone: $supplierPhone' : ''}',
+              TmgText('${l.orderNo}: ${order.id}  |  ${l.date}: $dateStr'),
+              TmgText(
+                '${l.supplier}: ${order.supplierName}${supplierPhone.trim().isNotEmpty ? ' | ${l.phone}: $supplierPhone' : ''}',
               ),
-              pw.Text('Deliver To: ${order.branchName}'),
-              pw.Text(
-                'Payment: ${order.paymentMethod}  |  Needed By: $neededStr',
+              TmgText('${l.deliverTo}: ${order.branchName}'),
+              TmgText(
+                '${l.payment}: ${order.paymentMethod}  |  ${l.neededBy}: $neededStr',
               ),
               pw.Divider(),
-              pw.Text(
-                'ITEMS',
+              TmgText(
+                l.items,
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 12,
@@ -469,11 +510,11 @@ class VoucherPrintService {
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                     children: [
                       pw.Expanded(
-                        child: pw.Text(
+                        child: TmgText(
                           '${it.name} | ${it.qty} ${it.unit} @ ${CurrencyService.format(it.expectedPrice, order.currencyCode)}',
                         ),
                       ),
-                      pw.Text(
+                      TmgText(
                         CurrencyService.format(
                           it.lineTotal,
                           order.currencyCode,
@@ -484,20 +525,21 @@ class VoucherPrintService {
                 ),
               ),
               pw.Divider(),
-              pw.Text(
-                'TOTAL: ${CurrencyService.format(order.totalAmount, order.currencyCode)}',
+              TmgText(
+                '${l.total}: ${CurrencyService.format(order.totalAmount, order.currencyCode)}',
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 14,
                 ),
               ),
               pw.SizedBox(height: 8),
-              pw.Text(
-                'Photos Attached: ${order.bossPhotoUrls.length} Photo(s) (${order.bossPhotoUrls.join(', ')})',
+              TmgText(
+                '${l.photosAttached}: ${order.bossPhotoUrls.length} (${order.bossPhotoUrls.join(', ')})',
               ),
-              if (order.note.trim().isNotEmpty) pw.Text('Note: ${order.note}'),
+              if (order.note.trim().isNotEmpty)
+                TmgText('${l.note}: ${order.note}'),
               pw.SizedBox(height: 10),
-              pw.Text('Prepared By: ${business.bossName}'),
+              TmgText('${l.preparedBy}: ${business.bossName}'),
             ],
           );
         },
@@ -510,11 +552,13 @@ class VoucherPrintService {
     required BusinessModel business,
     required SupplierOrder order,
     String supplierPhone = '',
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
     final bytes = await buildPurchaseOrderPdfBytes(
       business: business,
       order: order,
       supplierPhone: supplierPhone,
+      language: language,
     );
     await Printing.sharePdf(bytes: bytes, filename: 'PO_${order.id}.pdf');
   }
@@ -522,10 +566,14 @@ class VoucherPrintService {
   static Future<bool> sendPurchaseOrderViaWhatsapp({
     required SupplierOrder order,
     required String supplierPhone,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
     final digits = supplierPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.length < 7) return false;
-    final msg = buildPurchaseOrderWhatsappText(order: order);
+    final msg = buildPurchaseOrderWhatsappText(
+      order: order,
+      language: language,
+    );
     final uri = Uri.https('wa.me', '/$digits', {'text': msg});
     return launchUrl(
       uri,
@@ -540,7 +588,9 @@ class VoucherPrintService {
     required BusinessModel business,
     required WaterCustomerModel customer,
     required WaterBillModel bill,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
+    final l = TmgDocLabels.of(language);
     final pdfTheme = await PdfUnicodeThemeService.loadTheme();
     final doc = pw.Document(theme: pdfTheme);
     final df = DateFormat('dd MMM yyyy');
@@ -551,78 +601,78 @@ class VoucherPrintService {
         build: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(
+            TmgText(
               business.bossName.toUpperCase(),
               style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
             ),
-            pw.Text('Phone: ${business.phone}'),
+            TmgText('${l.phone}: ${business.phone}'),
             if (business.address.isNotEmpty)
-              pw.Text('Address: ${business.address}'),
+              TmgText('${l.address}: ${business.address}'),
             if (business.taxNumber.isNotEmpty)
-              pw.Text('TIN: ${business.taxNumber}'),
+              TmgText('TIN: ${business.taxNumber}'),
             if (business.vatNumber.isNotEmpty)
-              pw.Text('VAT: ${business.vatNumber}'),
+              TmgText('VAT: ${business.vatNumber}'),
             pw.SizedBox(height: 12),
             pw.Divider(),
-            pw.Text(
-              'WATER UTILITY BILL & PAYMENT STATEMENT',
+            TmgText(
+              l.waterBill,
               style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 8),
-            pw.Text(
-              'Bill Number: ${bill.billNumber}   |   Status: ${bill.status.label.toUpperCase()}',
+            TmgText(
+              '${l.billNumber}: ${bill.billNumber}   |   ${l.status}: ${bill.status.label.toUpperCase()}',
             ),
-            pw.Text(
-              'Billing Period: ${bill.billingPeriod}   |   Due Date: ${df.format(bill.dueDate)}',
+            TmgText(
+              '${l.billingPeriod}: ${bill.billingPeriod}   |   ${l.dueDate}: ${df.format(bill.dueDate)}',
             ),
             pw.SizedBox(height: 10),
-            pw.Text(
-              'Customer: ${customer.fullName} (${customer.customerCode})',
+            TmgText(
+              '${l.customer}: ${customer.fullName} (${customer.customerCode})',
             ),
-            pw.Text(
-              'Phone: ${customer.phone}   |   Zone: ${customer.zoneName}',
+            TmgText(
+              '${l.phone}: ${customer.phone}   |   ${l.zone}: ${customer.zoneName}',
             ),
-            pw.Text('Meter Number: ${bill.meterNumber}'),
+            TmgText('${l.meterNumber}: ${bill.meterNumber}'),
             pw.SizedBox(height: 12),
             pw.Divider(),
-            pw.Text(
-              'METER CONSUMPTION & TARIFF SNAPSHOT',
+            TmgText(
+              l.consumptionSnapshot,
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 6),
-            pw.Text(
-              'Previous Reading: ${bill.previousReading.toStringAsFixed(2)} m3',
+            TmgText(
+              '${l.previousReading}: ${bill.previousReading.toStringAsFixed(2)} m3',
             ),
-            pw.Text(
-              'Current Reading:  ${bill.currentReading.toStringAsFixed(2)} m3',
+            TmgText(
+              '${l.currentReading}: ${bill.currentReading.toStringAsFixed(2)} m3',
             ),
-            pw.Text(
-              'Consumption:      ${bill.consumption.toStringAsFixed(2)} m3',
+            TmgText(
+              '${l.consumption}: ${bill.consumption.toStringAsFixed(2)} m3',
             ),
-            pw.Text(
-              'Tariff Snapshot:  ${bill.currencyCode} ${bill.tariffPerUnit.toStringAsFixed(2)} / m3 (v${bill.tariffVersion})',
+            TmgText(
+              '${l.tariff}: ${bill.currencyCode} ${bill.tariffPerUnit.toStringAsFixed(2)} / m3 (v${bill.tariffVersion})',
             ),
             pw.SizedBox(height: 12),
             pw.Divider(),
-            pw.Text(
-              'Current Charge:          ${bill.currencyCode} ${bill.currentCharge.toStringAsFixed(2)}',
+            TmgText(
+              '${l.currentCharge}: ${bill.currencyCode} ${bill.currentCharge.toStringAsFixed(2)}',
             ),
-            pw.Text(
-              'Arrears Carried Forward: ${bill.currencyCode} ${bill.arrearsCarriedForward.toStringAsFixed(2)}',
+            TmgText(
+              '${l.arrears}: ${bill.currencyCode} ${bill.arrearsCarriedForward.toStringAsFixed(2)}',
             ),
-            pw.Text(
-              'TOTAL AMOUNT:            ${bill.currencyCode} ${bill.totalAmount.toStringAsFixed(2)}',
+            TmgText(
+              '${l.totalAmount}: ${bill.currencyCode} ${bill.totalAmount.toStringAsFixed(2)}',
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13),
             ),
-            pw.Text(
-              'Amount Paid:             ${bill.currencyCode} ${bill.amountPaid.toStringAsFixed(2)}',
+            TmgText(
+              '${l.amountPaid}: ${bill.currencyCode} ${bill.amountPaid.toStringAsFixed(2)}',
             ),
-            pw.Text(
-              'BALANCE DUE:             ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(2)}',
+            TmgText(
+              '${l.balanceDue}: ${bill.currencyCode} ${bill.balanceDue.toStringAsFixed(2)}',
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13),
             ),
             pw.SizedBox(height: 18),
-            pw.Text(
+            TmgText(
               'Generated offline by TMG Enterprise Water Utility Module.',
               style: const pw.TextStyle(fontSize: 9),
             ),
@@ -637,11 +687,13 @@ class VoucherPrintService {
     required BusinessModel business,
     required WaterCustomerModel customer,
     required WaterBillModel bill,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
     final bytes = await buildWaterBillPdfBytes(
       business: business,
       customer: customer,
       bill: bill,
+      language: language,
     );
     await Printing.sharePdf(
       bytes: bytes,
@@ -669,7 +721,7 @@ class VoucherPrintService {
           child: pw.Column(
             mainAxisAlignment: pw.MainAxisAlignment.center,
             children: [
-              pw.Text(
+              TmgText(
                 business.bossName.toUpperCase(),
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
@@ -679,7 +731,7 @@ class VoucherPrintService {
                 textAlign: pw.TextAlign.center,
               ),
               pw.SizedBox(height: 4),
-              pw.Text(
+              TmgText(
                 'OFFICIAL WATER METER TAG',
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
@@ -695,18 +747,18 @@ class VoucherPrintService {
                 drawText: false,
               ),
               pw.SizedBox(height: 10),
-              pw.Text(
+              TmgText(
                 'METER #: ${customer.meterNumber}',
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 12,
                 ),
               ),
-              pw.Text(
+              TmgText(
                 '${customer.customerCode} | ${customer.fullName}',
                 style: const pw.TextStyle(fontSize: 9),
               ),
-              pw.Text(
+              TmgText(
                 'Zone: ${customer.zoneName}',
                 style: const pw.TextStyle(fontSize: 8.5),
               ),

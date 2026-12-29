@@ -1,8 +1,10 @@
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+
 import '../../features/platform_v2/domain/platform_v2_models.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../../firebase_options.dart';
@@ -35,16 +37,16 @@ class SubscriptionAuditRecord {
   });
 
   Map<String, dynamic> toJson() => {
-        'paymentId': paymentId,
-        'workspaceId': workspaceId,
-        'planId': planId,
-        'gateway': gateway,
-        'transactionReference': transactionReference,
-        'amount': amount,
-        'currency': currency,
-        'verifiedBy': verifiedBy,
-        'verifiedAt': verifiedAt.toUtc().toIso8601String(),
-      };
+    'paymentId': paymentId,
+    'workspaceId': workspaceId,
+    'planId': planId,
+    'gateway': gateway,
+    'transactionReference': transactionReference,
+    'amount': amount,
+    'currency': currency,
+    'verifiedBy': verifiedBy,
+    'verifiedAt': verifiedAt.toUtc().toIso8601String(),
+  };
 
   factory SubscriptionAuditRecord.fromJson(Map<String, dynamic> json) {
     return SubscriptionAuditRecord(
@@ -56,7 +58,9 @@ class SubscriptionAuditRecord {
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
       currency: (json['currency'] ?? 'USD').toString(),
       verifiedBy: (json['verifiedBy'] ?? 'SYSTEM').toString(),
-      verifiedAt: DateTime.tryParse((json['verifiedAt'] ?? '').toString()) ?? DateTime.now().toUtc(),
+      verifiedAt:
+          DateTime.tryParse((json['verifiedAt'] ?? '').toString()) ??
+          DateTime.now().toUtc(),
     );
   }
 }
@@ -78,7 +82,8 @@ class PaymentVerificationResult {
 }
 
 class PaymentVerificationService extends ChangeNotifier {
-  static final PaymentVerificationService instance = PaymentVerificationService._();
+  static final PaymentVerificationService instance =
+      PaymentVerificationService._();
   PaymentVerificationService._();
 
   static const String _auditBoxName = 'tmg_subscription_audit_v1';
@@ -89,9 +94,11 @@ class PaymentVerificationService extends ChangeNotifier {
   final List<SubscriptionAuditRecord> _auditTrail = <SubscriptionAuditRecord>[];
   bool _hydrated = false;
 
-  List<SubscriptionAuditRecord> get auditTrail => List.unmodifiable(_auditTrail);
+  List<SubscriptionAuditRecord> get auditTrail =>
+      List.unmodifiable(_auditTrail);
 
-  bool get _cloudReady => DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
+  bool get _cloudReady =>
+      DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
   Future<void> ensureHydrated() async {
     if (_hydrated) return;
@@ -105,9 +112,13 @@ class PaymentVerificationService extends ChangeNotifier {
         final decoded = jsonDecode(raw) as List<dynamic>;
         _auditTrail
           ..clear()
-          ..addAll(decoded
-              .whereType<Map>()
-              .map((m) => SubscriptionAuditRecord.fromJson(Map<String, dynamic>.from(m))));
+          ..addAll(
+            decoded.whereType<Map>().map(
+              (m) => SubscriptionAuditRecord.fromJson(
+                Map<String, dynamic>.from(m),
+              ),
+            ),
+          );
       }
     } catch (e) {
       debugPrint('PaymentVerificationService hydration warning: $e');
@@ -119,7 +130,10 @@ class PaymentVerificationService extends ChangeNotifier {
       final box = Hive.isBoxOpen(_auditBoxName)
           ? Hive.box(_auditBoxName)
           : await Hive.openBox(_auditBoxName);
-      await box.put(_auditKey, jsonEncode(_auditTrail.map((e) => e.toJson()).toList()));
+      await box.put(
+        _auditKey,
+        jsonEncode(_auditTrail.map((e) => e.toJson()).toList()),
+      );
     } catch (e) {
       debugPrint('PaymentVerificationService persist warning: $e');
     }
@@ -141,7 +155,8 @@ class PaymentVerificationService extends ChangeNotifier {
       return WorkspaceLifecycleState.active;
     }
 
-    final isPaidCycleValid = workspace.amountPaidUGX >= workspace.monthlyFeeUGX &&
+    final isPaidCycleValid =
+        workspace.amountPaidUGX >= workspace.monthlyFeeUGX &&
         workspace.monthlyFeeUGX > 0 &&
         now.isBefore(workspace.trialEndsAt);
     if (isPaidCycleValid) {
@@ -190,7 +205,8 @@ class PaymentVerificationService extends ChangeNotifier {
     }
 
     final cleanEvent = eventType.trim().toLowerCase();
-    final isVerifiedEvent = cleanEvent.contains('completed') ||
+    final isVerifiedEvent =
+        cleanEvent.contains('completed') ||
         cleanEvent.contains('succeeded') ||
         cleanEvent.contains('captured') ||
         cleanEvent.contains('verified');
@@ -238,7 +254,9 @@ class PaymentVerificationService extends ChangeNotifier {
       );
     }
 
-    final existingIdx = _auditTrail.indexWhere((a) => a.paymentId == cleanPaymentId);
+    final existingIdx = _auditTrail.indexWhere(
+      (a) => a.paymentId == cleanPaymentId,
+    );
     if (existingIdx >= 0) {
       final existing = _auditTrail[existingIdx];
       return PaymentVerificationResult(
@@ -286,7 +304,8 @@ class PaymentVerificationService extends ChangeNotifier {
       v2.activeUser!.status = 'ACTIVE';
     }
     for (final u in v2.allUsers) {
-      if (u.linkedBusinessId == workspaceId || u.uid == updatedBiz.workspaceOwnerId) {
+      if (u.linkedBusinessId == workspaceId ||
+          u.uid == updatedBiz.workspaceOwnerId) {
         u.subscriptionPlanId = resolvedPlan.planId;
         u.status = 'ACTIVE';
       }

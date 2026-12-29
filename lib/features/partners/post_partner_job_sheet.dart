@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/partners/partner_job.dart';
 import '../../models/partners/partner_profile.dart';
 import '../../services/offline/tmg_store.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class PostPartnerJobSheet extends StatefulWidget {
   final TmgStore store;
@@ -34,9 +37,14 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
   void initState() {
     super.initState();
     final branches = widget.store.activeBusiness.branches;
-    _branchId = widget.defaultBranchId ?? (branches.isNotEmpty ? branches.first.id : 'br_1');
+    _branchId =
+        widget.defaultBranchId ??
+        (branches.isNotEmpty ? branches.first.id : 'br_1');
     if (branches.isNotEmpty) {
-      final br = branches.firstWhere((b) => b.id == _branchId, orElse: () => branches.first);
+      final br = branches.firstWhere(
+        (b) => b.id == _branchId,
+        orElse: () => branches.first,
+      );
       _dropoffCtrl.text = br.name;
     }
   }
@@ -58,14 +66,17 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
     final reward = double.tryParse(_rewardCtrl.text.trim()) ?? 0.0;
 
     if (title.isEmpty || pickup.isEmpty || dropoff.isEmpty || reward <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter job title, pickup, dropoff, and a positive payout reward.')),
+      TmgMessenger.info(
+        context,
+        'Enter job title, pickup, dropoff, and a positive payout reward.',
       );
       return;
     }
 
     final biz = widget.store.activeBusiness;
-    final feePercent = widget.applyDefaultPlatformFee ? widget.store.defaultMarketplaceFeePercent : 0.0;
+    final feePercent = widget.applyDefaultPlatformFee
+        ? widget.store.defaultMarketplaceFeePercent
+        : 0.0;
     final job = PartnerJob(
       jobId: 'job_${DateTime.now().microsecondsSinceEpoch}',
       businessId: biz.id,
@@ -90,7 +101,9 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     final previewReward = double.tryParse(_rewardCtrl.text.trim()) ?? 0.0;
-    final feePercent = widget.applyDefaultPlatformFee ? widget.store.defaultMarketplaceFeePercent : 0.0;
+    final feePercent = widget.applyDefaultPlatformFee
+        ? widget.store.defaultMarketplaceFeePercent
+        : 0.0;
     final feeAmt = previewReward * (feePercent / 100.0);
     final netAmt = previewReward - feeAmt;
 
@@ -114,7 +127,10 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
                   Expanded(
                     child: Text(
                       'Post Open Partner Job',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -122,7 +138,7 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
               const SizedBox(height: 4),
               const Text(
                 'Publish a delivery, custom supply, or service task to verified TMG Partners.',
-                style: TextStyle(fontSize: 12, color: Colors.black54),
+                style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
               ),
               const SizedBox(height: 12),
               if (biz.branches.isNotEmpty) ...[
@@ -134,7 +150,12 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
                     isDense: true,
                   ),
                   items: biz.branches
-                      .map((b) => DropdownMenuItem<String>(value: b.id, child: Text(b.name)))
+                      .map(
+                        (b) => DropdownMenuItem<String>(
+                          value: b.id,
+                          child: Text(b.name),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setState(() => _branchId = v);
@@ -150,16 +171,29 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
                   isDense: true,
                 ),
                 items: PartnerType.values
-                    .map((t) => DropdownMenuItem<PartnerType>(value: t, child: Text(t.label)))
+                    .map(
+                      (t) => DropdownMenuItem<PartnerType>(
+                        value: t,
+                        child: Text(t.label),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) {
                     setState(() {
                       _partnerType = v;
-                      if (v == PartnerType.supplier) _category = PartnerJobCategory.supplierRfq;
-                      if (v == PartnerType.serviceProvider) _category = PartnerJobCategory.fieldService;
-                      if (v == PartnerType.freelancer) _category = PartnerJobCategory.freelanceTask;
-                      if (v == PartnerType.salesAgent) _category = PartnerJobCategory.salesCommission;
+                      if (v == PartnerType.supplier) {
+                        _category = PartnerJobCategory.supplierRfq;
+                      }
+                      if (v == PartnerType.serviceProvider) {
+                        _category = PartnerJobCategory.fieldService;
+                      }
+                      if (v == PartnerType.freelancer) {
+                        _category = PartnerJobCategory.freelanceTask;
+                      }
+                      if (v == PartnerType.salesAgent) {
+                        _category = PartnerJobCategory.salesCommission;
+                      }
                     });
                   }
                 },
@@ -169,7 +203,8 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
                 controller: _titleCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Job Title *',
-                  hintText: 'e.g. Deliver 20 crates of water to West Bay Branch',
+                  hintText:
+                      'e.g. Deliver 20 crates of water to West Bay Branch',
                   border: OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -196,7 +231,9 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
               const SizedBox(height: 8),
               TextField(
                 controller: _rewardCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: 'Gross Job Reward (${biz.currencyCode}) *',
@@ -207,14 +244,21 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
               if (feePercent > 0 && previewReward > 0) ...[
                 const SizedBox(height: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.blueGrey.shade50,
+                    color: TmgColors.bgLight,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     'Escrow Split: Partner Net ${biz.currencyCode} ${netAmt.toStringAsFixed(2)} • Platform Fee (${feePercent.toStringAsFixed(0)}%) ${biz.currencyCode} ${feeAmt.toStringAsFixed(2)}',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: TmgColors.primaryNavy),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: TmgColors.primaryNavy,
+                    ),
                   ),
                 ),
               ],
@@ -232,7 +276,7 @@ class _PostPartnerJobSheetState extends State<PostPartnerJobSheet> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.statusGreen,
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 onPressed: _submitJob,

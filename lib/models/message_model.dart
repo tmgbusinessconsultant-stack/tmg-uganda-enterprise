@@ -1,24 +1,8 @@
-enum MessageChannel {
-  bossToWorker,
-  adminToBoss,
-}
+enum MessageChannel { bossToWorker, adminToBoss }
 
-enum ChatAttachmentType {
-  none,
-  image,
-  file,
-  audio,
-  receipt,
-}
+enum ChatAttachmentType { none, image, file, audio, receipt }
 
-enum MessageDeliveryState {
-  pending,
-  sending,
-  sent,
-  delivered,
-  read,
-  failed,
-}
+enum MessageDeliveryState { pending, sending, sent, delivered, read, failed }
 
 class ChatMessageModel {
   final String id;

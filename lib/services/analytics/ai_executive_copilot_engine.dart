@@ -3,6 +3,10 @@ import '../exports/pdf_font_service.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
+
+import '../../core/localization/language_governance_engine.dart';
+
 import 'package:printing/printing.dart';
 
 import '../../core/utils/currency_service.dart';
@@ -539,57 +543,338 @@ class AiExecutiveCopilotEngine {
   }
 
   static Future<void> exportNarrativePdf(ExecutiveBriefingReport report) async {
+    final lang = LanguageGovernancePolicyStore.defaultLanguageForBusiness(
+      report.businessId,
+    );
+    String tr(String s) {
+      const ar = {
+        'AI EXECUTIVE BOARD BRIEFING': 'إحاطة مجلس الإدارة بالذكاء الاصطناعي',
+        'Business': 'النشاط التجاري',
+        'Generated': 'تم الإنشاء',
+        'AI Health Score': 'درجة صحة الذكاء الاصطناعي',
+        'STRONG': 'قوي',
+        'STABLE': 'مستقر',
+        'ATTENTION REQUIRED': 'يلزم الانتباه',
+        'EXECUTIVE SUMMARY': 'الملخص التنفيذي',
+        'MANAGEMENT COMMENTARY': 'تعليق الإدارة',
+        'OPERATIONAL RISKS, DECISIONS & RECOMMENDED ACTIONS':
+            'المخاطر التشغيلية والقرارات والإجراءات الموصى بها',
+        'CRITICAL': 'حرج',
+        'WARNING': 'تحذير',
+        'OPPORTUNITY': 'فرصة',
+        'Action:': 'الإجراء:',
+        'Impact:': 'الأثر:',
+        'Low-Stock Anomaly Detected': 'تم اكتشاف مخزون منخفض',
+        'Healthy Stock Coverage Across Branches': 'تغطية مخزون صحية عبر الفروع',
+        'Approval & Delivery Bottleneck': 'عائق الموافقة والتسليم',
+        'Pending': 'معلق',
+        'Procurement Pipeline Clear': 'مسار المشتريات واضح',
+        'Asset Service & Uptime Alert': 'تنبيه خدمة الأصول',
+        'Asset(s)': 'أصل',
+        '100% Fleet & Equipment Availability': 'توفر الأسطول والمعدات 100%',
+        'CRM Pipeline': 'مسار العملاء',
+        'Conversion': 'تحويل',
+        'item(s) across': 'عنصر عبر',
+        'branch(es) are below reorder threshold.': 'فرع أقل من حد إعادة الطلب.',
+        'All active inventory SKUs are above minimum safety stock thresholds.':
+            'جميع عناصر المخزون فوق حدود الأمان.',
+        'governance approval(s) pending and': 'موافقة حوكمة معلقة و',
+        'delayed supplier delivery(s).': 'تسليم مورد متأخر.',
+        'requisition(s) tracked': 'طلب متتبع',
+        'total spend) with zero overdue approvals.':
+            'إجمالي الإنفاق) بدون موافقات متأخرة.',
+        'registered asset(s) require preventive maintenance or repair.':
+            'أصل مسجل يحتاج صيانة وقائية أو إصلاح.',
+        'All': 'جميع',
+        'registered enterprise asset(s) are operational and within service intervals.':
+            'أصل مسجل يعمل وضمن فترات الخدمة.',
+        'active opportunity(s) with': 'فرصة نشطة بقيمة',
+        'open pipeline value.': 'قيمة فرص مفتوحة.',
+        'Issue replenishment Purchase Request & route to Executive Approvals.':
+            'أصدر طلب شراء تجديد ووجهه للموافقات التنفيذية.',
+        'Create a proactive bulk restock PR to lock supplier pricing.':
+            'أنشئ طلب تجديد بالجملة لتثبيت أسعار المورد.',
+        'Approve pending governance queue and unblock purchase orders immediately.':
+            'وافق على قائمة الحوكمة المعلقة وفك أوامر الشراء فوراً.',
+        'Verify governance queue status and supplier SLA compliance.':
+            'تحقق من حالة قائمة الحوكمة وامتثال المورد.',
+        'Create preventive maintenance work orders before peak operating hours.':
+            'أنشئ أوامر صيانة وقائية قبل ساعات الذروة.',
+        'Log a preventive inspection work order for proactive upkeep.':
+            'سجل أمر فحص وقائي.',
+        'Trigger priority follow-up alerts on high-value pipeline leads within 24 hours.':
+            'فعّل تنبيهات متابعة ذات أولوية خلال 24 ساعة.',
+        'Prevent stockouts within 72 hours and protect daily revenue.':
+            'منع النفاد خلال 72 ساعة وحماية الإيرادات اليومية.',
+        'Zero lost sales from stockouts across active branches.':
+            'صفر مبيعات مفقودة من النفاد.',
+        'Unblock operational spend and eliminate fulfillment delays.':
+            'فك الإنفاق التشغيلي وإلغاء تأخيرات التنفيذ.',
+        'procurement cost savings on repeat orders.':
+            'توفير تكاليف المشتريات في الطلبات المتكررة.',
+        'Avoid unplanned equipment downtime and extend asset lifespan.':
+            'تجنب توقف المعدات وإطالة عمر الأصول.',
+        'Maximum operational uptime across all branches.':
+            'أقصى وقت تشغيل عبر جميع الفروع.',
+        'Accelerate deal closure and lift quarterly revenue conversion.':
+            'تسريع إغلاق الصفقات ورفع تحويل الإيرادات.',
+        'Consolidated network revenue stands at': 'إيرادات الشبكة الموحدة تبلغ',
+        'with net profit of': 'بصافي ربح',
+        'margin).': 'هامش).',
+        'leads network profitability at': 'يقود ربحية الشبكة عند',
+        'health).': 'صحة).',
+        'Multi-branch telemetry active.': 'قياس الفروع المتعددة نشط.',
+        'Governance compliance is': 'امتثال الحوكمة هو',
+        'Operations across': 'العمليات عبر',
+        'branch(es) remain synchronized in real time. Key management focus areas are clearing':
+            'فرع متزامنة في الوقت الفعلي. تركيز الإدارة على إخلاء',
+        'pending approval(s), addressing': 'موافقة معلقة، ومعالجة',
+        'low-stock item(s), and converting': 'عنصر منخفض المخزون، وتحويل',
+        'in open CRM pipeline.': 'في فرص العملاء المفتوحة.',
+      };
+      const sw = {
+        'AI EXECUTIVE BOARD BRIEFING': 'MUHTASARI WA BODI WA AI',
+        'Business': 'Biashara',
+        'Generated': 'Imetengenezwa',
+        'AI Health Score': 'Alama ya Afya ya AI',
+        'STRONG': 'IMARA',
+        'STABLE': 'THABITI',
+        'ATTENTION REQUIRED': 'INAHITAJI UMMAKINI',
+        'EXECUTIVE SUMMARY': 'MUHTASARI',
+        'MANAGEMENT COMMENTARY': 'MAELEZO YA USIMAMIZI',
+        'OPERATIONAL RISKS, DECISIONS & RECOMMENDED ACTIONS':
+            'HATARI, MAAMUZI NA VITENDO',
+        'CRITICAL': 'MUHIMU',
+        'WARNING': 'ONYO',
+        'OPPORTUNITY': 'FURSA',
+        'Action:': 'Kitendo:',
+        'Impact:': 'Athari:',
+        'Low-Stock Anomaly Detected': 'Hisa Chache Zimegunduliwa',
+        'Healthy Stock Coverage Across Branches': 'Hisa Nzuri Katika Matawi',
+        'Approval & Delivery Bottleneck': 'Kizuizi cha Idhini na Uwasilishaji',
+        'Pending': 'Inasubiri',
+        'Procurement Pipeline Clear': 'Ununuzi Uko Wazi',
+        'Asset Service & Uptime Alert': 'Tahadhari ya Huduma ya Mali',
+        'Asset(s)': 'Mali',
+        '100% Fleet & Equipment Availability':
+            'Upatikanaji wa Magari na Vifaa 100%',
+        'CRM Pipeline': 'Mfumo wa Wateja',
+        'Conversion': 'Uongofu',
+        'item(s) across': 'vipengele katika',
+        'branch(es) are below reorder threshold.':
+            'matawi yako chini ya kiwango.',
+        'All active inventory SKUs are above minimum safety stock thresholds.':
+            'Hisa zote ziko juu ya kiwango cha usalama.',
+        'governance approval(s) pending and': 'idhini zinasubiri na',
+        'delayed supplier delivery(s).': 'uwasilishaji umechelewa.',
+        'requisition(s) tracked': 'maombi yamefuatiliwa',
+        'total spend) with zero overdue approvals.':
+            'jumla) bila idhini zilizochelewa.',
+        'registered asset(s) require preventive maintenance or repair.':
+            'mali zinahitaji matengenezo.',
+        'All': 'Mali zote',
+        'registered enterprise asset(s) are operational and within service intervals.':
+            'zinafanya kazi na ziko ndani ya muda wa huduma.',
+        'active opportunity(s) with': 'fursa hai zenye',
+        'open pipeline value.': 'thamani ya fursa wazi.',
+        'Issue replenishment Purchase Request & route to Executive Approvals.':
+            'Toa ombi la kujaza hisa.',
+        'Create a proactive bulk restock PR to lock supplier pricing.':
+            'Tengeneza ombi la hisa nyingi.',
+        'Approve pending governance queue and unblock purchase orders immediately.':
+            'Idhinisha foleni na fungua maagizo mara moja.',
+        'Verify governance queue status and supplier SLA compliance.':
+            'Hakiki foleni na uzingatiaji wa msambazaji.',
+        'Create preventive maintenance work orders before peak operating hours.':
+            'Tengeneza kazi za matengenezo kabla ya saa za kilele.',
+        'Log a preventive inspection work order for proactive upkeep.':
+            'Andika ukaguzi wa kuzuia.',
+        'Trigger priority follow-up alerts on high-value pipeline leads within 24 hours.':
+            'Washa tahadhari za ufuatiliaji ndani ya saa 24.',
+        'Prevent stockouts within 72 hours and protect daily revenue.':
+            'Zuia kuisha hisa ndani ya saa 72.',
+        'Zero lost sales from stockouts across active branches.':
+            'Hakuna mauzo yaliyopotea.',
+        'Unblock operational spend and eliminate fulfillment delays.':
+            'Fungua matumizi na ondoa ucheleweshaji.',
+        'procurement cost savings on repeat orders.': 'akiba ya ununuzi.',
+        'Avoid unplanned equipment downtime and extend asset lifespan.':
+            'Epuka kusimama kwa vifaa.',
+        'Maximum operational uptime across all branches.':
+            'Muda mrefu wa uendeshaji.',
+        'Accelerate deal closure and lift quarterly revenue conversion.':
+            'Harakisha kufunga mikataba.',
+        'Consolidated network revenue stands at': 'Mapato ya mtandao ni',
+        'with net profit of': 'na faida halisi',
+        'margin).': 'faida).',
+        'leads network profitability at': 'inaongoza faida kwa',
+        'health).': 'afya).',
+        'Multi-branch telemetry active.': 'Matawi mengi yanafanya kazi.',
+        'Governance compliance is': 'Uzingatiaji ni',
+        'Operations across': 'Uendeshaji katika',
+        'branch(es) remain synchronized in real time. Key management focus areas are clearing':
+            'matawi umesawazishwa. Mkazo ni kusafisha',
+        'pending approval(s), addressing': 'idhini zinazosubiri, kushughulikia',
+        'low-stock item(s), and converting':
+            'vipengele vya hisa chache, na kubadilisha',
+        'in open CRM pipeline.': 'katika fursa wazi.',
+      };
+      const lg = {
+        'AI EXECUTIVE BOARD BRIEFING': 'ALIPOTA YA AI EYABAKULU',
+        'Business': 'Bizinesi',
+        'Generated': 'Ekoleddwa',
+        'AI Health Score': 'Obubonero bwObulamu bwa AI',
+        'STRONG': 'AMAANYI',
+        'STABLE': 'KIGUMINKIRIZA',
+        'ATTENTION REQUIRED': 'KYETAAGA OKUFAAYO',
+        'EXECUTIVE SUMMARY': 'OKUFUNZA KWABAKULU',
+        'MANAGEMENT COMMENTARY': 'EKIROWOOZO KYABADUKANYA',
+        'OPERATIONAL RISKS, DECISIONS & RECOMMENDED ACTIONS':
+            'OBUZIBU, OKUSALAWO NEBIKOLWA',
+        'CRITICAL': 'OBUZIBU',
+        'WARNING': 'OKULABULA',
+        'OPPORTUNITY': 'OMUKISA',
+        'Action:': 'Ekikolwa:',
+        'Impact:': 'Ekivaamu:',
+        'Low-Stock Anomaly Detected': 'Ebyamaguzi Bitono',
+        'Healthy Stock Coverage Across Branches':
+            'Ebyamaguzi Birungi mu Matabi gonna',
+        'Approval & Delivery Bottleneck': 'Okukkiriza Nokutuusa Biliweyo',
+        'Pending': 'Bikyalindirira',
+        'Procurement Pipeline Clear': 'Okugula Kulungi',
+        'Asset Service & Uptime Alert': 'Okulabula kwEbyobugagga',
+        'Asset(s)': 'Ebyobugagga',
+        '100% Fleet & Equipment Availability':
+            'Ebikozesebwa Byonna Bikola 100%',
+        'CRM Pipeline': 'Enkola yAbakiyaala',
+        'Conversion': 'Okukyusa',
+        'item(s) across': 'ebyamaguzi mu',
+        'branch(es) are below reorder threshold.':
+            'matabi biri wansi womutindo gwokuddamu okugula.',
+        'All active inventory SKUs are above minimum safety stock thresholds.':
+            'Ebyamaguzi byonna biri waggulu womutindo omutono.',
+        'governance approval(s) pending and': 'okukkiriza kulindirira era',
+        'delayed supplier delivery(s).': 'okutuusa kwabalunzi kulwawo.',
+        'requisition(s) tracked': 'okusaba kugobereddwa',
+        'total spend) with zero overdue approvals.':
+            'ensasanya yonna) nga tewali kukkiriza kulwawo.',
+        'registered asset(s) require preventive maintenance or repair.':
+            'ebyobugagga byetaaga okuddaabirizibwa.',
+        'All': 'Byonna',
+        'registered enterprise asset(s) are operational and within service intervals.':
+            'ebyobugagga bikola bulungi.',
+        'active opportunity(s) with': 'emikisa egikola ne',
+        'open pipeline value.': 'omuwendo gwemikisa egiggule.',
+        'Issue replenishment Purchase Request & route to Executive Approvals.':
+            'Saba okugula era otume eri Abakulu bakkirize.',
+        'Create a proactive bulk restock PR to lock supplier pricing.':
+            'Kola okusaba okugula okunene okusiba emiwendo.',
+        'Approve pending governance queue and unblock purchase orders immediately.':
+            'Kkiriza ebiri mu lunyiriri era oggulewo okugula mangu.',
+        'Verify governance queue status and supplier SLA compliance.':
+            'Kebera embeera yokukkiriza nabalunzi.',
+        'Create preventive maintenance work orders before peak operating hours.':
+            'Kola emirimu gyokuddaabiriza nga tebannatandika kukola nnyo.',
+        'Log a preventive inspection work order for proactive upkeep.':
+            'Wandiika omulimu gwokukebera.',
+        'Trigger priority follow-up alerts on high-value pipeline leads within 24 hours.':
+            'Goberera abakiyaala abakulu mu ssaawa 24.',
+        'Prevent stockouts within 72 hours and protect daily revenue.':
+            'Ziyiza okuweerawo mu ssaawa 72 era okuume enyingiza.',
+        'Zero lost sales from stockouts across active branches.':
+            'Tewali kutunda kufiirwa olwokuweerawo.',
+        'Unblock operational spend and eliminate fulfillment delays.':
+            'Ggulawo ensasanya era oggyewo okulwawo.',
+        'procurement cost savings on repeat orders.':
+            'okutaasa ensiiimbi mu kugula okuddirira.',
+        'Avoid unplanned equipment downtime and extend asset lifespan.':
+            'Weewale okuyimirira kwabikozesebwa era oyongeze obulamu bwabyo.',
+        'Maximum operational uptime across all branches.':
+            'Okukola okusinga mu matabi gonna.',
+        'Accelerate deal closure and lift quarterly revenue conversion.':
+            'Yanguwa okumaliriza era oyimuse enyingiza.',
+        'Consolidated network revenue stands at': 'Enyingiza yonna eri ku',
+        'with net profit of': 'namagoba ga',
+        'margin).': 'omugabo).',
+        'leads network profitability at': 'ekulembera amagoba ku',
+        'health).': 'obulamu).',
+        'Multi-branch telemetry active.': 'Amatabi mangi gakola.',
+        'Governance compliance is': 'Obugondera bwobufuzi buli',
+        'Operations across': 'Emirimu mu',
+        'branch(es) remain synchronized in real time. Key management focus areas are clearing':
+            'matabi gikwatagana. Ekikulu kwe kusazaamu',
+        'pending approval(s), addressing':
+            'okukkiriza okulindirira, okukola ku',
+        'low-stock item(s), and converting': 'ebyamaguzi ebitono, nokukyusa',
+        'in open CRM pipeline.': 'mu mikisa egiggule.',
+      };
+      final m = lang == SupportedLanguage.arabic
+          ? ar
+          : lang == SupportedLanguage.swahili
+          ? sw
+          : lang == SupportedLanguage.luganda
+          ? lg
+          : const <String, String>{};
+      var out = s;
+      final keys = m.keys.toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
+      for (final k in keys) {
+        out = out.replaceAll(k, m[k]!);
+      }
+      return out;
+    }
+
     final pdf = await PdfFontService.createUnicodeDocument();
     final fmt = DateFormat('dd MMM yyyy HH:mm');
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build: (ctx) => [
-          pw.Text(
-            'TMG ENTERPRISE — AI EXECUTIVE BOARD BRIEFING',
-            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+          TmgText(
+            'TMG ENTERPRISE — ${tr('AI EXECUTIVE BOARD BRIEFING')}',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
-          pw.Text(
-            'Business: ${report.businessName} • Generated: ${fmt.format(report.generatedAt)}',
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            '${tr('Business')}: ${report.businessName} • ${tr('Generated')}: ${fmt.format(report.generatedAt)}',
+            style: const pw.TextStyle(fontSize: 11),
           ),
-          pw.Text(
-            'AI Health Score: ${report.healthScore}/100 (${report.healthLabel})',
+          TmgText(
+            '${tr('AI Health Score')}: ${report.healthScore}/100 (${tr(report.healthLabel)})',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.Divider(),
-          pw.Text(
-            '1. EXECUTIVE SUMMARY',
+          TmgText(
+            '1. ${tr('EXECUTIVE SUMMARY')}',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 3),
-          pw.Text(
-            report.executiveSummary,
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            tr(report.executiveSummary),
+            style: const pw.TextStyle(fontSize: 11),
           ),
           pw.SizedBox(height: 8),
-          pw.Text(
-            '2. MANAGEMENT COMMENTARY',
+          TmgText(
+            '2. ${tr('MANAGEMENT COMMENTARY')}',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 3),
-          pw.Text(
-            report.managementCommentary,
-            style: const pw.TextStyle(fontSize: 10),
+          TmgText(
+            tr(report.managementCommentary),
+            style: const pw.TextStyle(fontSize: 11),
           ),
           pw.SizedBox(height: 8),
-          pw.Text(
-            '3. OPERATIONAL RISKS, DECISIONS & RECOMMENDED ACTIONS',
+          TmgText(
+            '3. ${tr('OPERATIONAL RISKS, DECISIONS & RECOMMENDED ACTIONS')}',
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
           ...report.insights.map(
             (i) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 6),
-              child: pw.Text(
-                '• [${i.severity.name.toUpperCase()}] ${i.title}: ${i.finding}\n  Action: ${i.recommendedAction} (Impact: ${i.estimatedImpact})',
-                style: const pw.TextStyle(fontSize: 9.5),
+              child: TmgText(
+                '• [${tr(i.severity.name.toUpperCase())}] ${tr(i.title)}: ${tr(i.finding)}\n  ${tr('Action:')} ${tr(i.recommendedAction)} (${tr('Impact:')} ${tr(i.estimatedImpact)})',
+                style: const pw.TextStyle(fontSize: 11),
               ),
             ),
           ),

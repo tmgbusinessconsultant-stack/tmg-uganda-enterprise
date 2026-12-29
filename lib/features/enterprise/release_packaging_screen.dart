@@ -23,7 +23,7 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
       return Scaffold(
         appBar: AppBar(
           backgroundColor: TmgColors.primaryNavy,
-          foregroundColor: Colors.white,
+          foregroundColor: TmgColors.onBrand,
           title: const Text('Restricted Platform Module'),
         ),
         body: const Center(
@@ -33,7 +33,7 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
               'Access Denied: Multi-Platform Release & Packaging is restricted to Platform Owner (TMG_ADMIN) accounts.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 color: TmgColors.statusRed,
               ),
             ),
@@ -47,10 +47,10 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Multi-Platform Release & Packaging',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -58,15 +58,15 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
         children: [
           if (_banner != null) ...[
             Card(
-              color: Colors.green.shade50,
+              color: TmgColors.activeSurface,
               child: ListTile(
                 dense: true,
                 leading: Icon(Icons.check_circle, color: TmgColors.statusGreen),
                 title: Text(
                   _banner!,
                   style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -83,24 +83,27 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
                   const Text(
                     'TMG ENTERPRISE RELEASE MANIFEST',
                     style: TextStyle(
-                      color: Colors.amberAccent,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.5,
+                      color: TmgColors.executiveGold,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Version: v${ReleasePackagingService.semanticVersion}+${ReleasePackagingService.buildNumber} • Channel: ${channel.label}',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                      color: TmgColors.onBrand,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Crash Guard Active • Captured Diagnostics: ${crumbs.length}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    style: const TextStyle(
+                      color: TmgColors.onBrandMuted,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -110,9 +113,9 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
           const Text(
             'RELEASE CHANNEL GOVERNANCE',
             style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.bold,
-              color: Colors.black54,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
             ),
           ),
           const SizedBox(height: 6),
@@ -142,9 +145,9 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
           const Text(
             'PLATFORM DISTRIBUTION ARTIFACTS (WEB, ANDROID, WINDOWS)',
             style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.bold,
-              color: Colors.black54,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
             ),
           ),
           const SizedBox(height: 6),
@@ -156,16 +159,16 @@ class _ReleasePackagingScreenState extends State<ReleasePackagingScreen> {
                 title: Text(
                   '${a.platform} (${a.format})',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
                 subtitle: Text(
                   'Artifact: ${a.outputPath}',
-                  style: const TextStyle(fontSize: 10.5),
+                  style: const TextStyle(fontSize: 11),
                 ),
                 trailing: const Chip(
-                  label: Text('READY', style: TextStyle(fontSize: 9.5)),
+                  label: Text('READY', style: TextStyle(fontSize: 11)),
                   visualDensity: VisualDensity.compact,
                 ),
               ),

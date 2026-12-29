@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../accounting/enterprise_accounting_engine.dart';
 import '../security/audit_log_service.dart';
 
@@ -19,12 +21,12 @@ class AssetServiceEntry {
   });
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'technicianName': technicianName,
-        'notes': notes,
-        'serviceCost': serviceCost,
-        'servicedAtUtc': servicedAtUtc.toIso8601String(),
-      };
+    'id': id,
+    'technicianName': technicianName,
+    'notes': notes,
+    'serviceCost': serviceCost,
+    'servicedAtUtc': servicedAtUtc.toIso8601String(),
+  };
 }
 
 class EnterpriseFixedAsset {
@@ -58,8 +60,11 @@ class EnterpriseFixedAsset {
     List<AssetServiceEntry>? serviceHistory,
   }) : serviceHistory = serviceHistory ?? <AssetServiceEntry>[];
 
-  double get netBookValue =>
-      double.parse((purchaseCost - accumulatedDepreciation).clamp(salvageValue, purchaseCost).toStringAsFixed(2));
+  double get netBookValue => double.parse(
+    (purchaseCost - accumulatedDepreciation)
+        .clamp(salvageValue, purchaseCost)
+        .toStringAsFixed(2),
+  );
 
   double get annualStraightLineDepreciation {
     final years = usefulLifeYears <= 0 ? 1 : usefulLifeYears;
@@ -78,20 +83,20 @@ class EnterpriseFixedAsset {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'assetTag': assetTag,
-        'name': name,
-        'category': category,
-        'purchaseCost': purchaseCost,
-        'salvageValue': salvageValue,
-        'usefulLifeYears': usefulLifeYears,
-        'accumulatedDepreciation': accumulatedDepreciation,
-        'warrantyExpiryUtc': warrantyExpiryUtc.toIso8601String(),
-        'nextMaintenanceUtc': nextMaintenanceUtc.toIso8601String(),
-        'serviceHistory': serviceHistory.map((s) => s.toMap()).toList(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'assetTag': assetTag,
+    'name': name,
+    'category': category,
+    'purchaseCost': purchaseCost,
+    'salvageValue': salvageValue,
+    'usefulLifeYears': usefulLifeYears,
+    'accumulatedDepreciation': accumulatedDepreciation,
+    'warrantyExpiryUtc': warrantyExpiryUtc.toIso8601String(),
+    'nextMaintenanceUtc': nextMaintenanceUtc.toIso8601String(),
+    'serviceHistory': serviceHistory.map((s) => s.toMap()).toList(),
+  };
 }
 
 class AssetFleetSummary {
@@ -120,8 +125,15 @@ class EnterpriseAssetLifecycleEngine {
 
   static Future<void> _persist(String businessId) async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box<String>(_boxName) : await Hive.openBox<String>(_boxName);
-      await box.put(businessId.trim(), jsonEncode(assetsForBusiness(businessId).map((a) => a.toMap()).toList()));
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
+      await box.put(
+        businessId.trim(),
+        jsonEncode(
+          assetsForBusiness(businessId).map((a) => a.toMap()).toList(),
+        ),
+      );
     } catch (e) {
       // Safe offline/test fallback
     }
@@ -164,8 +176,16 @@ class EnterpriseAssetLifecycleEngine {
         description: 'Capitalize Fixed Asset: ${asset.name}',
         postedBy: registeredBy,
         lines: [
-          JournalLine(accountCode: '1500', debit: purchaseCost, memo: 'Fixed Equipment (${asset.assetTag})'),
-          JournalLine(accountCode: '1000', credit: purchaseCost, memo: 'Cash / Equipment settlement'),
+          JournalLine(
+            accountCode: '1500',
+            debit: purchaseCost,
+            memo: 'Fixed Equipment (${asset.assetTag})',
+          ),
+          JournalLine(
+            accountCode: '1000',
+            credit: purchaseCost,
+            memo: 'Cash / Equipment settlement',
+          ),
         ],
       );
     }
@@ -175,7 +195,8 @@ class EnterpriseAssetLifecycleEngine {
       actorName: registeredBy,
       actorRole: 'ASSET_MANAGER',
       action: 'FIXED_ASSET_REGISTERED',
-      details: 'Registered ${asset.assetTag} (${asset.name}) • Cost ${purchaseCost.toStringAsFixed(0)}',
+      details:
+          'Registered ${asset.assetTag} (${asset.name}) • Cost ${purchaseCost.toStringAsFixed(0)}',
     );
     await _persist(businessId);
     return asset;
@@ -187,14 +208,22 @@ class EnterpriseAssetLifecycleEngine {
     required String runBy,
     bool postToGl = true,
   }) async {
-    final idx = _assets.indexWhere((a) => a.businessId == businessId.trim() && a.id == assetId);
+    final idx = _assets.indexWhere(
+      (a) => a.businessId == businessId.trim() && a.id == assetId,
+    );
     if (idx < 0) return 0.0;
     final asset = _assets[idx];
-    final maxDep = (asset.purchaseCost - asset.salvageValue - asset.accumulatedDepreciation).clamp(0.0, asset.purchaseCost);
+    final maxDep =
+        (asset.purchaseCost -
+                asset.salvageValue -
+                asset.accumulatedDepreciation)
+            .clamp(0.0, asset.purchaseCost);
     final charge = asset.annualStraightLineDepreciation.clamp(0.0, maxDep);
     if (charge <= 0) return 0.0;
 
-    asset.accumulatedDepreciation = double.parse((asset.accumulatedDepreciation + charge).toStringAsFixed(2));
+    asset.accumulatedDepreciation = double.parse(
+      (asset.accumulatedDepreciation + charge).toStringAsFixed(2),
+    );
 
     if (postToGl) {
       await EnterpriseAccountingEngine.postJournalEntry(
@@ -203,8 +232,16 @@ class EnterpriseAssetLifecycleEngine {
         description: 'Annual Straight-Line Depreciation: ${asset.name}',
         postedBy: runBy,
         lines: [
-          JournalLine(accountCode: '5100', debit: charge, memo: 'Depreciation expense (${asset.assetTag})'),
-          JournalLine(accountCode: '1500', credit: charge, memo: 'Accumulated depreciation (${asset.assetTag})'),
+          JournalLine(
+            accountCode: '5100',
+            debit: charge,
+            memo: 'Depreciation expense (${asset.assetTag})',
+          ),
+          JournalLine(
+            accountCode: '1500',
+            credit: charge,
+            memo: 'Accumulated depreciation (${asset.assetTag})',
+          ),
         ],
       );
     }
@@ -214,7 +251,8 @@ class EnterpriseAssetLifecycleEngine {
       actorName: runBy,
       actorRole: 'ACCOUNTANT',
       action: 'ASSET_DEPRECIATION_POSTED',
-      details: 'Depreciated ${asset.assetTag} by ${charge.toStringAsFixed(2)} (NBV: ${asset.netBookValue})',
+      details:
+          'Depreciated ${asset.assetTag} by ${charge.toStringAsFixed(2)} (NBV: ${asset.netBookValue})',
     );
     await _persist(businessId);
     return charge;
@@ -228,7 +266,9 @@ class EnterpriseAssetLifecycleEngine {
     double serviceCost = 0.0,
     int nextServiceIntervalDays = 90,
   }) async {
-    final idx = _assets.indexWhere((a) => a.businessId == businessId.trim() && a.id == assetId);
+    final idx = _assets.indexWhere(
+      (a) => a.businessId == businessId.trim() && a.id == assetId,
+    );
     if (idx < 0) return null;
     final asset = _assets[idx];
     final now = DateTime.now().toUtc();
@@ -253,7 +293,10 @@ class EnterpriseAssetLifecycleEngine {
     return srv;
   }
 
-  static AssetFleetSummary summarize(String businessId, {DateTime? nowOverride}) {
+  static AssetFleetSummary summarize(
+    String businessId, {
+    DateTime? nowOverride,
+  }) {
     final list = assetsForBusiness(businessId);
     double cost = 0.0;
     double nbv = 0.0;

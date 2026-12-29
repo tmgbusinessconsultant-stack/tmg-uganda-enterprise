@@ -1,4 +1,4 @@
-﻿class DocumentCoverPageBuilder {
+class DocumentCoverPageBuilder {
   static String buildCoverPage({
     required String title,
     required String clientOrganization,

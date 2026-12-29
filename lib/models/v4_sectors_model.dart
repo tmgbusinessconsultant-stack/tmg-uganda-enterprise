@@ -28,21 +28,22 @@ class PharmacyPrescriptionModel {
   }) : createdAt = createdAt ?? DateTime.now();
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'patientName': patientName,
-        'patientPhone': patientPhone,
-        'allergiesOrNotes': allergiesOrNotes,
-        'doctorName': doctorName,
-        'medicinesSummary': medicinesSummary,
-        'dosageInstructions': dosageInstructions,
-        'totalFeeUGX': totalFeeUGX,
-        'currencyCode': currencyCode,
-        'isDispensed': isDispensed,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'patientName': patientName,
+    'patientPhone': patientPhone,
+    'allergiesOrNotes': allergiesOrNotes,
+    'doctorName': doctorName,
+    'medicinesSummary': medicinesSummary,
+    'dosageInstructions': dosageInstructions,
+    'totalFeeUGX': totalFeeUGX,
+    'currencyCode': currencyCode,
+    'isDispensed': isDispensed,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
-  factory PharmacyPrescriptionModel.fromMap(Map<String, dynamic> m) => PharmacyPrescriptionModel(
+  factory PharmacyPrescriptionModel.fromMap(Map<String, dynamic> m) =>
+      PharmacyPrescriptionModel(
         id: m['id'] as String,
         businessId: (m['businessId'] as String?) ?? 'biz_001',
         patientName: (m['patientName'] as String?) ?? 'Patient',
@@ -54,7 +55,9 @@ class PharmacyPrescriptionModel {
         totalFeeUGX: (m['totalFeeUGX'] as num?)?.toDouble() ?? 0,
         currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         isDispensed: (m['isDispensed'] as bool?) ?? false,
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
+        createdAt: m['createdAt'] != null
+            ? DateTime.tryParse(m['createdAt'] as String)
+            : null,
       );
 }
 
@@ -83,22 +86,24 @@ class SchoolStudentModel {
     DateTime? enrolledAt,
   }) : enrolledAt = enrolledAt ?? DateTime.now();
 
-  double get feeBalanceUGX => (termFeesBilledUGX - termFeesPaidUGX).clamp(0, double.infinity);
+  double get feeBalanceUGX =>
+      (termFeesBilledUGX - termFeesPaidUGX).clamp(0, double.infinity);
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'admissionNumber': admissionNumber,
-        'studentName': studentName,
-        'className': className,
-        'guardianPhone': guardianPhone,
-        'termFeesBilledUGX': termFeesBilledUGX,
-        'termFeesPaidUGX': termFeesPaidUGX,
-        'currencyCode': currencyCode,
-        'enrolledAt': enrolledAt.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'admissionNumber': admissionNumber,
+    'studentName': studentName,
+    'className': className,
+    'guardianPhone': guardianPhone,
+    'termFeesBilledUGX': termFeesBilledUGX,
+    'termFeesPaidUGX': termFeesPaidUGX,
+    'currencyCode': currencyCode,
+    'enrolledAt': enrolledAt.toIso8601String(),
+  };
 
-  factory SchoolStudentModel.fromMap(Map<String, dynamic> m) => SchoolStudentModel(
+  factory SchoolStudentModel.fromMap(Map<String, dynamic> m) =>
+      SchoolStudentModel(
         id: m['id'] as String,
         businessId: (m['businessId'] as String?) ?? 'biz_001',
         admissionNumber: (m['admissionNumber'] as String?) ?? 'STD-001',
@@ -108,7 +113,9 @@ class SchoolStudentModel {
         termFeesBilledUGX: (m['termFeesBilledUGX'] as num?)?.toDouble() ?? 0,
         termFeesPaidUGX: (m['termFeesPaidUGX'] as num?)?.toDouble() ?? 0,
         currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
-        enrolledAt: m['enrolledAt'] != null ? DateTime.tryParse(m['enrolledAt'] as String) : null,
+        enrolledAt: m['enrolledAt'] != null
+            ? DateTime.tryParse(m['enrolledAt'] as String)
+            : null,
       );
 }
 
@@ -138,19 +145,20 @@ class RestaurantOrderModel {
   }) : createdAt = createdAt ?? DateTime.now();
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'orderNumber': orderNumber,
-        'orderType': orderType,
-        'tableOrCustomer': tableOrCustomer,
-        'itemsSummary': itemsSummary,
-        'totalUGX': totalUGX,
-        'currencyCode': currencyCode,
-        'status': status,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'orderNumber': orderNumber,
+    'orderType': orderType,
+    'tableOrCustomer': tableOrCustomer,
+    'itemsSummary': itemsSummary,
+    'totalUGX': totalUGX,
+    'currencyCode': currencyCode,
+    'status': status,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
-  factory RestaurantOrderModel.fromMap(Map<String, dynamic> m) => RestaurantOrderModel(
+  factory RestaurantOrderModel.fromMap(Map<String, dynamic> m) =>
+      RestaurantOrderModel(
         id: m['id'] as String,
         businessId: (m['businessId'] as String?) ?? 'biz_001',
         orderNumber: (m['orderNumber'] as String?) ?? 'ORD-001',
@@ -160,6 +168,8 @@ class RestaurantOrderModel {
         totalUGX: (m['totalUGX'] as num?)?.toDouble() ?? 0,
         currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
         status: (m['status'] as String?) ?? 'Pending',
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
+        createdAt: m['createdAt'] != null
+            ? DateTime.tryParse(m['createdAt'] as String)
+            : null,
       );
 }

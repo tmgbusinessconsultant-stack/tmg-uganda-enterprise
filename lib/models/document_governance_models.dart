@@ -4,17 +4,74 @@ import 'dart:typed_data';
 /// Pure-Dart RFC 6234 SHA-256 implementation (zero external package dependency).
 class GovernanceSha256 {
   static const List<int> _k = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    0x428a2f98,
+    0x71374491,
+    0xb5c0fbcf,
+    0xe9b5dba5,
+    0x3956c25b,
+    0x59f111f1,
+    0x923f82a4,
+    0xab1c5ed5,
+    0xd807aa98,
+    0x12835b01,
+    0x243185be,
+    0x550c7dc3,
+    0x72be5d74,
+    0x80deb1fe,
+    0x9bdc06a7,
+    0xc19bf174,
+    0xe49b69c1,
+    0xefbe4786,
+    0x0fc19dc6,
+    0x240ca1cc,
+    0x2de92c6f,
+    0x4a7484aa,
+    0x5cb0a9dc,
+    0x76f988da,
+    0x983e5152,
+    0xa831c66d,
+    0xb00327c8,
+    0xbf597fc7,
+    0xc6e00bf3,
+    0xd5a79147,
+    0x06ca6351,
+    0x14292967,
+    0x27b70a85,
+    0x2e1b2138,
+    0x4d2c6dfc,
+    0x53380d13,
+    0x650a7354,
+    0x766a0abb,
+    0x81c2c92e,
+    0x92722c85,
+    0xa2bfe8a1,
+    0xa81a664b,
+    0xc24b8b70,
+    0xc76c51a3,
+    0xd192e819,
+    0xd6990624,
+    0xf40e3585,
+    0x106aa070,
+    0x19a4c116,
+    0x1e376c08,
+    0x2748774c,
+    0x34b0bcb5,
+    0x391c0cb3,
+    0x4ed8aa4a,
+    0x5b9cca4f,
+    0x682e6ff3,
+    0x748f82ee,
+    0x78a5636f,
+    0x84c87814,
+    0x8cc70208,
+    0x90befffa,
+    0xa4506ceb,
+    0xbef9a3f7,
+    0xc67178f2,
   ];
 
-  static int _rotr(int x, int n) => ((x & 0xffffffff) >>> n) | ((x << (32 - n)) & 0xffffffff);
+  static int _rotr(int x, int n) =>
+      ((x & 0xffffffff) >>> n) | ((x << (32 - n)) & 0xffffffff);
 
   static String hexDigest(String input) {
     final msg = utf8.encode(input);
@@ -41,8 +98,10 @@ class GovernanceSha256 {
         w[i] = bd.getUint32(offset + i * 4, Endian.big);
       }
       for (int i = 16; i < 64; i++) {
-        final s0 = _rotr(w[i - 15], 7) ^ _rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
-        final s1 = _rotr(w[i - 2], 17) ^ _rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        final s0 =
+            _rotr(w[i - 15], 7) ^ _rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        final s1 =
+            _rotr(w[i - 2], 17) ^ _rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
         w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & 0xffffffff;
       }
 
@@ -75,24 +134,28 @@ class GovernanceSha256 {
       h7 = (h7 + h) & 0xffffffff;
     }
 
-    return [h0, h1, h2, h3, h4, h5, h6, h7]
-        .map((v) => v.toRadixString(16).padLeft(8, '0'))
-        .join();
+    return [
+      h0,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      h7,
+    ].map((v) => v.toRadixString(16).padLeft(8, '0')).join();
   }
 }
 
-enum WorkflowRole {
-  initiator,
-  reviewer,
-  approver,
-  administrator,
-}
+enum WorkflowRole { initiator, reviewer, approver, administrator }
 
 class DocumentWorkflow {
   final String id;
   final String documentId;
-  final String workflowType; // e.g. 'approval', 'compliance_review', 'contract_signoff'
-  final String status; // draft, submitted, in_review, approved, rejected, archived
+  final String
+  workflowType; // e.g. 'approval', 'compliance_review', 'contract_signoff'
+  final String
+  status; // draft, submitted, in_review, approved, rejected, archived
   final String? submittedBy;
   final DateTime? submittedAt;
   final String? reviewedBy;
@@ -150,44 +213,44 @@ class DocumentWorkflow {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'documentId': documentId,
-        'workflowType': workflowType,
-        'status': status,
-        'submittedBy': submittedBy,
-        'submittedAt': submittedAt?.toIso8601String(),
-        'reviewedBy': reviewedBy,
-        'reviewedAt': reviewedAt?.toIso8601String(),
-        'approvedBy': approvedBy,
-        'approvedAt': approvedAt?.toIso8601String(),
-        'rejectedBy': rejectedBy,
-        'rejectedAt': rejectedAt?.toIso8601String(),
-        'comments': comments,
-      };
+    'id': id,
+    'documentId': documentId,
+    'workflowType': workflowType,
+    'status': status,
+    'submittedBy': submittedBy,
+    'submittedAt': submittedAt?.toIso8601String(),
+    'reviewedBy': reviewedBy,
+    'reviewedAt': reviewedAt?.toIso8601String(),
+    'approvedBy': approvedBy,
+    'approvedAt': approvedAt?.toIso8601String(),
+    'rejectedBy': rejectedBy,
+    'rejectedAt': rejectedAt?.toIso8601String(),
+    'comments': comments,
+  };
 
   factory DocumentWorkflow.fromMap(Map<String, dynamic> m) => DocumentWorkflow(
-        id: (m['id'] as String?) ?? '',
-        documentId: (m['documentId'] as String?) ?? '',
-        workflowType: (m['workflowType'] as String?) ?? 'approval',
-        status: (m['status'] as String?) ?? 'draft',
-        submittedBy: m['submittedBy'] as String?,
-        submittedAt: m['submittedAt'] != null
-            ? DateTime.tryParse(m['submittedAt'] as String)
-            : null,
-        reviewedBy: m['reviewedBy'] as String?,
-        reviewedAt: m['reviewedAt'] != null
-            ? DateTime.tryParse(m['reviewedAt'] as String)
-            : null,
-        approvedBy: m['approvedBy'] as String?,
-        approvedAt: m['approvedAt'] != null
-            ? DateTime.tryParse(m['approvedAt'] as String)
-            : null,
-        rejectedBy: m['rejectedBy'] as String?,
-        rejectedAt: m['rejectedAt'] != null
-            ? DateTime.tryParse(m['rejectedAt'] as String)
-            : null,
-        comments: (m['comments'] as String?) ?? '',
-      );
+    id: (m['id'] as String?) ?? '',
+    documentId: (m['documentId'] as String?) ?? '',
+    workflowType: (m['workflowType'] as String?) ?? 'approval',
+    status: (m['status'] as String?) ?? 'draft',
+    submittedBy: m['submittedBy'] as String?,
+    submittedAt: m['submittedAt'] != null
+        ? DateTime.tryParse(m['submittedAt'] as String)
+        : null,
+    reviewedBy: m['reviewedBy'] as String?,
+    reviewedAt: m['reviewedAt'] != null
+        ? DateTime.tryParse(m['reviewedAt'] as String)
+        : null,
+    approvedBy: m['approvedBy'] as String?,
+    approvedAt: m['approvedAt'] != null
+        ? DateTime.tryParse(m['approvedAt'] as String)
+        : null,
+    rejectedBy: m['rejectedBy'] as String?,
+    rejectedAt: m['rejectedAt'] != null
+        ? DateTime.tryParse(m['rejectedAt'] as String)
+        : null,
+    comments: (m['comments'] as String?) ?? '',
+  );
 }
 
 /// MVP Signature Stamp: Tamper-evident stamp with signer identity, timestamp & SHA-256 hash.
@@ -230,15 +293,15 @@ class DocumentSignature {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'documentId': documentId,
-        'signerId': signerId,
-        'signerName': signerName,
-        'signedAt': signedAt.toIso8601String(),
-        'signatureHash': signatureHash,
-        'ipAddress': ipAddress,
-        'signatureClassification': signatureClassification,
-      };
+    'id': id,
+    'documentId': documentId,
+    'signerId': signerId,
+    'signerName': signerName,
+    'signedAt': signedAt.toIso8601String(),
+    'signatureHash': signatureHash,
+    'ipAddress': ipAddress,
+    'signatureClassification': signatureClassification,
+  };
 
   factory DocumentSignature.fromMap(Map<String, dynamic> m) =>
       DocumentSignature(
@@ -252,7 +315,8 @@ class DocumentSignature {
         signatureHash: (m['signatureHash'] as String?) ?? '',
         ipAddress: (m['ipAddress'] as String?) ?? '0.0.0.0',
         signatureClassification:
-            (m['signatureClassification'] as String?) ?? mvpSignatureClassification,
+            (m['signatureClassification'] as String?) ??
+            mvpSignatureClassification,
       );
 }
 
@@ -281,13 +345,13 @@ class RetentionPolicy {
   static RetentionPolicy get contracts => RetentionPolicyTemplate.contracts();
 
   DateTime retentionExpiryFrom(DateTime createdAt) => DateTime(
-        createdAt.year + retentionYears,
-        createdAt.month,
-        createdAt.day,
-        createdAt.hour,
-        createdAt.minute,
-        createdAt.second,
-      );
+    createdAt.year + retentionYears,
+    createdAt.month,
+    createdAt.day,
+    createdAt.hour,
+    createdAt.minute,
+    createdAt.second,
+  );
 
   bool isLockedAt(DateTime createdAt, {DateTime? now}) {
     if (legalHoldEnabled) return true;
@@ -316,32 +380,40 @@ class RetentionPolicy {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'name': name,
-        'jurisdiction': jurisdiction,
-        'retentionYears': retentionYears,
-        'preventDeletion': preventDeletion,
-        'autoArchive': autoArchive,
-        'legalHoldEnabled': legalHoldEnabled,
-      };
+    'id': id,
+    'name': name,
+    'jurisdiction': jurisdiction,
+    'retentionYears': retentionYears,
+    'preventDeletion': preventDeletion,
+    'autoArchive': autoArchive,
+    'legalHoldEnabled': legalHoldEnabled,
+  };
 
   factory RetentionPolicy.fromMap(Map<String, dynamic> m) => RetentionPolicy(
-        id: (m['id'] as String?) ?? '',
-        name: (m['name'] as String?) ?? 'Standard Retention',
-        jurisdiction: (m['jurisdiction'] as String?) ?? 'GLOBAL',
-        retentionYears: (m['retentionYears'] as num?)?.toInt() ?? 1,
-        preventDeletion: (m['preventDeletion'] as bool?) ?? true,
-        autoArchive: (m['autoArchive'] as bool?) ?? false,
-        legalHoldEnabled: (m['legalHoldEnabled'] as bool?) ?? false,
-      );
+    id: (m['id'] as String?) ?? '',
+    name: (m['name'] as String?) ?? 'Standard Retention',
+    jurisdiction: (m['jurisdiction'] as String?) ?? 'GLOBAL',
+    retentionYears: (m['retentionYears'] as num?)?.toInt() ?? 1,
+    preventDeletion: (m['preventDeletion'] as bool?) ?? true,
+    autoArchive: (m['autoArchive'] as bool?) ?? false,
+    legalHoldEnabled: (m['legalHoldEnabled'] as bool?) ?? false,
+  );
 }
 
 /// Jurisdiction-aware retention policy resolver driven by platform_config.
 class RetentionPolicyTemplate {
   static final Map<String, Map<String, int>> _defaultJurisdictionYears = {
     'GLOBAL': {'tax': 7, 'hr': 10, 'contracts': 6},
-    'QA': {'tax': 10, 'hr': 10, 'contracts': 10}, // Qatar Commercial / Tax record rules
-    'UG': {'tax': 5, 'hr': 7, 'contracts': 6},   // Uganda Tax Procedures Code / Employment
+    'QA': {
+      'tax': 10,
+      'hr': 10,
+      'contracts': 10,
+    }, // Qatar Commercial / Tax record rules
+    'UG': {
+      'tax': 5,
+      'hr': 7,
+      'contracts': 6,
+    }, // Uganda Tax Procedures Code / Employment
     'US': {'tax': 7, 'hr': 7, 'contracts': 6},
     'UK': {'tax': 6, 'hr': 6, 'contracts': 6},
     'EU': {'tax': 10, 'hr': 5, 'contracts': 6},
@@ -448,35 +520,38 @@ class DocumentVersion {
     DateTime? createdAt,
     this.changeSummary = '',
     String? contentHash,
-  })  : createdAt = createdAt ?? DateTime.now(),
-        contentHash = contentHash ??
-            GovernanceSha256.hexDigest('$documentId|$versionNumber|$title|$extractedText');
+  }) : createdAt = createdAt ?? DateTime.now(),
+       contentHash =
+           contentHash ??
+           GovernanceSha256.hexDigest(
+             '$documentId|$versionNumber|$title|$extractedText',
+           );
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'documentId': documentId,
-        'versionNumber': versionNumber,
-        'title': title,
-        'extractedText': extractedText,
-        'createdBy': createdBy,
-        'createdAt': createdAt.toIso8601String(),
-        'changeSummary': changeSummary,
-        'contentHash': contentHash,
-      };
+    'id': id,
+    'documentId': documentId,
+    'versionNumber': versionNumber,
+    'title': title,
+    'extractedText': extractedText,
+    'createdBy': createdBy,
+    'createdAt': createdAt.toIso8601String(),
+    'changeSummary': changeSummary,
+    'contentHash': contentHash,
+  };
 
   factory DocumentVersion.fromMap(Map<String, dynamic> m) => DocumentVersion(
-        id: (m['id'] as String?) ?? '',
-        documentId: (m['documentId'] as String?) ?? '',
-        versionNumber: (m['versionNumber'] as num?)?.toInt() ?? 1,
-        title: (m['title'] as String?) ?? '',
-        extractedText: (m['extractedText'] as String?) ?? '',
-        createdBy: (m['createdBy'] as String?) ?? 'system',
-        createdAt: m['createdAt'] != null
-            ? DateTime.tryParse(m['createdAt'] as String)
-            : null,
-        changeSummary: (m['changeSummary'] as String?) ?? '',
-        contentHash: m['contentHash'] as String?,
-      );
+    id: (m['id'] as String?) ?? '',
+    documentId: (m['documentId'] as String?) ?? '',
+    versionNumber: (m['versionNumber'] as num?)?.toInt() ?? 1,
+    title: (m['title'] as String?) ?? '',
+    extractedText: (m['extractedText'] as String?) ?? '',
+    createdBy: (m['createdBy'] as String?) ?? 'system',
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+    changeSummary: (m['changeSummary'] as String?) ?? '',
+    contentHash: m['contentHash'] as String?,
+  );
 }
 
 /// Append-only hash-chained AuditEntry.
@@ -504,19 +579,20 @@ class AuditEntry {
     Map<String, dynamic>? metadata,
     this.previousHash = genesisHash,
     String? entryHash,
-  })  : timestamp = timestamp ?? DateTime.now(),
-        metadata = Map.unmodifiable(metadata ?? const {}),
-        entryHash = entryHash ??
-            computeHash(
-              previousHash: previousHash,
-              id: id,
-              entityId: entityId,
-              entityType: entityType,
-              action: action,
-              performedBy: performedBy,
-              timestamp: timestamp ?? DateTime.now(),
-              metadata: metadata ?? const {},
-            );
+  }) : timestamp = timestamp ?? DateTime.now(),
+       metadata = Map.unmodifiable(metadata ?? const {}),
+       entryHash =
+           entryHash ??
+           computeHash(
+             previousHash: previousHash,
+             id: id,
+             entityId: entityId,
+             entityType: entityType,
+             action: action,
+             performedBy: performedBy,
+             timestamp: timestamp ?? DateTime.now(),
+             metadata: metadata ?? const {},
+           );
 
   static String computeHash({
     required String previousHash,
@@ -550,16 +626,16 @@ class AuditEntry {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'entityId': entityId,
-        'entityType': entityType,
-        'action': action,
-        'performedBy': performedBy,
-        'timestamp': timestamp.toIso8601String(),
-        'metadata': Map<String, dynamic>.from(metadata),
-        'previousHash': previousHash,
-        'entryHash': entryHash,
-      };
+    'id': id,
+    'entityId': entityId,
+    'entityType': entityType,
+    'action': action,
+    'performedBy': performedBy,
+    'timestamp': timestamp.toIso8601String(),
+    'metadata': Map<String, dynamic>.from(metadata),
+    'previousHash': previousHash,
+    'entryHash': entryHash,
+  };
 
   factory AuditEntry.fromMap(Map<String, dynamic> m) {
     final ts = m['timestamp'] != null

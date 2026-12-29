@@ -167,16 +167,18 @@ class DeviceSessionService {
               'city': (decoded['city'] ?? '').toString().trim(),
               'region': (decoded['region'] ?? '').toString().trim(),
               'country': (decoded['country'] ?? '').toString().trim(),
-              'countryCode': (decoded['countryCode'] ?? decoded['country_code'] ?? '')
-                  .toString()
-                  .trim()
-                  .toUpperCase(),
-              'isp': (decoded['isp'] ??
-                      (decoded['connection'] is Map
-                          ? (decoded['connection']['isp'] ?? '')
-                          : ''))
-                  .toString()
-                  .trim(),
+              'countryCode':
+                  (decoded['countryCode'] ?? decoded['country_code'] ?? '')
+                      .toString()
+                      .trim()
+                      .toUpperCase(),
+              'isp':
+                  (decoded['isp'] ??
+                          (decoded['connection'] is Map
+                              ? (decoded['connection']['isp'] ?? '')
+                              : ''))
+                      .toString()
+                      .trim(),
               'clientAgent': (decoded['clientAgent'] ?? '').toString().trim(),
               '_cachedAtMs': DateTime.now().millisecondsSinceEpoch,
             };
@@ -407,9 +409,7 @@ class DeviceSessionService {
     if (revokedBy.trim().isEmpty) {
       throw ArgumentError.value(revokedBy, 'revokedBy', 'Must not be empty.');
     }
-    await _postFunction('revokeAllTenantDevices', {
-      'businessId': businessId,
-    });
+    await _postFunction('revokeAllTenantDevices', {'businessId': businessId});
   }
 
   static Future<Map<String, dynamic>> _postFunction(

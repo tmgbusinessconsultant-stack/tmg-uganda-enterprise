@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../models/auth_session_context.dart';
 import '../../../models/enterprise_collaboration_models.dart';
@@ -11,19 +12,16 @@ import '../../../services/governance/tenant_governance_repository.dart';
 class InlineRedlineDiffViewer extends StatelessWidget {
   final DocumentVersionComparison comparison;
 
-  const InlineRedlineDiffViewer({
-    super.key,
-    required this.comparison,
-  });
+  const InlineRedlineDiffViewer({super.key, required this.comparison});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: TmgColors.bgLight,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: TmgColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,11 +36,11 @@ class InlineRedlineDiffViewer extends StatelessWidget {
             final isAdded = line.operation == 'added';
             final prefix = isRemoved ? '- ' : (isAdded ? '+ ' : '  ');
             final bg = isRemoved
-                ? Colors.red.shade50
-                : (isAdded ? Colors.green.shade50 : Colors.transparent);
+                ? TmgColors.negativeSurface
+                : (isAdded ? TmgColors.activeSurface : TmgColors.transparent);
             final fg = isRemoved
-                ? Colors.red.shade900
-                : (isAdded ? Colors.green.shade900 : Colors.black87);
+                ? TmgColors.negative
+                : (isAdded ? TmgColors.positive : TmgColors.textPrimary);
             return Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -154,7 +152,10 @@ class _ShareDocumentDialogState extends State<ShareDocumentDialog> {
           ),
           if (_statusMessage != null) ...[
             const SizedBox(height: 8),
-            Text(_statusMessage!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            Text(
+              _statusMessage!,
+              style: const TextStyle(color: TmgColors.negative, fontSize: 12),
+            ),
           ],
         ],
       ),
@@ -200,6 +201,7 @@ class _EnterpriseDocumentDetailScreenState
     _commentCtrl.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     final access = widget.repository.checkDocumentAccess(
@@ -285,7 +287,9 @@ class _EnterpriseDocumentDetailScreenState
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
-                Text('Folder: ${widget.document.folder} | Access Source: ${access.source}'),
+                Text(
+                  'Folder: ${widget.document.folder} | Access Source: ${access.source}',
+                ),
                 const SizedBox(height: 12),
                 Text(widget.document.extractedText),
               ],
@@ -294,8 +298,10 @@ class _EnterpriseDocumentDetailScreenState
             ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('Total Versions: ${versions.length}',
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(
+                  'Total Versions: ${versions.length}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 12),
                 if (versions.length >= 2)
                   InlineRedlineDiffViewer(
@@ -335,7 +341,9 @@ class _EnterpriseDocumentDetailScreenState
                           final res = await widget.repository.addComment(
                             session: widget.session,
                             document: widget.document,
-                            versionNumber: versions.isEmpty ? 1 : versions.last.versionNumber,
+                            versionNumber: versions.isEmpty
+                                ? 1
+                                : versions.last.versionNumber,
                             text: _commentCtrl.text,
                           );
                           if (res.success && mounted) {
@@ -351,13 +359,19 @@ class _EnterpriseDocumentDetailScreenState
                 ...allComments.map((c) {
                   final isReply = c.parentCommentId != null;
                   return Padding(
-                    padding: EdgeInsets.only(left: isReply ? 24.0 : 0.0, bottom: 8.0),
+                    padding: EdgeInsets.only(
+                      left: isReply ? 24.0 : 0.0,
+                      bottom: 8.0,
+                    ),
                     child: Card(
-                      color: c.resolved ? Colors.green.shade50 : null,
+                      color: c.resolved ? TmgColors.activeSurface : null,
                       child: ListTile(
                         title: Text(
                           '${c.authorName}${c.isExternal ? ' (External)' : ''}',
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
                         ),
                         subtitle: Text(c.text),
                         trailing: !c.resolved && !widget.session.isExternal
@@ -371,7 +385,12 @@ class _EnterpriseDocumentDetailScreenState
                                 },
                                 child: const Text('Resolve'),
                               )
-                            : (c.resolved ? const Icon(Icons.check_circle, color: Colors.green) : null),
+                            : (c.resolved
+                                  ? const Icon(
+                                      Icons.check_circle,
+                                      color: TmgColors.positive,
+                                    )
+                                  : null),
                       ),
                     ),
                   );
@@ -408,7 +427,10 @@ class _EnterpriseDocumentDetailScreenState
                   const Text('No retention policy applied.')
                 else
                   ListTile(
-                    leading: const Icon(Icons.lock_clock, color: TmgColors.primaryNavy),
+                    leading: const Icon(
+                      Icons.lock_clock,
+                      color: TmgColors.primaryNavy,
+                    ),
                     title: Text(retention.name),
                     subtitle: Text(
                       'Jurisdiction: ${retention.jurisdiction} | ${retention.retentionYears} years',
@@ -440,15 +462,17 @@ class _EnterpriseDocumentDetailScreenState
               children: shares.isEmpty
                   ? const [Text('No active share grants.')]
                   : shares
-                      .map(
-                        (s) => ListTile(
-                          title: Text('${s.recipientName} (${s.recipientId})'),
-                          subtitle: Text(
-                            'Role: ${s.accessLevel.name} | Revoked: ${s.revoked}',
+                        .map(
+                          (s) => ListTile(
+                            title: Text(
+                              '${s.recipientName} (${s.recipientId})',
+                            ),
+                            subtitle: Text(
+                              'Role: ${s.accessLevel.name} | Revoked: ${s.revoked}',
+                            ),
                           ),
-                        ),
-                      )
-                      .toList(),
+                        )
+                        .toList(),
             ),
           ],
         ),

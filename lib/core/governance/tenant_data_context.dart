@@ -5,11 +5,17 @@ enum TmgIntelligenceFeature {
   autoEtl('auto_etl', 'Autonomous Excel/CSV Data Fabric'),
   schemaInference('schema_inference', 'AI Schema & Ontology Mapper'),
   businessGraph('business_graph', 'Cross-Module Business Knowledge Graph'),
-  interactiveCrossFilter('interactive_cross_filter', 'Interactive Cross-Filtering & Heatmaps'),
+  interactiveCrossFilter(
+    'interactive_cross_filter',
+    'Interactive Cross-Filtering & Heatmaps',
+  ),
   aiAnalyst2('ai_analyst_2', 'Root-Cause & Leak Detection AI 2.0'),
   forecastEngine('forecast_engine', '30/60/90/365-Day Predictive Forecasting'),
   ceoCockpit('ceo_cockpit', 'Role-Scoped Executive Cockpit'),
-  autonomousBriefings('autonomous_briefings', '06:00 Autonomous WhatsApp/Email Briefings');
+  autonomousBriefings(
+    'autonomous_briefings',
+    '06:00 Autonomous WhatsApp/Email Briefings',
+  );
 
   final String key;
   final String label;
@@ -41,14 +47,16 @@ class IntelligenceFeatureFlags {
     });
   }
 
-  bool isEnabled(TmgIntelligenceFeature feature) => enabledFeatures.contains(feature);
+  bool isEnabled(TmgIntelligenceFeature feature) =>
+      enabledFeatures.contains(feature);
 }
 
 class TenantDataContext {
   final String businessId;
   final String workspaceId;
   final String branchScope; // 'ALL' or specific branchId
-  final String countryCode; // ISO 3166-1 alpha-2 (e.g., 'QA', 'UG', 'AE', 'SA', 'KE')
+  final String
+  countryCode; // ISO 3166-1 alpha-2 (e.g., 'QA', 'UG', 'AE', 'SA', 'KE')
   final String currencyCode; // ISO 4217 (e.g., 'QAR', 'UGX', 'USD', 'AED')
   final String actorRole; // 'BOARD', 'CEO', 'BOSS', 'REGIONAL_MANAGER', 'BRANCH_MANAGER', 'WORKER'
   final IntelligenceFeatureFlags featureFlags;
@@ -65,15 +73,18 @@ class TenantDataContext {
 
   void assertValidBoundary() {
     if (businessId.trim().isEmpty || workspaceId.trim().isEmpty) {
-      throw StateError('Layer 0 Security Violation: TenantDataContext requires non-empty businessId and workspaceId.');
+      throw StateError(
+        'Layer 0 Security Violation: TenantDataContext requires non-empty businessId and workspaceId.',
+      );
     }
   }
 
   void assertFeatureEnabled(TmgIntelligenceFeature feature) {
     assertValidBoundary();
     if (!featureFlags.isEnabled(feature)) {
-      throw UnsupportedError('Feature "${feature.label}" is not enabled on the current workspace plan.');
+      throw UnsupportedError(
+        'Feature "${feature.label}" is not enabled on the current workspace plan.',
+      );
     }
   }
 }
-

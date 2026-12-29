@@ -49,13 +49,15 @@ class SaasRevenueSummary {
     required this.renewalsDueIn30Days,
     required this.atRiskChurnTenants,
     required this.upgradeCandidatesCount,
-  })  : mrr = mrr ?? mrrUsd ?? 0.0,
-        arr = arr ?? arrUsd ?? 0.0;
+  }) : mrr = mrr ?? mrrUsd ?? 0.0,
+       arr = arr ?? arrUsd ?? 0.0;
 
   double get mrrUsd => mrr;
   double get arrUsd => arr;
-  MoneyAmount get mrrMoney => MoneyAmount(amount: mrr, currencyCode: currencyCode);
-  MoneyAmount get arrMoney => MoneyAmount(amount: arr, currencyCode: currencyCode);
+  MoneyAmount get mrrMoney =>
+      MoneyAmount(amount: mrr, currencyCode: currencyCode);
+  MoneyAmount get arrMoney =>
+      MoneyAmount(amount: arr, currencyCode: currencyCode);
 }
 
 class MarketplaceConnectorDefinition {
@@ -102,7 +104,11 @@ class CommercialMarketplaceEngine {
       name: 'Paymob (Qatar & MENA Cards / Wallets)',
       category: 'PAYMENT_GATEWAY',
       regionFocus: 'Qatar, UAE, Saudi Arabia, Egypt (QAR/AED/SAR)',
-      requiredScopes: {ApiScope.readPos, ApiScope.writePos, ApiScope.readAccounting},
+      requiredScopes: {
+        ApiScope.readPos,
+        ApiScope.writePos,
+        ApiScope.readAccounting,
+      },
       webhookEvents: {'sale.completed', 'invoice.paid'},
     ),
     MarketplaceConnectorDefinition(
@@ -110,7 +116,11 @@ class CommercialMarketplaceEngine {
       name: 'Flutterwave (Uganda & East Africa Mobile Money)',
       category: 'PAYMENT_GATEWAY',
       regionFocus: 'Uganda, Kenya, Tanzania, Rwanda (UGX/KES/TZS)',
-      requiredScopes: {ApiScope.readPos, ApiScope.writePos, ApiScope.readAccounting},
+      requiredScopes: {
+        ApiScope.readPos,
+        ApiScope.writePos,
+        ApiScope.readAccounting,
+      },
       webhookEvents: {'sale.completed', 'invoice.paid'},
     ),
     MarketplaceConnectorDefinition(
@@ -147,8 +157,10 @@ class CommercialMarketplaceEngine {
     ),
   ];
 
-  static final Map<String, TenantSubscriptionRecord> _subscriptions = <String, TenantSubscriptionRecord>{};
-  static final List<ActivatedConnectorInstance> _activatedConnectors = <ActivatedConnectorInstance>[];
+  static final Map<String, TenantSubscriptionRecord> _subscriptions =
+      <String, TenantSubscriptionRecord>{};
+  static final List<ActivatedConnectorInstance> _activatedConnectors =
+      <ActivatedConnectorInstance>[];
 
   static double defaultMonthlyPriceUsd(EnterpriseEditionTier tier) {
     switch (tier) {
@@ -177,7 +189,10 @@ class CommercialMarketplaceEngine {
       businessName: businessName.trim(),
       edition: edition,
       monthlyFeeUsd: customMonthlyUsd ?? defaultMonthlyPriceUsd(edition),
-      nextRenewalUtc: (nextRenewalUtc ?? DateTime.now().toUtc().add(const Duration(days: 30))).toUtc(),
+      nextRenewalUtc:
+          (nextRenewalUtc ??
+                  DateTime.now().toUtc().add(const Duration(days: 30)))
+              .toUtc(),
     );
   }
 
@@ -194,10 +209,12 @@ class CommercialMarketplaceEngine {
         renewals30d++;
       }
       final health = EnterpriseTenantHealthEngine.evaluate(sub.businessId);
-      if (health.healthStatus == 'DORMANT' || health.healthStatus == 'AT_RISK') {
+      if (health.healthStatus == 'DORMANT' ||
+          health.healthStatus == 'AT_RISK') {
         atRisk++;
       }
-      if (sub.edition == EnterpriseEditionTier.starter || sub.edition == EnterpriseEditionTier.professional) {
+      if (sub.edition == EnterpriseEditionTier.starter ||
+          sub.edition == EnterpriseEditionTier.professional) {
         upgrades++;
       }
     }
@@ -212,8 +229,11 @@ class CommercialMarketplaceEngine {
     );
   }
 
-  static List<ActivatedConnectorInstance> activeConnectorsForBusiness(String businessId) =>
-      _activatedConnectors.where((c) => c.businessId == businessId.trim()).toList();
+  static List<ActivatedConnectorInstance> activeConnectorsForBusiness(
+    String businessId,
+  ) => _activatedConnectors
+      .where((c) => c.businessId == businessId.trim())
+      .toList();
 
   /// Provisions API key + HMAC webhook automatically for any marketplace connector.
   static Future<ActivatedConnectorInstance?> activateConnector({
@@ -240,7 +260,8 @@ class CommercialMarketplaceEngine {
     final webhook = await EnterpriseApiIntegrationHub.registerWebhook(
       businessId: cleanBiz,
       targetName: def.name,
-      endpointUrl: 'https://tmg-enterprise.app/${def.connectorId.toLowerCase()}',
+      endpointUrl:
+          'https://tmg-enterprise.app/${def.connectorId.toLowerCase()}',
       subscribedEvents: def.webhookEvents,
       registeredBy: activatedBy,
     );
@@ -258,7 +279,8 @@ class CommercialMarketplaceEngine {
       actorName: activatedBy,
       actorRole: 'BOSS',
       action: 'MARKETPLACE_CONNECTOR_ACTIVATED',
-      details: 'Activated ${def.name} (API Key: ${apiKey.keyId}, Webhook: ${webhook.webhookId})',
+      details:
+          'Activated ${def.name} (API Key: ${apiKey.keyId}, Webhook: ${webhook.webhookId})',
     );
     return instance;
   }

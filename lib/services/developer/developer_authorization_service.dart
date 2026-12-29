@@ -20,7 +20,8 @@ class DeveloperAuthorizationService {
     required String actorDeveloperId,
     required MarketplaceAppListing app,
   }) {
-    if (actorDeveloperId.trim().isEmpty || app.developerId != actorDeveloperId) {
+    if (actorDeveloperId.trim().isEmpty ||
+        app.developerId != actorDeveloperId) {
       throw StateError(
         'App ownership violation: $actorDeveloperId does not own ${app.appId} (${app.developerId}).',
       );
@@ -36,13 +37,19 @@ class DeveloperAuthorizationService {
       DeveloperOrgRole.engineer,
     },
   }) {
-    final match = org.members.where((m) => m.firebaseUid == firebaseUid && m.active);
+    final match = org.members.where(
+      (m) => m.firebaseUid == firebaseUid && m.active,
+    );
     if (match.isEmpty || !allowedRoles.contains(match.first.role)) {
-      throw StateError('Insufficient organization role for ${org.organizationId}.');
+      throw StateError(
+        'Insufficient organization role for ${org.organizationId}.',
+      );
     }
   }
 
-  static AppCertificationTier minimumRequiredTierForScopes(List<String> permissions) {
+  static AppCertificationTier minimumRequiredTierForScopes(
+    List<String> permissions,
+  ) {
     final normalized = permissions.map((p) => p.trim().toLowerCase()).toList();
     final requiresCertifiedSecure = normalized.any(
       (p) =>

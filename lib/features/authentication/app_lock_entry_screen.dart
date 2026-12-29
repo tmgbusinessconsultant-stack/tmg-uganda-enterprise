@@ -28,6 +28,8 @@ import '../platform_v2/domain/platform_v2_models.dart';
 import '../platform_v2/services/tmg_platform_v2_service.dart';
 import 'verified_email_identity_dialog.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class TmgAppLockEntryScreen extends StatefulWidget {
   final TmgStore store;
   final MarketConfig initialMarketConfig;
@@ -757,7 +759,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             const Text(
               'Cloud Account & Recovery',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
                 fontSize: 16,
                 color: TmgColors.primaryNavy,
               ),
@@ -765,7 +767,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             const SizedBox(height: 6),
             const Text(
               'Recover your local 4-digit PIN, restore an existing cloud workspace, or sign in after continuing offline.',
-              style: TextStyle(fontSize: 12.5, color: Colors.black54),
+              style: TextStyle(fontSize: 13, color: TmgColors.textSecondary),
             ),
             const SizedBox(height: 12),
             ListTile(
@@ -776,11 +778,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               ),
               title: const Text(
                 'Reset 4-Digit Owner PIN',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
               ),
               subtitle: const Text(
                 'Verify registered phone, branch & owner email',
-                style: TextStyle(fontSize: 11.5),
+                style: TextStyle(fontSize: 12),
               ),
               onTap: () {
                 Navigator.pop(ctx);
@@ -795,11 +797,11 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               ),
               title: const Text(
                 'Sign In with Cloud Email & Password',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
               ),
               subtitle: const Text(
                 'Restore verified workspace across devices or verify pending email',
-                style: TextStyle(fontSize: 11.5),
+                style: TextStyle(fontSize: 12),
               ),
               onTap: () {
                 Navigator.pop(ctx);
@@ -834,7 +836,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               children: [
                 const Text(
                   'Verify your registered Phone and First Branch Name (or Personal) to set a new 4-digit PIN offline.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: TmgColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 if (recErr != null)
@@ -844,7 +849,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                       recErr!,
                       style: const TextStyle(
                         color: TmgColors.statusRed,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
                     ),
@@ -889,7 +894,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final err = widget.store.recoverBossPin(
@@ -902,13 +907,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                   setD(() => recErr = err);
                 } else {
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      backgroundColor: TmgColors.statusGreen,
-                      content: Text(
-                        'PIN reset successfully! Sign in with your new 4-digit PIN.',
-                      ),
-                    ),
+                  TmgMessenger.success(
+                    context,
+                    'PIN reset successfully! Sign in with your new 4-digit PIN.',
                   );
                 }
               },
@@ -932,7 +933,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
     final isHoveredAcct = _hoveredAccountType == type;
     final card = InkWell(
       onHover: (h) => setState(() => _hoveredAccountType = h ? type : null),
-      hoverColor: const Color(0xFF0F62FE).withValues(alpha: 0.08),
+      hoverColor: TmgColors.info.withValues(alpha: 0.08),
       onTap: () {
         setState(() {
           _regAccountType = type;
@@ -949,19 +950,19 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
           color: selected || isHoveredAcct
-              ? const Color(0xFF0F62FE).withValues(alpha: 0.07)
-              : Colors.white,
+              ? TmgColors.info.withValues(alpha: 0.07)
+              : TmgColors.onBrand,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected || isHoveredAcct
-                ? const Color(0xFF0F62FE)
-                : Colors.grey.shade300,
+                ? TmgColors.info
+                : TmgColors.border,
             width: selected ? 2.0 : (isHoveredAcct ? 1.6 : 1.0),
           ),
           boxShadow: selected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF0F62FE).withValues(alpha: 0.14),
+                    color: TmgColors.info.withValues(alpha: 0.14),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -975,17 +976,15 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               children: [
                 Icon(
                   icon,
-                  size: 18,
-                  color: selected
-                      ? const Color(0xFF0F62FE)
-                      : TmgColors.primaryNavy,
+                  size: 20,
+                  color: selected ? TmgColors.info : TmgColors.primaryNavy,
                 ),
                 const Spacer(),
                 if (selected)
                   const Icon(
                     Icons.check_circle,
-                    size: 17,
-                    color: Color(0xFF0F62FE),
+                    size: 16,
+                    color: TmgColors.info,
                   ),
               ],
             ),
@@ -993,18 +992,16 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
             Text(
               title,
               style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 12.5,
-                color: selected
-                    ? const Color(0xFF0F62FE)
-                    : TmgColors.primaryNavy,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                color: selected ? TmgColors.info : TmgColors.primaryNavy,
               ),
             ),
             Text(
               subtitle,
               style: const TextStyle(
-                fontSize: 10.5,
-                color: Colors.black54,
+                fontSize: 11,
+                color: TmgColors.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1014,7 +1011,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
                   '\u2713 $item',
-                  style: const TextStyle(fontSize: 10.5, color: Colors.black87),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: TmgColors.textPrimary,
+                  ),
                 ),
               ),
           ],
@@ -1040,24 +1040,24 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 decoration: BoxDecoration(
                   color: _regStep == i
-                      ? const Color(0xFF0F62FE)
+                      ? TmgColors.info
                       : (i < _regStep
                             ? const Color(0xFF24A148).withValues(alpha: 0.14)
-                            : Colors.grey.shade100),
-                  borderRadius: BorderRadius.circular(10),
+                            : TmgColors.bgLight),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   steps[i],
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: _regStep == i
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : (i < _regStep
                               ? const Color(0xFF24A148)
-                              : Colors.black54),
+                              : TmgColors.textSecondary),
                   ),
                 ),
               ),
@@ -1101,8 +1101,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           ? 'Cloud Owner Membership Provisioned'
                           : 'Workspace Created Locally',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                         color: TmgColors.primaryNavy,
                       ),
                     ),
@@ -1115,15 +1115,15 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black87,
+                  color: TmgColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Unlocked Entitlements: ${_planEntitlementSummary(createdPlan)}',
                 style: const TextStyle(
-                  fontSize: 11.5,
-                  color: Colors.black87,
+                  fontSize: 12,
+                  color: TmgColors.textPrimary,
                   height: 1.35,
                 ),
               ),
@@ -1133,7 +1133,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                   'Available Anytime After 1-Tap Business Upgrade: \u{1F512} POS \u{1F512} Inventory \u{1F512} Staff \u{1F512} Marketplace Seller \u{1F512} Payroll',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.black54,
+                    color: TmgColors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1146,9 +1146,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.blue.shade50,
+              color: TmgColors.infoSurface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.blue.shade200),
+              border: Border.all(color: TmgColors.infoSurface),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1158,14 +1158,14 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                       ? 'Cloud identity connected'
                       : 'Cloud setup is separate from local registration',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _cloudProvisioningMessage ?? 'Local/offline use is available now. Cloud access requires a verified email and server-created membership.',
-                  style: const TextStyle(fontSize: 11.5),
+                  style: const TextStyle(fontSize: 12),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -1200,7 +1200,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: const Color(0xFF0A192F),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: TmgColors.accentGold),
           ),
           child: Row(
@@ -1208,7 +1208,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               Icon(
                 isPersonal ? Icons.savings : Icons.inventory_2,
                 color: TmgColors.accentGold,
-                size: 22,
+                size: 20,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1219,8 +1219,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                       'RECOMMENDED FIRST ACTION',
                       style: TextStyle(
                         color: TmgColors.accentGold,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                         letterSpacing: 0.6,
                       ),
                     ),
@@ -1230,9 +1230,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           ? 'Create your first savings goal in your Personal Wallet'
                           : 'Add your first product or service to your catalog',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: TmgColors.onBrand,
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -1244,20 +1244,20 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
         const SizedBox(height: 12),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0F62FE),
-            foregroundColor: Colors.white,
+            backgroundColor: TmgColors.info,
+            foregroundColor: TmgColors.onBrand,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
           ),
           onPressed: _enterCreatedWorkspace,
-          icon: const Icon(Icons.arrow_forward, size: 19),
+          icon: const Icon(Icons.arrow_forward, size: 20),
           label: Text(
             isPersonal
                 ? 'START: CREATE FIRST SAVINGS GOAL'
                 : 'START SETUP & ADD FIRST PRODUCT',
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
           ),
         ),
       ],
@@ -1283,7 +1283,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               children: [
                 const Text(
                   'Sign in with your authorized Firebase Super Admin email to unlock HQ & Client Management on any device.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: TmgColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -1323,7 +1326,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
                       dialogErr!,
-                      style: const TextStyle(color: Colors.red, fontSize: 12),
+                      style: const TextStyle(
+                        color: TmgColors.negative,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
               ],
@@ -1402,7 +1408,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
               constraints: BoxConstraints(maxWidth: _tab == 0 ? 430 : 540),
               child: Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 elevation: 10,
                 child: Padding(
@@ -1451,7 +1457,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFF0A192F),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: TmgColors.accentGold,
                               width: 1.1,
@@ -1469,9 +1475,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 child: Text(
                                   'Worldwide Edition \u2022 Multi-Currency & All Countries',
                                   style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11.5,
+                                    color: TmgColors.onBrand,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ),
@@ -1515,23 +1521,23 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.amber.shade50,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.amber.shade700),
+                              color: TmgColors.warningSurface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: TmgColors.warning),
                             ),
                             child: Row(
                               children: [
                                 const Icon(
                                   Icons.restore,
                                   size: 16,
-                                  color: Colors.black87,
+                                  color: TmgColors.textPrimary,
                                 ),
                                 const SizedBox(width: 6),
                                 const Expanded(
                                   child: Text(
                                     'Unfinished workspace draft found.',
                                     style: TextStyle(
-                                      fontSize: 11.5,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -1541,8 +1547,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   child: const Text(
                                     'Resume',
                                     style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ),
@@ -1555,8 +1561,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.red.shade50,
-                              borderRadius: BorderRadius.circular(10),
+                              color: TmgColors.negativeSurface,
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: TmgColors.statusRed),
                             ),
                             child: Row(
@@ -1572,7 +1578,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     _errorMsg!,
                                     style: const TextStyle(
                                       color: TmgColors.statusRed,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1608,7 +1614,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         child: Text(
                                           'PICK A SAVED WORKSPACE',
                                           style: TextStyle(
-                                            fontSize: 10,
+                                            fontSize: 11,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 0.6,
                                             color: TmgColors.primaryNavy,
@@ -1627,9 +1633,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                           child: const Text(
                                             'Use another account',
                                             style: TextStyle(
-                                              fontSize: 10.5,
+                                              fontSize: 11,
                                               fontWeight: FontWeight.w700,
-                                              color: Color(0xFF0F62FE),
+                                              color: TmgColors.info,
                                             ),
                                           ),
                                         ),
@@ -1648,7 +1654,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                             ),
                                             child: InkWell(
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(12),
                                               onTap: () =>
                                                   _selectQuickAccount(biz),
                                               child: AnimatedContainer(
@@ -1665,9 +1671,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                                       _selectedQuickAccountId ==
                                                           biz.id
                                                       ? const Color(0xFFEFF6FF)
-                                                      : Colors.white,
+                                                      : TmgColors.onBrand,
                                                   borderRadius:
-                                                      BorderRadius.circular(10),
+                                                      BorderRadius.circular(12),
                                                   border: Border.all(
                                                     color:
                                                         _selectedQuickAccountId ==
@@ -1704,9 +1710,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                                         style: const TextStyle(
                                                           color: TmgColors
                                                               .accentGold,
-                                                          fontSize: 11.5,
+                                                          fontSize: 12,
                                                           fontWeight:
-                                                              FontWeight.w900,
+                                                              FontWeight.w800,
                                                         ),
                                                       ),
                                                     ),
@@ -1719,7 +1725,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                                         Text(
                                                           biz.bossName,
                                                           style: const TextStyle(
-                                                            fontSize: 11.5,
+                                                            fontSize: 12,
                                                             fontWeight:
                                                                 FontWeight.w800,
                                                             color: TmgColors
@@ -1730,7 +1736,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                                           '${_maskPhoneForAccountCard(biz.phone)} \u2022 ${biz.currencyCode}',
                                                           style:
                                                               const TextStyle(
-                                                                fontSize: 10,
+                                                                fontSize: 11,
                                                                 color: Color(
                                                                   0xFF475569,
                                                                 ),
@@ -1779,7 +1785,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: TmgColors.background,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: const Color(0xFFE2E8F0),
@@ -1903,8 +1909,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     child: Text(
                                       'Enter the registered Owner phone above to load workspace branches.',
                                       style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: Colors.black54,
+                                        fontSize: 12,
+                                        color: TmgColors.textSecondary,
                                       ),
                                     ),
                                   );
@@ -1959,14 +1965,14 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         : 'Secret 4-Digit PIN *'),
                               prefixIcon: const Icon(
                                 Icons.lock_outline_rounded,
-                                size: 19,
+                                size: 20,
                               ),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscureSignInPin
                                       ? Icons.visibility_outlined
                                       : Icons.visibility_off_outlined,
-                                  size: 19,
+                                  size: 20,
                                 ),
                                 tooltip: _obscureSignInPin
                                     ? 'Show PIN'
@@ -1976,7 +1982,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 ),
                               ),
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               isDense: true,
                               contentPadding: const EdgeInsets.symmetric(
@@ -1993,13 +1999,13 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 onPressed: () => _openCloudSuperAdminDialog(),
                                 icon: const Icon(
                                   Icons.verified_user_outlined,
-                                  size: 17,
+                                  size: 16,
                                 ),
                                 label: const Text(
                                   'Sign In with Super Admin Cloud Email',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
@@ -2011,7 +2017,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               const Icon(
                                 Icons.shield_outlined,
                                 size: 13.5,
-                                color: Color(0xFF64748B),
+                                color: TmgColors.statusGrey,
                               ),
                               const SizedBox(width: 4),
                               const Expanded(
@@ -2019,7 +2025,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   'Secure PIN sign-in',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: Color(0xFF64748B),
+                                    color: TmgColors.statusGrey,
                                   ),
                                 ),
                               ),
@@ -2038,8 +2044,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   child: const Text(
                                     'Forgot PIN?',
                                     style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -2050,18 +2056,18 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.executiveGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                             ),
                             onPressed: _handleSignIn,
-                            icon: const Icon(Icons.login, size: 19),
+                            icon: const Icon(Icons.login, size: 20),
                             label: const Text(
                               'SIGN IN TO EXECUTIVE DASHBOARD',
                               style: TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 13,
                               ),
                             ),
@@ -2084,7 +2090,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     vertical: 12,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
                                 onPressed: _handleBiometricUnlock,
@@ -2096,7 +2102,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     maxLines: 1,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      fontSize: 12.5,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ),
@@ -2121,14 +2127,14 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 _showOtherLoginOptions
                                     ? Icons.expand_less
                                     : Icons.expand_more,
-                                size: 18,
+                                size: 20,
                                 color: TmgColors.primaryNavy,
                               ),
                               label: const Text(
                                 'More Sign-In Options',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                   color: TmgColors.primaryNavy,
                                 ),
                               ),
@@ -2139,8 +2145,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(14),
+                                color: TmgColors.background,
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: const Color(0xFFE2E8F0),
                                 ),
@@ -2155,7 +2161,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor:
                                                 TmgColors.primaryNavy,
-                                            backgroundColor: Colors.white,
+                                            backgroundColor: TmgColors.surface,
                                             side: BorderSide(
                                               color: TmgColors.primaryNavy
                                                   .withValues(alpha: 0.3),
@@ -2165,7 +2171,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                             ),
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(12),
                                             ),
                                           ),
                                           onPressed: () => _handleEnterpriseSso(
@@ -2178,9 +2184,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                             child: Text(
                                               'G',
                                               style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w900,
+                                                color: TmgColors.onBrand,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w800,
                                               ),
                                             ),
                                           ),
@@ -2188,7 +2194,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                             'Google SSO',
                                             style: TextStyle(
                                               fontWeight: FontWeight.w700,
-                                              fontSize: 11.5,
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ),
@@ -2199,7 +2205,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor:
                                                 TmgColors.primaryNavy,
-                                            backgroundColor: Colors.white,
+                                            backgroundColor: TmgColors.surface,
                                             side: BorderSide(
                                               color: TmgColors.primaryNavy
                                                   .withValues(alpha: 0.3),
@@ -2209,7 +2215,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                             ),
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(12),
                                             ),
                                           ),
                                           onPressed: () => _handleEnterpriseSso(
@@ -2225,7 +2231,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                             'Microsoft SSO',
                                             style: TextStyle(
                                               fontWeight: FontWeight.w700,
-                                              fontSize: 11.5,
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ),
@@ -2236,7 +2242,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: TmgColors.primaryNavy,
-                                      backgroundColor: Colors.white,
+                                      backgroundColor: TmgColors.surface,
                                       side: BorderSide(
                                         color: TmgColors.primaryNavy.withValues(
                                           alpha: 0.25,
@@ -2246,7 +2252,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         vertical: 10,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     onPressed: () async {
@@ -2299,7 +2305,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: TmgColors.primaryNavy,
-                                      backgroundColor: Colors.white,
+                                      backgroundColor: TmgColors.surface,
                                       side: BorderSide(
                                         color: TmgColors.primaryNavy.withValues(
                                           alpha: 0.25,
@@ -2309,7 +2315,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         vertical: 10,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     onPressed: () {
@@ -2338,7 +2344,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: TmgColors.primaryNavy,
-                                      backgroundColor: Colors.white,
+                                      backgroundColor: TmgColors.surface,
                                       side: BorderSide(
                                         color: TmgColors.primaryNavy.withValues(
                                           alpha: 0.25,
@@ -2348,7 +2354,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         vertical: 10,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     onPressed: _openCloudAccountRecoverySheet,
@@ -2377,7 +2383,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             }),
                             child: const Text(
                               'New here? Create Workspace \u2192',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ] else ...[
@@ -2387,8 +2393,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             const Text(
                               'Choose Account Type',
                               style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
                                 color: TmgColors.primaryNavy,
                               ),
                             ),
@@ -2396,7 +2402,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               'Upgrade from Personal to Business anytime without losing data.',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: Colors.black54,
+                                color: TmgColors.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -2455,7 +2461,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   child: Text(
                                     'Choose Subscription Plan *',
                                     style: TextStyle(
-                                      fontWeight: FontWeight.w900,
+                                      fontWeight: FontWeight.w800,
                                       fontSize: 13,
                                       color: TmgColors.primaryNavy,
                                     ),
@@ -2483,7 +2489,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                               c,
                                               style: const TextStyle(
                                                 fontSize: 12,
-                                                fontWeight: FontWeight.bold,
+                                                fontWeight: FontWeight.w700,
                                               ),
                                             ),
                                           ),
@@ -2508,8 +2514,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     () =>
                                         _hoveredPlanId = h ? plan.planId : null,
                                   ),
-                                  hoverColor: const Color(0xFF0F62FE)
-                                      .withValues(alpha: 0.08),
+                                  hoverColor: TmgColors.info.withValues(
+                                    alpha: 0.08,
+                                  ),
                                   onTap: () {
                                     setState(() {
                                       _selectedPlanId = plan.planId;
@@ -2520,7 +2527,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     });
                                     _persistDraft();
                                   },
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(12),
                                   child: AnimatedContainer(
                                     duration: const Duration(milliseconds: 140),
                                     padding: const EdgeInsets.all(11),
@@ -2528,16 +2535,17 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                       color:
                                           _selectedPlanId == plan.planId ||
                                               _hoveredPlanId == plan.planId
-                                          ? const Color(0xFF0F62FE)
-                                                .withValues(alpha: 0.07)
-                                          : Colors.white,
-                                      borderRadius: BorderRadius.circular(14),
+                                          ? TmgColors.info.withValues(
+                                              alpha: 0.07,
+                                            )
+                                          : TmgColors.onBrand,
+                                      borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color:
                                             _selectedPlanId == plan.planId ||
                                                 _hoveredPlanId == plan.planId
-                                            ? const Color(0xFF0F62FE)
-                                            : Colors.grey.shade300,
+                                            ? TmgColors.info
+                                            : TmgColors.border,
                                         width: _selectedPlanId == plan.planId
                                             ? 1.8
                                             : (_hoveredPlanId == plan.planId
@@ -2559,16 +2567,16 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                               _selectedPlanId == plan.planId
                                                   ? Icons.radio_button_checked
                                                   : Icons.radio_button_off,
-                                              size: 17,
+                                              size: 16,
                                               color:
                                                   _selectedPlanId == plan.planId
-                                                  ? const Color(0xFF0F62FE)
-                                                  : Colors.black45,
+                                                  ? TmgColors.info
+                                                  : TmgColors.textSecondary,
                                             ),
                                             Text(
                                               plan.name,
                                               style: const TextStyle(
-                                                fontWeight: FontWeight.w900,
+                                                fontWeight: FontWeight.w800,
                                                 fontSize: 13,
                                                 color: TmgColors.primaryNavy,
                                               ),
@@ -2590,9 +2598,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                                 child: const Text(
                                                   'POPULAR',
                                                   style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 8.5,
-                                                    fontWeight: FontWeight.w900,
+                                                    color: TmgColors.onBrand,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
                                                   ),
                                                 ),
                                               ),
@@ -2601,8 +2609,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                                   ? '${CurrencyService.format(0, _regCurrency)} / mo'
                                                   : '${CurrencyService.format(_planPriceInSelectedCurrency(plan), _regCurrency)} / mo',
                                               style: const TextStyle(
-                                                fontWeight: FontWeight.w900,
-                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 12,
                                                 color: Color(0xFF24A148),
                                               ),
                                             ),
@@ -2613,7 +2621,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                           _planEntitlementSummary(plan),
                                           style: const TextStyle(
                                             fontSize: 11,
-                                            color: Colors.black87,
+                                            color: TmgColors.textPrimary,
                                             height: 1.3,
                                           ),
                                         ),
@@ -2626,8 +2634,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             const SizedBox(height: 6),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF0F62FE),
-                                foregroundColor: Colors.white,
+                                backgroundColor: TmgColors.info,
+                                foregroundColor: TmgColors.onBrand,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,
                                 ),
@@ -2642,12 +2650,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   _regStep = 1;
                                 });
                               },
-                              icon: const Icon(Icons.arrow_forward, size: 18),
+                              icon: const Icon(Icons.arrow_forward, size: 20),
                               label: const Text(
                                 'CONTINUE TO PROFILE & SECURITY',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
                                 ),
                               ),
                             ),
@@ -2660,8 +2668,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         ? '1. Personal Profile & Security'
                                         : '1. Account Identity & Region',
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
                                       color: TmgColors.primaryNavy,
                                     ),
                                   ),
@@ -2683,7 +2691,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     _obscureRegPins
                                         ? Icons.visibility_outlined
                                         : Icons.visibility_off_outlined,
-                                    size: 15,
+                                    size: 16,
                                   ),
                                   label: Text(
                                     _obscureRegPins ? 'Show PINs' : 'Hide PINs',
@@ -2761,7 +2769,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                               regCountry.fullDisplayLabel,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
-                                                fontSize: 12.5,
+                                                fontSize: 13,
                                                 fontWeight: FontWeight.w700,
                                                 color: TmgColors.primaryNavy,
                                               ),
@@ -2769,7 +2777,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                           ),
                                           const Icon(
                                             Icons.keyboard_arrow_down_rounded,
-                                            size: 18,
+                                            size: 20,
                                             color: Color(0xFF475569),
                                           ),
                                         ],
@@ -2796,7 +2804,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w700,
-                                            fontSize: 12.5,
+                                            fontSize: 13,
                                           ),
                                         ),
                                       );
@@ -2815,8 +2823,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               const Text(
                                 '2. Business Profile & Operating Hours',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
                                   color: TmgColors.primaryNavy,
                                 ),
                               ),
@@ -2915,8 +2923,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   ? '2. Workspace Security PIN'
                                   : '3. Role Security PINs (Owner & Cashier)',
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
                                 color: TmgColors.primaryNavy,
                               ),
                             ),
@@ -2989,25 +2997,25 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 Expanded(
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF0F62FE),
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: TmgColors.info,
+                                      foregroundColor: TmgColors.onBrand,
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 13,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     onPressed: _advanceFromStep2,
                                     icon: const Icon(
                                       Icons.arrow_forward,
-                                      size: 18,
+                                      size: 20,
                                     ),
                                     label: const Text(
                                       'REVIEW & LAUNCH',
                                       style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13,
                                       ),
                                     ),
                                   ),
@@ -3029,7 +3037,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 child: Text(
                                   '\u2713 ${selectedPlan.name} (${CurrencyService.format(0, _regCurrency)} due today) \u2022 Instant Free Activation \u2022 Upgrade anytime without losing data.',
                                   style: const TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: TmgColors.primaryNavy,
                                   ),
@@ -3039,11 +3047,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: Colors.blueGrey.shade50,
+                                  color: TmgColors.bgLight,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.blueGrey.shade200,
-                                  ),
+                                  border: Border.all(color: TmgColors.bgLight),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3051,8 +3057,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     Text(
                                       'ACTIVATION & BILLING (${selectedPlan.name.toUpperCase()})',
                                       style: const TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
                                         color: TmgColors.primaryNavy,
                                       ),
                                     ),
@@ -3092,7 +3098,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         '\u2713 ${selectedPlan.trialDays}-Day Full Access Trial (${CurrencyService.format(0, _regCurrency)} due today) \u2022 Automated renewal reminders before expiry \u2022 Zero data loss after trial.',
                                         style: const TextStyle(
                                           fontSize: 11,
-                                          color: Colors.black87,
+                                          color: TmgColors.textPrimary,
                                           height: 1.3,
                                         ),
                                       )
@@ -3102,7 +3108,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
-                                          color: Colors.black87,
+                                          color: TmgColors.textPrimary,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -3132,7 +3138,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                                 label: Text(
                                                   opt.title,
                                                   style: const TextStyle(
-                                                    fontSize: 10,
+                                                    fontSize: 11,
                                                   ),
                                                 ),
                                                 visualDensity:
@@ -3160,11 +3166,10 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                             Container(
                               padding: const EdgeInsets.all(11),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(14),
+                                color: TmgColors.background,
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: const Color(0xFF0F62FE)
-                                      .withValues(alpha: 0.4),
+                                  color: TmgColors.info.withValues(alpha: 0.4),
                                 ),
                               ),
                               child: Column(
@@ -3173,9 +3178,9 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                   const Text(
                                     'LIVE WORKSPACE PREVIEW',
                                     style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF0F62FE),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: TmgColors.info,
                                       letterSpacing: 0.6,
                                     ),
                                   ),
@@ -3185,8 +3190,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         ? '\u{1F464} Personal Workspace \u2022 ${_regOwnerCtrl.text.trim().isEmpty ? 'Your Name' : '${_regOwnerCtrl.text.trim()} Personal'}'
                                         : '\u{1F3E2} Business Workspace \u2022 ${_regBizCtrl.text.trim().isEmpty ? 'Your Business' : _regBizCtrl.text.trim()} (${_sectorTitle(_regSector)})',
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
                                       color: TmgColors.primaryNavy,
                                     ),
                                   ),
@@ -3195,7 +3200,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     'Plan: ${selectedPlan.name} ($selectedPlanPriceText/mo) \u2022 Country: ${regCountry.flagEmoji} ${regCountry.name} \u2022 Currency: $_regCurrency',
                                     style: const TextStyle(
                                       fontSize: 11,
-                                      color: Colors.black87,
+                                      color: TmgColors.textPrimary,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -3205,7 +3210,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                         : 'Main Branch: ${_regBranchCtrl.text.trim().isEmpty ? 'Main Branch' : _regBranchCtrl.text.trim()} (${_regOpenTimeCtrl.text.trim()} - ${_regCloseTimeCtrl.text.trim()})',
                                     style: const TextStyle(
                                       fontSize: 11,
-                                      color: Colors.black54,
+                                      color: TmgColors.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -3221,7 +3226,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                               dense: true,
                               title: const Text(
                                 'I agree to TMG Terms of Service & Privacy Policy',
-                                style: TextStyle(fontSize: 11.5),
+                                style: TextStyle(fontSize: 12),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -3239,8 +3244,8 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                 Expanded(
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF0F62FE),
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: TmgColors.info,
+                                      foregroundColor: TmgColors.onBrand,
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 14,
                                       ),
@@ -3251,12 +3256,12 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                                     onPressed: _handleRegister,
                                     icon: const Icon(
                                       Icons.rocket_launch,
-                                      size: 19,
+                                      size: 20,
                                     ),
                                     label: const Text(
                                       'CREATE WORKSPACE',
                                       style: TextStyle(
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w800,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -3273,7 +3278,7 @@ class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
                           market: _marketCfg.market,
                           role: 'BOSS',
                         ),
-                        icon: const Icon(Icons.play_circle_outline, size: 17),
+                        icon: const Icon(Icons.play_circle_outline, size: 16),
                         label: const Text(
                           'Try Guest Demo Sandbox (No Real Data)',
                           style: TextStyle(fontSize: 12),

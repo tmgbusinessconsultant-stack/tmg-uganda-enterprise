@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
 import 'package:intl/intl.dart';
+
 import '../analytics/enterprise_effectiveness_scorecard.dart';
 import '../resilience/self_healing_resilience_engine.dart';
 import '../security/audit_log_service.dart';
@@ -22,11 +24,11 @@ class GovernanceAlertItem {
   });
 
   Map<String, dynamic> toMap() => {
-        'code': code,
-        'severity': severity.name,
-        'title': title,
-        'detail': detail,
-      };
+    'code': code,
+    'severity': severity.name,
+    'title': title,
+    'detail': detail,
+  };
 }
 
 class DailyGovernanceDigest {
@@ -46,8 +48,9 @@ class DailyGovernanceDigest {
     required this.alerts,
   });
 
-  int get criticalAlertCount =>
-      alerts.where((a) => a.severity == GovernanceAlertSeverity.critical).length;
+  int get criticalAlertCount => alerts
+      .where((a) => a.severity == GovernanceAlertSeverity.critical)
+      .length;
 
   String toExecutiveText() {
     final s = scorecard;
@@ -64,41 +67,59 @@ class DailyGovernanceDigest {
       ..writeln('SW ${s.swahiliAdoptionPercent}% (${s.swahiliSamples})')
       ..writeln('LG ${s.lugandaAdoptionPercent}% (${s.lugandaSamples})')
       ..writeln('')
-      ..writeln('RTL PDF Success: ${s.rtlSuccessRatePercent}% (${s.rtlPdfSamples} samples)')
-      ..writeln('Self-Healing Success: ${s.selfHealingSuccessPercent}% (${s.selfHealingRecoveryCount} recoveries)')
+      ..writeln(
+        'RTL PDF Success: ${s.rtlSuccessRatePercent}% (${s.rtlPdfSamples} samples)',
+      )
+      ..writeln(
+        'Self-Healing Success: ${s.selfHealingSuccessPercent}% (${s.selfHealingRecoveryCount} recoveries)',
+      )
       ..writeln('Policy Changes: $policyChangesCount')
       ..writeln('Critical Governance Alerts: $criticalAlertCount');
     if (alerts.isNotEmpty) {
       buf.writeln('');
       buf.writeln('Active Governance Alerts:');
       for (final a in alerts) {
-        buf.writeln('- [${a.severity.name.toUpperCase()}] ${a.title}: ${a.detail}');
+        buf.writeln(
+          '- [${a.severity.name.toUpperCase()}] ${a.title}: ${a.detail}',
+        );
       }
     }
     return buf.toString().trim();
   }
 
   Map<String, dynamic> toMap() => {
-        'schemaVersion': 'v3.65.0',
-        'businessId': businessId,
-        'bossName': bossName,
-        'generatedAt': generatedAt.toIso8601String(),
-        'dashboardOpens': scorecard.dashboardOpens,
-        'languageAdoption': {
-          'totalSamples': scorecard.totalLanguageSamples,
-          'en': {'percent': scorecard.englishAdoptionPercent, 'samples': scorecard.englishSamples},
-          'ar': {'percent': scorecard.arabicAdoptionPercent, 'samples': scorecard.arabicSamples},
-          'sw': {'percent': scorecard.swahiliAdoptionPercent, 'samples': scorecard.swahiliSamples},
-          'lg': {'percent': scorecard.lugandaAdoptionPercent, 'samples': scorecard.lugandaSamples},
-        },
-        'rtlPdfSuccessPercent': scorecard.rtlSuccessRatePercent,
-        'rtlPdfSamples': scorecard.rtlPdfSamples,
-        'selfHealingSuccessPercent': scorecard.selfHealingSuccessPercent,
-        'selfHealingRecoveries': scorecard.selfHealingRecoveryCount,
-        'policyChanges': policyChangesCount,
-        'criticalAlerts': criticalAlertCount,
-        'alerts': alerts.map((a) => a.toMap()).toList(),
-      };
+    'schemaVersion': 'v3.65.0',
+    'businessId': businessId,
+    'bossName': bossName,
+    'generatedAt': generatedAt.toIso8601String(),
+    'dashboardOpens': scorecard.dashboardOpens,
+    'languageAdoption': {
+      'totalSamples': scorecard.totalLanguageSamples,
+      'en': {
+        'percent': scorecard.englishAdoptionPercent,
+        'samples': scorecard.englishSamples,
+      },
+      'ar': {
+        'percent': scorecard.arabicAdoptionPercent,
+        'samples': scorecard.arabicSamples,
+      },
+      'sw': {
+        'percent': scorecard.swahiliAdoptionPercent,
+        'samples': scorecard.swahiliSamples,
+      },
+      'lg': {
+        'percent': scorecard.lugandaAdoptionPercent,
+        'samples': scorecard.lugandaSamples,
+      },
+    },
+    'rtlPdfSuccessPercent': scorecard.rtlSuccessRatePercent,
+    'rtlPdfSamples': scorecard.rtlPdfSamples,
+    'selfHealingSuccessPercent': scorecard.selfHealingSuccessPercent,
+    'selfHealingRecoveries': scorecard.selfHealingRecoveryCount,
+    'policyChanges': policyChangesCount,
+    'criticalAlerts': criticalAlertCount,
+    'alerts': alerts.map((a) => a.toMap()).toList(),
+  };
 
   String toJsonString() => const JsonEncoder.withIndent('  ').convert(toMap());
 
@@ -107,15 +128,51 @@ class DailyGovernanceDigest {
     final s = scorecard;
     final rows = <List<String>>[
       ['Metric', 'Value', 'Samples'],
-      ['Dashboard Opens', s.dashboardOpens.toString(), s.dashboardOpens.toString()],
-      ['EN Adoption %', '${s.englishAdoptionPercent}%', s.englishSamples.toString()],
-      ['AR Adoption %', '${s.arabicAdoptionPercent}%', s.arabicSamples.toString()],
-      ['SW Adoption %', '${s.swahiliAdoptionPercent}%', s.swahiliSamples.toString()],
-      ['LG Adoption %', '${s.lugandaAdoptionPercent}%', s.lugandaSamples.toString()],
-      ['RTL PDF Success %', '${s.rtlSuccessRatePercent}%', s.rtlPdfSamples.toString()],
-      ['Self-Healing Success %', '${s.selfHealingSuccessPercent}%', s.selfHealingRecoveryCount.toString()],
-      ['Policy Changes', policyChangesCount.toString(), policyChangesCount.toString()],
-      ['Critical Alerts', criticalAlertCount.toString(), alerts.length.toString()],
+      [
+        'Dashboard Opens',
+        s.dashboardOpens.toString(),
+        s.dashboardOpens.toString(),
+      ],
+      [
+        'EN Adoption %',
+        '${s.englishAdoptionPercent}%',
+        s.englishSamples.toString(),
+      ],
+      [
+        'AR Adoption %',
+        '${s.arabicAdoptionPercent}%',
+        s.arabicSamples.toString(),
+      ],
+      [
+        'SW Adoption %',
+        '${s.swahiliAdoptionPercent}%',
+        s.swahiliSamples.toString(),
+      ],
+      [
+        'LG Adoption %',
+        '${s.lugandaAdoptionPercent}%',
+        s.lugandaSamples.toString(),
+      ],
+      [
+        'RTL PDF Success %',
+        '${s.rtlSuccessRatePercent}%',
+        s.rtlPdfSamples.toString(),
+      ],
+      [
+        'Self-Healing Success %',
+        '${s.selfHealingSuccessPercent}%',
+        s.selfHealingRecoveryCount.toString(),
+      ],
+      [
+        'Policy Changes',
+        policyChangesCount.toString(),
+        policyChangesCount.toString(),
+      ],
+      [
+        'Critical Alerts',
+        criticalAlertCount.toString(),
+        alerts.length.toString(),
+      ],
     ];
     return rows.map((r) => r.map(esc).join(',')).join('\n');
   }
@@ -128,14 +185,17 @@ class GovernanceAutomationEngine {
   static bool _hydrated = false;
 
   static bool get isHydrated => _hydrated;
-  static EnterpriseEffectivenessSnapshot? get cachedStartupSnapshot => _cachedStartupSnapshot;
+  static EnterpriseEffectivenessSnapshot? get cachedStartupSnapshot =>
+      _cachedStartupSnapshot;
 
   /// Phase 9.7A: Hydrates governance policy, language policy, kill-switch state & scorecard on boot.
   static Future<EnterpriseEffectivenessSnapshot> hydrateOnStartup({
     required String businessId,
     String actorName = 'System Boot',
   }) async {
-    final cleanId = businessId.trim().isEmpty ? 'default_enterprise' : businessId.trim();
+    final cleanId = businessId.trim().isEmpty
+        ? 'default_enterprise'
+        : businessId.trim();
     await ExecutiveGovernanceExportService.hydrateLocalPolicy(cleanId);
 
     try {
@@ -187,18 +247,21 @@ class GovernanceAutomationEngine {
           code: 'RTL_SUCCESS_BELOW_95',
           severity: GovernanceAlertSeverity.critical,
           title: 'RTL PDF Render Success Below 95%',
-          detail: 'Current RTL PDF success is ${scorecard.rtlSuccessRatePercent}% across ${scorecard.rtlPdfSamples} samples.',
+          detail:
+              'Current RTL PDF success is ${scorecard.rtlSuccessRatePercent}% across ${scorecard.rtlPdfSamples} samples.',
         ),
       );
     }
 
-    if (scorecard.selfHealingRecoveryCount > 0 && scorecard.selfHealingSuccessPercent < 90.0) {
+    if (scorecard.selfHealingRecoveryCount > 0 &&
+        scorecard.selfHealingSuccessPercent < 90.0) {
       alerts.add(
         GovernanceAlertItem(
           code: 'SELF_HEAL_BELOW_90',
           severity: GovernanceAlertSeverity.critical,
           title: 'Self-Healing Recovery Rate Below 90%',
-          detail: 'Current recovery success is ${scorecard.selfHealingSuccessPercent}% across ${scorecard.selfHealingRecoveryCount} events.',
+          detail:
+              'Current recovery success is ${scorecard.selfHealingSuccessPercent}% across ${scorecard.selfHealingRecoveryCount} events.',
         ),
       );
     }
@@ -223,7 +286,11 @@ class GovernanceAutomationEngine {
       );
     }
     final syncFailures = auditLogs
-        .where((e) => e.action == 'LANGUAGE_POLICY_CLOUD_SYNCED' && e.details.contains('cloud=false'))
+        .where(
+          (e) =>
+              e.action == 'LANGUAGE_POLICY_CLOUD_SYNCED' &&
+              e.details.contains('cloud=false'),
+        )
         .length;
     if (syncFailures > 0) {
       alerts.add(
@@ -231,23 +298,29 @@ class GovernanceAutomationEngine {
           code: 'POLICY_SYNC_PENDING_CLOUD',
           severity: GovernanceAlertSeverity.warning,
           title: 'Language Policy Pending Cloud Sync',
-          detail: '$syncFailures policy sync(s) saved locally while offline; sync when online.',
+          detail:
+              '$syncFailures policy sync(s) saved locally while offline; sync when online.',
         ),
       );
     }
     return alerts;
   }
+
   /// Phase 9.7B: Generates the Daily Governance Report Digest + Alerts.
   static Future generateDailyDigest({
     required String businessId,
     required String bossName,
   }) async {
-    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(businessId);
+    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(
+      businessId,
+    );
     final logs = await AuditLogService.all(businessId: businessId);
     final policyChanges = logs
-        .where((e) =>
-            e.action.contains('LANGUAGE_POLICY') ||
-            e.action.contains('SELF_HEALING'))
+        .where(
+          (e) =>
+              e.action.contains('LANGUAGE_POLICY') ||
+              e.action.contains('SELF_HEALING'),
+        )
         .length;
     final alerts = evaluateAlerts(scorecard: scorecard, auditLogs: logs);
     return DailyGovernanceDigest(
@@ -259,6 +332,7 @@ class GovernanceAutomationEngine {
       alerts: alerts,
     );
   }
+
   static void resetForTesting() {
     _cachedStartupSnapshot = null;
     _hydrated = false;

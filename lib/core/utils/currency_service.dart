@@ -1,6 +1,8 @@
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../../services/monitoring/app_telemetry_service.dart';
+
 import 'package:intl/intl.dart';
+
 import '../config/market_config.dart';
 
 class FxRateProvenance {
@@ -17,14 +19,15 @@ class FxRateProvenance {
   }) : effectiveAtUtc = (effectiveAtUtc ?? DateTime.now().toUtc()).toUtc();
 
   bool get isStale =>
-      !isFallback && DateTime.now().toUtc().difference(effectiveAtUtc).inHours >= 24;
+      !isFallback &&
+      DateTime.now().toUtc().difference(effectiveAtUtc).inHours >= 24;
 
   Map<String, dynamic> toJson() => {
-        'source': source,
-        'effectiveAtUtc': effectiveAtUtc.toIso8601String(),
-        'rateVersion': rateVersion,
-        'isFallback': isFallback,
-      };
+    'source': source,
+    'effectiveAtUtc': effectiveAtUtc.toIso8601String(),
+    'rateVersion': rateVersion,
+    'isFallback': isFallback,
+  };
 
   factory FxRateProvenance.fromJson(Map<String, dynamic> json) {
     return FxRateProvenance(
@@ -56,11 +59,11 @@ class MoneyAmount {
   final double amount;
   final String currencyCode;
 
-  MoneyAmount({
-    required double amount,
-    required String currencyCode,
-  })  : currencyCode = currencyCode.trim().isEmpty ? 'USD' : currencyCode.trim().toUpperCase(),
-        amount = _normalizeAmount(amount, currencyCode);
+  MoneyAmount({required double amount, required String currencyCode})
+    : currencyCode = currencyCode.trim().isEmpty
+          ? 'USD'
+          : currencyCode.trim().toUpperCase(),
+      amount = _normalizeAmount(amount, currencyCode);
 
   static int decimalPlacesFor(String code) {
     return CurrencyService.byCode(code).zeroDecimals ? 0 : 2;
@@ -87,11 +90,11 @@ class MoneyAmount {
   }
 
   Map<String, dynamic> toJson() => {
-        'amount': amount,
-        'currencyCode': currencyCode,
-        'decimalPlaces': decimalPlaces,
-        'minorUnits': minorUnits,
-      };
+    'amount': amount,
+    'currencyCode': currencyCode,
+    'decimalPlaces': decimalPlaces,
+    'minorUnits': minorUnits,
+  };
 
   factory MoneyAmount.fromJson(Map<String, dynamic> json) {
     return MoneyAmount(
@@ -140,18 +143,44 @@ class CurrencyService {
       activeCompanyCurrencyCode = clean;
     }
   }
+
   static const List<CurrencyOption> allCurrencies = [
     CurrencyOption(code: 'USD', symbol: 'USD', name: 'US Dollar'),
-    CurrencyOption(code: 'UGX', symbol: 'UGX', name: 'Uganda Shilling', zeroDecimals: true),
+    CurrencyOption(
+      code: 'UGX',
+      symbol: 'UGX',
+      name: 'Uganda Shilling',
+      zeroDecimals: true,
+    ),
     CurrencyOption(code: 'EUR', symbol: 'EUR', name: 'Euro'),
     CurrencyOption(code: 'GBP', symbol: 'GBP', name: 'British Pound'),
     CurrencyOption(code: 'QAR', symbol: 'QAR', name: 'Qatari Riyal'),
     CurrencyOption(code: 'AED', symbol: 'AED', name: 'UAE Dirham'),
     CurrencyOption(code: 'SAR', symbol: 'SAR', name: 'Saudi Riyal'),
-    CurrencyOption(code: 'KES', symbol: 'KES', name: 'Kenyan Shilling', zeroDecimals: true),
-    CurrencyOption(code: 'TZS', symbol: 'TZS', name: 'Tanzanian Shilling', zeroDecimals: true),
-    CurrencyOption(code: 'RWF', symbol: 'RWF', name: 'Rwandan Franc', zeroDecimals: true),
-    CurrencyOption(code: 'SSP', symbol: 'SSP', name: 'South Sudanese Pound', zeroDecimals: true),
+    CurrencyOption(
+      code: 'KES',
+      symbol: 'KES',
+      name: 'Kenyan Shilling',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(
+      code: 'TZS',
+      symbol: 'TZS',
+      name: 'Tanzanian Shilling',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(
+      code: 'RWF',
+      symbol: 'RWF',
+      name: 'Rwandan Franc',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(
+      code: 'SSP',
+      symbol: 'SSP',
+      name: 'South Sudanese Pound',
+      zeroDecimals: true,
+    ),
     CurrencyOption(code: 'ZAR', symbol: 'ZAR', name: 'South African Rand'),
     CurrencyOption(code: 'NGN', symbol: 'NGN', name: 'Nigerian Naira'),
     CurrencyOption(code: 'INR', symbol: 'INR', name: 'Indian Rupee'),
@@ -168,7 +197,9 @@ class CurrencyService {
   }
 
   static String format(double amount, [String? currencyCode]) {
-    final effectiveCode = (currencyCode == null || currencyCode.trim().isEmpty) ? activeCompanyCurrencyCode : currencyCode;
+    final effectiveCode = (currencyCode == null || currencyCode.trim().isEmpty)
+        ? activeCompanyCurrencyCode
+        : currencyCode;
     final clean = effectiveCode.trim().toUpperCase();
     final opt = allCurrencies.where((c) => c.code == clean);
     if (opt.isNotEmpty && opt.first.zeroDecimals) {
@@ -200,7 +231,17 @@ class CurrencyService {
     'AUD': 1.53,
   };
 
-  static double convert(double amount, String fromCurrency, String toCurrency) { return AppTelemetryService.traceSync('currency_convert', () { final f = fromCurrency.trim().toUpperCase(); final t = toCurrency.trim().toUpperCase(); if (f == t) return amount; final fromRate = f == 'USD' ? 1.0 : (_usdRates[f] ?? 1.0); final toRate = t == 'USD' ? 1.0 : (_usdRates[t] ?? 1.0); final usd = fromRate == 0 ? amount : (amount / fromRate); return usd * toRate; }); }
+  static double convert(double amount, String fromCurrency, String toCurrency) {
+    return AppTelemetryService.traceSync('currency_convert', () {
+      final f = fromCurrency.trim().toUpperCase();
+      final t = toCurrency.trim().toUpperCase();
+      if (f == t) return amount;
+      final fromRate = f == 'USD' ? 1.0 : (_usdRates[f] ?? 1.0);
+      final toRate = t == 'USD' ? 1.0 : (_usdRates[t] ?? 1.0);
+      final usd = fromRate == 0 ? amount : (amount / fromRate);
+      return usd * toRate;
+    });
+  }
 
   static FxRateProvenance _fxProvenance = FxRateProvenance(
     source: 'canonical_baseline_v1',
@@ -211,7 +252,8 @@ class CurrencyService {
 
   static FxRateProvenance get fxProvenance => _fxProvenance;
 
-  static Map<String, double> get currentRates => Map<String, double>.unmodifiable(_usdRates);
+  static Map<String, double> get currentRates =>
+      Map<String, double>.unmodifiable(_usdRates);
 
   static void applyDynamicRates(
     Map<String, double> overrides, {
@@ -235,8 +277,13 @@ class CurrencyService {
     }
   }
 
-  static FxConversionResult convertWithProvenance(MoneyAmount money, String targetCurrency) {
-    final target = targetCurrency.trim().isEmpty ? money.currencyCode : targetCurrency.trim().toUpperCase();
+  static FxConversionResult convertWithProvenance(
+    MoneyAmount money,
+    String targetCurrency,
+  ) {
+    final target = targetCurrency.trim().isEmpty
+        ? money.currencyCode
+        : targetCurrency.trim().toUpperCase();
     if (money.currencyCode == target) {
       return FxConversionResult(
         original: money,
@@ -245,7 +292,9 @@ class CurrencyService {
         provenance: _fxProvenance,
       );
     }
-    final fromRate = money.currencyCode == 'USD' ? 1.0 : (_usdRates[money.currencyCode] ?? 1.0);
+    final fromRate = money.currencyCode == 'USD'
+        ? 1.0
+        : (_usdRates[money.currencyCode] ?? 1.0);
     final toRate = target == 'USD' ? 1.0 : (_usdRates[target] ?? 1.0);
     final effectiveRate = fromRate == 0 ? 1.0 : (toRate / fromRate);
     final convertedValue = convert(money.amount, money.currencyCode, target);
@@ -261,7 +310,13 @@ class CurrencyService {
     'starter': {'USD': 9, 'QAR': 33, 'AED': 33, 'SAR': 34, 'UGX': 20000},
     'personal': {'USD': 9, 'QAR': 33, 'AED': 33, 'SAR': 34, 'UGX': 20000},
     'business': {'USD': 19, 'QAR': 69, 'AED': 70, 'SAR': 71, 'UGX': 50000},
-    'enterprise': {'USD': 49, 'QAR': 179, 'AED': 180, 'SAR': 184, 'UGX': 180000},
+    'enterprise': {
+      'USD': 49,
+      'QAR': 179,
+      'AED': 180,
+      'SAR': 184,
+      'UGX': 180000,
+    },
   };
 
   static double planFeeForCurrency(String planKey, String currencyCode) {
@@ -271,10 +326,10 @@ class CurrencyService {
     final normalizedTier = _canonicalPlanPrices.containsKey(key)
         ? key
         : (key.contains('enterprise')
-            ? 'enterprise'
-            : (key.contains('business') || key.contains('growth')
-                ? 'business'
-                : 'starter'));
+              ? 'enterprise'
+              : (key.contains('business') || key.contains('growth')
+                    ? 'business'
+                    : 'starter'));
     final plan = TmgPlatformV2Service.instance.planById(normalizedTier);
     final defaultUsd = _canonicalPlanPrices[normalizedTier]?['USD'] ?? 19;
     final usdBase = plan.monthlyUsd > 0 ? plan.monthlyUsd : defaultUsd;
@@ -316,6 +371,7 @@ class CurrencyService {
         return 'Enterprise Plan - $formatted+/mo';
     }
   }
+
   static String pricingLabel({
     required MarketConfig market,
     required String plan,
@@ -335,9 +391,3 @@ class CurrencyService {
     }
   }
 }
-
-
-
-
-
-

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../services/firebase/firebase_auth_guard.dart';
 
+import '../../core/theme/app_theme.dart';
+
 Future<bool> showVerifiedEmailIdentityDialog(BuildContext context) async {
   if (Firebase.apps.isEmpty) {
     return false;
@@ -261,16 +263,13 @@ class _VerifiedEmailIdentityDialogState
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.green.shade50,
+                  color: TmgColors.activeSurface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.green.shade300),
+                  border: Border.all(color: TmgColors.activeSurface),
                 ),
                 child: Text(
                   _infoMessage!,
-                  style: TextStyle(
-                    color: Colors.green.shade900,
-                    fontSize: 12.5,
-                  ),
+                  style: TextStyle(color: TmgColors.positive, fontSize: 13),
                 ),
               ),
             ],

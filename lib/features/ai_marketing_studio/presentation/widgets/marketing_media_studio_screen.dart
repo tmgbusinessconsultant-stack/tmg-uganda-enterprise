@@ -20,6 +20,9 @@ import 'package:share_plus/share_plus.dart';
 import 'marketing_folders_tab.dart';
 import 'marketing_video_preview.dart';
 
+import '../../../../widgets/tmg_messenger.dart';
+import '../../../../core/theme/app_theme.dart';
+
 class StudioTool {
   final String group;
   final String name;
@@ -319,12 +322,9 @@ class _MarketingMediaStudioScreenState
     final files = await MarketingHomeMediaService.listHomeMedia();
     if (!mounted) return;
     if (files.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'No media found in Downloads, Documents, Videos, Pictures or Music.',
-          ),
-        ),
+      TmgMessenger.info(
+        context,
+        'No media found in Downloads, Documents, Videos, Pictures or Music.',
       );
       return;
     }
@@ -463,15 +463,17 @@ class _MarketingMediaStudioScreenState
                 }),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.35),
+                    color: TmgColors.info.withValues(alpha: 0.35),
                     border: Border.all(
-                      color: i == _blurSelected ? Colors.yellow : Colors.white,
+                      color: i == _blurSelected
+                          ? TmgColors.statusYellow
+                          : TmgColors.onBrand,
                       width: 2,
                     ),
                   ),
                   child: Text(
                     'Box ${i + 1}',
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: TmgColors.onBrand),
                   ),
                 ),
               ),
@@ -829,7 +831,7 @@ class _MarketingMediaStudioScreenState
               children: [
                 const Text(
                   'Studio',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
                 for (final group in groups) ...[
@@ -839,7 +841,7 @@ class _MarketingMediaStudioScreenState
                       group,
                       style: const TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
                       ),
                     ),
@@ -877,8 +879,8 @@ class _MarketingMediaStudioScreenState
                         'Process',
                         style: TextStyle(
                           fontWeight: _tab == 0
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                           decoration: _tab == 0
                               ? TextDecoration.underline
                               : TextDecoration.none,
@@ -892,8 +894,8 @@ class _MarketingMediaStudioScreenState
                         'Library',
                         style: TextStyle(
                           fontWeight: _tab == 1
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                           decoration: _tab == 1
                               ? TextDecoration.underline
                               : TextDecoration.none,
@@ -907,8 +909,8 @@ class _MarketingMediaStudioScreenState
                         'Folders',
                         style: TextStyle(
                           fontWeight: _tab == 2
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                           decoration: _tab == 2
                               ? TextDecoration.underline
                               : TextDecoration.none,
@@ -969,7 +971,7 @@ class _MarketingMediaStudioScreenState
             const SizedBox(width: 8),
             Text(
               _selected.name,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -992,7 +994,7 @@ class _MarketingMediaStudioScreenState
               : _batchMode
               ? '1  Files'
               : '1  Source file',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         DropTarget(
@@ -1007,7 +1009,7 @@ class _MarketingMediaStudioScreenState
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               border: Border.all(
-                color: _dragging ? Colors.blue : Colors.grey.shade300,
+                color: _dragging ? TmgColors.info : TmgColors.border,
                 width: _dragging ? 2 : 1,
               ),
               borderRadius: BorderRadius.circular(12),
@@ -1143,7 +1145,7 @@ class _MarketingMediaStudioScreenState
         const Icon(Icons.tune, key: Key('studio_configure_icon')),
         const Text(
           '2  Configure',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         Text(
@@ -1880,7 +1882,7 @@ class _MarketingMediaStudioScreenState
         const SizedBox(height: 16),
         Text(
           _selected.name == 'Merge' ? '2  Recent' : '3  Recent',
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         if (_recentOutputs.isEmpty)
           const Text(
@@ -2039,7 +2041,7 @@ class _MarketingMediaStudioScreenState
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                           child: Text(
                             group.key,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                         for (final item in group.value)

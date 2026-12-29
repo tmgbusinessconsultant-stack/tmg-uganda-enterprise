@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/partners/partner_job.dart';
 import '../../models/partners/partner_notification.dart';
@@ -19,10 +20,12 @@ class PartnerRealtimeAlertOverlay extends StatefulWidget {
   });
 
   @override
-  State<PartnerRealtimeAlertOverlay> createState() => _PartnerRealtimeAlertOverlayState();
+  State<PartnerRealtimeAlertOverlay> createState() =>
+      _PartnerRealtimeAlertOverlayState();
 }
 
-class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverlay> {
+class _PartnerRealtimeAlertOverlayState
+    extends State<PartnerRealtimeAlertOverlay> {
   final Set<String> _seenIds = <String>{};
   PartnerNotification? _activeBanner;
 
@@ -45,7 +48,8 @@ class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverla
     final partner = widget.store.activePartnerSession;
     if (partner != null) {
       return n.recipientRole == 'PARTNER' &&
-          (n.recipientId == partner.partnerId || n.recipientId == 'ALL_VERIFIED');
+          (n.recipientId == partner.partnerId ||
+              n.recipientId == 'ALL_VERIFIED');
     }
     final bizId = widget.store.activeBusinessId;
     if (bizId.isNotEmpty) {
@@ -92,19 +96,28 @@ class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverla
             right: 12,
             child: Material(
               elevation: 8,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               color: TmgColors.primaryNavy,
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 onTap: () {
-                  widget.store.markPartnerNotificationRead(banner.notificationId);
+                  widget.store.markPartnerNotificationRead(
+                    banner.notificationId,
+                  );
                   setState(() => _activeBanner = null);
                 },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
                   child: Row(
                     children: [
-                      const Icon(Icons.notifications_active_rounded, color: Color(0xFF6EE7B7), size: 22),
+                      const Icon(
+                        Icons.notifications_active_rounded,
+                        color: Color(0xFF6EE7B7),
+                        size: 22,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -116,8 +129,8 @@ class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverla
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
+                                color: TmgColors.onBrand,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
                             ),
@@ -126,7 +139,10 @@ class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverla
                               banner.body,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                              style: const TextStyle(
+                                color: TmgColors.onBrandMuted,
+                                fontSize: 12,
+                              ),
                             ),
                           ],
                         ),
@@ -134,12 +150,18 @@ class _PartnerRealtimeAlertOverlayState extends State<PartnerRealtimeAlertOverla
                       InkWell(
                         borderRadius: BorderRadius.circular(20),
                         onTap: () {
-                          widget.store.markPartnerNotificationRead(banner.notificationId);
+                          widget.store.markPartnerNotificationRead(
+                            banner.notificationId,
+                          );
                           setState(() => _activeBanner = null);
                         },
                         child: const Padding(
                           padding: EdgeInsets.all(6),
-                          child: Icon(Icons.close, color: Colors.white70, size: 18),
+                          child: Icon(
+                            Icons.close,
+                            color: TmgColors.onBrandMuted,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ],
@@ -190,14 +212,21 @@ Future<void> showPartnerJobChatSheet({
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.chat_bubble_rounded, color: TmgColors.primaryNavy, size: 20),
+                      const Icon(
+                        Icons.chat_bubble_rounded,
+                        color: TmgColors.primaryNavy,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Job Chat \u2022 ${job.title}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -213,7 +242,10 @@ Future<void> showPartnerJobChatSheet({
                             child: Text(
                               'No messages yet. Coordinate pickup, gate access, or proof below.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.black54, fontSize: 12.5),
+                              style: TextStyle(
+                                color: TmgColors.textSecondary,
+                                fontSize: 13,
+                              ),
                             ),
                           )
                         : ListView.builder(
@@ -222,24 +254,33 @@ Future<void> showPartnerJobChatSheet({
                               final m = messages[idx];
                               final isMine = m.senderRole == senderRole;
                               return Align(
-                                alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+                                alignment: isMine
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft,
                                 child: Container(
                                   margin: const EdgeInsets.only(bottom: 8),
                                   padding: const EdgeInsets.all(10),
-                                  constraints: const BoxConstraints(maxWidth: 290),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 290,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: isMine ? TmgColors.primaryNavy : const Color(0xFFEEF2F7),
+                                    color: isMine
+                                        ? TmgColors.primaryNavy
+                                        : const Color(0xFFEEF2F7),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         '${m.senderName} (${m.senderRole})',
                                         style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.bold,
-                                          color: isMine ? Colors.white70 : Colors.black54,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: isMine
+                                              ? TmgColors.onBrandMuted
+                                              : TmgColors.textSecondary,
                                         ),
                                       ),
                                       if (m.body.isNotEmpty) ...[
@@ -248,18 +289,24 @@ Future<void> showPartnerJobChatSheet({
                                           m.body,
                                           style: TextStyle(
                                             fontSize: 13,
-                                            color: isMine ? Colors.white : Colors.black87,
+                                            color: isMine
+                                                ? TmgColors.onBrand
+                                                : TmgColors.textPrimary,
                                           ),
                                         ),
                                       ],
-                                      if (m.attachmentUrl != null && m.attachmentUrl!.isNotEmpty) ...[
+                                      if (m.attachmentUrl != null &&
+                                          m.attachmentUrl!.isNotEmpty) ...[
                                         const SizedBox(height: 4),
                                         Text(
                                           'Attachment: ${m.attachmentUrl}',
                                           style: TextStyle(
                                             fontSize: 11,
-                                            decoration: TextDecoration.underline,
-                                            color: isMine ? const Color(0xFF6EE7B7) : TmgColors.primaryNavy,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            color: isMine
+                                                ? const Color(0xFF6EE7B7)
+                                                : TmgColors.primaryNavy,
                                           ),
                                         ),
                                       ],
@@ -287,9 +334,13 @@ Future<void> showPartnerJobChatSheet({
                         tooltip: 'Attach photo/receipt URL',
                         icon: Icon(
                           Icons.attach_file_rounded,
-                          color: showAttachmentField ? TmgColors.statusGreen : TmgColors.primaryNavy,
+                          color: showAttachmentField
+                              ? TmgColors.statusGreen
+                              : TmgColors.primaryNavy,
                         ),
-                        onPressed: () => setSheetState(() => showAttachmentField = !showAttachmentField),
+                        onPressed: () => setSheetState(
+                          () => showAttachmentField = !showAttachmentField,
+                        ),
                       ),
                       Expanded(
                         child: TextField(
@@ -304,7 +355,7 @@ Future<void> showPartnerJobChatSheet({
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: () {
                           final err = store.sendPartnerJobMessage(

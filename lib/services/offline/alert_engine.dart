@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+
 import '../../models/business_model.dart';
 import '../../models/catalog_item_model.dart';
 import '../../models/daily_record_model.dart';
@@ -30,7 +31,8 @@ class AlertEngine {
       alerts.add(
         TmgAlert(
           title: 'ACCOUNT SUSPENDED \u2022 ACTION REQUIRED',
-          message: 'Shop POS is locked due to unpaid TMG balance (${fmt.format(business.balanceRemainingUGX)} UGX). Submit MTN MoMo receipt to restore access.',
+          message:
+              'Shop POS is locked due to unpaid TMG balance (${fmt.format(business.balanceRemainingUGX)} UGX). Submit MTN MoMo receipt to restore access.',
           severity: 'RED',
           businessId: business.id,
         ),
@@ -38,15 +40,19 @@ class AlertEngine {
     } else if (business.balanceRemainingUGX > 0) {
       alerts.add(
         TmgAlert(
-          title: 'SUBSCRIPTION BALANCE DUE (${business.graceDaysRemaining}d grace)',
-          message: 'Remaining fee: ${fmt.format(business.balanceRemainingUGX)} UGX on ${business.planName}. Pay via MTN MoMo to avoid interruption.',
+          title:
+              'SUBSCRIPTION BALANCE DUE (${business.graceDaysRemaining}d grace)',
+          message:
+              'Remaining fee: ${fmt.format(business.balanceRemainingUGX)} UGX on ${business.planName}. Pay via MTN MoMo to avoid interruption.',
           severity: 'YELLOW',
           businessId: business.id,
         ),
       );
     }
 
-    final pendingMoMo = business.momoPayments.where((p) => !p.isVerified).length;
+    final pendingMoMo = business.momoPayments
+        .where((p) => !p.isVerified)
+        .length;
     if (pendingMoMo > 0) {
       alerts.add(
         TmgAlert(
@@ -58,7 +64,9 @@ class AlertEngine {
       );
     }
 
-    final redCount = records.where((r) => r.computedStatus == DayStatus.redMissingOrCheated).length;
+    final redCount = records
+        .where((r) => r.computedStatus == DayStatus.redMissingOrCheated)
+        .length;
     if (redCount > 0) {
       alerts.add(
         TmgAlert(
@@ -75,7 +83,8 @@ class AlertEngine {
         alerts.add(
           TmgAlert(
             title: 'OUT OF STOCK \u2022 ${item.name.toUpperCase()}',
-            message: '0 units left (${item.unitsSold} sold). Restock immediately to prevent lost POS sales.',
+            message:
+                '0 units left (${item.unitsSold} sold). Restock immediately to prevent lost POS sales.',
             severity: 'RED',
             businessId: business.id,
           ),
@@ -84,7 +93,8 @@ class AlertEngine {
         alerts.add(
           TmgAlert(
             title: 'LOW STOCK WARNING \u2022 ${item.name}',
-            message: 'Only ${item.stockQty} left (Reorder level: ${item.reorderLevel}) \u2022 ${item.unitsSold} sold.',
+            message:
+                'Only ${item.stockQty} left (Reorder level: ${item.reorderLevel}) \u2022 ${item.unitsSold} sold.',
             severity: 'YELLOW',
             businessId: business.id,
           ),
@@ -92,12 +102,16 @@ class AlertEngine {
       }
 
       final level = item.expiryAlertLevel;
-      if (level == 'RED_1DAY' || level == 'YELLOW_7DAY' || level == 'INFO_30DAY') {
+      if (level == 'RED_1DAY' ||
+          level == 'YELLOW_7DAY' ||
+          level == 'INFO_30DAY') {
         final days = item.daysUntilExpiry ?? 0;
         alerts.add(
           TmgAlert(
-            title: 'EXPIRY ALERT (${days <= 0 ? "TODAY/EXPIRED" : "$days DAYS LEFT"})',
-            message: '${item.stockQty}x ${item.name} expiring soon \u2014 sell first or run promo!',
+            title:
+                'EXPIRY ALERT (${days <= 0 ? "TODAY/EXPIRED" : "$days DAYS LEFT"})',
+            message:
+                '${item.stockQty}x ${item.name} expiring soon \u2014 sell first or run promo!',
             severity: level == 'RED_1DAY' ? 'RED' : 'YELLOW',
             businessId: business.id,
           ),
@@ -108,8 +122,10 @@ class AlertEngine {
     for (final branch in business.branches) {
       alerts.add(
         TmgAlert(
-          title: '${branch.name} \u2022 Shift Schedule (${branch.openTime} - ${branch.closeTime})',
-          message: 'Auto-Reminder 30 mins before ${branch.closeTime}: "Close POS shift & verify cash/MoMo totals."',
+          title:
+              '${branch.name} \u2022 Shift Schedule (${branch.openTime} - ${branch.closeTime})',
+          message:
+              'Auto-Reminder 30 mins before ${branch.closeTime}: "Close POS shift & verify cash/MoMo totals."',
           severity: 'INFO',
           businessId: business.id,
         ),
@@ -119,7 +135,9 @@ class AlertEngine {
     return alerts;
   }
 
-  static List<TmgAlert> evaluatePlatformAdminAlerts(List<BusinessModel> businesses) {
+  static List<TmgAlert> evaluatePlatformAdminAlerts(
+    List<BusinessModel> businesses,
+  ) {
     final adminAlerts = <TmgAlert>[];
     final fmt = NumberFormat('#,##0', 'en_US');
 
@@ -129,7 +147,8 @@ class AlertEngine {
         adminAlerts.add(
           TmgAlert(
             title: 'VERIFY MOMO \u2022 ${b.bossName.toUpperCase()}',
-            message: '${fmt.format(p.amountUGX)} UGX (Ref: ${p.transactionRef}) from ${p.payerPhone} awaiting approval.',
+            message:
+                '${fmt.format(p.amountUGX)} UGX (Ref: ${p.transactionRef}) from ${p.payerPhone} awaiting approval.',
             severity: 'YELLOW',
             businessId: b.id,
           ),
@@ -139,7 +158,8 @@ class AlertEngine {
         adminAlerts.add(
           TmgAlert(
             title: 'SUSPENDED CLIENT \u2022 ${b.bossName}',
-            message: 'Account blocked with ${fmt.format(b.balanceRemainingUGX)} UGX balance due (${b.phone}).',
+            message:
+                'Account blocked with ${fmt.format(b.balanceRemainingUGX)} UGX balance due (${b.phone}).',
             severity: 'RED',
             businessId: b.id,
           ),
@@ -148,7 +168,8 @@ class AlertEngine {
         adminAlerts.add(
           TmgAlert(
             title: 'COLLECTION DUE \u2022 ${b.bossName}',
-            message: 'Balance ${fmt.format(b.balanceRemainingUGX)} UGX due in ${b.graceDaysRemaining} day(s).',
+            message:
+                'Balance ${fmt.format(b.balanceRemainingUGX)} UGX due in ${b.graceDaysRemaining} day(s).',
             severity: 'INFO',
             businessId: b.id,
           ),

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import '../../models/developer/developer_identity_model.dart';
 import '../../services/enterprise/enterprise_p2_engine.dart';
 
@@ -42,7 +43,9 @@ class MarketplacePersistenceRepository {
     }, SetOptions(merge: true));
   }
 
-  static Future<void> saveAppCertification(AppSecurityCertification cert) async {
+  static Future<void> saveAppCertification(
+    AppSecurityCertification cert,
+  ) async {
     final db = _firestoreOrNull;
     if (db == null) return;
     await db
@@ -51,15 +54,15 @@ class MarketplacePersistenceRepository {
         .collection('certifications')
         .doc('latest')
         .set({
-      'appId': cert.appId,
-      'tier': cert.tier.name,
-      'owaspValidated': cert.owaspValidated,
-      'vulnerabilityScanPassed': cert.vulnerabilityScanPassed,
-      'dpaSigned': cert.dpaSigned,
-      'penTestReportRef': cert.penTestReportRef,
-      'reviewedBy': cert.reviewedBy,
-      'certifiedAtUtc': cert.certifiedAtUtc.toIso8601String(),
-    }, SetOptions(merge: true));
+          'appId': cert.appId,
+          'tier': cert.tier.name,
+          'owaspValidated': cert.owaspValidated,
+          'vulnerabilityScanPassed': cert.vulnerabilityScanPassed,
+          'dpaSigned': cert.dpaSigned,
+          'penTestReportRef': cert.penTestReportRef,
+          'reviewedBy': cert.reviewedBy,
+          'certifiedAtUtc': cert.certifiedAtUtc.toIso8601String(),
+        }, SetOptions(merge: true));
   }
 
   static Future<void> recordDeveloperAudit({
@@ -102,11 +105,17 @@ class MarketplacePersistenceRepository {
         name: (m['name'] ?? '').toString(),
         description: (m['description'] ?? '').toString(),
         category: (m['category'] ?? 'General').toString(),
-        monthlyPriceUsd: (m['monthlyPriceUsd'] is num) ? (m['monthlyPriceUsd'] as num).toDouble() : 0.0,
-        requestedPermissions: List<String>.from(m['requestedPermissions'] ?? const []),
+        monthlyPriceUsd: (m['monthlyPriceUsd'] is num)
+            ? (m['monthlyPriceUsd'] as num).toDouble()
+            : 0.0,
+        requestedPermissions: List<String>.from(
+          m['requestedPermissions'] ?? const [],
+        ),
         reviewStatus: (m['reviewStatus'] ?? 'PENDING_REVIEW').toString(),
         certificationTier: tier,
-        installCount: (m['installCount'] is num) ? (m['installCount'] as num).toInt() : 0,
+        installCount: (m['installCount'] is num)
+            ? (m['installCount'] as num).toInt()
+            : 0,
         rating: (m['rating'] is num) ? (m['rating'] as num).toDouble() : 5.0,
       );
     }).toList();

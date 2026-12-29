@@ -1,9 +1,4 @@
-enum GlobalGatewayType {
-  stripeCard,
-  paypal,
-  mobileMoney,
-  bankTransfer,
-}
+enum GlobalGatewayType { stripeCard, paypal, mobileMoney, bankTransfer }
 
 class PaymentMethodOption {
   final GlobalGatewayType gateway;
@@ -85,7 +80,8 @@ class StripeGlobalProvider implements PaymentProvider {
       gatewayId: providerId,
       amount: amount,
       currencyCode: currencyCode.toUpperCase(),
-      message: 'Stripe checkout initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
+      message:
+          'Stripe checkout initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
     );
   }
 }
@@ -119,13 +115,19 @@ class PayPalGlobalProvider implements PaymentProvider {
       gatewayId: providerId,
       amount: amount,
       currencyCode: currencyCode.toUpperCase(),
-      message: 'PayPal checkout initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
+      message:
+          'PayPal checkout initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
     );
   }
 }
 
 class MobileMoneyRegionalProvider implements PaymentProvider {
-  static const Set<String> supportedMobileCurrencies = {'UGX', 'KES', 'TZS', 'RWF'};
+  static const Set<String> supportedMobileCurrencies = {
+    'UGX',
+    'KES',
+    'TZS',
+    'RWF',
+  };
 
   @override
   GlobalGatewayType get gatewayType => GlobalGatewayType.mobileMoney;
@@ -156,7 +158,8 @@ class MobileMoneyRegionalProvider implements PaymentProvider {
       gatewayId: providerId,
       amount: amount,
       currencyCode: currencyCode.toUpperCase(),
-      message: 'Mobile Money prompt sent to ${customerPhone ?? "registered phone"}',
+      message:
+          'Mobile Money prompt sent to ${customerPhone ?? "registered phone"}',
     );
   }
 }
@@ -190,7 +193,8 @@ class BankTransferProvider implements PaymentProvider {
       gatewayId: providerId,
       amount: amount,
       currencyCode: currencyCode.toUpperCase(),
-      message: 'Corporate invoice generated ($ref) for $currencyCode ${amount.toStringAsFixed(2)}',
+      message:
+          'Corporate invoice generated ($ref) for $currencyCode ${amount.toStringAsFixed(2)}',
     );
   }
 }
@@ -234,7 +238,8 @@ class GccRegionalWalletProvider implements PaymentProvider {
       gatewayId: providerId,
       amount: amount,
       currencyCode: currencyCode.toUpperCase(),
-      message: 'GCC payment link initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
+      message:
+          'GCC payment link initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
     );
   }
 }
@@ -271,7 +276,8 @@ class AsiaPacificWalletProvider implements PaymentProvider {
       gatewayId: providerId,
       amount: amount,
       currencyCode: currencyCode.toUpperCase(),
-      message: 'APAC instant rail initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
+      message:
+          'APAC instant rail initialized for $planKey ($currencyCode ${amount.toStringAsFixed(2)})',
     );
   }
 }
@@ -309,9 +315,13 @@ class PaymentProviderRouter {
 
   static List<PaymentMethodOption> optionsForCurrency(String currencyCode) {
     final code = currencyCode.trim().toUpperCase();
-    final isMobileMoneyRegion = MobileMoneyRegionalProvider.supportedMobileCurrencies.contains(code);
-    final isGccRegion = GccRegionalWalletProvider.supportedGccCurrencies.contains(code);
-    final isApacRegion = AsiaPacificWalletProvider.supportedApacCurrencies.contains(code);
+    final isMobileMoneyRegion = MobileMoneyRegionalProvider
+        .supportedMobileCurrencies
+        .contains(code);
+    final isGccRegion = GccRegionalWalletProvider.supportedGccCurrencies
+        .contains(code);
+    final isApacRegion = AsiaPacificWalletProvider.supportedApacCurrencies
+        .contains(code);
 
     return [
       if (isMobileMoneyRegion)
@@ -327,7 +337,8 @@ class PaymentProviderRouter {
           gateway: GlobalGatewayType.mobileMoney,
           id: 'gcc_regional_wallet',
           title: 'GCC Digital Wallet & NAPS / Mada / Apple Pay',
-          subtitle: 'Instant GCC Settlement (QAR / AED / SAR / BHD / OMR / KWD)',
+          subtitle:
+              'Instant GCC Settlement (QAR / AED / SAR / BHD / OMR / KWD)',
           isRecommended: true,
         ),
       if (isApacRegion)

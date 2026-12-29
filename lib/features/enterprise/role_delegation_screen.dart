@@ -1,5 +1,6 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/governance/role_delegation_engine.dart';
 import '../../services/offline/tmg_store.dart';
@@ -67,10 +68,10 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Advanced Role Delegation & RBAC',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -78,13 +79,17 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
         children: [
           if (_statusBanner != null) ...[
             Card(
-              color: Colors.green.shade50,
+              color: TmgColors.activeSurface,
               child: ListTile(
                 dense: true,
                 leading: Icon(Icons.check_circle, color: TmgColors.statusGreen),
-                title: Text(_statusBanner!,
-                    style: const TextStyle(
-                        fontSize: 11.5, fontWeight: FontWeight.bold)),
+                title: Text(
+                  _statusBanner!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -99,9 +104,10 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                   Text(
                     'ENTERPRISE AUTHORITY TIERS & DUAL-APPROVAL POLICY',
                     style: TextStyle(
-                        color: Colors.amberAccent,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11.5),
+                      color: TmgColors.executiveGold,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
                   ),
                   SizedBox(height: 6),
                   Text(
@@ -109,7 +115,10 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                     '• Director: <= 100,000,000 | CEO / Owner: Unlimited\n'
                     '• Dual Sign-Off Rule: Automatically enforced above 50,000,000',
                     style: TextStyle(
-                        color: Colors.white, fontSize: 11, height: 1.35),
+                      color: TmgColors.onBrand,
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ),
@@ -125,9 +134,10 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                   const Text(
                     'GRANT TIME-BOUND ACTING AUTHORITY',
                     style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -142,7 +152,8 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                   TextField(
                     controller: _reasonCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'Delegation Reason (e.g. Annual Leave / Travel)',
+                      labelText:
+                          'Delegation Reason (e.g. Annual Leave / Travel)',
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -159,11 +170,15 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                             border: OutlineInputBorder(),
                           ),
                           items: EnterpriseAuthorityTier.values
-                              .map((t) => DropdownMenuItem(
-                                    value: t,
-                                    child: Text(t.label,
-                                        style: const TextStyle(fontSize: 11)),
-                                  ))
+                              .map(
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(
+                                    t.label,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              )
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setState(() => _grantedTier = v);
@@ -181,21 +196,33 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                           ),
                           items: const [
                             DropdownMenuItem(
-                                value: 3,
-                                child: Text('3 Days',
-                                    style: TextStyle(fontSize: 11))),
+                              value: 3,
+                              child: Text(
+                                '3 Days',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
                             DropdownMenuItem(
-                                value: 7,
-                                child: Text('7 Days',
-                                    style: TextStyle(fontSize: 11))),
+                              value: 7,
+                              child: Text(
+                                '7 Days',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
                             DropdownMenuItem(
-                                value: 14,
-                                child: Text('14 Days',
-                                    style: TextStyle(fontSize: 11))),
+                              value: 14,
+                              child: Text(
+                                '14 Days',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
                             DropdownMenuItem(
-                                value: 30,
-                                child: Text('30 Days',
-                                    style: TextStyle(fontSize: 11))),
+                              value: 30,
+                              child: Text(
+                                '30 Days',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
                           ],
                           onChanged: (v) {
                             if (v != null) setState(() => _durationDays = v);
@@ -208,12 +235,14 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.statusGreen,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: _grantDelegation,
-                    icon: const Icon(Icons.admin_panel_settings, size: 15),
-                    label: const Text('Activate Delegation Grant',
-                        style: TextStyle(fontSize: 11.5)),
+                    icon: const Icon(Icons.admin_panel_settings, size: 16),
+                    label: const Text(
+                      'Activate Delegation Grant',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                 ],
               ),
@@ -223,9 +252,10 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
           Text(
             'DELEGATION AUDIT REGISTRY (${grants.length})',
             style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 6),
           if (grants.isEmpty)
@@ -234,7 +264,7 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                 padding: EdgeInsets.all(12),
                 child: Text(
                   'No active or historical role delegations recorded yet.',
-                  style: TextStyle(fontSize: 11.5),
+                  style: TextStyle(fontSize: 12),
                 ),
               ),
             )
@@ -247,11 +277,13 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                   title: Text(
                     '${g.delegateeName} (${g.grantedTier.label})',
                     style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 12),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
                   ),
                   subtitle: Text(
                     'By: ${g.delegatorName} • ${g.reason}\nExpires: ${fmt.format(g.validTo)} • Perms: ${g.grantedPermissions.length}',
-                    style: const TextStyle(fontSize: 10.5),
+                    style: const TextStyle(fontSize: 11),
                   ),
                   trailing: active
                       ? TextButton(
@@ -266,13 +298,19 @@ class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
                                   'Revoked delegation for ${g.delegateeName}.';
                             });
                           },
-                          child: const Text('Revoke',
-                              style:
-                                  TextStyle(color: Colors.red, fontSize: 11)),
+                          child: const Text(
+                            'Revoke',
+                            style: TextStyle(
+                              color: TmgColors.negative,
+                              fontSize: 11,
+                            ),
+                          ),
                         )
                       : Chip(
-                          label: Text(g.revoked ? 'REVOKED' : 'EXPIRED',
-                              style: const TextStyle(fontSize: 9.5)),
+                          label: Text(
+                            g.revoked ? 'REVOKED' : 'EXPIRED',
+                            style: const TextStyle(fontSize: 11),
+                          ),
                           visualDensity: VisualDensity.compact,
                         ),
                 ),

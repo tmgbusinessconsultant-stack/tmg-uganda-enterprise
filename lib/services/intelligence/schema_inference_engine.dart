@@ -1,4 +1,4 @@
-﻿import '../../core/governance/tenant_data_context.dart';
+import '../../core/governance/tenant_data_context.dart';
 import '../../core/ontology/business_ontology.dart';
 import 'unified_dataset.dart';
 
@@ -64,13 +64,15 @@ class SchemaInferenceEngine {
         final forced = manualOverrides[raw]!;
         usedFields.add(forced);
         confirmed[raw] = forced;
-        candidates.add(ColumnMappingCandidate(
-          rawHeader: raw,
-          inferredField: forced,
-          inferredType: colType,
-          confidence: 1.0,
-          matchReason: 'Confirmed by user mapping override',
-        ));
+        candidates.add(
+          ColumnMappingCandidate(
+            rawHeader: raw,
+            inferredField: forced,
+            inferredType: colType,
+            confidence: 1.0,
+            matchReason: 'Confirmed by user mapping override',
+          ),
+        );
         continue;
       }
 
@@ -78,22 +80,26 @@ class SchemaInferenceEngine {
       if (match != null && match.confidence >= 0.55) {
         usedFields.add(match.field);
         confirmed[raw] = match.field;
-        candidates.add(ColumnMappingCandidate(
-          rawHeader: raw,
-          inferredField: match.field,
-          inferredType: colType,
-          confidence: match.confidence,
-          matchReason: match.reason,
-        ));
+        candidates.add(
+          ColumnMappingCandidate(
+            rawHeader: raw,
+            inferredField: match.field,
+            inferredType: colType,
+            confidence: match.confidence,
+            matchReason: match.reason,
+          ),
+        );
       } else {
         unmapped.add(raw);
-        candidates.add(ColumnMappingCandidate(
-          rawHeader: raw,
-          inferredField: null,
-          inferredType: colType,
-          confidence: 0.0,
-          matchReason: 'Preserved as custom dimension attribute',
-        ));
+        candidates.add(
+          ColumnMappingCandidate(
+            rawHeader: raw,
+            inferredField: null,
+            inferredType: colType,
+            confidence: 0.0,
+            matchReason: 'Preserved as custom dimension attribute',
+          ),
+        );
       }
     }
 
@@ -102,9 +108,9 @@ class SchemaInferenceEngine {
     final avgConf = candidates.where((c) => c.inferredField != null).isEmpty
         ? 0.0
         : candidates
-                .where((c) => c.inferredField != null)
-                .fold<double>(0.0, (s, c) => s + c.confidence) /
-            candidates.where((c) => c.inferredField != null).length;
+                  .where((c) => c.inferredField != null)
+                  .fold<double>(0.0, (s, c) => s + c.confidence) /
+              candidates.where((c) => c.inferredField != null).length;
 
     return DetectedBusinessModel(
       primaryDomain: domain,
@@ -141,7 +147,8 @@ class SchemaInferenceEngine {
         if (normalized == alias) {
           score = 0.94;
           reason = 'Exact alias match ("$alias")';
-        } else if (normalized.split(' ').contains(alias) || alias.split(' ').every((w) => normalized.contains(w))) {
+        } else if (normalized.split(' ').contains(alias) ||
+            alias.split(' ').every((w) => normalized.contains(w))) {
           score = 0.80;
           reason = 'Token match ("$alias")';
         } else if (normalized.contains(alias) && alias.length >= 3) {
@@ -159,7 +166,11 @@ class SchemaInferenceEngine {
     return best;
   }
 
-  static double _adjustConfidenceByType(CanonicalField field, InferredColumnType colType, double baseScore) {
+  static double _adjustConfidenceByType(
+    CanonicalField field,
+    InferredColumnType colType,
+    double baseScore,
+  ) {
     final expectsMoney = {
       CanonicalField.revenue,
       CanonicalField.expense,
@@ -167,10 +178,13 @@ class SchemaInferenceEngine {
       CanonicalField.tax,
       CanonicalField.discount,
     }.contains(field);
-    if (field == CanonicalField.transactionDate && colType != InferredColumnType.date) {
+    if (field == CanonicalField.transactionDate &&
+        colType != InferredColumnType.date) {
       return baseScore * 0.55;
     }
-    if (expectsMoney && (colType == InferredColumnType.money || colType == InferredColumnType.number)) {
+    if (expectsMoney &&
+        (colType == InferredColumnType.money ||
+            colType == InferredColumnType.number)) {
       return (baseScore + 0.04).clamp(0.0, 0.99);
     }
     if (expectsMoney && colType == InferredColumnType.date) {
@@ -190,8 +204,14 @@ class SchemaInferenceEngine {
         continue;
       }
       final str = s.toString().trim();
-      if (RegExp(r'^(?:qar|ugx|usd|aed|sar|kes|tzs|eur|gbp|\$|€|£)\s*[-+]?[0-9,.]+$', caseSensitive: false).hasMatch(str) ||
-          RegExp(r'^[-+]?[0-9,.]+\s*(?:qar|ugx|usd|aed|sar|kes|tzs)$', caseSensitive: false).hasMatch(str)) {
+      if (RegExp(
+            r'^(?:qar|ugx|usd|aed|sar|kes|tzs|eur|gbp|\$|€|£)\s*[-+]?[0-9,.]+$',
+            caseSensitive: false,
+          ).hasMatch(str) ||
+          RegExp(
+            r'^[-+]?[0-9,.]+\s*(?:qar|ugx|usd|aed|sar|kes|tzs)$',
+            caseSensitive: false,
+          ).hasMatch(str)) {
         moneyHits++;
         continue;
       }
@@ -210,7 +230,10 @@ class SchemaInferenceEngine {
     if (moneyHits / n >= 0.5) return InferredColumnType.money;
     if ((numHits + moneyHits) / n >= 0.7) {
       final hLower = header.toLowerCase();
-      if (hLower.contains('id') || hLower.contains('code') || hLower.contains('sku') || hLower.contains('phone')) {
+      if (hLower.contains('id') ||
+          hLower.contains('code') ||
+          hLower.contains('sku') ||
+          hLower.contains('phone')) {
         return InferredColumnType.identifier;
       }
       return InferredColumnType.number;
@@ -221,8 +244,12 @@ class SchemaInferenceEngine {
   static String _classifyDomain(Set fields) {
     final hasRev = fields.contains(CanonicalField.revenue);
     final hasExp = fields.contains(CanonicalField.expense);
-    final hasProd = fields.contains(CanonicalField.product) || fields.contains(CanonicalField.sku);
-    final hasPo = fields.contains(CanonicalField.purchaseOrder) || fields.contains(CanonicalField.supplier);
+    final hasProd =
+        fields.contains(CanonicalField.product) ||
+        fields.contains(CanonicalField.sku);
+    final hasPo =
+        fields.contains(CanonicalField.purchaseOrder) ||
+        fields.contains(CanonicalField.supplier);
     if (hasRev && hasExp && hasProd) return 'MIXED_ERP';
     if (hasRev) return 'POS_SALES';
     if (hasPo) return 'PROCUREMENT';

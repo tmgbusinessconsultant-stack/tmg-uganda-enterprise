@@ -17,13 +17,13 @@ class PlatformBroadcastState {
 class PlatformGovernanceControlService {
   static final ValueNotifier<PlatformBroadcastState> stateNotifier =
       ValueNotifier<PlatformBroadcastState>(
-    PlatformBroadcastState(
-      bannerMessage: null,
-      isMaintenanceMode: false,
-      minSupportedVersion: '5.3.0',
-      updatedAt: DateTime.now(),
-    ),
-  );
+        PlatformBroadcastState(
+          bannerMessage: null,
+          isMaintenanceMode: false,
+          minSupportedVersion: '5.3.0',
+          updatedAt: DateTime.now(),
+        ),
+      );
 
   static PlatformBroadcastState get current => stateNotifier.value;
 
@@ -47,8 +47,8 @@ class PlatformGovernanceControlService {
       isMaintenanceMode: isMaintenanceMode ?? current.isMaintenanceMode,
       minSupportedVersion:
           (minSupportedVersion ?? current.minSupportedVersion).trim().isEmpty
-              ? current.minSupportedVersion
-              : (minSupportedVersion ?? current.minSupportedVersion).trim(),
+          ? current.minSupportedVersion
+          : (minSupportedVersion ?? current.minSupportedVersion).trim(),
       updatedAt: DateTime.now(),
     );
   }

@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
+
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -76,7 +79,8 @@ class PartnerLiveProductionBridge {
   }) async {
     final cleanToken = token.trim();
     if (cleanToken.length < 10) return false;
-    final db = firestoreOverride ??
+    final db =
+        firestoreOverride ??
         (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null);
     if (db == null) return false;
 
@@ -109,62 +113,65 @@ class PartnerLiveProductionBridge {
         !overwriteExisting) {
       return;
     }
-    PartnerPaymentGatewayService.customExecutor = ({
-      required PartnerWithdrawalRequest request,
-      required PartnerPaymentRail rail,
-      required String idempotencyKey,
-    }) async {
-      final token = await _resolveIdToken();
-      if (token == null || token.isEmpty) {
-        return PartnerPayoutGatewayResult(
-          success: false,
-          rail: rail,
-          errorMessage: 'Sign in with Firebase Auth before disbursing live payouts.',
-        );
-      }
+    PartnerPaymentGatewayService.customExecutor =
+        ({
+          required PartnerWithdrawalRequest request,
+          required PartnerPaymentRail rail,
+          required String idempotencyKey,
+        }) async {
+          final token = await _resolveIdToken();
+          if (token == null || token.isEmpty) {
+            return PartnerPayoutGatewayResult(
+              success: false,
+              rail: rail,
+              errorMessage:
+                  'Sign in with Firebase Auth before disbursing live payouts.',
+            );
+          }
 
-      try {
-        final uri = Uri.parse('$functionsBaseUrl/executePartnerPayout');
-        final response = await httpClient.post(
-          uri,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-            'Idempotency-Key': idempotencyKey,
-          },
-          body: jsonEncode({
-            'requestId': request.requestId,
-            'partnerId': request.partnerId,
-            'amount': request.amount,
-            'currencyCode': request.currencyCode,
-            'payoutMethod': request.payoutMethod,
-            'payoutAccount': request.payoutAccount,
-            'rail': rail.code,
-          }),
-        );
+          try {
+            final uri = Uri.parse('$functionsBaseUrl/executePartnerPayout');
+            final response = await httpClient.post(
+              uri,
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token',
+                'Idempotency-Key': idempotencyKey,
+              },
+              body: jsonEncode({
+                'requestId': request.requestId,
+                'partnerId': request.partnerId,
+                'amount': request.amount,
+                'currencyCode': request.currencyCode,
+                'payoutMethod': request.payoutMethod,
+                'payoutAccount': request.payoutAccount,
+                'rail': rail.code,
+              }),
+            );
 
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        if (response.statusCode == 200 && decoded['ok'] == true) {
-          return PartnerPayoutGatewayResult(
-            success: true,
-            rail: rail,
-            providerReference: decoded['referenceCode']?.toString(),
-          );
-        }
-        return PartnerPayoutGatewayResult(
-          success: false,
-          rail: rail,
-          errorMessage: decoded['error']?.toString() ??
-              'Payout gateway HTTP ${response.statusCode}',
-        );
-      } catch (e) {
-        return PartnerPayoutGatewayResult(
-          success: false,
-          rail: rail,
-          errorMessage: 'Payout network error: $e',
-        );
-      }
-    };
+            final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+            if (response.statusCode == 200 && decoded['ok'] == true) {
+              return PartnerPayoutGatewayResult(
+                success: true,
+                rail: rail,
+                providerReference: decoded['referenceCode']?.toString(),
+              );
+            }
+            return PartnerPayoutGatewayResult(
+              success: false,
+              rail: rail,
+              errorMessage:
+                  decoded['error']?.toString() ??
+                  'Payout gateway HTTP ${response.statusCode}',
+            );
+          } catch (e) {
+            return PartnerPayoutGatewayResult(
+              success: false,
+              rail: rail,
+              errorMessage: 'Payout network error: $e',
+            );
+          }
+        };
   }
 
   static Future<EscrowDepositSessionResult> createEscrowDepositSession({
@@ -252,7 +259,8 @@ class PartnerLiveProductionBridge {
         currencyCode: currencyCode,
         checkoutUrl: '',
         status: 'FAILED',
-        error: decoded['error']?.toString() ??
+        error:
+            decoded['error']?.toString() ??
             'Deposit session HTTP ${response.statusCode}',
       );
     } catch (e) {
@@ -277,16 +285,13 @@ class PartnerLiveProductionBridge {
   static Future<void> initializeFirebaseMessaging({
     required String Function() activeBusinessIdProvider,
     String? Function()? activePartnerIdProvider,
-    void Function(String title, String body, Map<String, dynamic> data)? onForegroundAlert,
+    void Function(String title, String body, Map<String, dynamic> data)?
+    onForegroundAlert,
   }) async {
     if (Firebase.apps.isEmpty) return;
     try {
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
 
       final initialToken = await messaging.getToken();
       if (initialToken != null && initialToken.isNotEmpty) {
@@ -309,9 +314,15 @@ class PartnerLiveProductionBridge {
       });
 
       await _foregroundMsgSub?.cancel();
-      _foregroundMsgSub = FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
-        final title = msg.notification?.title ?? msg.data['title']?.toString() ?? 'TMG Partner Alert';
-        final body = msg.notification?.body ?? msg.data['body']?.toString() ?? '';
+      _foregroundMsgSub = FirebaseMessaging.onMessage.listen((
+        RemoteMessage msg,
+      ) {
+        final title =
+            msg.notification?.title ??
+            msg.data['title']?.toString() ??
+            'TMG Partner Alert';
+        final body =
+            msg.notification?.body ?? msg.data['body']?.toString() ?? '';
         onForegroundAlert?.call(title, body, msg.data);
       });
     } catch (_) {

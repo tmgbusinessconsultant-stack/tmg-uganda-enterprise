@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import '../core/localization/language_governance_engine.dart';
+
 import '../services/messaging/messaging_attachment_service.dart';
 
 import 'dart:async';
@@ -19,6 +21,8 @@ import '../core/theme/app_theme.dart';
 import '../models/message_model.dart';
 import '../services/exports/receipt_print_service.dart';
 import '../services/offline/tmg_store.dart';
+
+import 'tmg_messenger.dart';
 
 class TmgChatBox extends StatefulWidget {
   final TmgStore store;
@@ -165,12 +169,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       );
       if (!photoCheck.isValid) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(photoCheck.error),
-              backgroundColor: TmgColors.statusRed,
-            ),
-          );
+          TmgMessenger.error(context, photoCheck.error);
         }
         return;
       }
@@ -193,9 +192,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Photo unavailable on this device: $e')),
-        );
+        TmgMessenger.info(context, 'Photo unavailable on this device: $e');
       }
     }
   }
@@ -237,12 +234,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       );
       if (!docCheck.isValid) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(docCheck.error),
-              backgroundColor: TmgColors.statusRed,
-            ),
-          );
+          TmgMessenger.error(context, docCheck.error);
         }
         return;
       }
@@ -264,8 +256,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not pick file: $e')));
+        TmgMessenger.info(context, 'Could not pick file: $e');
       }
     }
   }
@@ -280,10 +271,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       final hasPerm = await _recorder.hasPermission();
       if (!hasPerm) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Microphone permission required for voice notes.'),
-            ),
+          TmgMessenger.info(
+            context,
+            'Microphone permission required for voice notes.',
           );
         }
         return;
@@ -319,9 +309,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Voice recording unavailable: $e')),
-        );
+        TmgMessenger.info(context, 'Voice recording unavailable: $e');
       }
     }
   }
@@ -368,9 +356,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save voice note: $e')),
-        );
+        TmgMessenger.info(context, 'Failed to save voice note: $e');
       }
     }
   }
@@ -398,17 +384,12 @@ class _TmgChatBoxState extends State<TmgChatBox> {
         setState(() => _playingMessageId = m.id);
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Audio file unavailable on this device.'),
-            ),
-          );
+          TmgMessenger.info(context, 'Audio file unavailable on this device.');
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Audio playback error: $e')));
+        TmgMessenger.info(context, 'Audio playback error: $e');
       }
     }
   }
@@ -432,7 +413,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
           children: [
             const Text(
               'ATTACH POS RECEIPT TO CHAT',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
             const SizedBox(height: 8),
             if (receipts.isEmpty)
@@ -462,9 +443,12 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                       ),
                       onTap: () {
                         final receiptText =
-                            ReceiptPrintService.buildWhatsAppReceiptText(
+                            ReceiptPrintService.buildLocalizedWhatsAppReceiptText(
                               business: widget.store.activeBusiness,
                               receipt: r,
+                              language: SupportedLanguage.fromCode(
+                                widget.store.preferredLanguageCode,
+                              ),
                             );
                         widget.store.sendMessage(
                           channel: widget.channel,
@@ -528,13 +512,13 @@ class _TmgChatBoxState extends State<TmgChatBox> {
           children: [
             Row(
               children: [
-                const Icon(Icons.forum, color: TmgColors.primaryNavy, size: 18),
+                const Icon(Icons.forum, color: TmgColors.primaryNavy, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     widget.title,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
                   ),
@@ -572,7 +556,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: widget.store.isCloudConnected
                                   ? const Color(0xFF15803D)
@@ -598,7 +582,10 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                         padding: EdgeInsets.symmetric(vertical: 12),
                         child: Text(
                           'No messages yet. Send text, photos, PDFs, receipts, or 30s voice notes below.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: TmgColors.textMuted,
+                          ),
                         ),
                       ),
                     ...thread.map((m) {
@@ -633,11 +620,12 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                           0xFF38BDF8,
                         ), // WhatsApp Blue Ticks
                         MessageDeliveryState.delivered =>
-                          Colors.white70, // Double Grey/White Ticks
+                          TmgColors.onBrandMuted, // Double Grey/White Ticks
                         MessageDeliveryState.sent =>
-                          Colors.white60, // Single Tick (Offline/Queued)
-                        MessageDeliveryState.failed => Colors.redAccent,
-                        _ => Colors.white54,
+                          TmgColors
+                              .onBrandMuted, // Single Tick (Offline/Queued)
+                        MessageDeliveryState.failed => TmgColors.negative,
+                        _ => TmgColors.onBrand54,
                       };
                       final String receiptTooltip = switch (effectiveState) {
                         MessageDeliveryState.read => 'Read',
@@ -657,8 +645,8 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                           decoration: BoxDecoration(
                             color: isMe
                                 ? TmgColors.primaryNavy
-                                : Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(10),
+                                : TmgColors.border,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,11 +661,11 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
                                         color: isMe
-                                            ? Colors.amberAccent
-                                            : Colors.black54,
+                                            ? TmgColors.executiveGold
+                                            : TmgColors.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -706,8 +694,8 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                             title: const Text(
                                               'Delete Message?',
                                               style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 16,
                                               ),
                                             ),
                                             content: const Text(
@@ -724,7 +712,8 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor:
                                                       TmgColors.statusRed,
-                                                  foregroundColor: Colors.white,
+                                                  foregroundColor:
+                                                      TmgColors.onBrand,
                                                 ),
                                                 onPressed: () =>
                                                     Navigator.pop(ctx, true),
@@ -748,8 +737,8 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                           Icons.delete_outline,
                                           size: 14,
                                           color: isMe
-                                              ? Colors.white70
-                                              : Colors.black45,
+                                              ? TmgColors.onBrandMuted
+                                              : TmgColors.textSecondary,
                                         ),
                                       ),
                                     ),
@@ -788,7 +777,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: isMe ? Colors.white12 : Colors.white,
+                                    color: isMe
+                                        ? TmgColors.onBrand54
+                                        : TmgColors.onBrand,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Row(
@@ -796,9 +787,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                       Icon(
                                         Icons.insert_drive_file,
                                         color: isMe
-                                            ? Colors.amberAccent
+                                            ? TmgColors.executiveGold
                                             : TmgColors.primaryNavy,
-                                        size: 22,
+                                        size: 20,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
@@ -806,10 +797,10 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                           m.attachmentName ?? 'Document',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            fontWeight: FontWeight.bold,
+                                            fontWeight: FontWeight.w700,
                                             color: isMe
-                                                ? Colors.white
-                                                : Colors.black87,
+                                                ? TmgColors.onBrand
+                                                : TmgColors.textPrimary,
                                           ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -820,9 +811,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                         IconButton(
                                           icon: Icon(
                                             Icons.share,
-                                            size: 18,
+                                            size: 20,
                                             color: isMe
-                                                ? Colors.amberAccent
+                                                ? TmgColors.executiveGold
                                                 : TmgColors.primaryNavy,
                                           ),
                                           onPressed: () {
@@ -846,7 +837,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: isMe ? Colors.white12 : Colors.white,
+                                    color: isMe
+                                        ? TmgColors.onBrand54
+                                        : TmgColors.onBrand,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Row(
@@ -857,7 +850,7 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                               ? Icons.stop_circle
                                               : Icons.play_circle_fill,
                                           color: isMe
-                                              ? Colors.amberAccent
+                                              ? TmgColors.executiveGold
                                               : TmgColors.statusGreen,
                                           size: 28,
                                         ),
@@ -868,10 +861,10 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                           'Voice Note \u2022 0:${(m.audioDurationSec ?? 1).toString().padLeft(2, '0')}',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            fontWeight: FontWeight.bold,
+                                            fontWeight: FontWeight.w700,
                                             color: isMe
-                                                ? Colors.white
-                                                : Colors.black87,
+                                                ? TmgColors.onBrand
+                                                : TmgColors.textPrimary,
                                           ),
                                         ),
                                       ),
@@ -885,7 +878,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                                   m.text,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: isMe ? Colors.white : Colors.black87,
+                                    color: isMe
+                                        ? TmgColors.onBrand
+                                        : TmgColors.textPrimary,
                                   ),
                                 ),
                             ],
@@ -946,7 +941,9 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                   avatar: Icon(
                     _isRecording ? Icons.stop : Icons.mic,
                     size: 16,
-                    color: _isRecording ? Colors.white : TmgColors.statusRed,
+                    color: _isRecording
+                        ? TmgColors.onBrand
+                        : TmgColors.statusRed,
                   ),
                   label: Text(
                     _isRecording
@@ -954,10 +951,12 @@ class _TmgChatBoxState extends State<TmgChatBox> {
                         : 'Voice Note',
                     style: TextStyle(
                       fontSize: 11,
-                      color: _isRecording ? Colors.white : Colors.black87,
+                      color: _isRecording
+                          ? TmgColors.onBrand
+                          : TmgColors.textPrimary,
                       fontWeight: _isRecording
-                          ? FontWeight.bold
-                          : FontWeight.normal,
+                          ? FontWeight.w700
+                          : FontWeight.w400,
                     ),
                   ),
                   onPressed: _toggleVoiceRecording,

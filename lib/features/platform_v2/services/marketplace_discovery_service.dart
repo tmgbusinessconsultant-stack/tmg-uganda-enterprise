@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 class MarketplaceDiscoveryService {
   /// Haversine great-circle distance in kilometers between two coordinates.
@@ -11,7 +11,8 @@ class MarketplaceDiscoveryService {
     const earthRadiusKm = 6371.0;
     final dLat = _degToRad(lat2 - lat1);
     final dLon = _degToRad(lon2 - lon1);
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(_degToRad(lat1)) *
             math.cos(_degToRad(lat2)) *
             math.sin(dLon / 2) *
@@ -94,12 +95,16 @@ class MarketplaceDiscoveryService {
       return false;
     }
 
-    final hay =
-        '$itemLocationText $itemCity $itemRegion $itemServiceCoverage'.toLowerCase();
-    final cityHit = resolvedCity.isNotEmpty &&
-        (itemCity.trim().toLowerCase() == resolvedCity || hay.contains(resolvedCity));
-    final regionHit = resolvedRegion.isNotEmpty &&
-        (itemRegion.trim().toLowerCase() == resolvedRegion || hay.contains(resolvedRegion));
+    final hay = '$itemLocationText $itemCity $itemRegion $itemServiceCoverage'
+        .toLowerCase();
+    final cityHit =
+        resolvedCity.isNotEmpty &&
+        (itemCity.trim().toLowerCase() == resolvedCity ||
+            hay.contains(resolvedCity));
+    final regionHit =
+        resolvedRegion.isNotEmpty &&
+        (itemRegion.trim().toLowerCase() == resolvedRegion ||
+            hay.contains(resolvedRegion));
 
     return cityHit || regionHit;
   }

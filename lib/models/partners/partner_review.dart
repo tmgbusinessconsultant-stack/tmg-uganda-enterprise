@@ -20,24 +20,26 @@ class PartnerReview {
   });
 
   Map<String, dynamic> toJson() => {
-        'reviewId': reviewId,
-        'partnerId': partnerId,
-        'jobId': jobId,
-        'businessId': businessId,
-        'rating': rating,
-        'comment': comment,
-        'reviewedBy': reviewedBy,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'reviewId': reviewId,
+    'partnerId': partnerId,
+    'jobId': jobId,
+    'businessId': businessId,
+    'rating': rating,
+    'comment': comment,
+    'reviewedBy': reviewedBy,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory PartnerReview.fromJson(Map<String, dynamic> json) => PartnerReview(
-        reviewId: (json['reviewId'] ?? '').toString(),
-        partnerId: (json['partnerId'] ?? '').toString(),
-        jobId: (json['jobId'] ?? '').toString(),
-        businessId: (json['businessId'] ?? '').toString(),
-        rating: ((json['rating'] as num?)?.toDouble() ?? 5.0).clamp(1.0, 5.0),
-        comment: (json['comment'] ?? '').toString(),
-        reviewedBy: (json['reviewedBy'] ?? 'Business Client').toString(),
-        createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
-      );
+    reviewId: (json['reviewId'] ?? '').toString(),
+    partnerId: (json['partnerId'] ?? '').toString(),
+    jobId: (json['jobId'] ?? '').toString(),
+    businessId: (json['businessId'] ?? '').toString(),
+    rating: ((json['rating'] as num?)?.toDouble() ?? 5.0).clamp(1.0, 5.0),
+    comment: (json['comment'] ?? '').toString(),
+    reviewedBy: (json['reviewedBy'] ?? 'Business Client').toString(),
+    createdAt:
+        DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
+        DateTime.now(),
+  );
 }

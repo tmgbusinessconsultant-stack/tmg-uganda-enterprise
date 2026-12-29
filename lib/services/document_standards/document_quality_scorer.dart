@@ -1,3 +1,5 @@
+import 'ai_document_design_registry.dart';
+
 class DocumentQualityScore {
   final int structureScore;
   final int completenessScore;
@@ -9,6 +11,8 @@ class DocumentQualityScore {
   final String readinessStatus;
   final bool hasCriticalDefect;
   final List<String> criticalIssues;
+  final List<String> missingSections;
+  final int threshold;
 
   const DocumentQualityScore({
     required this.structureScore,
@@ -21,11 +25,13 @@ class DocumentQualityScore {
     required this.readinessStatus,
     this.hasCriticalDefect = false,
     this.criticalIssues = const <String>[],
+    this.missingSections = const <String>[],
+    this.threshold = 85,
   });
 }
 
 class DocumentQualityScorer {
-  static const int clientReadyThreshold = 85;
+  static const int clientReadyThreshold = 85; // legacy default only
 
   static final RegExp emojiPattern = RegExp(
     r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]',
@@ -36,76 +42,113 @@ class DocumentQualityScorer {
     required String slug,
     required String content,
   }) {
+    final design = AiDocumentDesignRegistry.bySlug(slug);
     final lower = content.toLowerCase();
+    final threshold = design.minClientReadyScore;
 
-    final hasNumberedSections =
-        RegExp(r'(^|\n)\s*\d+[\.\)]\s+[A-Za-z]').hasMatch(content);
-    final hasExecutiveSummary =
-        lower.contains('executive summary') || lower.contains('executive snapshot');
-    final structure = (hasNumberedSections ? 55 : 35) +
-        (hasExecutiveSummary ? 25 : 10) +
-        (content.length > 900 ? 18 : 12);
+    // Structure: executive summary only where the scenario needs it.
+    final needsExecSummary = switch (design.family) {
+      AiDocFamily.board || AiDocFamily.commercial || AiDocFamily.audit => true,
+      _ => false,
+    };
+    final hasNumberedSections = RegExp(r'(^|\n)\s*\d+[\.\)]\s+[A-Za-z]')
+        .hasMatch(content);
+    final hasExecSummary =
+        lower.contains('executive summary') ||
+        lower.contains('executive snapshot');
+    final hasTable =
+        content.contains('|') && RegExp(r'\|\s*-{3,}').hasMatch(content);
+    var structure = hasNumberedSections ? 50 : 25;
+    structure += needsExecSummary ? (hasExecSummary ? 30 : 0) : 30;
+    structure += design.requiresTable ? (hasTable ? 20 : 0) : 20;
+    structure = structure.clamp(0, 100);
 
-    final requiredKeywords = _requiredKeywordsFor(slug);
-    int matched = 0;
-    for (final kw in requiredKeywords) {
-      if (lower.contains(kw)) matched++;
+    // Completeness: no free floor. 0 matched = 0.
+    final missing = <String>[];
+    var matched = 0;
+    for (final kw in design.requiredSections) {
+      if (lower.contains(kw.toLowerCase())) {
+        matched++;
+      } else {
+        missing.add(kw);
+      }
     }
-    final ratio =
-        requiredKeywords.isEmpty ? 1.0 : (matched / requiredKeywords.length);
-    final completeness = (60 + (ratio * 38)).round().clamp(0, 100);
+    final completeness = design.requiredSections.isEmpty
+        ? 100
+        : (matched / design.requiredSections.length * 100).round();
 
-    final hasEmoji = emojiPattern.hasMatch(content);
-    final readability = (hasEmoji ? 78 : 96).clamp(0, 100);
+    // Readability: emoji, shouting, walls of text.
+    final lines = content.split('\n').where((l) => l.trim().isNotEmpty);
+    final avgLine = lines.isEmpty
+        ? 0
+        : lines.fold<int>(0, (a, l) => a + l.length) ~/ lines.length;
+    var readability = 100;
+    if (emojiPattern.hasMatch(content)) readability -= 25;
+    if (avgLine > 220) readability -= 20;
+    if (content.length < 400) readability -= 20;
+    readability = readability.clamp(0, 100);
 
-    final hasHardcodedSample =
-        lower.contains('55,000,000 ugx') || lower.contains(r'$22,000 / mo');
-    final needsLegalFooter = slug == 'business-contracts';
-    final hasLegalFooter = lower.contains('qualified legal counsel');
+    // Compliance + critical defects.
     final criticalIssues = <String>[];
-    if (RegExp(r'\[(TODO|INSERT|PLACEHOLDER|TBD)[^\]]*\]', caseSensitive: false).hasMatch(content)) {
+    for (final c in design.criticalSections) {
+      if (!lower.contains(c.toLowerCase())) {
+        criticalIssues.add('Missing critical section: $c');
+      }
+    }
+    if (RegExp(
+      r'\[(TODO|INSERT|PLACEHOLDER|TBD)[^\]]*\]',
+      caseSensitive: false,
+    ).hasMatch(content)) {
       criticalIssues.add('Unreplaced template placeholder detected');
     }
-    if (lower.contains('pbkdf2:') || lower.contains('sha256:') || lower.contains('adminmasterpin')) {
+    if (lower.contains('pbkdf2:') ||
+        lower.contains('sha256:') ||
+        lower.contains('adminmasterpin')) {
       criticalIssues.add('Sensitive credential artifact detected');
     }
-    if (hasHardcodedSample) {
+    if (lower.contains('55,000,000 ugx') || lower.contains(r'$22,000 / mo')) {
       criticalIssues.add('Unverified sample currency figure detected');
     }
+    if (design.signatureBlock &&
+        !lower.contains('signature') &&
+        !lower.contains('signed')) {
+      criticalIssues.add('Missing signature block');
+    }
+    if (design.approvalBlock &&
+        !lower.contains('approval') &&
+        !lower.contains('approved by')) {
+      criticalIssues.add('Missing approval block');
+    }
+    final compliance = (100 - criticalIssues.length * 20).clamp(0, 100);
 
-    int compliance = 95;
-    if (hasHardcodedSample) compliance -= 25;
-    if (needsLegalFooter && !hasLegalFooter) compliance -= 20;
-    if (criticalIssues.isNotEmpty) compliance -= 25;
-    compliance = compliance.clamp(0, 100);
-
-    final overall = ((structure.clamp(0, 100) * 0.25) +
-            (completeness * 0.35) +
-            (readability * 0.20) +
-            (compliance * 0.20))
-        .round()
-        .clamp(0, 100);
+    final overall =
+        ((structure * 0.25) +
+                (completeness * 0.35) +
+                (readability * 0.15) +
+                (compliance * 0.25))
+            .round()
+            .clamp(0, 100);
 
     final grade = overall >= 95
         ? 'A+'
         : overall >= 90
-            ? 'A'
-            : overall >= 85
-                ? 'B+'
-                : overall >= 80
-                    ? 'B'
-                    : overall >= 70
-                        ? 'C'
-                        : 'FAIL';
+        ? 'A'
+        : overall >= 85
+        ? 'B+'
+        : overall >= 80
+        ? 'B'
+        : overall >= 70
+        ? 'C'
+        : 'FAIL';
 
     final hasCriticalDefect = criticalIssues.isNotEmpty;
-    final clientReady = !hasCriticalDefect && overall >= clientReadyThreshold;
+    final clientReady = !hasCriticalDefect && overall >= threshold;
     final readiness = hasCriticalDefect
-        ? 'Draft Only (Critical Factual/Privacy Issue)'
-        : (clientReady ? 'Client Ready' : 'Draft Only (Below Quality Gate)');
+        ? 'Draft Only (Critical Issue)'
+        : (clientReady ? 'Client Ready' : 'Draft Only (Below $threshold Gate)');
 
     return DocumentQualityScore(
-      structureScore: structure.clamp(0, 100),
+      structureScore: structure,
       completenessScore: completeness,
       readabilityScore: readability,
       complianceScore: compliance,
@@ -115,97 +158,18 @@ class DocumentQualityScorer {
       readinessStatus: readiness,
       hasCriticalDefect: hasCriticalDefect,
       criticalIssues: criticalIssues,
+      missingSections: missing,
+      threshold: threshold,
     );
   }
 
-  static List<String> _requiredKeywordsFor(String slug) {
-    switch (slug) {
-      case 'business-plan':
-        return [
-          'executive summary',
-          'problem',
-          'solution',
-          'market',
-          'competitor',
-          'persona',
-          'revenue model',
-          'cost structure',
-          'capital requirements',
-          'funding request',
-          'break-even',
-          'swot',
-          'risk',
-          'implementation',
-          'recommendation',
-        ];
-      case 'proposal-packs':
-        return [
-          'executive summary',
-          'scope',
-          'deliverables',
-          'timeline',
-          'success metrics',
-          'acceptance',
-          'out of scope',
-          'client responsibilities',
-          'assumptions',
-          'change',
-        ];
-      case 'business-contracts':
-        return [
-          'definitions',
-          'parties',
-          'scope',
-          'payment',
-          'confidentiality',
-          'data protection',
-          'liability',
-          'force majeure',
-          'termination',
-          'governing law',
-          'qualified legal counsel',
-        ];
-      case 'sop-builder':
-        return [
-          'purpose',
-          'scope',
-          'definitions',
-          'prerequisites',
-          'required tools',
-          'procedure',
-          'kpi',
-          'exception',
-          'audit',
-        ];
-      case 'company-policies':
-      case 'policy-risk-suite':
-        return [
-          'policy owner',
-          'review cycle',
-          'version',
-          'approval authority',
-          'exceptions',
-          'regulatory',
-          'change history',
-        ];
-      case 'risk-management':
-        return [
-          'risk id',
-          'likelihood',
-          'impact',
-          'risk rating',
-          'risk owner',
-          'control effectiveness',
-          'target resolution',
-          'residual risk',
-          'review frequency',
-        ];
-      default:
-        return ['executive summary', 'recommendation'];
-    }
-  }
-
   static String formatQualityFooter(DocumentQualityScore score) {
+    final missing = score.missingSections.isEmpty
+        ? 'None'
+        : score.missingSections.join(', ');
+    final critical = score.criticalIssues.isEmpty
+        ? 'None'
+        : score.criticalIssues.join('; ');
     return '''
 
 TMG AI QUALITY SCORE
@@ -214,9 +178,11 @@ Structure: ${score.structureScore}/100
 Completeness: ${score.completenessScore}/100
 Readability: ${score.readabilityScore}/100
 Compliance: ${score.complianceScore}/100
-Overall Quality Score: ${score.overallScore}/100
+Overall Quality Score: ${score.overallScore}/100 (Gate: ${score.threshold})
 Overall Grade: ${score.grade}
 Release Gate: ${score.readinessStatus}
+Missing Sections: $missing
+Critical Issues: $critical
 ================================================================================''';
   }
 }

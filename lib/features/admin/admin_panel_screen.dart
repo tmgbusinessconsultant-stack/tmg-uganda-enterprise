@@ -27,6 +27,8 @@ import '../../services/offline/tmg_store.dart';
 import '../../widgets/tmg_chat_box.dart';
 import '../../widgets/tmg_notification_center.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class TmgAdminPanelScreen extends StatefulWidget {
   final TmgStore store;
   const TmgAdminPanelScreen({super.key, required this.store});
@@ -57,7 +59,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
         child: Text(
           'ACCESS DENIED \u2014 TMG PLATFORM ADMIN ONLY',
           style: TextStyle(
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
             color: TmgColors.statusRed,
           ),
         ),
@@ -98,63 +100,94 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
         child: SizedBox(
           width: inDrawer ? null : (_sidebarExpanded ? 232 : 68),
           child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              color: TmgColors.primaryNavy,
-              child: Row(
-                children: [
-                  const Icon(Icons.admin_panel_settings, color: Colors.amberAccent, size: 22),
-                  if (inDrawer || _sidebarExpanded) ...[
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'TMG Command Center',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+                color: TmgColors.primaryNavy,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.admin_panel_settings,
+                      color: TmgColors.executiveGold,
+                      size: 20,
+                    ),
+                    if (inDrawer || _sidebarExpanded) ...[
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'TMG Command Center',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: TmgColors.onBrand,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
+                    if (!inDrawer)
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          _sidebarExpanded
+                              ? Icons.chevron_left
+                              : Icons.chevron_right,
+                          color: TmgColors.onBrandMuted,
+                          size: 20,
+                        ),
+                        onPressed: () => setState(
+                          () => _sidebarExpanded = !_sidebarExpanded,
+                        ),
+                      ),
                   ],
-                  if (!inDrawer)
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(_sidebarExpanded ? Icons.chevron_left : Icons.chevron_right, color: Colors.white70, size: 18),
-                      onPressed: () => setState(() => _sidebarExpanded = !_sidebarExpanded),
-                    ),
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                children: PlatformAdminNavigation.items.map((item) {
-                  final selected = _selectedCategory == item.category;
-                  return ListTile(
-                    dense: true,
-                    selected: selected,
-                    selectedTileColor: Colors.white.withValues(alpha: 0.14),
-                    leading: Icon(item.icon, color: selected ? Colors.amberAccent : Colors.white70, size: 20),
-                    title: (inDrawer || _sidebarExpanded)
-                        ? Text(
-                            item.label,
-                            style: TextStyle(
-                              color: selected ? Colors.white : Colors.white70,
-                              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                              fontSize: 12.5,
-                            ),
-                          )
-                        : null,
-                    onTap: () {
-                      _selectCategory(item.category);
-                      if (inDrawer) Navigator.pop(context);
-                    },
-                  );
-                }).toList(),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  children: PlatformAdminNavigation.items.map((item) {
+                    final selected = _selectedCategory == item.category;
+                    return ListTile(
+                      dense: true,
+                      selected: selected,
+                      selectedTileColor: TmgColors.onBrand.withValues(
+                        alpha: 0.14,
+                      ),
+                      leading: Icon(
+                        item.icon,
+                        color: selected
+                            ? TmgColors.executiveGold
+                            : TmgColors.onBrandMuted,
+                        size: 20,
+                      ),
+                      title: (inDrawer || _sidebarExpanded)
+                          ? Text(
+                              item.label,
+                              style: TextStyle(
+                                color: selected
+                                    ? TmgColors.onBrand
+                                    : TmgColors.onBrandMuted,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                                fontSize: 13,
+                              ),
+                            )
+                          : null,
+                      onTap: () {
+                        _selectCategory(item.category);
+                        if (inDrawer) Navigator.pop(context);
+                      },
+                    );
+                  }).toList(),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       );
     }
@@ -163,7 +196,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
       children: [
         Container(
           width: double.infinity,
-          color: Colors.white,
+          color: TmgColors.onBrand,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -172,18 +205,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.storefront,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 0
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     'Client Fleet (${clients.length})',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 0
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -195,18 +228,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.payments,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 1
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     '${widget.store.isGlobalMarket ? 'Billing' : 'MoMo'} (${allPendingMoMo.length}) & AI',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 1
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -218,18 +251,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.support_agent,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 2
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     'Support',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 2
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -241,18 +274,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.shield_outlined,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 3
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     'Audit & Health',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 3
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -264,18 +297,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.handshake,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 4
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     'Services (${widget.store.serviceRequests.length})',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 4
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -287,18 +320,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.tune,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 5
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     'Plans & Flags',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 5
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -310,18 +343,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.verified_user,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 6
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     'Partners (${widget.store.allPartners.length})',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 6
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -333,18 +366,18 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 ChoiceChip(
                   avatar: Icon(
                     Icons.memory_rounded,
-                    size: 15,
+                    size: 16,
                     color: _adminTab == 7
-                        ? Colors.white
+                        ? TmgColors.onBrand
                         : TmgColors.primaryNavy,
                   ),
                   label: Text(
                     'Device Intel',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: _adminTab == 7
-                          ? Colors.white
+                          ? TmgColors.onBrand
                           : TmgColors.primaryNavy,
                     ),
                   ),
@@ -369,8 +402,8 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                 decoration: BoxDecoration(
                   color: widget.store.isPlatformGovernanceMode
                       ? const Color(0xFF0A1628)
-                      : Colors.amber.shade900,
-                  borderRadius: BorderRadius.circular(10),
+                      : TmgColors.warning,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
@@ -378,7 +411,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                       widget.store.isPlatformGovernanceMode
                           ? Icons.admin_panel_settings
                           : Icons.business_center,
-                      color: Colors.amberAccent,
+                      color: TmgColors.executiveGold,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -388,7 +421,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                             ? 'PLATFORM GOVERNANCE MODE (HQ) - Controlling Global Licenses, Stations & Policies'
                             : 'CLIENT INSPECTION MODE: ${widget.store.activeBusiness.businessName} (${widget.store.activeBusiness.id})',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: TmgColors.onBrand,
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                         ),
@@ -402,9 +435,9 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                         child: const Text(
                           'Return to HQ Governance',
                           style: TextStyle(
-                            color: Colors.amberAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11.5,
+                            color: TmgColors.executiveGold,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
                           ),
                         ),
                       )
@@ -417,9 +450,9 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
                         child: const Text(
                           'Sync Real Clients',
                           style: TextStyle(
-                            color: Colors.amberAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11.5,
+                            color: TmgColors.executiveGold,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
                           ),
                         ),
                       ),
@@ -438,7 +471,9 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
               if (_adminTab == 0 || _adminTab == 1)
                 Builder(
                   builder: (context) {
-final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
+                    final revSnap = PlatformRevenueMetricsService.compute(
+                      clients: clients,
+                    );
                     final currency = revSnap.reportingCurrency;
                     final totalMrr = revSnap.contractedMrrUsd;
                     final totalArr = revSnap.projectedArrUsd;
@@ -446,8 +481,11 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                     final activeCount = revSnap.activePaidSubscriptions;
                     final blockedCount = revSnap.blockedTenants;
                     final churnPct = revSnap.blockedTenantRatioPercent;
-                    final collectionPct = (totalMrr + revSnap.outstandingBalanceUsd) > 0
-                        ? (collected / (totalMrr + revSnap.outstandingBalanceUsd)) * 100.0
+                    final collectionPct =
+                        (totalMrr + revSnap.outstandingBalanceUsd) > 0
+                        ? (collected /
+                                  (totalMrr + revSnap.outstandingBalanceUsd)) *
+                              100.0
                         : 0.0;
 
                     return Card(
@@ -461,14 +499,14 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 const Icon(
                                   Icons.analytics,
                                   color: TmgColors.primaryNavy,
-                                  size: 18,
+                                  size: 20,
                                 ),
                                 const SizedBox(width: 8),
                                 const Expanded(
                                   child: Text(
                                     'TMG HQ PLATFORM ANALYTICS (MRR / ARR)',
                                     style: TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -489,8 +527,8 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                         ? 'REGION: GLOBAL'
                                         : 'REGION: AFRICA',
                                     style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
                                       color: TmgColors.primaryNavy,
                                     ),
                                   ),
@@ -506,7 +544,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                   "MRR: ${CurrencyService.format(totalMrr, currency)}",
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -514,7 +552,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                   "ARR: ${CurrencyService.format(totalArr, currency)}",
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     color: TmgColors.statusGreen,
                                   ),
                                 ),
@@ -536,10 +574,10 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                   "Blocked Ratio: ${churnPct.toStringAsFixed(1)}%",
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     color: churnPct > 15
                                         ? TmgColors.statusRed
-                                        : Colors.black54,
+                                        : TmgColors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -561,14 +599,14 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 },
                                 icon: const Icon(
                                   Icons.share,
-                                  size: 15,
+                                  size: 16,
                                   color: TmgColors.primaryNavy,
                                 ),
                                 label: const Text(
                                   'Share HQ Report',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -582,23 +620,23 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
               // SUB-TAB 3: AUDIT & HEALTH CENTER
               if (_adminTab == 3) ...[
                 Card(
-                  color: Colors.brown.shade50,
+                  color: TmgColors.warningSurface,
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
                     leading: Icon(
                       Icons.install_mobile_outlined,
-                      color: Colors.brown.shade800,
+                      color: TmgColors.warning,
                     ),
                     title: const Text(
                       'Android & Windows Release Packaging',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
                     ),
                     subtitle: const Text(
                       'Manage APK, Play AAB, Windows EXE builds & release channels (Platform Owner Only)',
-                      style: TextStyle(fontSize: 11.5),
+                      style: TextStyle(fontSize: 12),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
@@ -625,8 +663,8 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                 Text(
                   'PROFESSIONAL SERVICE REQUESTS PIPELINE (${widget.store.serviceRequests.length})',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -658,7 +696,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                   child: Text(
                                     '${req.serviceCategory} \u2022 ${req.serviceTitle}',
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 14,
                                     ),
                                   ),
@@ -675,9 +713,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                   label: Text(
                                     req.status.label,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: TmgColors.onBrand,
                                       fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -696,7 +734,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                               'Brief: ${req.businessDetails}',
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Colors.black87,
+                                color: TmgColors.textPrimary,
                               ),
                             ),
                             if (req.deliverableUrl.isNotEmpty) ...[
@@ -704,9 +742,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                               Text(
                                 'Deliverable: ${req.deliverableUrl}',
                                 style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   color: TmgColors.statusGreen,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
@@ -748,8 +786,8 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                       child: Text(
                         'TMG SUPER ADMIN \u2022 CLIENT FLEET',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
                         ),
                       ),
                     ),
@@ -762,7 +800,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     onPressed: () => _showRegisterClientDialog(context),
@@ -780,7 +818,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                   children: [
                     Expanded(
                       child: Card(
-                        color: Colors.blue,
+                        color: TmgColors.info,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Column(
@@ -788,17 +826,17 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                               const Text(
                                 'CLIENTS',
                                 style: TextStyle(
-                                  color: Colors.white70,
+                                  color: TmgColors.onBrandMuted,
                                   fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
                                 '${clients.length}',
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
+                                  color: TmgColors.onBrand,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 20,
                                 ),
                               ),
                             ],
@@ -809,7 +847,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                     const SizedBox(width: 6),
                     Expanded(
                       child: Card(
-                        color: Colors.green,
+                        color: TmgColors.positive,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Column(
@@ -819,9 +857,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 child: Text(
                                   'COLLECTED',
                                   style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
+                                    color: TmgColors.onBrandMuted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -830,9 +868,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 child: Text(
                                   '${widget.store.currencyCode} ${fmt.format(widget.store.totalCollectedUGX)}',
                                   style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
+                                    color: TmgColors.onBrand,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
@@ -844,7 +882,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                     const SizedBox(width: 6),
                     Expanded(
                       child: Card(
-                        color: Colors.orange,
+                        color: TmgColors.warning,
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Column(
@@ -854,9 +892,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 child: Text(
                                   'BALANCE DUE',
                                   style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
+                                    color: TmgColors.onBrandMuted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -865,9 +903,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 child: Text(
                                   '${widget.store.currencyCode} ${fmt.format(widget.store.totalBalanceDueUGX)}',
                                   style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
+                                    color: TmgColors.onBrand,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
@@ -945,7 +983,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                       side: BorderSide(
                         color: isSelected
                             ? TmgColors.primaryNavy
-                            : Colors.grey.shade300,
+                            : TmgColors.border,
                         width: isSelected ? 2 : 1,
                       ),
                     ),
@@ -968,8 +1006,8 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 16,
                                             ),
                                           ),
                                         ),
@@ -983,14 +1021,14 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                             decoration: BoxDecoration(
                                               color: TmgColors.primaryNavy,
                                               borderRadius:
-                                                  BorderRadius.circular(6),
+                                                  BorderRadius.circular(8),
                                             ),
                                             child: const Text(
                                               'ACTIVE VIEW',
                                               style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.bold,
+                                                color: TmgColors.onBrand,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
                                               ),
                                             ),
                                           ),
@@ -1001,7 +1039,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                       '${b.phone} \u2022 ${sector.title}',
                                       style: const TextStyle(
                                         fontSize: 12,
-                                        color: Colors.black54,
+                                        color: TmgColors.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -1016,9 +1054,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                     label: Text(
                                       b.paymentStatusBadge,
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: TmgColors.onBrand,
                                         fontSize: 11,
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -1037,7 +1075,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: b.balanceRemainingUGX > 0
-                                  ? Colors.deepOrange
+                                  ? TmgColors.warning
                                   : TmgColors.statusGreen,
                             ),
                           ),
@@ -1048,21 +1086,18 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: isSelected
-                                        ? Colors.blueGrey
+                                        ? TmgColors.textSecondary
                                         : TmgColors.primaryNavy,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 11,
                                     ),
                                   ),
                                   onPressed: () {
                                     widget.store.switchActiveBusiness(b.id);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Switched workspace to ${b.bossName} (${sector.title})',
-                                        ),
-                                      ),
+                                    TmgMessenger.info(
+                                      context,
+                                      'Switched workspace to ${b.bossName} (${sector.title})',
                                     );
                                   },
                                   icon: const Icon(Icons.swap_horiz, size: 16),
@@ -1072,7 +1107,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                         : 'Switch / Open',
                                     style: const TextStyle(
                                       fontSize: 12,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -1109,7 +1144,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                 Text(
                   '${widget.store.isGlobalMarket ? 'GLOBAL BILLING & PAYMENT' : 'MOBILE MONEY & BILLING'} QUEUE (${allPendingMoMo.length} PENDING)',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
                 ),
@@ -1134,7 +1169,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                         p.requestedPlanName != null &&
                         p.requestedPlanName != b.planName;
                     return Card(
-                      color: Colors.amber.shade50,
+                      color: TmgColors.warningSurface,
                       child: Padding(
                         padding: const EdgeInsets.all(10),
                         child: Column(
@@ -1143,14 +1178,14 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                             Text(
                               '${b.bossName} \u2022 ${widget.store.formatMoneyForCurrency(p.amountUGX, widget.store.currencyCode)} (Ref: ${p.transactionRef})',
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'From: ${p.payerPhone} \u2022 Submitted: ${DateFormat('dd MMM HH:mm').format(p.submittedAt)}',
-                              style: const TextStyle(fontSize: 11.5),
+                              style: const TextStyle(fontSize: 12),
                             ),
                             if (isUpgradeReq)
                               Padding(
@@ -1160,9 +1195,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                   label: Text(
                                     'PLAN UPGRADE REQUEST: ${b.planName} \u00E2\u2020\u2019 ${p.requestedPlanName}',
                                     style: const TextStyle(
-                                      color: Colors.amberAccent,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
+                                      color: TmgColors.executiveGold,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   visualDensity: VisualDensity.compact,
@@ -1174,22 +1209,18 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: TmgColors.statusGreen,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                   ),
                                   onPressed: () {
                                     widget.store.verifyMoMoPayment(
                                       p.id,
                                       businessId: b.id,
                                     );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        backgroundColor: TmgColors.statusGreen,
-                                        content: Text(
-                                          isUpgradeReq
-                                              ? 'Verified & Auto-Promoted ${b.bossName} to ${p.requestedPlanName}!'
-                                              : 'Verified ${widget.store.formatMoney(p.amountUGX)} for ${b.bossName}!',
-                                        ),
-                                      ),
+                                    TmgMessenger.success(
+                                      context,
+                                      isUpgradeReq
+                                          ? 'Verified & Auto-Promoted ${b.bossName} to ${p.requestedPlanName}!'
+                                          : 'Verified ${widget.store.formatMoney(p.amountUGX)} for ${b.bossName}!',
                                     );
                                   },
                                   icon: const Icon(
@@ -1212,13 +1243,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                       p.id,
                                       businessId: b.id,
                                     );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        backgroundColor: TmgColors.statusRed,
-                                        content: Text(
-                                          'Rejected Ref ${p.transactionRef} for ${b.bossName}.',
-                                        ),
-                                      ),
+                                    TmgMessenger.error(
+                                      context,
+                                      'Rejected Ref ${p.transactionRef} for ${b.bossName}.',
                                     );
                                   },
                                   icon: const Icon(Icons.cancel, size: 16),
@@ -1234,7 +1261,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                 const SizedBox(height: 14),
                 const Text(
                   'AI PLATFORM FLEET ADVISOR (ALL CLIENTS)',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                 ),
                 const SizedBox(height: 6),
                 ...TmgAiAnalyst.analyzePlatformFleet(
@@ -1242,8 +1269,8 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                 ).map(
                   (ins) => Card(
                     color: ins.impactLevel == 'HIGH'
-                        ? Colors.red.shade50
-                        : Colors.indigo.shade50,
+                        ? TmgColors.negativeSurface
+                        : TmgColors.infoSurface,
                     child: ListTile(
                       dense: true,
                       leading: Icon(
@@ -1255,7 +1282,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                       title: Text(
                         ins.title,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -1290,10 +1317,13 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
           ? null
           : AppBar(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
               title: Text(
                 'TMG Command Center \u2022 ${activeNav.label}',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
       drawer: isDesktop ? null : Drawer(child: buildNavMenu(inDrawer: true)),
@@ -1307,6 +1337,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
           : mainWorkspace,
     );
   }
+
   void _showPriceDialog(BuildContext context, BusinessModel targetBiz) {
     final priceCtrl = TextEditingController(
       text: targetBiz.monthlyFeeUGX.toStringAsFixed(0),
@@ -1398,7 +1429,10 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                 children: [
                   const Text(
                     'Onboard any of the 12 global business sectors with client-specific country, dial code & billing currency.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
@@ -1601,7 +1635,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                                 revealAdminClientPin
                                     ? Icons.visibility_off
                                     : Icons.visibility,
-                                size: 18,
+                                size: 20,
                               ),
                               onPressed: () => setD(
                                 () => revealAdminClientPin =
@@ -1627,7 +1661,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.statusGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 if (bossCtrl.text.trim().isEmpty ||
@@ -1636,13 +1670,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                   return;
                 }
                 if (!TmgStore.isStrongPin(pinCtrl.text.trim())) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      backgroundColor: TmgColors.statusRed,
-                      content: Text(
-                        'Enter a strong 4-digit PIN (not 1234/0000).',
-                      ),
-                    ),
+                  TmgMessenger.error(
+                    context,
+                    'Enter a strong 4-digit PIN (not 1234/0000).',
                   );
                   return;
                 }
@@ -1670,13 +1700,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                 );
                 Navigator.pop(ctx);
                 setState(() {});
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.statusGreen,
-                    content: Text(
-                      'Client ${bossCtrl.text.trim()} ($selectedCountryCode / $selectedCurrencyCode) registered!',
-                    ),
-                  ),
+                TmgMessenger.success(
+                  context,
+                  'Client ${bossCtrl.text.trim()} ($selectedCountryCode / $selectedCurrencyCode) registered!',
                 );
               },
               child: const Text('REGISTER CLIENT'),
@@ -1785,7 +1811,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final fee =
@@ -1804,13 +1830,9 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
               );
               setState(() {});
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  backgroundColor: TmgColors.statusGreen,
-                  content: Text(
-                    'Updated ${targetBiz.bossName} to ${planCtrl.text} (${widget.store.formatMoneyForCurrency(fee, widget.store.currencyCode)}/mo)!',
-                  ),
-                ),
+              TmgMessenger.success(
+                context,
+                'Updated ${targetBiz.bossName} to ${planCtrl.text} (${widget.store.formatMoneyForCurrency(fee, widget.store.currencyCode)}/mo)!',
               );
             },
             child: const Text('Save Custom Rate'),
@@ -1836,8 +1858,8 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
               Text(
                 'MANAGE CLIENT \u2022 ${b.bossName.toUpperCase()}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
                   color: TmgColors.primaryNavy,
                 ),
               ),
@@ -1873,7 +1895,10 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
               ),
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.price_change, color: Colors.orange),
+                leading: const Icon(
+                  Icons.price_change,
+                  color: TmgColors.warning,
+                ),
                 title: const Text(
                   'Send 30-Day Price Adjustment Notice',
                   style: TextStyle(fontWeight: FontWeight.w600),
@@ -1900,17 +1925,11 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                 onTap: () {
                   Navigator.pop(ctx);
                   widget.store.toggleBlockShop(businessId: b.id);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: b.isBlocked
-                          ? TmgColors.statusRed
-                          : TmgColors.statusGreen,
-                      content: Text(
-                        b.isBlocked
-                            ? 'SUSPENDED: ${b.bossName} locked from POS sales!'
-                            : 'UNLOCKED: ${b.bossName} restored & notified!',
-                      ),
-                    ),
+                  TmgMessenger.error(
+                    context,
+                    b.isBlocked
+                        ? 'SUSPENDED: ${b.bossName} locked from POS sales!'
+                        : 'UNLOCKED: ${b.bossName} restored & notified!',
                   );
                 },
               ),
@@ -1949,7 +1968,7 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.statusRed,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: () => Navigator.pop(dCtx, true),
                           child: const Text('Delete Client'),
@@ -1961,21 +1980,12 @@ final revSnap = PlatformRevenueMetricsService.compute(clients: clients);
                     final err = widget.store.deleteClientBusiness(b.id);
                     if (!context.mounted) return;
                     if (err != null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusRed,
-                          content: Text(err),
-                        ),
-                      );
+                      TmgMessenger.error(context, err);
                     } else {
                       setState(() {});
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusGreen,
-                          content: Text(
-                            'Deleted client workspace: ${b.bossName}',
-                          ),
-                        ),
+                      TmgMessenger.success(
+                        context,
+                        'Deleted client workspace: ${b.bossName}',
                       );
                     }
                   }

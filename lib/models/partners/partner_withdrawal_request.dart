@@ -1,10 +1,4 @@
-enum PartnerWithdrawalStatus {
-  pending,
-  approved,
-  paid,
-  rejected,
-  cancelled,
-}
+enum PartnerWithdrawalStatus { pending, approved, paid, rejected, cancelled }
 
 class PartnerWithdrawalRequest {
   final String requestId;
@@ -62,23 +56,24 @@ class PartnerWithdrawalRequest {
   }
 
   Map<String, dynamic> toJson() => {
-        'requestId': requestId,
-        'partnerId': partnerId,
-        'partnerName': partnerName,
-        'amount': amount,
-        'currencyCode': currencyCode,
-        'payoutMethod': payoutMethod,
-        'payoutAccount': payoutAccount,
-        'status': status.name,
-        'referenceCode': referenceCode,
-        'processedBy': processedBy,
-        'rejectionReason': rejectionReason,
-        'requestedAt': requestedAt.toIso8601String(),
-        'paidAt': paidAt?.toIso8601String(),
-      };
+    'requestId': requestId,
+    'partnerId': partnerId,
+    'partnerName': partnerName,
+    'amount': amount,
+    'currencyCode': currencyCode,
+    'payoutMethod': payoutMethod,
+    'payoutAccount': payoutAccount,
+    'status': status.name,
+    'referenceCode': referenceCode,
+    'processedBy': processedBy,
+    'rejectionReason': rejectionReason,
+    'requestedAt': requestedAt.toIso8601String(),
+    'paidAt': paidAt?.toIso8601String(),
+  };
 
   factory PartnerWithdrawalRequest.fromJson(Map<String, dynamic> json) {
-    final statusName = (json['status'] ?? PartnerWithdrawalStatus.pending.name).toString();
+    final statusName = (json['status'] ?? PartnerWithdrawalStatus.pending.name)
+        .toString();
     return PartnerWithdrawalRequest(
       requestId: (json['requestId'] ?? '').toString(),
       partnerId: (json['partnerId'] ?? '').toString(),
@@ -94,8 +89,12 @@ class PartnerWithdrawalRequest {
       referenceCode: json['referenceCode']?.toString(),
       processedBy: json['processedBy']?.toString(),
       rejectionReason: json['rejectionReason']?.toString(),
-      requestedAt: DateTime.tryParse((json['requestedAt'] ?? '').toString()) ?? DateTime.now(),
-      paidAt: json['paidAt'] != null ? DateTime.tryParse(json['paidAt'].toString()) : null,
+      requestedAt:
+          DateTime.tryParse((json['requestedAt'] ?? '').toString()) ??
+          DateTime.now(),
+      paidAt: json['paidAt'] != null
+          ? DateTime.tryParse(json['paidAt'].toString())
+          : null,
     );
   }
 }

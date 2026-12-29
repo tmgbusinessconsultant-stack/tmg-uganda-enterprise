@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import '../assets/enterprise_asset_lifecycle_engine.dart';
 import '../hr/enterprise_hr_workforce_engine.dart';
 import '../security/audit_log_service.dart';
@@ -44,7 +45,8 @@ class MobileFieldWorkforceEngine {
     const r = 6371000.0;
     final dLat = (lat2 - lat1) * math.pi / 180.0;
     final dLon = (lon2 - lon1) * math.pi / 180.0;
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(lat1 * math.pi / 180.0) *
             math.cos(lat2 * math.pi / 180.0) *
             math.sin(dLon / 2) *
@@ -77,7 +79,8 @@ class MobileFieldWorkforceEngine {
         actorName: workerName,
         actorRole: 'FIELD_WORKER',
         action: 'GEOFENCE_CLOCKIN_REJECTED',
-        details: '$workerName outside site radius (${dist}m > ${maxRadiusMeters}m)',
+        details:
+            '$workerName outside site radius (${dist}m > ${maxRadiusMeters}m)',
       );
       return null;
     }
@@ -113,14 +116,16 @@ class MobileFieldWorkforceEngine {
     );
     _inspections.insert(0, log);
 
-    final matchingAssets = EnterpriseAssetLifecycleEngine.assetsForBusiness(businessId)
-        .where((a) => a.assetTag == assetTag.trim());
+    final matchingAssets = EnterpriseAssetLifecycleEngine.assetsForBusiness(
+      businessId,
+    ).where((a) => a.assetTag == assetTag.trim());
     if (matchingAssets.isNotEmpty) {
       await EnterpriseAssetLifecycleEngine.logMaintenanceService(
         businessId: businessId,
         assetId: matchingAssets.first.id,
         technicianName: inspectorName,
-        notes: 'QR Field Inspection [${passedChecklist ? "PASS" : "DEFECT"}]: $notes',
+        notes:
+            'QR Field Inspection [${passedChecklist ? "PASS" : "DEFECT"}]: $notes',
       );
     }
 
@@ -129,7 +134,8 @@ class MobileFieldWorkforceEngine {
       actorName: inspectorName,
       actorRole: 'FIELD_TECHNICIAN',
       action: 'QR_ASSET_INSPECTED',
-      details: 'Inspected $assetTag (${passedChecklist ? "PASS" : "DEFECT"}) at ($latitude, $longitude)',
+      details:
+          'Inspected $assetTag (${passedChecklist ? "PASS" : "DEFECT"}) at ($latitude, $longitude)',
     );
     return log;
   }

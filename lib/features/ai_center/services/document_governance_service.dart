@@ -1,8 +1,10 @@
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+
 import '../../../firebase_options.dart';
 import '../../../services/firebase/firebase_auth_guard.dart';
 import '../../platform_v2/domain/platform_v2_models.dart';
@@ -29,59 +31,79 @@ class DocumentGovernanceRecord {
     this.customWatermarkText = '',
     List<DocumentSignatureRecord>? signatures,
     List<DocumentImageAttachment>? images,
-  })  : signatures = signatures ?? <DocumentSignatureRecord>[],
-        images = images ?? <DocumentImageAttachment>[];
+  }) : signatures = signatures ?? <DocumentSignatureRecord>[],
+       images = images ?? <DocumentImageAttachment>[];
 
   Map<String, dynamic> toJson() => {
-        'documentId': documentId,
-        'lifecycleState': lifecycleState.code,
-        'signatureRequired': signatureRequired,
-        'signatureStatus': signatureStatus,
-        'customWatermarkText': customWatermarkText,
-        'signatures': signatures.map((s) => s.toJson()).toList(),
-        'images': images.map((i) => i.toJson()).toList(),
-      };
+    'documentId': documentId,
+    'lifecycleState': lifecycleState.code,
+    'signatureRequired': signatureRequired,
+    'signatureStatus': signatureStatus,
+    'customWatermarkText': customWatermarkText,
+    'signatures': signatures.map((s) => s.toJson()).toList(),
+    'images': images.map((i) => i.toJson()).toList(),
+  };
 
-  factory DocumentGovernanceRecord.fromJson(Map<String, dynamic> map) => DocumentGovernanceRecord(
-        documentId: (map['documentId'] ?? '').toString(),
-        lifecycleState: DocumentLifecycleState.fromCode((map['lifecycleState'] ?? 'ACTIVE').toString()),
-        signatureRequired: map['signatureRequired'] == true,
-        signatureStatus: (map['signatureStatus'] ?? 'pending').toString(),
-        customWatermarkText: (map['customWatermarkText'] ?? '').toString(),
-        signatures: (map['signatures'] as List? ?? [])
-            .whereType<Map>()
-            .map((m) => DocumentSignatureRecord.fromJson(Map<String, dynamic>.from(m)))
-            .toList(),
-        images: (map['images'] as List? ?? [])
-            .whereType<Map>()
-            .map((m) => DocumentImageAttachment.fromJson(Map<String, dynamic>.from(m)))
-            .toList(),
-      );
+  factory DocumentGovernanceRecord.fromJson(
+    Map<String, dynamic> map,
+  ) => DocumentGovernanceRecord(
+    documentId: (map['documentId'] ?? '').toString(),
+    lifecycleState: DocumentLifecycleState.fromCode(
+      (map['lifecycleState'] ?? 'ACTIVE').toString(),
+    ),
+    signatureRequired: map['signatureRequired'] == true,
+    signatureStatus: (map['signatureStatus'] ?? 'pending').toString(),
+    customWatermarkText: (map['customWatermarkText'] ?? '').toString(),
+    signatures: (map['signatures'] as List? ?? [])
+        .whereType<Map>()
+        .map(
+          (m) => DocumentSignatureRecord.fromJson(Map<String, dynamic>.from(m)),
+        )
+        .toList(),
+    images: (map['images'] as List? ?? [])
+        .whereType<Map>()
+        .map(
+          (m) => DocumentImageAttachment.fromJson(Map<String, dynamic>.from(m)),
+        )
+        .toList(),
+  );
 }
 
 class DocumentGovernanceService extends ChangeNotifier {
-  static final DocumentGovernanceService instance = DocumentGovernanceService.internal();
+  static final DocumentGovernanceService instance =
+      DocumentGovernanceService.internal();
   DocumentGovernanceService.internal();
 
   static const String _boxName = 'tmg_doc_governance_p2_v1';
-  final Map<String, DocumentGovernanceRecord> _records = <String, DocumentGovernanceRecord>{};
+  final Map<String, DocumentGovernanceRecord> _records =
+      <String, DocumentGovernanceRecord>{};
 
   DocumentGovernanceRecord recordFor(String documentId) {
-    return _records.putIfAbsent(documentId, () => DocumentGovernanceRecord(documentId: documentId));
+    return _records.putIfAbsent(
+      documentId,
+      () => DocumentGovernanceRecord(documentId: documentId),
+    );
   }
 
-  Future<void> _save(DocumentGovernanceRecord rec, {required String businessId}) async {
+  Future<void> _save(
+    DocumentGovernanceRecord rec, {
+    required String businessId,
+  }) async {
     final cleanBiz = businessId.trim();
     if (cleanBiz.isEmpty) return;
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       await box.put('${cleanBiz}_${rec.documentId}', jsonEncode(rec.toJson()));
     } on Exception catch (e) {
       debugPrint('Governance local persist warning: $e');
     }
     if (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty) {
       try {
-        final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(businessId: cleanBiz);
+        final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(
+          businessId: cleanBiz,
+        );
         if (hasActor) {
           await FirebaseFirestore.instance
               .collection('businesses')
@@ -105,15 +127,19 @@ class DocumentGovernanceService extends ChangeNotifier {
     String contentType = 'image/png',
     String downloadUrl = '',
   }) {
-    if (document.businessId.trim().isEmpty || document.businessId != user.businessId) {
+    if (document.businessId.trim().isEmpty ||
+        document.businessId != user.businessId) {
       return 'Cross-tenant document access denied.';
     }
-    final quotaErr = TmgPlatformV2Service.instance.checkImageStorageQuota(fileSizeBytes);
+    final quotaErr = TmgPlatformV2Service.instance.checkImageStorageQuota(
+      fileSizeBytes,
+    );
     if (quotaErr != null) return quotaErr;
 
     final nowUtc = DateTime.now().toUtc();
     final imgId = 'img_${nowUtc.microsecondsSinceEpoch}';
-    final storagePath = 'document_images/${document.businessId}/${document.id}/$fileName';
+    final storagePath =
+        'document_images/${document.businessId}/${document.id}/$fileName';
     final rec = recordFor(document.id);
     rec.images.add(
       DocumentImageAttachment(
@@ -144,7 +170,8 @@ class DocumentGovernanceService extends ChangeNotifier {
     required SignatureCaptureType captureType,
     String typedValue = '',
   }) {
-    if (document.businessId.trim().isEmpty || document.businessId != user.businessId) {
+    if (document.businessId.trim().isEmpty ||
+        document.businessId != user.businessId) {
       return 'Cross-tenant document signature denied.';
     }
     if (!TmgPlatformV2Service.instance.featureFlags.eSignatureEnabled) {
@@ -177,7 +204,8 @@ class DocumentGovernanceService extends ChangeNotifier {
       user: user,
       document: document,
       action: 'Signed',
-      details: 'Signed ${document.title} (${captureType.label}) \u2022 Hash: ${sigHash.substring(0, 12)}...',
+      details:
+          'Signed ${document.title} (${captureType.label}) \u2022 Hash: ${sigHash.substring(0, 12)}...',
     );
     DocumentRepository.instance.saveAndSync(document);
     _save(rec, businessId: document.businessId);
@@ -189,7 +217,8 @@ class DocumentGovernanceService extends ChangeNotifier {
     required EnterpriseDocument document,
     required DocumentLifecycleState newState,
   }) {
-    if (document.businessId.trim().isEmpty || document.businessId != user.businessId) {
+    if (document.businessId.trim().isEmpty ||
+        document.businessId != user.businessId) {
       return 'Cross-tenant document lifecycle update denied.';
     }
     final rec = recordFor(document.id);

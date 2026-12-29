@@ -19,13 +19,17 @@ class InternationalDemoSeeder {
     String currencyCode = 'QAR',
   }) async {
     final cleanBiz = businessId.trim();
-    if (_seeded && EnterpriseAccountingEngine.entriesForBusiness(cleanBiz).isNotEmpty) {
+    if (_seeded &&
+        EnterpriseAccountingEngine.entriesForBusiness(cleanBiz).isNotEmpty) {
       return;
     }
     _seeded = true;
 
     final t0 = DateTime.now().toUtc().subtract(const Duration(minutes: 28));
-    CustomerSuccessAdoptionEngine.recordTenantCreated(cleanBiz, createdAtUtc: t0);
+    CustomerSuccessAdoptionEngine.recordTenantCreated(
+      cleanBiz,
+      createdAtUtc: t0,
+    );
 
     await IndustryBlueprintRegistry.applyBlueprintToBusiness(
       businessId: cleanBiz,
@@ -82,15 +86,22 @@ class InternationalDemoSeeder {
         name: 'Enterprise Checkout & Cold-Chain Unit',
         category: 'POS Hardware',
         purchaseCost: 24000,
-        warrantyExpiryUtc: DateTime.now().toUtc().add(const Duration(days: 365)),
-        nextMaintenanceUtc: DateTime.now().toUtc().add(const Duration(days: 60)),
+        warrantyExpiryUtc: DateTime.now().toUtc().add(
+          const Duration(days: 365),
+        ),
+        nextMaintenanceUtc: DateTime.now().toUtc().add(
+          const Duration(days: 60),
+        ),
         registeredBy: 'Executive Director',
         postCapitalizationToGl: false,
       );
     }
 
     final docs = EnterpriseDocumentCenterService.documentsForBusiness(cleanBiz);
-    if (docs.isNotEmpty && EnterpriseDocumentCenterService.summarizeBusiness(cleanBiz).signedCount == 0) {
+    if (docs.isNotEmpty &&
+        EnterpriseDocumentCenterService.summarizeBusiness(cleanBiz)
+                .signedCount ==
+            0) {
       final user = TmgUserContext(
         userId: '${cleanBiz}_BOSS',
         userName: 'Executive Director',
@@ -99,7 +110,10 @@ class InternationalDemoSeeder {
         branchId: 'MAIN',
         permissions: Set<DocumentPermission>.from(DocumentPermission.values),
       );
-      await EnterpriseDocumentCenterService.approveAndSign(user: user, documentId: docs.first.id);
+      await EnterpriseDocumentCenterService.approveAndSign(
+        user: user,
+        documentId: docs.first.id,
+      );
     }
 
     if (EnterpriseTaskApprovalEngine.tasksForBusiness(cleanBiz).isEmpty) {
@@ -118,12 +132,13 @@ class InternationalDemoSeeder {
     }
 
     if (EnterpriseDisasterRecoveryEngine.drillsFor(cleanBiz).isEmpty) {
-      final snap = await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
-        businessId: cleanBiz,
-        label: 'International Cloud PIT Snapshot',
-        statePayload: {'businessId': cleanBiz, 'currency': currencyCode},
-        triggeredBy: 'System Admin',
-      );
+      final snap =
+          await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
+            businessId: cleanBiz,
+            label: 'International Cloud PIT Snapshot',
+            statePayload: {'businessId': cleanBiz, 'currency': currencyCode},
+            triggeredBy: 'System Admin',
+          );
       await EnterpriseDisasterRecoveryEngine.runRecoveryDrill(
         businessId: cleanBiz,
         snapshot: snap,

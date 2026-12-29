@@ -1,9 +1,6 @@
 import '../core/utils/currency_service.dart';
-enum SpaceMemberRole {
-  reader,
-  contributor,
-  spaceAdmin,
-}
+
+enum SpaceMemberRole { reader, contributor, spaceAdmin }
 
 class CollaborationSpace {
   final String id;
@@ -22,9 +19,11 @@ class CollaborationSpace {
     List<String>? defaultFolders,
     Map<String, SpaceMemberRole>? memberRoles,
     DateTime? createdAt,
-  })  : defaultFolders = List.unmodifiable(defaultFolders ?? const ['General', 'Policies', 'Records']),
-        memberRoles = Map.unmodifiable(memberRoles ?? const {}),
-        createdAt = createdAt ?? DateTime.now();
+  }) : defaultFolders = List.unmodifiable(
+         defaultFolders ?? const ['General', 'Policies', 'Records'],
+       ),
+       memberRoles = Map.unmodifiable(memberRoles ?? const {}),
+       createdAt = createdAt ?? DateTime.now();
 
   CollaborationSpace copyWith({
     String? name,
@@ -44,14 +43,14 @@ class CollaborationSpace {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'tenantId': tenantId,
-        'name': name,
-        'department': department,
-        'defaultFolders': defaultFolders,
-        'memberRoles': memberRoles.map((k, v) => MapEntry(k, v.name)),
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'tenantId': tenantId,
+    'name': name,
+    'department': department,
+    'defaultFolders': defaultFolders,
+    'memberRoles': memberRoles.map((k, v) => MapEntry(k, v.name)),
+    'createdAt': createdAt.toIso8601String(),
+  };
 }
 
 class ApprovalMatrixRule {
@@ -73,8 +72,8 @@ class ApprovalMatrixRule {
     this.baseApprovalCurrency = 'USD',
     required this.requiredApproverCount,
     required this.requiredApproverTitles,
-  })  : minAmount = minAmount ?? minAmountUsd ?? 0.0,
-        maxAmount = maxAmount ?? maxAmountUsd;
+  }) : minAmount = minAmount ?? minAmountUsd ?? 0.0,
+       maxAmount = maxAmount ?? maxAmountUsd;
 
   double get minAmountUsd => minAmount;
   double? get maxAmountUsd => maxAmount;
@@ -127,7 +126,9 @@ class MultiStageApprovalState {
 
   bool get isSatisfied =>
       approvedByActors.length >= matchedRule.requiredApproverCount &&
-      matchedRule.requiredApproverTitles.every((t) => approvedByTitles.contains(t));
+      matchedRule.requiredApproverTitles.every(
+        (t) => approvedByTitles.contains(t),
+      );
 
   List<String> get missingTitles => matchedRule.requiredApproverTitles
       .where((t) => !approvedByTitles.contains(t))
@@ -152,7 +153,12 @@ class ComplianceStandardPack {
   static const ComplianceStandardPack iso9001 = ComplianceStandardPack(
     code: 'ISO_9001',
     displayName: 'ISO 9001:2015 Quality Management',
-    requiredFolders: ['Quality Manual', 'SOPs & Work Instructions', 'Internal Audits', 'CAPA Records'],
+    requiredFolders: [
+      'Quality Manual',
+      'SOPs & Work Instructions',
+      'Internal Audits',
+      'CAPA Records',
+    ],
     defaultRetentionYears: 7,
     mandatoryControls: [
       'Documented Quality Policy & Objectives',
@@ -164,7 +170,12 @@ class ComplianceStandardPack {
   static const ComplianceStandardPack iso45001 = ComplianceStandardPack(
     code: 'ISO_45001',
     displayName: 'ISO 45001 Occupational Health & Safety',
-    requiredFolders: ['HSE Policies', 'Risk Assessments', 'Incident Logs', 'Safety Training'],
+    requiredFolders: [
+      'HSE Policies',
+      'Risk Assessments',
+      'Incident Logs',
+      'Safety Training',
+    ],
     defaultRetentionYears: 10,
     mandatoryControls: [
       'Hazard Identification & Risk Assessment',
@@ -176,7 +187,12 @@ class ComplianceStandardPack {
   static const ComplianceStandardPack soc2 = ComplianceStandardPack(
     code: 'SOC2',
     displayName: 'SOC 2 Type II Security & Availability',
-    requiredFolders: ['Security Policies', 'Access Reviews', 'Vendor Risk', 'Change Management'],
+    requiredFolders: [
+      'Security Policies',
+      'Access Reviews',
+      'Vendor Risk',
+      'Change Management',
+    ],
     defaultRetentionYears: 7,
     mandatoryControls: [
       'Role-Based Access Control & Segregation of Duties',
@@ -188,7 +204,12 @@ class ComplianceStandardPack {
   static const ComplianceStandardPack gdpr = ComplianceStandardPack(
     code: 'GDPR',
     displayName: 'EU/UK GDPR Data Protection',
-    requiredFolders: ['Privacy Notices', 'DPAs & SCCs', 'DSAR Logs', 'Retention Schedules'],
+    requiredFolders: [
+      'Privacy Notices',
+      'DPAs & SCCs',
+      'DSAR Logs',
+      'Retention Schedules',
+    ],
     defaultRetentionYears: 6,
     mandatoryControls: [
       'Data Processing Agreements & Cross-Border Transfers',
@@ -198,9 +219,9 @@ class ComplianceStandardPack {
   );
 
   static List<ComplianceStandardPack> get allPacks => const [
-        iso9001,
-        iso45001,
-        soc2,
-        gdpr,
-      ];
+    iso9001,
+    iso45001,
+    soc2,
+    gdpr,
+  ];
 }

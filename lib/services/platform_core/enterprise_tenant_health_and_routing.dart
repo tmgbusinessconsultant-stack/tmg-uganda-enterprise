@@ -60,60 +60,92 @@ class EnterpriseTenantHealthEngine {
     final hrRecs = EnterpriseHrWorkforceEngine.recordsFor(clean);
     final usersActive = att.isNotEmpty || hrRecs.isNotEmpty;
     final userScore = usersActive ? 100 : 0;
-    if (!usersActive) alerts.add('Dormant Workforce: No recent shift check-ins or training logs.');
+    if (!usersActive) {
+      alerts.add(
+        'Dormant Workforce: No recent shift check-ins or training logs.',
+      );
+    }
 
     // 2. Transactions (20%)
     final glEntries = EnterpriseAccountingEngine.entriesForBusiness(clean);
     final crmDeals = EnterpriseCrmPipelineEngine.dealsForBusiness(clean);
     final accountingActive = glEntries.isNotEmpty || crmDeals.isNotEmpty;
     final txScore = glEntries.isNotEmpty ? 100 : (crmDeals.isNotEmpty ? 60 : 0);
-    if (!accountingActive) alerts.add('Zero Financial Postings: No GL journals or CRM transactions recorded.');
+    if (!accountingActive) {
+      alerts.add(
+        'Zero Financial Postings: No GL journals or CRM transactions recorded.',
+      );
+    }
 
     // 3. Approvals & Tasks (15%)
     final tasks = EnterpriseTaskApprovalEngine.tasksForBusiness(clean);
-    final tasksCompleted = tasks.any((t) => t.status == EnterpriseTaskStatus.completed) || tasks.isNotEmpty;
-    final appScore = tasks.any((t) => t.status == EnterpriseTaskStatus.completed)
+    final tasksCompleted =
+        tasks.any((t) => t.status == EnterpriseTaskStatus.completed) ||
+        tasks.isNotEmpty;
+    final appScore =
+        tasks.any((t) => t.status == EnterpriseTaskStatus.completed)
         ? 100
         : (tasks.isNotEmpty ? 65 : 0);
-    if (!tasksCompleted) alerts.add('No Operational Tasks: Assign or complete manager tasks/approvals.');
+    if (!tasksCompleted) {
+      alerts.add(
+        'No Operational Tasks: Assign or complete manager tasks/approvals.',
+      );
+    }
 
     // 4. Compliance (15%)
     final drills = EnterpriseDisasterRecoveryEngine.drillsFor(clean);
     final compScore = drills.isNotEmpty ? 100 : 40;
-    if (drills.isEmpty) alerts.add('Compliance Alert: Schedule initial Point-in-Time DR Drill.');
+    if (drills.isEmpty) {
+      alerts.add('Compliance Alert: Schedule initial Point-in-Time DR Drill.');
+    }
 
     // 5. Documents (10%)
     final docs = EnterpriseDocumentCenterService.documentsForBusiness(clean);
-    final documentsSigned = EnterpriseDocumentCenterService.summarizeBusiness(clean).signedCount > 0;
+    final documentsSigned =
+        EnterpriseDocumentCenterService.summarizeBusiness(clean).signedCount >
+        0;
     final docScore = documentsSigned ? 100 : (docs.isNotEmpty ? 50 : 0);
-    if (!documentsSigned) alerts.add('Unsigned SOPs: Complete SHA-256 executive signature on controlled documents.');
+    if (!documentsSigned) {
+      alerts.add(
+        'Unsigned SOPs: Complete SHA-256 executive signature on controlled documents.',
+      );
+    }
 
     // 6. Assets (10%)
     final assets = EnterpriseAssetLifecycleEngine.assetsForBusiness(clean);
-    final assetsMaintained = assets.isNotEmpty && assets.every((a) => !a.isMaintenanceDue());
+    final assetsMaintained =
+        assets.isNotEmpty && assets.every((a) => !a.isMaintenanceDue());
     final assetScore = assetsMaintained ? 100 : (assets.isNotEmpty ? 50 : 0);
-    if (!assetsMaintained) alerts.add('Asset Vitality: Register critical assets or clear due maintenance.');
+    if (!assetsMaintained) {
+      alerts.add(
+        'Asset Vitality: Register critical assets or clear due maintenance.',
+      );
+    }
 
     // 7. Security (10%)
-    final mfaEnabled = EnterpriseSecurityMfaEngine.policyFor(clean).enforceExecutiveMfa;
+    final mfaEnabled = EnterpriseSecurityMfaEngine.policyFor(clean)
+        .enforceExecutiveMfa;
     final secScore = mfaEnabled ? 100 : 0;
-    if (!mfaEnabled) alerts.add('Security Risk: Enable mandatory Executive MFA.');
+    if (!mfaEnabled) {
+      alerts.add('Security Risk: Enable mandatory Executive MFA.');
+    }
 
-    final overall = ((userScore * 0.20) +
-            (txScore * 0.20) +
-            (appScore * 0.15) +
-            (compScore * 0.15) +
-            (docScore * 0.10) +
-            (assetScore * 0.10) +
-            (secScore * 0.10))
-        .round()
-        .clamp(0, 100);
+    final overall =
+        ((userScore * 0.20) +
+                (txScore * 0.20) +
+                (appScore * 0.15) +
+                (compScore * 0.15) +
+                (docScore * 0.10) +
+                (assetScore * 0.10) +
+                (secScore * 0.10))
+            .round()
+            .clamp(0, 100);
 
     final status = overall >= 80
         ? 'HEALTHY'
         : overall >= 45
-            ? 'AT_RISK'
-            : 'DORMANT';
+        ? 'AT_RISK'
+        : 'DORMANT';
 
     return TenantHealthReport(
       businessId: clean,
@@ -143,7 +175,10 @@ enum RoleWorkspaceRoute {
   financialController('FINANCE_GL', 'Financial Statements & General Ledger'),
   hrWorkforce('HR_WORKFORCE', 'HR Attendance, Overtime & Leaves'),
   procurementHub('PROCUREMENT_HUB', 'Procurement GRN & Supplier Scorecards'),
-  complianceGovernance('COMPLIANCE_GOV', 'Document Center, Retention & Legal Hold'),
+  complianceGovernance(
+    'COMPLIANCE_GOV',
+    'Document Center, Retention & Legal Hold',
+  ),
   auditorEvidence('AUDITOR_ROOM', 'Statutory Auditor Read-Only Evidence Room'),
   frontlinePosField('FRONTLINE_OPS', 'Frontline POS & Field Operations');
 
@@ -167,9 +202,7 @@ class RoleLoginDestination {
 }
 
 class RoleBasedLoginRouter {
-  static RoleLoginDestination resolveForLogin({
-    required String rawRoleCode,
-  }) {
+  static RoleLoginDestination resolveForLogin({required String rawRoleCode}) {
     final role = EnterpriseRole.fromCode(rawRoleCode);
     final config = RoleHomeWorkspaceRegistry.homeForRole(role);
 
@@ -208,7 +241,8 @@ class RoleBasedLoginRouter {
       destinationRoute: route,
       workspaceConfig: config,
       canAccessExecutive360:
-          role == EnterpriseRole.bossOwner || role == EnterpriseRole.systemAdmin,
+          role == EnterpriseRole.bossOwner ||
+          role == EnterpriseRole.systemAdmin,
     );
   }
 }

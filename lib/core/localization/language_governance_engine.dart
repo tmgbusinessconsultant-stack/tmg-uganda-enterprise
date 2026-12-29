@@ -1,4 +1,4 @@
-﻿/// Phase 9.3.1 — Phase A (English + Arabic) & Phase B (Swahili + Luganda)
+/// Phase 9.3.1 — Phase A (English + Arabic) & Phase B (Swahili + Luganda)
 /// Strict language governance preventing raw string drift across services
 enum SupportedLanguage {
   english('en', 'English', false),
@@ -18,16 +18,26 @@ enum SupportedLanguage {
   static SupportedLanguage? tryParse(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
     final normalized = raw.trim().toLowerCase();
-    if (normalized == 'ar' || normalized.startsWith('ar_') || normalized == 'arabic') {
+    if (normalized == 'ar' ||
+        normalized.startsWith('ar_') ||
+        normalized == 'arabic') {
       return SupportedLanguage.arabic;
     }
-    if (normalized == 'sw' || normalized.startsWith('sw_') || normalized == 'swahili' || normalized == 'kiswahili') {
+    if (normalized == 'sw' ||
+        normalized.startsWith('sw_') ||
+        normalized == 'swahili' ||
+        normalized == 'kiswahili') {
       return SupportedLanguage.swahili;
     }
-    if (normalized == 'lg' || normalized.startsWith('lg_') || normalized == 'luganda' || normalized == 'oluganda') {
+    if (normalized == 'lg' ||
+        normalized.startsWith('lg_') ||
+        normalized == 'luganda' ||
+        normalized == 'oluganda') {
       return SupportedLanguage.luganda;
     }
-    if (normalized == 'en' || normalized.startsWith('en_') || normalized == 'english') {
+    if (normalized == 'en' ||
+        normalized.startsWith('en_') ||
+        normalized == 'english') {
       return SupportedLanguage.english;
     }
     return null;
@@ -95,7 +105,8 @@ class RegulatedMessageTemplate {
     this.reviewerRole = 'Legal & Compliance Governance',
   });
 
-  bool get isApprovedForDispatch => status == TranslationVerificationStatus.verified;
+  bool get isApprovedForDispatch =>
+      status == TranslationVerificationStatus.verified;
 }
 
 /// Human-authored, legally reviewed Phase A (en, ar) + Phase B (sw, lg) template repository
@@ -105,85 +116,73 @@ class RegulatedTemplateVault {
       templateKey: 'refund_guidance',
       language: SupportedLanguage.english,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Regarding your refund inquiry for {brand} ({ref}): Approved returns and exchanges are accepted within 7 days with the original receipt and items in unopened, resaleable condition. Please reply with your receipt number to initiate verification.',
+      verifiedBody: '{greeting} Regarding your refund inquiry for {brand} ({ref}): Approved returns and exchanges are accepted within 7 days with the original receipt and items in unopened, resaleable condition. Please reply with your receipt number to initiate verification.',
     ),
     'refund_guidance|ar': RegulatedMessageTemplate(
       templateKey: 'refund_guidance',
       language: SupportedLanguage.arabic,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} بخصوص طلب الاسترجاع لدى {brand} (مرجع: {ref}): يُقبل الاسترجاع أو الاستبدال خلال 7 أيام من تاريخ الشراء بشرط إحضار الإيصال الأصلي وأن تكون المنتجات بحالتها الأصلية غير مفتوحة. يرجى تزويدنا برقم الإيصال لمباشرة المراجعة.',
+      verifiedBody: '{greeting} بخصوص طلب الاسترجاع لدى {brand} (مرجع: {ref}): يُقبل الاسترجاع أو الاستبدال خلال 7 أيام من تاريخ الشراء بشرط إحضار الإيصال الأصلي وأن تكون المنتجات بحالتها الأصلية غير مفتوحة. يرجى تزويدنا برقم الإيصال لمباشرة المراجعة.',
     ),
     'refund_guidance|sw': RegulatedMessageTemplate(
       templateKey: 'refund_guidance',
       language: SupportedLanguage.swahili,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Kuhusu ombi lako la kurejesha bidhaa katika {brand} (Kumbukumbu: {ref}): Marejesho au kubadilisha bidhaa hukubaliwa ndani ya siku 7 ukiwa na risiti halisi na bidhaa ikiwa haijafunguliwa. Tafadhali tuma nambari ya risiti yako ili tuanze uhakiki.',
+      verifiedBody: '{greeting} Kuhusu ombi lako la kurejesha bidhaa katika {brand} (Kumbukumbu: {ref}): Marejesho au kubadilisha bidhaa hukubaliwa ndani ya siku 7 ukiwa na risiti halisi na bidhaa ikiwa haijafunguliwa. Tafadhali tuma nambari ya risiti yako ili tuanze uhakiki.',
     ),
     'refund_guidance|lg': RegulatedMessageTemplate(
       templateKey: 'refund_guidance',
       language: SupportedLanguage.luganda,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Ku bikwata ku kusaba kwo okuzzaayo ebintu mu {brand} (Ennamba: {ref}): Okuzzaayo oba okukyusa ebintu kukkirizibwa mu nnaku 7 nga olina lisiiti entongole era nga ebintu tebisumuluddwa. Mwattu tuweereze ennamba ya lisiiti yo tutandike okwekeneenya.',
+      verifiedBody: '{greeting} Ku bikwata ku kusaba kwo okuzzaayo ebintu mu {brand} (Ennamba: {ref}): Okuzzaayo oba okukyusa ebintu kukkirizibwa mu nnaku 7 nga olina lisiiti entongole era nga ebintu tebisumuluddwa. Mwattu tuweereze ennamba ya lisiiti yo tutandike okwekeneenya.',
     ),
     'payment_reminder|en': RegulatedMessageTemplate(
       templateKey: 'payment_reminder',
       language: SupportedLanguage.english,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Friendly payment reminder from {brand} for balance {amount} ({ref}). Please settle via {payment_methods}.',
+      verifiedBody: '{greeting} Friendly payment reminder from {brand} for balance {amount} ({ref}). Please settle via {payment_methods}.',
     ),
     'payment_reminder|ar': RegulatedMessageTemplate(
       templateKey: 'payment_reminder',
       language: SupportedLanguage.arabic,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} تذكير ودي من {brand} بسداد الرصيد المستحق وقدره {amount} (مرجع: {ref}). يرجى السداد عبر {payment_methods}.',
+      verifiedBody: '{greeting} تذكير ودي من {brand} بسداد الرصيد المستحق وقدره {amount} (مرجع: {ref}). يرجى السداد عبر {payment_methods}.',
     ),
     'payment_reminder|sw': RegulatedMessageTemplate(
       templateKey: 'payment_reminder',
       language: SupportedLanguage.swahili,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Ukumbusho wa kirafiki kutoka {brand} kuhusu salio la malipo {amount} ({ref}). Tafadhali lipa kupitia {payment_methods}.',
+      verifiedBody: '{greeting} Ukumbusho wa kirafiki kutoka {brand} kuhusu salio la malipo {amount} ({ref}). Tafadhali lipa kupitia {payment_methods}.',
     ),
     'payment_reminder|lg': RegulatedMessageTemplate(
       templateKey: 'payment_reminder',
       language: SupportedLanguage.luganda,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Okujjukiza mu mukwano okuva ewa {brand} ku bbanja erisigaddeyo erya {amount} ({ref}). Mwattu sasula ng\'oyita mu {payment_methods}.',
+      verifiedBody: '{greeting} Okujjukiza mu mukwano okuva ewa {brand} ku bbanja erisigaddeyo erya {amount} ({ref}). Mwattu sasula ng\'oyita mu {payment_methods}.',
     ),
     'receipt_thanks|en': RegulatedMessageTemplate(
       templateKey: 'receipt_thanks',
       language: SupportedLanguage.english,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Your official receipt ({ref}) from {brand} for {amount} is confirmed. Thank you for your business.',
+      verifiedBody: '{greeting} Your official receipt ({ref}) from {brand} for {amount} is confirmed. Thank you for your business.',
     ),
     'receipt_thanks|ar': RegulatedMessageTemplate(
       templateKey: 'receipt_thanks',
       language: SupportedLanguage.arabic,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} تم تأكيد إيصالك الرسمي ({ref}) من {brand} بقيمة {amount}. نشكركم على ثقتكم بنا.',
+      verifiedBody: '{greeting} تم تأكيد إيصالك الرسمي ({ref}) من {brand} بقيمة {amount}. نشكركم على ثقتكم بنا.',
     ),
     'receipt_thanks|sw': RegulatedMessageTemplate(
       templateKey: 'receipt_thanks',
       language: SupportedLanguage.swahili,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Risiti yako rasmi ({ref}) kutoka {brand} ya kiasi cha {amount} imethibitishwa. Asante kwa kufanya biashara nasi.',
+      verifiedBody: '{greeting} Risiti yako rasmi ({ref}) kutoka {brand} ya kiasi cha {amount} imethibitishwa. Asante kwa kufanya biashara nasi.',
     ),
     'receipt_thanks|lg': RegulatedMessageTemplate(
       templateKey: 'receipt_thanks',
       language: SupportedLanguage.luganda,
       status: TranslationVerificationStatus.verified,
-      verifiedBody:
-          '{greeting} Lisiiti yo entongole ({ref}) okuva ewa {brand} eya {amount} ekakasiddwa. Webale nnyo okukola naffe.',
+      verifiedBody: '{greeting} Lisiiti yo entongole ({ref}) okuva ewa {brand} eya {amount} ekakasiddwa. Webale nnyo okukola naffe.',
     ),
     'receipt_legal_footer|en': RegulatedMessageTemplate(
       templateKey: 'receipt_legal_footer',
@@ -224,6 +223,7 @@ class RegulatedTemplateVault {
     return tpl;
   }
 }
+
 /// Frozen 5-Tier Language Precedence Engine:
 /// 1. Customer Manual Selection
 /// 2. Staff Manual Selection
@@ -263,6 +263,7 @@ class LanguagePrecedenceEngine {
     if (businessDefaultLanguage != null) return businessDefaultLanguage;
     return SupportedLanguage.english;
   }
+
   /// Conservative script + marker detector:
   /// - Arabic Unicode block (\u0600-\u06FF) -> arabic
   /// - Swahili safe markers -> swahili
@@ -293,6 +294,7 @@ class LanguagePrecedenceEngine {
     return null;
   }
 }
+
 /// Unicode Bidirectional (BiDi) Isolator for mixed Arabic + English Brand + Currency Amounts
 class BidiTextIsolator {
   static const String _lri = '\u2066';
@@ -306,7 +308,8 @@ class BidiTextIsolator {
 
 /// Phase 9.3.1 — Phase C: Per-Business Boss Language Governance Store
 class LanguageGovernancePolicyStore {
-  static final Map<String, SupportedLanguage> _businessDefaults = <String, SupportedLanguage>{};
+  static final Map<String, SupportedLanguage> _businessDefaults =
+      <String, SupportedLanguage>{};
   static final Map<String, bool> _strictVerifiedOnly = <String, bool>{};
 
   static SupportedLanguage defaultLanguageForBusiness(String businessId) =>

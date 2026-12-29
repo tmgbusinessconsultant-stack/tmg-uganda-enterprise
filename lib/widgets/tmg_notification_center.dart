@@ -51,7 +51,7 @@ class TmgNotificationCenter extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 14,
                                 color: TmgColors.primaryNavy,
                               ),
@@ -73,7 +73,10 @@ class TmgNotificationCenter extends StatelessWidget {
                     child: Center(
                       child: Text(
                         'All workspaces, stock levels, and payments are healthy!',
-                        style: TextStyle(color: Colors.black54, fontSize: 13),
+                        style: TextStyle(
+                          color: TmgColors.textSecondary,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   )
@@ -88,10 +91,10 @@ class TmgNotificationCenter extends StatelessWidget {
                         final isRed = a.severity == 'RED';
                         final isYellow = a.severity == 'YELLOW';
                         final bg = isRed
-                            ? Colors.red.shade50
+                            ? TmgColors.negativeSurface
                             : isYellow
-                            ? Colors.amber.shade50
-                            : Colors.blue.shade50;
+                            ? TmgColors.warningSurface
+                            : TmgColors.infoSurface;
                         final ic = isRed
                             ? TmgColors.statusRed
                             : isYellow
@@ -101,7 +104,7 @@ class TmgNotificationCenter extends StatelessWidget {
                           color: bg,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                             side: BorderSide(color: ic.withValues(alpha: 0.35)),
                           ),
                           child: ListTile(
@@ -115,13 +118,13 @@ class TmgNotificationCenter extends StatelessWidget {
                             title: Text(
                               a.title,
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
                             ),
                             subtitle: Text(
                               a.message,
-                              style: const TextStyle(fontSize: 11.5),
+                              style: const TextStyle(fontSize: 12),
                             ),
                             onTap: () {
                               final targetBizId = a.businessId;
@@ -153,12 +156,12 @@ class TmgNotificationCenter extends StatelessWidget {
       },
       icon: Icon(
         Icons.notifications_active,
-        size: 18,
+        size: 20,
         color: alerts.isNotEmpty ? TmgColors.statusRed : TmgColors.primaryNavy,
       ),
       label: Text(
         'Alerts (${alerts.length})',
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
   }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../services/analytics/dashboard_intelligence_engine.dart';
+
+import '../core/theme/app_theme.dart';
 
 class DashboardIntelligenceApprovalSheet extends StatefulWidget {
   final String businessId;
@@ -34,12 +37,16 @@ class _DashboardIntelligenceApprovalSheetState
       businessId: widget.businessId,
       role: widget.targetRole,
     );
-    _proposals = LayoutRecommendationEngine.generateProposals(
-      currentLayout: _layoutState,
-    )
-        .where((p) =>
-            !BossLayoutGovernanceStore.rejectedProposalIds.contains(p.proposalId))
-        .toList(growable: false);
+    _proposals =
+        LayoutRecommendationEngine.generateProposals(
+              currentLayout: _layoutState,
+            )
+            .where(
+              (p) => !BossLayoutGovernanceStore.rejectedProposalIds.contains(
+                p.proposalId,
+              ),
+            )
+            .toList(growable: false);
   }
 
   @override
@@ -53,14 +60,13 @@ class _DashboardIntelligenceApprovalSheetState
           children: [
             Row(
               children: [
-                const Icon(Icons.auto_awesome, color: Colors.indigo),
+                const Icon(Icons.auto_awesome, color: TmgColors.info),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Dashboard Intelligence (${widget.targetRole})',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 Switch(
@@ -82,7 +88,7 @@ class _DashboardIntelligenceApprovalSheetState
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              icon: const Icon(Icons.restore, size: 18),
+              icon: const Icon(Icons.restore, size: 20),
               label: const Text('Restore Default'),
               onPressed: () {
                 setState(() {
@@ -127,7 +133,9 @@ class _DashboardIntelligenceApprovalSheetState
                           children: [
                             Text(
                               p.widgetTitle,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text('Reason: ${p.rationale.reasonSummary}'),
@@ -137,7 +145,9 @@ class _DashboardIntelligenceApprovalSheetState
                             Text(
                               'Role Fit: ${p.rationale.roleAlignmentLabel} • Current: ${p.rationale.currentPositionLabel}',
                             ),
-                            Text('Expected Benefit: ${p.rationale.expectedBenefit}'),
+                            Text(
+                              'Expected Benefit: ${p.rationale.expectedBenefit}',
+                            ),
                             const SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,

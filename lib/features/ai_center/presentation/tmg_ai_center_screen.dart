@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/language_governance_engine.dart';
+
 import '../../../core/config/market_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/analytics/tmg_ai_tools_engine.dart';
@@ -15,6 +17,8 @@ import 'widgets/generator_tab.dart';
 import '../../ai_marketing_studio/adapters/enterprise_marketing_workspace_adapter.dart';
 import '../../ai_marketing_studio/presentation/widgets/marketing_studio_tab.dart';
 import 'widgets/vault_tab.dart';
+
+import '../../../widgets/tmg_messenger.dart';
 
 class TmgAiCenterScreen extends StatefulWidget {
   final TmgStore store;
@@ -60,9 +64,7 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
     final quotaErr =
         v2.checkAiGenerationQuota() ?? v2.checkDocumentCreationQuota();
     if (quotaErr != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: TmgColors.statusRed, content: Text(quotaErr)),
-      );
+      TmgMessenger.error(context, quotaErr);
       return;
     }
 
@@ -129,11 +131,11 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
               child: TextField(
                 decoration: InputDecoration(
                   hintText: 'Search documents & history...',
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(Icons.search, size: 20),
                   filled: true,
-                  fillColor: Colors.grey.shade100,
+                  fillColor: TmgColors.bgLight,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide.none,
                   ),
                   isDense: true,
@@ -150,7 +152,7 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                 ),
                 title: const Text(
                   'New AI Document',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 onTap: () {
                   Navigator.pop(context);
@@ -215,7 +217,7 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
             ),
@@ -224,7 +226,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                   ? const Center(
                       child: Text(
                         'No documents yet',
-                        style: TextStyle(fontSize: 12, color: Colors.black45),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: TmgColors.textSecondary,
+                        ),
                       ),
                     )
                   : ListView.builder(
@@ -238,13 +243,13 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: Text(
                             '${d.category} \u2022 ${d.version}',
-                            style: const TextStyle(fontSize: 10.5),
+                            style: const TextStyle(fontSize: 11),
                           ),
                           onTap: () {
                             Navigator.pop(context);
@@ -304,7 +309,7 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                                     ? 'TMG AI & DOCUMENT STUDIO'
                                     : 'MY DOCUMENTS & KNOWLEDGE BASE',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   fontSize: 14,
                                   color: TmgColors.primaryNavy,
                                 ),
@@ -313,7 +318,7 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                                 '${widget.store.activeBusiness.bossName} \u2022 ${user.roleCode}',
                                 style: const TextStyle(
                                   fontSize: 11,
-                                  color: Colors.black54,
+                                  color: TmgColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -327,10 +332,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                         colors: [
-                          Colors.transparent,
-                          Colors.black,
-                          Colors.black,
-                          Colors.transparent,
+                          TmgColors.transparent,
+                          TmgColors.textPrimary,
+                          TmgColors.textPrimary,
+                          TmgColors.transparent,
                         ],
                         stops: [0.0, 0.02, 0.98, 1.0],
                       ).createShader(bounds),
@@ -346,10 +351,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                                 label: Text(
                                   'AI Studio',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
                                     color: _activeTab == 0
-                                        ? Colors.white
+                                        ? TmgColors.onBrand
                                         : TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -364,10 +369,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                                 label: Text(
                                   'Marketing Studio',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
                                     color: _activeTab == 5
-                                        ? Colors.white
+                                        ? TmgColors.onBrand
                                         : TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -383,10 +388,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                               label: Text(
                                 canCreate ? 'Vault' : 'Assigned Docs',
                                 style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                   color: _activeTab == 1
-                                      ? Colors.white
+                                      ? TmgColors.onBrand
                                       : TmgColors.primaryNavy,
                                 ),
                               ),
@@ -401,10 +406,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                               label: Text(
                                 'Knowledge',
                                 style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                   color: _activeTab == 2
-                                      ? Colors.white
+                                      ? TmgColors.onBrand
                                       : TmgColors.primaryNavy,
                                 ),
                               ),
@@ -421,10 +426,10 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                                 label: Text(
                                   'Audit',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
                                     color: _activeTab == 3
-                                        ? Colors.white
+                                        ? TmgColors.onBrand
                                         : TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -464,6 +469,9 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                           user: user,
                         ),
                         market: _market,
+                        language: SupportedLanguage.fromCode(
+                          widget.store.preferredLanguageCode,
+                        ),
                       )
                     else
                       DocumentAuditTab(user: user),
@@ -474,10 +482,8 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border(
-                      top: BorderSide(color: Colors.grey.shade300),
-                    ),
+                    color: TmgColors.onBrand,
+                    border: Border(top: BorderSide(color: TmgColors.border)),
                   ),
                   child: Row(
                     children: [
@@ -497,13 +503,13 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                           decoration: InputDecoration(
                             hintText: 'Ask TMG AI to draft any document...',
                             filled: true,
-                            fillColor: Colors.grey.shade100,
+                            fillColor: TmgColors.bgLight,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 8,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(20),
                               borderSide: BorderSide.none,
                             ),
                             isDense: true,
@@ -520,8 +526,8 @@ class _TmgAiCenterScreenState extends State<TmgAiCenterScreen> {
                             _quickGenerating
                                 ? Icons.hourglass_top
                                 : Icons.arrow_upward,
-                            size: 18,
-                            color: Colors.white,
+                            size: 20,
+                            color: TmgColors.onBrand,
                           ),
                           onPressed: _quickGenerating
                               ? null

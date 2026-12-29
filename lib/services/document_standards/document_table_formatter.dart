@@ -1,4 +1,4 @@
-﻿class DocumentTableFormatter {
+class DocumentTableFormatter {
   static String formatTable({
     required List<String> headers,
     required List<List<String>> rows,

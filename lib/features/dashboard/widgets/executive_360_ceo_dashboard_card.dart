@@ -59,12 +59,12 @@ class _Executive360CeoDashboardCardState
         ? TmgColors.statusGreen
         : complianceScore >= 60
         ? TmgColors.accentGold
-        : Colors.redAccent;
+        : TmgColors.negative;
     final tenantColor = tenantHealth.overallHealthPercent >= 80
-        ? Colors.greenAccent
+        ? TmgColors.positive
         : tenantHealth.overallHealthPercent >= 60
-        ? Colors.amberAccent
-        : Colors.redAccent;
+        ? TmgColors.executiveGold
+        : TmgColors.negative;
 
     return Container(
       key: const Key('executive_360_ceo_dashboard_card'),
@@ -75,7 +75,7 @@ class _Executive360CeoDashboardCardState
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: TmgColors.primaryNavy.withValues(alpha: 0.18),
@@ -90,7 +90,7 @@ class _Executive360CeoDashboardCardState
                 padding: EdgeInsets.all(12),
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.white,
+                  color: TmgColors.onBrand,
                 ),
               ),
             )
@@ -102,16 +102,16 @@ class _Executive360CeoDashboardCardState
                     const Icon(
                       Icons.radar_rounded,
                       size: 20,
-                      color: Colors.amberAccent,
+                      color: TmgColors.executiveGold,
                     ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'Executive 360\u00B0 CEO Command View',
                         style: TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: TmgColors.onBrand,
                         ),
                       ),
                     ),
@@ -128,8 +128,8 @@ class _Executive360CeoDashboardCardState
                       child: Text(
                         tenantHealth.healthStatus,
                         style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
                           color: tenantColor,
                         ),
                       ),
@@ -139,8 +139,8 @@ class _Executive360CeoDashboardCardState
                       tooltip: 'Refresh 360\u00B0 KPIs',
                       icon: const Icon(
                         Icons.refresh,
-                        size: 17,
-                        color: Colors.white70,
+                        size: 16,
+                        color: TmgColors.onBrandMuted,
                       ),
                       onPressed: _load,
                     ),
@@ -155,7 +155,7 @@ class _Executive360CeoDashboardCardState
                         value:
                             '${s.currencyCode} ${s.recognizedRevenue.toStringAsFixed(0)}',
                         sub: 'Recognized Ledger',
-                        accent: Colors.amberAccent,
+                        accent: TmgColors.executiveGold,
                         icon: Icons.account_balance_outlined,
                       ),
                       _heroMetricCard(
@@ -165,8 +165,8 @@ class _Executive360CeoDashboardCardState
                             ? 'Positive Margin'
                             : 'Margin Watch',
                         accent: marginPositive
-                            ? Colors.greenAccent
-                            : Colors.redAccent,
+                            ? TmgColors.positive
+                            : TmgColors.negative,
                         icon: Icons.trending_up_rounded,
                       ),
                       _heroMetricCard(
@@ -182,7 +182,7 @@ class _Executive360CeoDashboardCardState
                         value:
                             '${s.currencyCode} ${s.weightedForecastValue.toStringAsFixed(0)}',
                         sub: 'Pipeline Forecast',
-                        accent: Colors.purpleAccent.shade100,
+                        accent: TmgColors.infoSurface,
                         icon: Icons.filter_alt_outlined,
                       ),
                     ];
@@ -280,18 +280,18 @@ class _Executive360CeoDashboardCardState
                 OutlinedButton.icon(
                   key: const ValueKey('copy_ceo_360_briefing_btn'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white38),
+                    foregroundColor: TmgColors.onBrand,
+                    side: const BorderSide(color: TmgColors.onBrand54),
                   ),
                   onPressed: () {
                     final text = s.toCeoBriefingText();
                     Clipboard.setData(ClipboardData(text: text));
                     setState(() => _copiedBanner = text);
                   },
-                  icon: const Icon(Icons.copy_all_outlined, size: 15),
+                  icon: const Icon(Icons.copy_all_outlined, size: 16),
                   label: const Text(
                     'Copy Executive 360\u00B0 Board Briefing',
-                    style: TextStyle(fontSize: 11.5),
+                    style: TextStyle(fontSize: 12),
                   ),
                 ),
                 if (_copiedBanner != null) ...[
@@ -301,14 +301,14 @@ class _Executive360CeoDashboardCardState
                     width: double.infinity,
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.25),
+                      color: TmgColors.textPrimary.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       _copiedBanner!,
                       style: const TextStyle(
-                        fontSize: 10.5,
-                        color: Colors.white,
+                        fontSize: 11,
+                        color: TmgColors.onBrand,
                       ),
                     ),
                   ),
@@ -328,8 +328,8 @@ class _Executive360CeoDashboardCardState
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.11),
-        borderRadius: BorderRadius.circular(10),
+        color: TmgColors.onBrand.withValues(alpha: 0.11),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -344,9 +344,9 @@ class _Executive360CeoDashboardCardState
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white70,
+                    color: TmgColors.onBrandMuted,
                   ),
                 ),
               ),
@@ -359,9 +359,9 @@ class _Executive360CeoDashboardCardState
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: TmgColors.onBrand,
             ),
           ),
           const SizedBox(height: 2),
@@ -370,7 +370,7 @@ class _Executive360CeoDashboardCardState
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 9.5,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
               color: accent,
             ),
@@ -389,9 +389,9 @@ class _Executive360CeoDashboardCardState
     return Container(
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: Colors.white24),
+        color: TmgColors.onBrand.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: TmgColors.onBrand54),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,9 +402,9 @@ class _Executive360CeoDashboardCardState
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white70,
+                  color: TmgColors.onBrandMuted,
                 ),
               ),
               Flexible(
@@ -413,8 +413,8 @@ class _Executive360CeoDashboardCardState
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
                     color: accent,
                   ),
                 ),
@@ -427,7 +427,7 @@ class _Executive360CeoDashboardCardState
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 5,
-              backgroundColor: Colors.white12,
+              backgroundColor: TmgColors.onBrand54,
               color: accent,
             ),
           ),
@@ -440,9 +440,9 @@ class _Executive360CeoDashboardCardState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: Colors.white24),
+        color: TmgColors.onBrand.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: TmgColors.onBrand54),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,14 +450,14 @@ class _Executive360CeoDashboardCardState
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 10, color: Colors.white70),
+            style: const TextStyle(fontSize: 11, color: TmgColors.onBrandMuted),
           ),
           Text(
             value,
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: TmgColors.onBrand,
             ),
           ),
         ],

@@ -1,4 +1,4 @@
-﻿class IdGenerator {
+class IdGenerator {
   static int _counter = 0;
 
   static String next(String prefix) {

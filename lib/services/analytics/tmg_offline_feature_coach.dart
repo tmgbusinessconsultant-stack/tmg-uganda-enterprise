@@ -532,7 +532,8 @@ class TmgOfflineFeatureCoach {
   /// Classifies user intent so system walkthroughs stay crisp while business/delivery queries get full consulting rigor
   static String classifyQueryIntent(String question) {
     final q = question.toLowerCase().trim();
-    final isHowTo = q.startsWith('how do i') ||
+    final isHowTo =
+        q.startsWith('how do i') ||
         q.startsWith('how to') ||
         q.startsWith('where do i') ||
         q.startsWith('where is') ||
@@ -546,7 +547,8 @@ class TmgOfflineFeatureCoach {
         q.contains('print receipt') ||
         q.contains('close shop');
     if (isHowTo) return 'system_walkthrough';
-    final isDeliveryOrOps = q.contains('deliver') ||
+    final isDeliveryOrOps =
+        q.contains('deliver') ||
         q.contains('supplier') ||
         q.contains('gps') ||
         q.contains('dispatch') ||

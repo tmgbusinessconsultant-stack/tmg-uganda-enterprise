@@ -70,7 +70,8 @@ class EnterpriseNotificationCenterEngine {
           category: NotificationCategory.governance,
           severity: NotificationSeverity.critical,
           title: 'Autonomous Self-Healing Kill Switch Paused',
-          subtitle: 'Background queue & offline sync recovery is currently disabled.',
+          subtitle:
+              'Background queue & offline sync recovery is currently disabled.',
         ),
       );
     }
@@ -92,7 +93,9 @@ class EnterpriseNotificationCenterEngine {
     }
 
     // 3. Pending Manager Approvals
-    for (final req in EnterpriseTaskApprovalEngine.pendingApprovalsForBusiness(clean)) {
+    for (final req in EnterpriseTaskApprovalEngine.pendingApprovalsForBusiness(
+      clean,
+    )) {
       raw.add(
         EnterpriseNotificationItem(
           id: 'notif_apr_${req.id}',
@@ -100,7 +103,8 @@ class EnterpriseNotificationCenterEngine {
           category: NotificationCategory.approvals,
           severity: NotificationSeverity.high,
           title: 'Approval Due: ${req.title}',
-          subtitle: '${req.currencyCode} ${req.amount.toStringAsFixed(0)} • Requested by ${req.requestedBy}',
+          subtitle:
+              '${req.currencyCode} ${req.amount.toStringAsFixed(0)} • Requested by ${req.requestedBy}',
         ),
       );
     }
@@ -122,8 +126,11 @@ class EnterpriseNotificationCenterEngine {
     }
 
     // 5. Documents In Review
-    for (final doc in EnterpriseDocumentCenterService.documentsForBusiness(clean)) {
-      if (doc.businessId == clean && doc.documentStatus == DocumentWorkflowStatus.inReview) {
+    for (final doc in EnterpriseDocumentCenterService.documentsForBusiness(
+      clean,
+    )) {
+      if (doc.businessId == clean &&
+          doc.documentStatus == DocumentWorkflowStatus.inReview) {
         raw.add(
           EnterpriseNotificationItem(
             id: 'notif_doc_${doc.id}',
@@ -147,9 +154,12 @@ class EnterpriseNotificationCenterEngine {
               id: 'notif_crm_${deal.id}',
               businessId: clean,
               category: NotificationCategory.crmFollowUp,
-              severity: hoursUntil < 0 ? NotificationSeverity.high : NotificationSeverity.medium,
+              severity: hoursUntil < 0
+                  ? NotificationSeverity.high
+                  : NotificationSeverity.medium,
               title: 'CRM Follow-Up Due: ${deal.companyName}',
-              subtitle: '${deal.leadName} • ${deal.currencyCode} ${deal.dealValue.toStringAsFixed(0)} (${deal.stage.label})',
+              subtitle:
+                  '${deal.leadName} • ${deal.currencyCode} ${deal.dealValue.toStringAsFixed(0)} (${deal.stage.label})',
             ),
           );
         }
@@ -166,7 +176,8 @@ class EnterpriseNotificationCenterEngine {
             category: NotificationCategory.assetsWarranty,
             severity: NotificationSeverity.high,
             title: 'Preventive Maintenance Due: ${ast.assetTag} (${ast.name})',
-            subtitle: 'Category: ${ast.category} • Schedule technician service.',
+            subtitle:
+                'Category: ${ast.category} • Schedule technician service.',
           ),
         );
       }
@@ -184,28 +195,30 @@ class EnterpriseNotificationCenterEngine {
       }
     }
 
-    final mapped = raw
-        .map(
-          (item) => EnterpriseNotificationItem(
-            id: item.id,
-            businessId: item.businessId,
-            category: item.category,
-            severity: item.severity,
-            title: item.title,
-            subtitle: item.subtitle,
-            isRead: _readIds.contains(item.id),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.severity.rank.compareTo(a.severity.rank));
+    final mapped =
+        raw
+            .map(
+              (item) => EnterpriseNotificationItem(
+                id: item.id,
+                businessId: item.businessId,
+                category: item.category,
+                severity: item.severity,
+                title: item.title,
+                subtitle: item.subtitle,
+                isRead: _readIds.contains(item.id),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.severity.rank.compareTo(a.severity.rank));
 
     return mapped;
   }
 
   static int unreadCount(String businessId, {DateTime? nowOverride}) {
-    return feedForBusiness(businessId, nowOverride: nowOverride)
-        .where((n) => !n.isRead)
-        .length;
+    return feedForBusiness(
+      businessId,
+      nowOverride: nowOverride,
+    ).where((n) => !n.isRead).length;
   }
 
   static void markRead(String notificationId) {

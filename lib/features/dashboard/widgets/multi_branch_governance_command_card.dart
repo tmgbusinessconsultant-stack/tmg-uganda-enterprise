@@ -1,5 +1,6 @@
-﻿import 'package:fl_chart/fl_chart.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../models/business_model.dart';
 import '../../../services/governance/executive_operations_intelligence_engine.dart';
@@ -54,9 +55,9 @@ class _MultiBranchGovernanceCommandCardState
       case HeatmapCellStatus.green:
         return const Color(0xFF16A34A);
       case HeatmapCellStatus.amber:
-        return const Color(0xFFD97706);
+        return TmgColors.warning;
       case HeatmapCellStatus.red:
-        return const Color(0xFFDC2626);
+        return TmgColors.negative;
     }
   }
 
@@ -66,12 +67,12 @@ class _MultiBranchGovernanceCommandCardState
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: c.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: c.withValues(alpha: 0.45)),
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: c),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c),
       ),
     );
   }
@@ -82,8 +83,8 @@ class _MultiBranchGovernanceCommandCardState
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
+        color: TmgColors.background,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
@@ -92,9 +93,9 @@ class _MultiBranchGovernanceCommandCardState
           const Text(
             'BRANCH GOVERNANCE HEALTH COMPARISON (0-100)',
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF64748B),
+              color: TmgColors.statusGrey,
             ),
           ),
           const SizedBox(height: 6),
@@ -107,8 +108,12 @@ class _MultiBranchGovernanceCommandCardState
                 borderData: FlBorderData(show: false),
                 gridData: const FlGridData(show: true, drawVerticalLine: false),
                 titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
@@ -116,7 +121,10 @@ class _MultiBranchGovernanceCommandCardState
                       interval: 50,
                       getTitlesWidget: (v, _) => Text(
                         '${v.toInt()}',
-                        style: const TextStyle(fontSize: 9.5, color: Colors.black54),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: TmgColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),
@@ -125,17 +133,21 @@ class _MultiBranchGovernanceCommandCardState
                       showTitles: true,
                       getTitlesWidget: (v, _) {
                         final i = v.toInt();
-                        if (i < 0 || i >= visible.length) return const SizedBox.shrink();
+                        if (i < 0 || i >= visible.length) {
+                          return const SizedBox.shrink();
+                        }
                         final name = visible[i].branchName.toString();
-                        final shortName = name.length > 9 ? '${name.substring(0, 8)}..' : name;
+                        final shortName = name.length > 9
+                            ? '${name.substring(0, 8)}..'
+                            : name;
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             shortName,
                             style: const TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F294A),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: TmgColors.brand,
                             ),
                           ),
                         );
@@ -143,28 +155,29 @@ class _MultiBranchGovernanceCommandCardState
                     ),
                   ),
                 ),
-                barGroups: List.generate(
-                  visible.length,
-                  (i) {
-                    final score = (visible[i].healthScore as num).toDouble().clamp(0.0, 100.0);
-                    final barColor = score >= 80
-                        ? TmgColors.statusGreen
-                        : score >= 60
-                            ? TmgColors.accentGold
-                            : TmgColors.statusRed;
-                    return BarChartGroupData(
-                      x: i,
-                      barRods: [
-                        BarChartRodData(
-                          toY: score,
-                          color: barColor,
-                          width: 20,
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                barGroups: List.generate(visible.length, (i) {
+                  final score = (visible[i].healthScore as num)
+                      .toDouble()
+                      .clamp(0.0, 100.0);
+                  final barColor = score >= 80
+                      ? TmgColors.statusGreen
+                      : score >= 60
+                      ? TmgColors.accentGold
+                      : TmgColors.statusRed;
+                  return BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: score,
+                        color: barColor,
+                        width: 20,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(4),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ],
+                  );
+                }),
               ),
             ),
           ),
@@ -181,9 +194,9 @@ class _MultiBranchGovernanceCommandCardState
       key: const Key('multi_branch_command_center_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.14)),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: TmgColors.brand.withValues(alpha: 0.14)),
       ),
       child: _isLoading || snap == null || ops == null
           ? const Center(
@@ -197,22 +210,30 @@ class _MultiBranchGovernanceCommandCardState
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.account_tree_outlined, size: 18, color: Color(0xFF0F294A)),
+                    const Icon(
+                      Icons.account_tree_outlined,
+                      size: 20,
+                      color: TmgColors.brand,
+                    ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'Multi-Branch Command & Operations Intelligence',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F294A),
+                          color: TmgColors.brand,
                         ),
                       ),
                     ),
                     IconButton(
                       key: const ValueKey('refresh_multibranch_ops_btn'),
                       tooltip: 'Refresh Multi-Branch Intelligence',
-                      icon: const Icon(Icons.refresh, size: 17, color: Color(0xFF0F294A)),
+                      icon: const Icon(
+                        Icons.refresh,
+                        size: 16,
+                        color: TmgColors.brand,
+                      ),
                       onPressed: _loadData,
                     ),
                   ],
@@ -223,8 +244,8 @@ class _MultiBranchGovernanceCommandCardState
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F294A).withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(10),
+                    color: TmgColors.brand.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Wrap(
                     spacing: 12,
@@ -232,19 +253,35 @@ class _MultiBranchGovernanceCommandCardState
                     children: [
                       Text(
                         'Enterprise Score: ${ops.enterpriseHealthScore}/100 (${ops.enterpriseBand.label})',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F294A)),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: TmgColors.brand,
+                        ),
                       ),
                       Text(
                         'Top Branch: ${ops.topPerformingBranch}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF16A34A)),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF16A34A),
+                        ),
                       ),
                       Text(
                         'Momentum: ${ops.fastestImprovingBranch}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.teal),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: TmgColors.positive,
+                        ),
                       ),
                       Text(
                         'Attention: ${ops.attentionBranch}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.deepOrange),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: TmgColors.warning,
+                        ),
                       ),
                     ],
                   ),
@@ -256,145 +293,166 @@ class _MultiBranchGovernanceCommandCardState
                 const SizedBox(height: 10),
                 const Text(
                   'BRANCH RANKING, BENCHMARKING & 5-PILLAR COMPLIANCE HEATMAP',
-style: TextStyle(
-fontSize: 10.5,
-fontWeight: FontWeight.w700,
-color: Color(0xFF64748B),
-),
-),
-const SizedBox(height: 6),
-...snap.rankedBranches.asMap().entries.map((entry) {
-final rank = entry.key + 1;
-final row = entry.value;
-final bench = ops.benchmarks[entry.key];
-return Container(
-key: ValueKey('branch_rank_row_${row.branchId}'),
-margin: const EdgeInsets.only(bottom: 6),
-padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-decoration: BoxDecoration(
-color: const Color(0xFFF8FAFC),
-borderRadius: BorderRadius.circular(10),
-border: Border.all(color: const Color(0xFFE2E8F0)),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-children: [
-Expanded(
-child: Text(
-'#$rank ${row.branchName} (${row.workerCount} staff)',
-style: const TextStyle(
-fontSize: 12,
-fontWeight: FontWeight.w700,
-color: Color(0xFF0F294A),
-),
-),
-),
-Text(
-'${row.healthScore} ${row.band.label}',
-style: const TextStyle(
-fontSize: 11.5,
-fontWeight: FontWeight.w700,
-color: Color(0xFF1E293B),
-),
-),
-],
-),
-const SizedBox(height: 2),
-Text(
-bench.benchmarkLabel,
-style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
-),
-const SizedBox(height: 5),
-Wrap(
-spacing: 6,
-runSpacing: 4,
-children: [
-_heatDot(row.auditStatus, 'Audit'),
-_heatDot(row.languageStatus, 'Language'),
-_heatDot(row.syncStatus, 'Sync'),
-_heatDot(row.recoveryStatus, 'Recovery'),
-_heatDot(row.rtlStatus, 'RTL'),
-],
-),
-],
-),
-);
-}),
-const SizedBox(height: 6),
-const Text(
-'EXECUTIVE ACTION RECOMMENDATIONS',
-style: TextStyle(
-fontSize: 10.5,
-fontWeight: FontWeight.w700,
-color: Color(0xFF64748B),
-),
-),
-const SizedBox(height: 4),
-...ops.recommendations.take(4).map(
-(rec) => Container(
-margin: const EdgeInsets.only(bottom: 5),
-padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-decoration: BoxDecoration(
-color: Colors.indigo.shade50.withValues(alpha: 0.6),
-borderRadius: BorderRadius.circular(8),
-),
-child: Text(
-'\u2022 ${rec.branchName} (${rec.governanceScore}): ${rec.recommendation} \u2014 ${rec.reason}',
-style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E293B)),
-),
-),
-),
-const SizedBox(height: 6),
-const Text(
-'30-DAY PREDICTIVE RISK FORECAST',
-style: TextStyle(
-fontSize: 10.5,
-fontWeight: FontWeight.w700,
-color: Color(0xFF64748B),
-),
-),
-const SizedBox(height: 4),
-...ops.predictiveRisks30d.take(4).map(
-(p) {
-final probColor = p.probabilityPercent >= 70
-? TmgColors.statusRed
-: p.probabilityPercent >= 40
-? Colors.orange.shade800
-: TmgColors.statusGreen;
-return Container(
-margin: const EdgeInsets.only(bottom: 6),
-padding: const EdgeInsets.all(8),
-decoration: BoxDecoration(
-color: const Color(0xFFF8FAFC),
-borderRadius: BorderRadius.circular(8),
-border: Border.all(color: probColor.withValues(alpha: 0.3)),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-'\u2022 [${p.probabilityPercent}% \u2022 ${p.horizonLabel}] ${p.title}: ${p.preventiveAction}',
-style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
-),
-const SizedBox(height: 4),
-ClipRRect(
-borderRadius: BorderRadius.circular(4),
-child: LinearProgressIndicator(
-value: (p.probabilityPercent / 100.0).clamp(0.05, 1.0),
-minHeight: 4.5,
-backgroundColor: Colors.grey.shade200,
-color: probColor,
-),
-),
-],
-),
-);
-},
-),
-],
-),
-);
-}
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: TmgColors.statusGrey,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ...snap.rankedBranches.asMap().entries.map((entry) {
+                  final rank = entry.key + 1;
+                  final row = entry.value;
+                  final bench = ops.benchmarks[entry.key];
+                  return Container(
+                    key: ValueKey('branch_rank_row_${row.branchId}'),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: TmgColors.background,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '#$rank ${row.branchName} (${row.workerCount} staff)',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: TmgColors.brand,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${row.healthScore} ${row.band.label}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          bench.benchmarkLabel,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            _heatDot(row.auditStatus, 'Audit'),
+                            _heatDot(row.languageStatus, 'Language'),
+                            _heatDot(row.syncStatus, 'Sync'),
+                            _heatDot(row.recoveryStatus, 'Recovery'),
+                            _heatDot(row.rtlStatus, 'RTL'),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 6),
+                const Text(
+                  'EXECUTIVE ACTION RECOMMENDATIONS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: TmgColors.statusGrey,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ...ops.recommendations
+                    .take(4)
+                    .map(
+                      (rec) => Container(
+                        margin: const EdgeInsets.only(bottom: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: TmgColors.infoSurface.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '\u2022 ${rec.branchName} (${rec.governanceScore}): ${rec.recommendation} \u2014 ${rec.reason}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                      ),
+                    ),
+                const SizedBox(height: 6),
+                const Text(
+                  '30-DAY PREDICTIVE RISK FORECAST',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: TmgColors.statusGrey,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ...ops.predictiveRisks30d.take(4).map((p) {
+                  final probColor = p.probabilityPercent >= 70
+                      ? TmgColors.statusRed
+                      : p.probabilityPercent >= 40
+                      ? TmgColors.warning
+                      : TmgColors.statusGreen;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: TmgColors.background,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: probColor.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '\u2022 [${p.probabilityPercent}% \u2022 ${p.horizonLabel}] ${p.title}: ${p.preventiveAction}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: (p.probabilityPercent / 100.0).clamp(
+                              0.05,
+                              1.0,
+                            ),
+                            minHeight: 4.5,
+                            backgroundColor: TmgColors.border,
+                            color: probColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+    );
+  }
 }

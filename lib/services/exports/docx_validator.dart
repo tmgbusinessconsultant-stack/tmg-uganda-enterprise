@@ -1,15 +1,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
 
 class ValidationResult {
   final bool valid;
   final List<String> errors;
 
-  const ValidationResult({
-    required this.valid,
-    required this.errors,
-  });
+  const ValidationResult({required this.valid, required this.errors});
 }
 
 class DocxValidator {
@@ -59,7 +57,9 @@ class DocxValidator {
 
     if (fileMap.containsKey('word/document.xml')) {
       try {
-        final docXml = utf8.decode(fileMap['word/document.xml']!.content as List<int>);
+        final docXml = utf8.decode(
+          fileMap['word/document.xml']!.content as List<int>,
+        );
         if (!docXml.contains('xmlns:w')) {
           errors.add('MISSING_WORD_NAMESPACE');
         }
@@ -76,7 +76,9 @@ class DocxValidator {
 
     if (fileMap.containsKey('_rels/.rels')) {
       try {
-        final relsXml = utf8.decode(fileMap['_rels/.rels']!.content as List<int>);
+        final relsXml = utf8.decode(
+          fileMap['_rels/.rels']!.content as List<int>,
+        );
         if (!relsXml.contains('Relationship')) {
           errors.add('MISSING_ROOT_RELATIONSHIP');
         }
@@ -85,9 +87,6 @@ class DocxValidator {
       }
     }
 
-    return ValidationResult(
-      valid: errors.isEmpty,
-      errors: errors,
-    );
+    return ValidationResult(valid: errors.isEmpty, errors: errors);
   }
 }

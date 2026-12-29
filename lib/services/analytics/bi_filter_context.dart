@@ -75,7 +75,8 @@ class BiFilterContext extends ChangeNotifier {
       if (_selectedBranch != null && (r.branch ?? '') != _selectedBranch) {
         return false;
       }
-      if (_selectedCategory != null && (r.category ?? '') != _selectedCategory) {
+      if (_selectedCategory != null &&
+          (r.category ?? '') != _selectedCategory) {
         return false;
       }
       if (_selectedProduct != null && (r.product ?? '') != _selectedProduct) {

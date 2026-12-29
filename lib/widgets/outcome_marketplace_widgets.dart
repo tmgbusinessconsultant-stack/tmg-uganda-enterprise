@@ -126,7 +126,7 @@ void showOutcomeActionSheet({
                     Text(
                       outcome.badge,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: TmgColors.statusGreen,
                       ),
@@ -134,8 +134,8 @@ void showOutcomeActionSheet({
                     Text(
                       outcome.title,
                       style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                         color: TmgColors.primaryNavy,
                       ),
                     ),
@@ -153,7 +153,7 @@ void showOutcomeActionSheet({
             outcome.subtitle,
             style: const TextStyle(
               fontSize: 13,
-              color: Colors.black87,
+              color: TmgColors.textPrimary,
               height: 1.4,
             ),
           ),
@@ -163,7 +163,7 @@ void showOutcomeActionSheet({
             decoration: BoxDecoration(
               color: const Color(0xFFF5F7FB),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.black12),
+              border: Border.all(color: TmgColors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,16 +171,16 @@ void showOutcomeActionSheet({
                 Text(
                   'DIY Tool Option: ${outcome.recommendedToolName} (Included)',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Done-For-You Service: ${outcome.servicePackageTitle}',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                     color: TmgColors.primaryNavy,
                   ),
                 ),
@@ -193,7 +193,7 @@ void showOutcomeActionSheet({
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.executiveGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               onPressed: () {
@@ -205,7 +205,7 @@ void showOutcomeActionSheet({
                   initialOutcome: outcome,
                 );
               },
-              icon: const Icon(Icons.handshake, size: 18),
+              icon: const Icon(Icons.handshake, size: 20),
               label: const Text(
                 'Request Professional Service',
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -265,7 +265,7 @@ void showServiceRequestDialog({
                         Text(
                           'Reference: ${submitted!.id}',
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 12,
                           ),
                         ),
@@ -281,13 +281,16 @@ void showServiceRequestDialog({
                           'Status: ${submitted!.status.label}',
                           style: const TextStyle(
                             color: TmgColors.statusGreen,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 8),
                         const Text(
                           'A TMG consultant will review your brief and update your quote & deliverables right inside the app.',
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: TmgColors.textSecondary,
+                          ),
                         ),
                       ],
                     )
@@ -381,7 +384,7 @@ void showServiceRequestDialog({
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.executiveGreen,
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () {
                   final phoneToUse = fullPhone.trim().isNotEmpty
@@ -441,7 +444,7 @@ void showHelpMeDecideWizard({
               Expanded(
                 child: Text(
                   'Help Me Decide',
-                  style: TextStyle(fontWeight: FontWeight.w900),
+                  style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -455,7 +458,7 @@ void showHelpMeDecideWizard({
                 if (step == 0) ...[
                   const Text(
                     'Step 1 of 2: What is your #1 priority right now?',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -473,11 +476,11 @@ void showHelpMeDecideWizard({
                 ] else ...[
                   const Text(
                     'Step 2 of 2: Recommended TMG Consulting Package',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
                   Card(
-                    color: Colors.green.shade50,
+                    color: TmgColors.activeSurface,
                     child: ListTile(
                       leading: const Icon(
                         Icons.handshake,
@@ -486,7 +489,7 @@ void showHelpMeDecideWizard({
                       title: Text(
                         chosenOutcome.servicePackageTitle,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
                       ),
@@ -513,7 +516,7 @@ void showHelpMeDecideWizard({
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.executiveGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 if (step == 0) {

@@ -149,7 +149,14 @@ class MarketConfig {
       currencyCode: currencyCode,
       languageCode: languageCode,
     );
-    final isEa = const {'UG', 'KE', 'TZ', 'RW', 'BI', 'SS'}.contains(profile.countryCode);
+    final isEa = const {
+      'UG',
+      'KE',
+      'TZ',
+      'RW',
+      'BI',
+      'SS',
+    }.contains(profile.countryCode);
     final base = isEa ? ugandaConfig : globalConfig;
     return MarketConfig(
       market: base.market,
@@ -452,7 +459,8 @@ class TenantMarketProfile {
     this.supportsArabicRtl = false,
   });
 
-  static const Map<String, ({String name, String currency, String lang})> _countryDefaults = {
+  static const Map<String, ({String name, String currency, String lang})>
+  _countryDefaults = {
     'QA': (name: 'Qatar & GCC', currency: 'QAR', lang: 'ar'),
     'AE': (name: 'United Arab Emirates & GCC', currency: 'AED', lang: 'ar'),
     'SA': (name: 'Saudi Arabia & GCC', currency: 'SAR', lang: 'ar'),
@@ -488,7 +496,8 @@ class TenantMarketProfile {
     final cc = rawCountryCode.trim().isEmpty
         ? 'US'
         : rawCountryCode.trim().toUpperCase();
-    final defaults = _countryDefaults[cc] ??
+    final defaults =
+        _countryDefaults[cc] ??
         (name: 'International ($cc)', currency: 'USD', lang: 'en');
     final resolvedCurrency = (currencyCode ?? '').trim().isNotEmpty
         ? currencyCode!.trim().toUpperCase()

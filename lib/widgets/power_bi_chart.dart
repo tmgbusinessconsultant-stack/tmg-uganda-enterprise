@@ -336,15 +336,15 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(10),
+                color: TmgColors.background,
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFCBD5E1)),
               ),
               child: const Row(
                 children: [
                   Icon(
                     Icons.insights_outlined,
-                    size: 18,
+                    size: 20,
                     color: TmgColors.primaryNavy,
                   ),
                   SizedBox(width: 8),
@@ -415,7 +415,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                       const Icon(
                         Icons.insights_rounded,
                         color: TmgColors.accentGold,
-                        size: 18,
+                        size: 20,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
@@ -425,7 +425,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                             fontSize: 11,
                             letterSpacing: 0.5,
                           ),
@@ -456,7 +456,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                               : 'Import Excel / CSV',
                           style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -489,7 +489,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                           'CEO Cockpit & Simulator',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -513,7 +513,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 children: [
                   const Icon(
                     Icons.filter_alt,
-                    size: 15,
+                    size: 16,
                     color: TmgColors.primaryNavy,
                   ),
                   const SizedBox(width: 6),
@@ -522,7 +522,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                       'Cross-Filter Active: ${[if (_filterCtx.selectedBranch != null) 'Branch: ${_filterCtx.selectedBranch}', if (_filterCtx.selectedCategory != null) 'Category: ${_filterCtx.selectedCategory}'].join(" \u2022 ")}',
                       style: const TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         color: TmgColors.primaryNavy,
                       ),
                     ),
@@ -553,7 +553,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           else if (_viewMode == 'TOP_ITEMS')
             _buildTopItemsView(config, branchItems)
           else if (_viewMode == 'SUPPLY_WATER')
-            _buildSupplyAndWaterBiView()
+            _buildSupplyAndWaterBiView(config)
           else
             _buildAiAdvisorView(aiReport),
         ],
@@ -574,12 +574,16 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       ('STAFF', 'Staff & Peak Hours', Icons.groups_rounded),
       ('PAYMENTS', 'Payments', Icons.account_balance_wallet_rounded),
       ('TOP_ITEMS', 'Top ${config.itemLabel}s', Icons.star_rounded),
-      ('SUPPLY_WATER', 'Supply & Water BI', Icons.local_shipping_rounded),
+      (
+        'SUPPLY_WATER',
+        config.type.name == 'water' ? 'Supply & Water' : 'Supply & Delivery',
+        Icons.local_shipping_rounded,
+      ),
     ];
     return Container(
       decoration: BoxDecoration(
         color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade300),
       ),
       child: Row(
@@ -622,7 +626,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 labelColor: TmgColors.primaryNavy,
                 unselectedLabelColor: Colors.black54,
                 labelStyle: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),
                 unselectedLabelStyle: const TextStyle(
@@ -637,7 +641,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(t.$3, size: 15),
+                            Icon(t.$3, size: 16),
                             const SizedBox(width: 5),
                             Text(t.$2),
                           ],
@@ -707,7 +711,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       final curr = series.sublist(mid).fold(0.0, (a, b) => a + b);
       if (prev <= 0) return fallback;
       final pct = ((curr - prev) / prev) * 100.0;
-      return '${pct >= 0 ? "â–² +" : "â–¼ "}${pct.toStringAsFixed(1)}% vs prior';
+      return '${pct >= 0 ? "\u25B2 +" : "\u25BC "}${pct.toStringAsFixed(1)}% vs prior';
     }
 
     final revDelta = periodDeltaLabel(
@@ -716,7 +720,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
     );
     final profDelta = periodDeltaLabel(
       profitSeries,
-      '${profitPositive ? "â–²" : "â–¼"} ${report.netMarginPercent.toStringAsFixed(1)}% Net',
+      '${profitPositive ? "\u25B2" : "\u25BC"} ${report.netMarginPercent.toStringAsFixed(1)}% Net',
     );
     final forecastSeries = f30 != null
         ? [report.grossSalesUGX, f30.projectedRevenue.amount]
@@ -834,7 +838,10 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         .toList();
     final pts = cleanSparkline.length >= 2
         ? cleanSparkline
-        : [0.0, cleanSparkline.isNotEmpty ? cleanSparkline.first : 0.0];
+        : [
+            cleanSparkline.isNotEmpty ? cleanSparkline.first : 0.0,
+            cleanSparkline.isNotEmpty ? cleanSparkline.first : 0.0,
+          ];
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -861,14 +868,14 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: Colors.black54,
                     letterSpacing: 0.4,
                   ),
                 ),
               ),
-              Icon(icon, size: 15, color: accentColor),
+              Icon(icon, size: 16, color: accentColor),
             ],
           ),
           const SizedBox(height: 5),
@@ -879,8 +886,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               value,
               maxLines: 1,
               style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
                 color: TmgColors.primaryNavy,
               ),
             ),
@@ -896,14 +903,14 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                   ),
                   decoration: BoxDecoration(
                     color: accentColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     deltaBadge,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 9.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: accentColor,
                     ),
@@ -989,7 +996,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.indigo.shade50,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: TmgColors.primaryNavy.withValues(alpha: 0.25),
             ),
@@ -1004,8 +1011,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     child: Text(
                       'PREDICTIVE REVENUE & CONFIDENCE BAND',
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
                         color: TmgColors.primaryNavy,
                       ),
                     ),
@@ -1020,10 +1027,10 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      'Confidence ${fc.evidence.confidencePercent}% (Â±${(spreadRatio * 100).toStringAsFixed(0)}%)',
+                      'Confidence ${fc.evidence.confidencePercent}% (\u00B1${(spreadRatio * 100).toStringAsFixed(0)}%)',
                       style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: TmgColors.statusGreen,
                       ),
                     ),
@@ -1065,7 +1072,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                           getTitlesWidget: (val, _) => Text(
                             fmt.format(val),
                             style: const TextStyle(
-                              fontSize: 9.5,
+                              fontSize: 11,
                               color: Colors.black54,
                             ),
                           ),
@@ -1086,8 +1093,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                               child: Text(
                                 labels[idx],
                                 style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
                                   color: TmgColors.primaryNavy,
                                 ),
                               ),
@@ -1170,8 +1177,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         const Text(
           'EXPLAINABLE ROOT-CAUSE & MARGIN LEAK AUDIT',
           style: TextStyle(
-            fontWeight: FontWeight.w900,
-            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            fontSize: 12,
             color: Colors.black87,
           ),
         ),
@@ -1191,13 +1198,13 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 Icon(
                   Icons.check_circle_outline,
                   color: TmgColors.statusGreen,
-                  size: 18,
+                  size: 20,
                 ),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'No margin compression or negative-margin SKUs detected across your Business Knowledge Graph.',
-                    style: TextStyle(fontSize: 11.5, color: Colors.black87),
+                    style: TextStyle(fontSize: 12, color: Colors.black87),
                   ),
                 ),
               ],
@@ -1232,8 +1239,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     '#$rank',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -1243,7 +1250,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                       child: Text(
                         f.title,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -1260,8 +1267,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                       child: Text(
                         sevLabel,
                         style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
                           color: sevColor,
                         ),
                       ),
@@ -1325,16 +1332,16 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade300),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'RISK HEAT MAP MATRIX (SEVERITY Ã— DOMAIN)',
+            'RISK HEAT MAP MATRIX (SEVERITY \u00D7 DOMAIN)',
             style: TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
               fontSize: 11,
               color: TmgColors.primaryNavy,
             ),
@@ -1349,8 +1356,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     child: Text(
                       c,
                       style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: Colors.black54,
                       ),
                     ),
@@ -1370,8 +1377,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     child: Text(
                       sev,
                       style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                         color: sev == 'HIGH'
                             ? TmgColors.statusRed
                             : sev == 'MEDIUM'
@@ -1388,7 +1395,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                         margin: const EdgeInsets.symmetric(horizontal: 2),
                         decoration: BoxDecoration(
                           color: cellColor(sev, cnt),
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(4),
                           border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: Center(
@@ -1396,7 +1403,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                             '$cnt',
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                               color: cnt > 0 ? Colors.white : Colors.black45,
                             ),
                           ),
@@ -1447,7 +1454,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
     final expVals = List.filled(labels.length, 0.0);
     for (final r in scopedRecords) {
       final idx = switch (_timeframe) {
-        'DAY' => (r.date.hour ~/ 4).clamp(0, labels.length - 1),
+        'DAY' => ((r.date.hour - 6) ~/ 3).clamp(0, labels.length - 1),
         'WEEK' => (r.date.weekday - 1).clamp(0, labels.length - 1),
         'MONTH' => ((r.date.day - 1) ~/ 8).clamp(0, labels.length - 1),
         _ => (r.date.month - 1).clamp(0, labels.length - 1),
@@ -1504,11 +1511,11 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                   segments: const [
                     ButtonSegment(
                       value: 'AREA',
-                      label: Text('Area', style: TextStyle(fontSize: 10)),
+                      label: Text('Area', style: TextStyle(fontSize: 11)),
                     ),
                     ButtonSegment(
                       value: 'BAR',
-                      label: Text('Bars', style: TextStyle(fontSize: 10)),
+                      label: Text('Bars', style: TextStyle(fontSize: 11)),
                     ),
                   ],
                   selected: {_trendChartStyle},
@@ -1661,10 +1668,10 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         Text(
           hasLiveSales
               ? 'PEAK (${labels[peakIdx]}): ${CurrencyService.format(salesVals[peakIdx], currencyCode)} \u2022 LOWEST (${labels[lowIdx]}): ${CurrencyService.format(salesVals[lowIdx], currencyCode)}'
-              : 'Complete a POS checkout to visualize live Sales vs. Expenses trend curves.',
+              : 'Record a sale to see Sales vs Expenses here.',
           style: const TextStyle(
             color: TmgColors.accentGold,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
             fontSize: 12,
           ),
         ),
@@ -1699,7 +1706,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
             return Text(
               fmt.format(val),
               maxLines: 1,
-              style: const TextStyle(fontSize: 10, color: Colors.black54),
+              style: const TextStyle(fontSize: 11, color: Colors.black54),
             );
           },
         ),
@@ -1716,10 +1723,10 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               child: Text(
                 labels[i],
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: i == peakIdx && hasLiveSales
-                      ? FontWeight.bold
-                      : FontWeight.normal,
+                      ? FontWeight.w700
+                      : FontWeight.w400,
                   color: i == peakIdx && hasLiveSales
                       ? TmgColors.accentGold
                       : Colors.black87,
@@ -1777,7 +1784,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 reservedSize: 44,
                 getTitlesWidget: (v, _) => Text(
                   fmt.format(v),
-                  style: const TextStyle(fontSize: 9.5, color: Colors.black54),
+                  style: const TextStyle(fontSize: 11, color: Colors.black54),
                 ),
               ),
             ),
@@ -1794,8 +1801,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     child: Text(
                       stepLabels[i],
                       style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: TmgColors.primaryNavy,
                       ),
                     ),
@@ -1835,7 +1842,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: Colors.indigo.shade50,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: TmgColors.primaryNavy.withValues(alpha: 0.25),
             ),
@@ -1846,8 +1853,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               const Text(
                 'ACCOUNTING-GRADE PROFIT & LOSS WATERFALL',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
                   color: TmgColors.primaryNavy,
                 ),
               ),
@@ -1891,7 +1898,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         Text(
           'SALES & PROFIT BY CATEGORY (${config.title.toUpperCase()}) \u2022 TAP TO CROSS-FILTER',
           style: const TextStyle(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
             fontSize: 11,
             color: Colors.black87,
           ),
@@ -1899,7 +1906,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         const SizedBox(height: 6),
         if (report.categoryBreakdown.isEmpty)
           const Text(
-            'No category sales recorded yet. Complete POS checkouts to see category share & profit.',
+            'No category sales yet. Record sales to see category share and profit.',
             style: TextStyle(fontSize: 12, color: Colors.black54),
           )
         else
@@ -1919,7 +1926,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                           child: Text(
                             '${isSelected ? "\u2713 " : ""}${cat.category} (${cat.unitsSold} ${config.unitLabel})',
                             style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12,
                               color: isSelected
                                   ? TmgColors.accentGold
@@ -1930,7 +1937,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                         Text(
                           '${CurrencyService.format(cat.revenueUGX, currencyCode)} (${cat.sharePercent.toStringAsFixed(1)}%)',
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1939,7 +1946,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     Text(
                       'Est. Gross Profit: ${CurrencyService.format(cat.profitUGX, currencyCode)}',
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         color: TmgColors.statusGreen,
                       ),
                     ),
@@ -1971,15 +1978,15 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+              fontSize: 12,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: bold ? FontWeight.bold : FontWeight.w600,
+              fontSize: 12,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
               color: color,
             ),
           ),
@@ -2008,8 +2015,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     const Text(
                       'PEAK RUSH WINDOW',
                       style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: Colors.black54,
                       ),
                     ),
@@ -2017,7 +2024,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     Text(
                       report.peakHourLabel,
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 13,
                         color: TmgColors.primaryNavy,
                       ),
@@ -2041,8 +2048,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     const Text(
                       'BUSIEST DAY OF WEEK',
                       style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: Colors.black54,
                       ),
                     ),
@@ -2050,7 +2057,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     Text(
                       report.busiestDayLabel,
                       style: const TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 13,
                         color: TmgColors.statusGreen,
                       ),
@@ -2065,15 +2072,15 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         const Text(
           'CASHIER PERFORMANCE & DISCOUNT LEAKAGE AUDIT',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
             color: Colors.black87,
           ),
         ),
         const SizedBox(height: 6),
         if (report.cashierRanking.isEmpty)
           const Text(
-            'No cashier POS receipts yet. Once staff complete checkouts, their sales volume, basket size & discount % appear here.',
+            'No staff receipts yet. Sales volume, basket size and discount % appear here.',
             style: TextStyle(fontSize: 12, color: Colors.black54),
           )
         else
@@ -2089,10 +2096,12 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     ? TmgColors.statusRed
                     : TmgColors.primaryNavy,
                 child: Text(
-                  c.cashierName.substring(0, 1).toUpperCase(),
+                  c.cashierName.isEmpty
+                      ? '?'
+                      : c.cashierName.substring(0, 1).toUpperCase(),
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
@@ -2100,8 +2109,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               title: Text(
                 '${c.cashierName} (${c.receiptCount} receipts)',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
               ),
               subtitle: Text(
@@ -2114,7 +2123,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               trailing: Text(
                 CurrencyService.format(c.totalSalesUGX, currencyCode),
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   color: TmgColors.statusGreen,
                   fontSize: 12,
                 ),
@@ -2139,7 +2148,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
         child: Text(
-          'No itemized POS receipts recorded yet. Complete checkouts with Cash, Mobile Money, Card, or Credit to see payment distribution.',
+          'No receipts yet. Cash, Mobile Money, Card and Credit mix appears here.',
           style: TextStyle(fontSize: 12, color: Colors.black54),
         ),
       );
@@ -2167,7 +2176,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                   Text(
                     method.displayName,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
                   ),
@@ -2215,8 +2224,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
         const Text(
           'TAP A BRANCH TO CROSS-FILTER ALL CHARTS',
           style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.bold,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
             color: Colors.black54,
           ),
         ),
@@ -2256,8 +2265,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                           '#${i + 1}',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -2266,7 +2275,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                         child: Text(
                           branch.name,
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
                         ),
@@ -2274,7 +2283,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                       Text(
                         CurrencyService.format(sales, currencyCode),
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           color: TmgColors.statusGreen,
                           fontSize: 13,
                         ),
@@ -2283,7 +2292,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Operating Margin: ${CurrencyService.format(profit, currencyCode)}',
+                    'Operating Profit: ${CurrencyService.format(profit, currencyCode)}',
                     style: const TextStyle(fontSize: 11, color: Colors.black54),
                   ),
                   const SizedBox(height: 4),
@@ -2325,7 +2334,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           contentPadding: EdgeInsets.zero,
           title: Text(
             '${item.name} (${item.category})',
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
           ),
           subtitle: Text(
             '${item.unitsSold} ${config.unitLabel} sold \u2022 Margin: ${CurrencyService.format(item.unitProfitUGX, currencyCode)}/unit',
@@ -2334,7 +2343,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           trailing: Text(
             CurrencyService.format(rev, currencyCode),
             style: const TextStyle(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
               color: TmgColors.primaryNavy,
               fontSize: 12,
             ),
@@ -2357,7 +2366,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: TmgColors.primaryNavy.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: TmgColors.primaryNavy.withValues(alpha: 0.2),
             ),
@@ -2371,7 +2380,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                   Text(
                     'AI HEALTH SCORE: ${report.healthScore}/100',
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 13,
                       color: scoreColor,
                     ),
@@ -2382,8 +2391,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                       report.healthLabel,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -2406,8 +2415,8 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               Text(
                 '30-Day Forecast Run-Rate: ${CurrencyService.format(report.projectedMonthlySalesUGX, currencyCode)} \u2022 Peak: ${report.peakHourLabel}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
                   color: TmgColors.primaryNavy,
                 ),
               ),
@@ -2429,7 +2438,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               title: Text(
                 ins.title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
               ),
@@ -2456,7 +2465,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       Text(label, style: const TextStyle(fontSize: 11)),
     ],
   );
-  Widget _buildSupplyAndWaterBiView() {
+  Widget _buildSupplyAndWaterBiView(BusinessTypeConfig config) {
     final deliv = widget.store.deliveryKpisForActiveCompany();
     final supOwed = widget.store.suppliers.fold(
       0.0,
@@ -2479,7 +2488,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.indigo.shade50,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.indigo.shade200),
           ),
           child: Column(
@@ -2488,7 +2497,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               const Text(
                 'B2B SUPPLIER & FLEET DELIVERY BI',
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   fontSize: 12,
                   color: TmgColors.primaryNavy,
                 ),
@@ -2506,7 +2515,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 'Total Supplier Balance Owed: ${CurrencyService.format(supOwed, currencyCode)} (${widget.store.suppliers.length} active suppliers)',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   color: supOwed > 0
                       ? Colors.deepOrange.shade800
                       : TmgColors.executiveGreen,
@@ -2520,7 +2529,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.teal.shade50,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.teal.shade200),
           ),
           child: Column(
@@ -2529,7 +2538,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
               const Text(
                 'WATER UTILITY & METERED BILLING BI',
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   fontSize: 12,
                   color: TmgColors.primaryNavy,
                 ),
@@ -2547,7 +2556,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 'Billed: ${CurrencyService.format(wBilled, currencyCode)} \u2022 Collected: ${CurrencyService.format(wPaid, currencyCode)} \u2022 Arrears: ${CurrencyService.format(wDue, currencyCode)}',
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   color: TmgColors.primaryNavy,
                 ),
               ),

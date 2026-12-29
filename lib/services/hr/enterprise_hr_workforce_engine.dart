@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../security/audit_log_service.dart';
 
 class AttendanceLogEntry {
@@ -35,15 +37,15 @@ class AttendanceLogEntry {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'workerId': workerId,
-        'workerName': workerName,
-        'clockInUtc': clockInUtc.toIso8601String(),
-        'clockOutUtc': clockOutUtc?.toIso8601String(),
-        'standardShiftHours': standardShiftHours,
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'workerId': workerId,
+    'workerName': workerName,
+    'clockInUtc': clockInUtc.toIso8601String(),
+    'clockOutUtc': clockOutUtc?.toIso8601String(),
+    'standardShiftHours': standardShiftHours,
+  };
 }
 
 class EmployeeLeaveRequest {
@@ -72,17 +74,17 @@ class EmployeeLeaveRequest {
   }) : createdAtUtc = (createdAtUtc ?? DateTime.now()).toUtc();
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'workerId': workerId,
-        'workerName': workerName,
-        'leaveType': leaveType,
-        'daysRequested': daysRequested,
-        'reason': reason,
-        'status': status,
-        'decidedBy': decidedBy,
-        'createdAtUtc': createdAtUtc.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'workerId': workerId,
+    'workerName': workerName,
+    'leaveType': leaveType,
+    'daysRequested': daysRequested,
+    'reason': reason,
+    'status': status,
+    'decidedBy': decidedBy,
+    'createdAtUtc': createdAtUtc.toIso8601String(),
+  };
 }
 
 class WorkforceComplianceRecord {
@@ -109,16 +111,16 @@ class WorkforceComplianceRecord {
   });
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'workerId': workerId,
-        'workerName': workerName,
-        'recordType': recordType,
-        'title': title,
-        'ratingOutOfFive': ratingOutOfFive,
-        'notes': notes,
-        'recordedAtUtc': recordedAtUtc.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'workerId': workerId,
+    'workerName': workerName,
+    'recordType': recordType,
+    'title': title,
+    'ratingOutOfFive': ratingOutOfFive,
+    'notes': notes,
+    'recordedAtUtc': recordedAtUtc.toIso8601String(),
+  };
 }
 
 class EnterpriseHrSummary {
@@ -142,7 +144,8 @@ class EnterpriseHrWorkforceEngine {
   static const String _boxName = 'enterprise_hr_workforce_v1';
   static final List<AttendanceLogEntry> _attendance = <AttendanceLogEntry>[];
   static final List<EmployeeLeaveRequest> _leaves = <EmployeeLeaveRequest>[];
-  static final List<WorkforceComplianceRecord> _records = <WorkforceComplianceRecord>[];
+  static final List<WorkforceComplianceRecord> _records =
+      <WorkforceComplianceRecord>[];
 
   static List<AttendanceLogEntry> attendanceFor(String businessId) =>
       _attendance.where((a) => a.businessId == businessId.trim()).toList();
@@ -155,7 +158,9 @@ class EnterpriseHrWorkforceEngine {
 
   static Future<void> _persist(String businessId) async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box<String>(_boxName) : await Hive.openBox<String>(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
       final clean = businessId.trim();
       await box.put(
         clean,
@@ -196,7 +201,9 @@ class EnterpriseHrWorkforceEngine {
     required String attendanceId,
     DateTime? atUtc,
   }) async {
-    final idx = _attendance.indexWhere((a) => a.businessId == businessId.trim() && a.id == attendanceId);
+    final idx = _attendance.indexWhere(
+      (a) => a.businessId == businessId.trim() && a.id == attendanceId,
+    );
     if (idx < 0) return null;
     final entry = _attendance[idx];
     entry.clockOutUtc = (atUtc ?? DateTime.now()).toUtc();
@@ -205,7 +212,8 @@ class EnterpriseHrWorkforceEngine {
       actorName: entry.workerName,
       actorRole: 'WORKER',
       action: 'SHIFT_CLOCK_OUT',
-      details: '${entry.workerName} worked ${entry.workedHours}h (OT: ${entry.overtimeHours}h)',
+      details:
+          '${entry.workerName} worked ${entry.workedHours}h (OT: ${entry.overtimeHours}h)',
     );
     await _persist(businessId);
     return entry;
@@ -241,7 +249,9 @@ class EnterpriseHrWorkforceEngine {
     required bool approve,
     required String decidedBy,
   }) async {
-    final idx = _leaves.indexWhere((l) => l.businessId == businessId.trim() && l.id == leaveId);
+    final idx = _leaves.indexWhere(
+      (l) => l.businessId == businessId.trim() && l.id == leaveId,
+    );
     if (idx < 0) return false;
     final req = _leaves[idx];
     req.status = approve ? 'APPROVED' : 'REJECTED';
@@ -251,7 +261,8 @@ class EnterpriseHrWorkforceEngine {
       actorName: decidedBy,
       actorRole: 'BOSS',
       action: approve ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
-      details: '${req.workerName} (${req.leaveType} ${req.daysRequested}d) -> ${req.status}',
+      details:
+          '${req.workerName} (${req.leaveType} ${req.daysRequested}d) -> ${req.status}',
     );
     await _persist(businessId);
     return true;
@@ -298,11 +309,15 @@ class EnterpriseHrWorkforceEngine {
     final totalOt = att.fold<double>(0.0, (s, a) => s + a.overtimeHours);
     final pendingLeaves = lvs.where((l) => l.status == 'PENDING').length;
     final trainings = recs.where((r) => r.recordType == 'TRAINING_CERT').length;
-    final reviews = recs.where((r) => r.recordType == 'PERFORMANCE_REVIEW').toList();
+    final reviews = recs
+        .where((r) => r.recordType == 'PERFORMANCE_REVIEW')
+        .toList();
     final avgRating = reviews.isEmpty
         ? 5.0
         : double.parse(
-            (reviews.fold(0.0, (s, r) => s + r.ratingOutOfFive) / reviews.length).toStringAsFixed(1),
+            (reviews.fold(0.0, (s, r) => s + r.ratingOutOfFive) /
+                    reviews.length)
+                .toStringAsFixed(1),
           );
     return EnterpriseHrSummary(
       attendanceLogsCount: att.length,
@@ -312,6 +327,7 @@ class EnterpriseHrWorkforceEngine {
       averagePerformanceRating: avgRating,
     );
   }
+
   static void resetForTesting() {
     _attendance.clear();
     _leaves.clear();

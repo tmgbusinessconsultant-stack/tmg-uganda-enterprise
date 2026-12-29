@@ -1,5 +1,7 @@
 import '../../config/app_release_config.dart';
+
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 class AppUpdateStatus {
@@ -25,10 +27,15 @@ class AppUpdateStatus {
 }
 
 class UpdateService {
-  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
-  static const int appBuildNumber = int.fromEnvironment('APP_BUILD', defaultValue: 1);
-  static const String defaultManifestUrl =
-      'https://githubusercontent.com';
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.0.0',
+  );
+  static const int appBuildNumber = int.fromEnvironment(
+    'APP_BUILD',
+    defaultValue: 1,
+  );
+  static const String defaultManifestUrl = 'https://githubusercontent.com';
   static const Duration cacheTtl = Duration(hours: 6);
 
   static AppUpdateStatus? _cachedStatus;
@@ -45,8 +52,18 @@ class UpdateService {
     required String remoteVersion,
     required int remoteBuild,
   }) {
-    final cParts = currentVersion.split('+').first.split('.').map((e) => int.tryParse(e.trim()) ?? 0).toList();
-    final rParts = remoteVersion.split('+').first.split('.').map((e) => int.tryParse(e.trim()) ?? 0).toList();
+    final cParts = currentVersion
+        .split('+')
+        .first
+        .split('.')
+        .map((e) => int.tryParse(e.trim()) ?? 0)
+        .toList();
+    final rParts = remoteVersion
+        .split('+')
+        .first
+        .split('.')
+        .map((e) => int.tryParse(e.trim()) ?? 0)
+        .toList();
     final len = cParts.length > rParts.length ? cParts.length : rParts.length;
     for (int i = 0; i < len; i++) {
       final c = i < cParts.length ? cParts[i] : 0;
@@ -86,16 +103,22 @@ class UpdateService {
     final uri = Uri.parse(manifestUrl ?? defaultManifestUrl);
     final httpClient = client ?? http.Client();
     try {
-      final resp = await httpClient.get(uri).timeout(const Duration(seconds: 5));
+      final resp = await httpClient
+          .get(uri)
+          .timeout(const Duration(seconds: 5));
       if (resp.statusCode == 200) {
         final decoded = jsonDecode(resp.body);
         if (decoded is Map<String, dynamic>) {
-          final latestVer = (decoded['latestVersion'] ?? curVer).toString().trim();
-          final latestBuild = (decoded['buildNumber'] as num?)?.toInt() ?? curBuild;
-          final notes = (decoded['releaseNotes'] ?? '').toString().trim();
-          final url = (decoded['downloadUrl'] ?? AppReleaseConfig.releasesBaseUrl)
+          final latestVer = (decoded['latestVersion'] ?? curVer)
               .toString()
               .trim();
+          final latestBuild =
+              (decoded['buildNumber'] as num?)?.toInt() ?? curBuild;
+          final notes = (decoded['releaseNotes'] ?? '').toString().trim();
+          final url =
+              (decoded['downloadUrl'] ?? AppReleaseConfig.releasesBaseUrl)
+                  .toString()
+                  .trim();
           final status = AppUpdateStatus(
             updateAvailable: isNewerRelease(
               currentVersion: curVer,

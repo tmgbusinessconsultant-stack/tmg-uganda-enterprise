@@ -1,4 +1,4 @@
-﻿class ExecutiveSummaryBuilder {
+class ExecutiveSummaryBuilder {
   static String buildExecutiveSnapshot({
     required String slug,
     required String brief,
@@ -24,10 +24,8 @@ Owner: $ownerRole
 --------------------------------------------------------------------------------''';
   }
 
-  static ({String risk, String roi, String timeline, String priority}) _metadataForSlug(
-    String slug,
-    String currencyCode,
-  ) {
+  static ({String risk, String roi, String timeline, String priority})
+  _metadataForSlug(String slug, String currencyCode) {
     switch (slug) {
       case 'business-plan':
         return (
@@ -39,14 +37,16 @@ Owner: $ownerRole
       case 'proposal-packs':
         return (
           risk: 'Low-Medium (Scope & Acceptance Governance Controlled)',
-          roi: 'Structured Milestone Delivery & Commercial Margin ($currencyCode)',
+          roi:
+              'Structured Milestone Delivery & Commercial Margin ($currencyCode)',
           timeline: '4-Phase Delivery Roadmap',
           priority: 'High — Commercial Conversion',
         );
       case 'business-contracts':
         return (
           risk: 'Controlled (Subject to Legal Counsel Review Before Execution)',
-          roi: 'Enforceable Commercial Protection & Liability Caps ($currencyCode)',
+          roi:
+              'Enforceable Commercial Protection & Liability Caps ($currencyCode)',
           timeline: 'Immediate Upon Counterparty Execution',
           priority: 'Critical — Legal & Commercial',
         );

@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../security/audit_log_service.dart';
 import 'approval_workflow_engine.dart';
 
@@ -58,22 +60,23 @@ class EnterpriseTaskItem {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'title': title,
-        'assigneeName': assigneeName,
-        'assigneeRole': assigneeRole,
-        'priority': priority,
-        'dueAtUtc': dueAtUtc.toIso8601String(),
-        'status': status.code,
-        'escalationLevel': escalationLevel,
-        'escalatedToRole': escalatedToRole,
-        'createdAtUtc': createdAtUtc.toIso8601String(),
-        'completedAtUtc': completedAtUtc?.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'title': title,
+    'assigneeName': assigneeName,
+    'assigneeRole': assigneeRole,
+    'priority': priority,
+    'dueAtUtc': dueAtUtc.toIso8601String(),
+    'status': status.code,
+    'escalationLevel': escalationLevel,
+    'escalatedToRole': escalatedToRole,
+    'createdAtUtc': createdAtUtc.toIso8601String(),
+    'completedAtUtc': completedAtUtc?.toIso8601String(),
+  };
 
-  factory EnterpriseTaskItem.fromMap(Map<String, dynamic> m) => EnterpriseTaskItem(
+  factory EnterpriseTaskItem.fromMap(Map<String, dynamic> m) =>
+      EnterpriseTaskItem(
         id: (m['id'] ?? '').toString(),
         businessId: (m['businessId'] ?? '').toString(),
         branchId: (m['branchId'] ?? 'MAIN').toString(),
@@ -81,11 +84,17 @@ class EnterpriseTaskItem {
         assigneeName: (m['assigneeName'] ?? 'Staff').toString(),
         assigneeRole: (m['assigneeRole'] ?? 'WORKER').toString(),
         priority: (m['priority'] ?? 'MEDIUM').toString(),
-        dueAtUtc: DateTime.tryParse((m['dueAtUtc'] ?? '').toString())?.toUtc() ?? DateTime.now().toUtc(),
-        status: EnterpriseTaskStatus.fromCode((m['status'] ?? 'OPEN').toString()),
+        dueAtUtc:
+            DateTime.tryParse((m['dueAtUtc'] ?? '').toString())?.toUtc() ??
+            DateTime.now().toUtc(),
+        status: EnterpriseTaskStatus.fromCode(
+          (m['status'] ?? 'OPEN').toString(),
+        ),
         escalationLevel: (m['escalationLevel'] as num?)?.toInt() ?? 0,
         escalatedToRole: m['escalatedToRole']?.toString(),
-        createdAtUtc: DateTime.tryParse((m['createdAtUtc'] ?? '').toString())?.toUtc() ?? DateTime.now().toUtc(),
+        createdAtUtc:
+            DateTime.tryParse((m['createdAtUtc'] ?? '').toString())?.toUtc() ??
+            DateTime.now().toUtc(),
         completedAtUtc: m['completedAtUtc'] != null
             ? DateTime.tryParse(m['completedAtUtc'].toString())?.toUtc()
             : null,
@@ -119,7 +128,9 @@ class EnterpriseTaskApprovalEngine {
 
   static Future<void> _persist(String businessId) async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box<String>(_boxName) : await Hive.openBox<String>(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
       final list = tasksForBusiness(businessId).map((t) => t.toMap()).toList();
       await box.put(businessId.trim(), jsonEncode(list));
     } catch (e) {
@@ -155,7 +166,8 @@ class EnterpriseTaskApprovalEngine {
       actorName: assignedBy,
       actorRole: 'BOSS',
       action: 'TASK_ASSIGNED',
-      details: 'Assigned "${task.title}" to ${task.assigneeName} (${task.assigneeRole}) • Due ${task.dueAtUtc.toIso8601String()}',
+      details:
+          'Assigned "${task.title}" to ${task.assigneeName} (${task.assigneeRole}) • Due ${task.dueAtUtc.toIso8601String()}',
     );
     await _persist(businessId);
     return task;
@@ -166,7 +178,9 @@ class EnterpriseTaskApprovalEngine {
     required String taskId,
     required String completedBy,
   }) async {
-    final idx = _tasks.indexWhere((t) => t.businessId == businessId.trim() && t.id == taskId);
+    final idx = _tasks.indexWhere(
+      (t) => t.businessId == businessId.trim() && t.id == taskId,
+    );
     if (idx < 0) return null;
     final task = _tasks[idx];
     task.status = EnterpriseTaskStatus.completed;
@@ -191,10 +205,13 @@ class EnterpriseTaskApprovalEngine {
     final escalatedNow = <EnterpriseTaskItem>[];
 
     for (final task in tasksForBusiness(businessId)) {
-      if (task.isOverdue(now) && task.status != EnterpriseTaskStatus.escalated) {
+      if (task.isOverdue(now) &&
+          task.status != EnterpriseTaskStatus.escalated) {
         task.status = EnterpriseTaskStatus.escalated;
         task.escalationLevel += 1;
-        task.escalatedToRole = task.assigneeRole == 'WORKER' ? 'SUPERVISOR' : 'BOSS';
+        task.escalatedToRole = task.assigneeRole == 'WORKER'
+            ? 'SUPERVISOR'
+            : 'BOSS';
         escalatedNow.add(task);
 
         await AuditLogService.record(
@@ -202,7 +219,8 @@ class EnterpriseTaskApprovalEngine {
           actorName: 'SLA Escalation Engine',
           actorRole: 'SYSTEM',
           action: 'TASK_AUTO_ESCALATED',
-          details: 'Task "${task.title}" overdue -> escalated to ${task.escalatedToRole} (Level ${task.escalationLevel})',
+          details:
+              'Task "${task.title}" overdue -> escalated to ${task.escalatedToRole} (Level ${task.escalationLevel})',
         );
       }
     }
@@ -213,7 +231,9 @@ class EnterpriseTaskApprovalEngine {
     return escalatedNow;
   }
 
-  static List<GovernanceApprovalRequest> pendingApprovalsForBusiness(String businessId) {
+  static List<GovernanceApprovalRequest> pendingApprovalsForBusiness(
+    String businessId,
+  ) {
     return ApprovalWorkflowEngine.requestsForBusiness(businessId)
         .whereType<GovernanceApprovalRequest>()
         .where((r) => r.status == ApprovalDecisionStatus.pending)
@@ -227,10 +247,13 @@ class EnterpriseTaskApprovalEngine {
     required String decidedBy,
     String note = '',
   }) async {
-    final all = ApprovalWorkflowEngine.requestsForBusiness(businessId).whereType<GovernanceApprovalRequest>();
+    final all = ApprovalWorkflowEngine.requestsForBusiness(businessId)
+        .whereType<GovernanceApprovalRequest>();
     for (final req in all) {
       if (req.id == requestId) {
-        req.status = approve ? ApprovalDecisionStatus.approved : ApprovalDecisionStatus.rejected;
+        req.status = approve
+            ? ApprovalDecisionStatus.approved
+            : ApprovalDecisionStatus.rejected;
         req.decidedBy = decidedBy;
         req.decisionNote = note;
         req.decidedAt = DateTime.now();
@@ -239,7 +262,8 @@ class EnterpriseTaskApprovalEngine {
           actorName: decidedBy,
           actorRole: 'BOSS',
           action: approve ? 'APPROVAL_GRANTED' : 'APPROVAL_REJECTED',
-          details: '${approve ? "Approved" : "Rejected"} ${req.title} (${req.domain.name})',
+          details:
+              '${approve ? "Approved" : "Rejected"} ${req.title} (${req.domain.name})',
         );
         return true;
       }
@@ -249,9 +273,19 @@ class EnterpriseTaskApprovalEngine {
 
   static TaskApprovalWorkspaceSummary summarize(String businessId) {
     final list = tasksForBusiness(businessId);
-    final open = list.where((t) => t.status == EnterpriseTaskStatus.open || t.status == EnterpriseTaskStatus.inProgress).length;
-    final esc = list.where((t) => t.status == EnterpriseTaskStatus.escalated).length;
-    final done = list.where((t) => t.status == EnterpriseTaskStatus.completed).length;
+    final open = list
+        .where(
+          (t) =>
+              t.status == EnterpriseTaskStatus.open ||
+              t.status == EnterpriseTaskStatus.inProgress,
+        )
+        .length;
+    final esc = list
+        .where((t) => t.status == EnterpriseTaskStatus.escalated)
+        .length;
+    final done = list
+        .where((t) => t.status == EnterpriseTaskStatus.completed)
+        .length;
     final pendingApprovals = pendingApprovalsForBusiness(businessId).length;
     return TaskApprovalWorkspaceSummary(
       openTasksCount: open,

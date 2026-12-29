@@ -1,19 +1,13 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
 import '../offline/tmg_store.dart';
 import '../persistence/enterprise_persistence_service.dart';
 import '../security/audit_log_service.dart';
-enum ApprovalDomain {
-  expense,
-  creditSale,
-  purchaseOrder,
-  discountOverride,
-}
-enum ApprovalDecisionStatus {
-  pending,
-  approved,
-  rejected,
-}
+
+enum ApprovalDomain { expense, creditSale, purchaseOrder, discountOverride }
+
+enum ApprovalDecisionStatus { pending, approved, rejected }
+
 class ApprovalPolicyEvaluation {
   final bool requiresApproval;
   final String requiredRole;
@@ -24,6 +18,7 @@ class ApprovalPolicyEvaluation {
     required this.reason,
   });
 }
+
 class GovernanceApprovalRequest {
   final String id;
   final String businessId;
@@ -56,22 +51,23 @@ class GovernanceApprovalRequest {
     this.decidedAt,
   }) : createdAt = createdAt ?? DateTime.now();
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'domain': domain.name,
-        'title': title,
-        'amount': amount,
-        'currencyCode': currencyCode,
-        'requestedBy': requestedBy,
-        'requiredRole': requiredRole,
-        'status': status.name,
-        'decidedBy': decidedBy,
-        'decisionNote': decisionNote,
-        'createdAt': createdAt.toIso8601String(),
-        'decidedAt': decidedAt?.toIso8601String(),
-      };
-  factory GovernanceApprovalRequest.fromMap(Map<String, dynamic> m) => GovernanceApprovalRequest(
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'domain': domain.name,
+    'title': title,
+    'amount': amount,
+    'currencyCode': currencyCode,
+    'requestedBy': requestedBy,
+    'requiredRole': requiredRole,
+    'status': status.name,
+    'decidedBy': decidedBy,
+    'decisionNote': decisionNote,
+    'createdAt': createdAt.toIso8601String(),
+    'decidedAt': decidedAt?.toIso8601String(),
+  };
+  factory GovernanceApprovalRequest.fromMap(Map<String, dynamic> m) =>
+      GovernanceApprovalRequest(
         id: m['id'] as String,
         businessId: m['businessId'] as String,
         branchId: m['branchId'] as String,
@@ -90,10 +86,15 @@ class GovernanceApprovalRequest {
         ),
         decidedBy: m['decidedBy'] as String?,
         decisionNote: m['decisionNote'] as String?,
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
-        decidedAt: m['decidedAt'] != null ? DateTime.tryParse(m['decidedAt'] as String) : null,
+        createdAt: m['createdAt'] != null
+            ? DateTime.tryParse(m['createdAt'] as String)
+            : null,
+        decidedAt: m['decidedAt'] != null
+            ? DateTime.tryParse(m['decidedAt'] as String)
+            : null,
       );
 }
+
 class ApprovalWorkflowEngine {
   static final List _requests = [];
   static List requestsForBusiness(String businessId) =>
@@ -105,6 +106,7 @@ class ApprovalWorkflowEngine {
       ..clear()
       ..addAll(items);
   }
+
   static ApprovalPolicyEvaluation evaluatePolicy({
     required TmgStore store,
     required ApprovalDomain domain,
@@ -170,6 +172,7 @@ class ApprovalWorkflowEngine {
       reason: 'Within standard delegated threshold.',
     );
   }
+
   static GovernanceApprovalRequest submitApprovalRequest({
     required TmgStore store,
     required String branchId,
@@ -187,7 +190,9 @@ class ApprovalWorkflowEngine {
       title: title.trim(),
       amount: amount,
       currencyCode: biz.currencyCode,
-      requestedBy: store.loggedInUserName.isNotEmpty ? store.loggedInUserName : 'Staff Member',
+      requestedBy: store.loggedInUserName.isNotEmpty
+          ? store.loggedInUserName
+          : 'Staff Member',
       requiredRole: requiredRole,
     );
     _requests.insert(0, req);
@@ -196,10 +201,12 @@ class ApprovalWorkflowEngine {
       channel: 'IN_APP',
       recipient: biz.phone,
       title: 'Approval Required (${req.id}): ${req.title}',
-      body: 'Amount: ${CurrencyService.format(amount, biz.currencyCode)} • Required Role: $requiredRole',
+      body:
+          'Amount: ${CurrencyService.format(amount, biz.currencyCode)} • Required Role: $requiredRole',
     );
     return req;
   }
+
   static String? decideRequest({
     required TmgStore store,
     required String requestId,
@@ -212,10 +219,14 @@ class ApprovalWorkflowEngine {
     if (req.requiredRole == 'BOSS' && !store.isOwnerRole) {
       return 'Only the Business Owner (BOSS) can approve this request.';
     }
-    if (req.requiredRole == 'SUPERVISOR' && !store.isOwnerRole && !store.isSupervisorRole) {
+    if (req.requiredRole == 'SUPERVISOR' &&
+        !store.isOwnerRole &&
+        !store.isSupervisorRole) {
       return 'Supervisor or Owner privileges required.';
     }
-    req.status = approve ? ApprovalDecisionStatus.approved : ApprovalDecisionStatus.rejected;
+    req.status = approve
+        ? ApprovalDecisionStatus.approved
+        : ApprovalDecisionStatus.rejected;
     req.decidedBy = store.loggedInUserName.isNotEmpty
         ? store.loggedInUserName
         : store.activeBusiness.bossName;
@@ -227,7 +238,8 @@ class ApprovalWorkflowEngine {
       actorRole: store.currentUserRole ?? 'BOSS',
       actorName: req.decidedBy!,
       action: approve ? 'GOVERNANCE_APPROVED' : 'GOVERNANCE_REJECTED',
-      details: '${req.id} (${req.title}) ${approve ? "approved" : "rejected"} by ${req.decidedBy}.',
+      details:
+          '${req.id} (${req.title}) ${approve ? "approved" : "rejected"} by ${req.decidedBy}.',
     );
     return null;
   }

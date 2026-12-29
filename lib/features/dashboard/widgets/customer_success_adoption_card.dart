@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../services/platform_core/customer_success_adoption_engine.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class CustomerSuccessAdoptionCard extends StatefulWidget {
   final String businessId;
@@ -20,7 +23,8 @@ class CustomerSuccessAdoptionCard extends StatefulWidget {
       _CustomerSuccessAdoptionCardState();
 }
 
-class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCard> {
+class _CustomerSuccessAdoptionCardState
+    extends State<CustomerSuccessAdoptionCard> {
   String? _statusMsg;
 
   @override
@@ -35,22 +39,28 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
       key: const Key('customer_success_adoption_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.16)),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF0F294A).withValues(alpha: 0.16),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.insights_outlined, size: 18, color: Color(0xFF0F294A)),
+              const Icon(
+                Icons.insights_outlined,
+                size: 20,
+                color: Color(0xFF0F294A),
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'Team Adoption & Operational Performance',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F294A),
                   ),
@@ -58,7 +68,11 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
               ),
               Text(
                 'Adoption: ${report.overallAdoptionPercent}%',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.positive,
+                ),
               ),
             ],
           ),
@@ -67,16 +81,36 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
             spacing: 8,
             runSpacing: 6,
             children: [
-              _kpi('Industry Success', '${report.industrySuccessScorePercent}%', const Color(0xFF0F294A)),
-              _kpi('Tenant Health', '${report.tenantHealthPercent}%', Colors.indigo),
-              _kpi('Time-To-Value', '${report.timeToFirstValueMinutes}m', Colors.teal),
-              _kpi('CSAT Score', '${report.customerSatisfactionOutOfTen}/10', const Color(0xFF16A34A)),
+              _kpi(
+                'Industry Success',
+                '${report.industrySuccessScorePercent}%',
+                const Color(0xFF0F294A),
+              ),
+              _kpi(
+                'Tenant Health',
+                '${report.tenantHealthPercent}%',
+                TmgColors.info,
+              ),
+              _kpi(
+                'Time-To-Value',
+                '${report.timeToFirstValueMinutes}m',
+                TmgColors.positive,
+              ),
+              _kpi(
+                'CSAT Score',
+                '${report.customerSatisfactionOutOfTen}/10',
+                const Color(0xFF16A34A),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           const Text(
             'MODULE UTILIZATION HEATMAP (OWNED VS ADOPTED)',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF64748B),
+            ),
           ),
           const SizedBox(height: 4),
           ...report.moduleHeatmap.take(6).map((m) {
@@ -88,7 +122,11 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
                     width: 155,
                     child: Text(
                       m.moduleName,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E293B),
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -100,14 +138,18 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
                       color: m.usagePercent >= 70
                           ? const Color(0xFF16A34A)
                           : m.usagePercent >= 40
-                              ? Colors.amber.shade700
-                              : Colors.deepOrange,
+                          ? TmgColors.warning
+                          : TmgColors.warning,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     '${m.usagePercent}%',
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0F294A)),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F294A),
+                    ),
                   ),
                 ],
               ),
@@ -118,14 +160,15 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
             key: const ValueKey('trigger_cs_interventions_btn'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF0F294A),
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () async {
-              final count = await CustomerSuccessAdoptionEngine.triggerCustomerSuccessInterventions(
-                businessId: widget.businessId,
-                businessName: widget.businessName,
-                industryCode: widget.industryCode,
-              );
+              final count =
+                  await CustomerSuccessAdoptionEngine.triggerCustomerSuccessInterventions(
+                    businessId: widget.businessId,
+                    businessName: widget.businessName,
+                    industryCode: widget.industryCode,
+                  );
               if (!mounted) return;
               setState(() {
                 _statusMsg = count > 0
@@ -133,8 +176,11 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
                     : 'All owned modules healthy — 0 Customer Success interventions required.';
               });
             },
-            icon: const Icon(Icons.support_agent_outlined, size: 15),
-            label: const Text('Run Customer Success Check & Assign Training', style: TextStyle(fontSize: 11.5)),
+            icon: const Icon(Icons.support_agent_outlined, size: 16),
+            label: const Text(
+              'Run Customer Success Check & Assign Training',
+              style: TextStyle(fontSize: 12),
+            ),
           ),
           if (_statusMsg != null) ...[
             const SizedBox(height: 6),
@@ -143,12 +189,16 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: TmgColors.positive.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 _statusMsg!,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F294A),
+                ),
               ),
             ),
           ],
@@ -165,7 +215,14 @@ class _CustomerSuccessAdoptionCardState extends State<CustomerSuccessAdoptionCar
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text('$label: $val', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+      child: Text(
+        '$label: $val',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
     );
   }
 }

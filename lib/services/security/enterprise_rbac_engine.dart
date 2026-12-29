@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import 'audit_log_service.dart';
 
 enum EnterpriseRole {
@@ -65,12 +67,19 @@ class RbacAccessDeniedException implements Exception {
 /// Phase 11.1 (v3.81.0): Enterprise Role-Based Access Control (RBAC) & Permission Matrix Engine
 class EnterpriseRbacEngine {
   static const String _boxName = 'enterprise_rbac_overrides_v1';
-  static final Map<String, Map<String, bool>> _overridesByBusiness = <String, Map<String, bool>>{};
+  static final Map<String, Map<String, bool>> _overridesByBusiness =
+      <String, Map<String, bool>>{};
 
-  static String _key(EnterpriseRole role, EnterpriseModule mod, PermissionAction act) =>
-      '${role.code}:${mod.name}:${act.name}';
+  static String _key(
+    EnterpriseRole role,
+    EnterpriseModule mod,
+    PermissionAction act,
+  ) => '${role.code}:${mod.name}:${act.name}';
 
-  static Set<PermissionAction> defaultPermissionsFor(EnterpriseRole role, EnterpriseModule module) {
+  static Set<PermissionAction> defaultPermissionsFor(
+    EnterpriseRole role,
+    EnterpriseModule module,
+  ) {
     switch (role) {
       case EnterpriseRole.systemAdmin:
       case EnterpriseRole.bossOwner:
@@ -102,7 +111,8 @@ class EnterpriseRbacEngine {
         return {PermissionAction.view, PermissionAction.export};
 
       case EnterpriseRole.procurementManager:
-        if (module == EnterpriseModule.procurementGrn || module == EnterpriseModule.assetManagement) {
+        if (module == EnterpriseModule.procurementGrn ||
+            module == EnterpriseModule.assetManagement) {
           return {
             PermissionAction.view,
             PermissionAction.create,
@@ -124,7 +134,8 @@ class EnterpriseRbacEngine {
         return {PermissionAction.view};
 
       case EnterpriseRole.complianceOfficer:
-        if (module == EnterpriseModule.governanceSecurity || module == EnterpriseModule.documentCenter) {
+        if (module == EnterpriseModule.governanceSecurity ||
+            module == EnterpriseModule.documentCenter) {
           return {
             PermissionAction.view,
             PermissionAction.create,
@@ -148,15 +159,21 @@ class EnterpriseRbacEngine {
         if (module == EnterpriseModule.posCommerce ||
             module == EnterpriseModule.crmPipeline ||
             module == EnterpriseModule.hrWorkforce) {
-          return {PermissionAction.view, PermissionAction.create, PermissionAction.approve};
+          return {
+            PermissionAction.view,
+            PermissionAction.create,
+            PermissionAction.approve,
+          };
         }
         return {PermissionAction.view};
 
       case EnterpriseRole.workerCashier:
-        if (module == EnterpriseModule.posCommerce || module == EnterpriseModule.crmPipeline) {
+        if (module == EnterpriseModule.posCommerce ||
+            module == EnterpriseModule.crmPipeline) {
           return {PermissionAction.view, PermissionAction.create};
         }
-        if (module == EnterpriseModule.documentCenter || module == EnterpriseModule.hrWorkforce) {
+        if (module == EnterpriseModule.documentCenter ||
+            module == EnterpriseModule.hrWorkforce) {
           return {PermissionAction.view};
         }
         return const <PermissionAction>{};
@@ -221,7 +238,9 @@ class EnterpriseRbacEngine {
     map[_key(role, module, action)] = allowed;
 
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box<String>(_boxName) : await Hive.openBox<String>(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
       await box.put(clean, jsonEncode(map));
     } catch (e) {
       // Safe offline/test fallback
@@ -240,7 +259,12 @@ class EnterpriseRbacEngine {
     int count = 0;
     for (final m in EnterpriseModule.values) {
       for (final a in PermissionAction.values) {
-        if (canPerform(businessId: businessId, role: role, module: m, action: a)) {
+        if (canPerform(
+          businessId: businessId,
+          role: role,
+          module: m,
+          action: a,
+        )) {
           count++;
         }
       }

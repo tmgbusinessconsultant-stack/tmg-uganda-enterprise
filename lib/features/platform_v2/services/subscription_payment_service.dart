@@ -1,17 +1,24 @@
 import '../../../services/analytics/tmg_ai_gateway_client.dart';
+
 import 'package:http/http.dart' as http;
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+
 import '../../../firebase_options.dart';
 import '../domain/platform_v2_models.dart';
 import 'tmg_platform_v2_service.dart';
 
 enum PaymentGatewayProvider {
-  pesapal('pesapal', 'Pesapal (MTN MoMo / Airtel / M-Pesa / Visa / Mastercard)'),
+  pesapal(
+    'pesapal',
+    'Pesapal (MTN MoMo / Airtel / M-Pesa / Visa / Mastercard)',
+  ),
   paypal('paypal', 'PayPal (Global PayPal & International Cards)'),
   stripe('stripe', 'Stripe (Global Cards / Apple Pay / Google Pay)'),
   flutterwave('flutterwave', 'Flutterwave (Africa & International Cards)'),
@@ -23,7 +30,8 @@ enum PaymentGatewayProvider {
 }
 
 class SubscriptionPaymentService extends ChangeNotifier {
-  static final SubscriptionPaymentService instance = SubscriptionPaymentService.internal();
+  static final SubscriptionPaymentService instance =
+      SubscriptionPaymentService.internal();
   SubscriptionPaymentService.internal();
 
   static const String _boxName = 'tmg_subscription_payments_v1';
@@ -31,7 +39,8 @@ class SubscriptionPaymentService extends ChangeNotifier {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSub;
   bool _hydrated = false;
 
-  bool get _cloudReady => DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
+  bool get _cloudReady =>
+      DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty;
 
   List<Map<String, dynamic>> get pendingIntents =>
       _intents.where((p) => (p['status'] ?? 'PENDING') == 'PENDING').toList();
@@ -42,13 +51,17 @@ class SubscriptionPaymentService extends ChangeNotifier {
     if (_hydrated) return;
     _hydrated = true;
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       final raw = box.get('intents');
       if (raw is String && raw.isNotEmpty) {
         final decoded = jsonDecode(raw) as List<dynamic>;
         _intents
           ..clear()
-          ..addAll(decoded.whereType<Map>().map((m) => Map<String, dynamic>.from(m)));
+          ..addAll(
+            decoded.whereType<Map>().map((m) => Map<String, dynamic>.from(m)),
+          );
       }
     } on Exception catch (e) {
       debugPrint('SubscriptionPaymentService hydration warning: $e');
@@ -57,7 +70,9 @@ class SubscriptionPaymentService extends ChangeNotifier {
 
   Future<void> _persist() async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : await Hive.openBox(_boxName);
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box(_boxName)
+          : await Hive.openBox(_boxName);
       await box.put('intents', jsonEncode(_intents));
     } on Exception catch (e) {
       debugPrint('SubscriptionPaymentService persist warning: $e');
@@ -65,7 +80,8 @@ class SubscriptionPaymentService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<({String? error, String? paymentId, String? approvalUrl})> createPayPalCheckoutOrder({
+  Future<({String? error, String? paymentId, String? approvalUrl})>
+  createPayPalCheckoutOrder({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,
     required String billingCycle,
@@ -89,7 +105,11 @@ class SubscriptionPaymentService extends ChangeNotifier {
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode != 200) {
-        return (error: (data['error'] ?? 'PayPal order creation failed').toString(), paymentId: null, approvalUrl: null);
+        return (
+          error: (data['error'] ?? 'PayPal order creation failed').toString(),
+          paymentId: null,
+          approvalUrl: null,
+        );
       }
       final orderId = (data['orderId'] ?? '').toString();
       final approvalUrl = (data['approvalUrl'] ?? '').toString();
@@ -102,13 +122,22 @@ class SubscriptionPaymentService extends ChangeNotifier {
         displayCurrency: displayCurrency,
         externalReference: orderId,
       );
-      return (error: intent.error, paymentId: orderId, approvalUrl: approvalUrl);
+      return (
+        error: intent.error,
+        paymentId: orderId,
+        approvalUrl: approvalUrl,
+      );
     } on Exception catch (e) {
-      return (error: 'PayPal connection error: $e', paymentId: null, approvalUrl: null);
+      return (
+        error: 'PayPal connection error: $e',
+        paymentId: null,
+        approvalUrl: null,
+      );
     }
   }
-  
-  Future<({String? error, String? paymentId, String? approvalUrl})> createPesapalCheckoutOrder({
+
+  Future<({String? error, String? paymentId, String? approvalUrl})>
+  createPesapalCheckoutOrder({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,
     required String billingCycle,
@@ -133,7 +162,11 @@ class SubscriptionPaymentService extends ChangeNotifier {
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode != 200) {
-        return (error: (data['error'] ?? 'Pesapal order creation failed').toString(), paymentId: null, approvalUrl: null);
+        return (
+          error: (data['error'] ?? 'Pesapal order creation failed').toString(),
+          paymentId: null,
+          approvalUrl: null,
+        );
       }
       final orderId = (data['orderId'] ?? '').toString();
       final approvalUrl = (data['approvalUrl'] ?? '').toString();
@@ -146,13 +179,22 @@ class SubscriptionPaymentService extends ChangeNotifier {
         displayCurrency: displayCurrency,
         externalReference: orderId,
       );
-      return (error: intent.error, paymentId: orderId, approvalUrl: approvalUrl);
+      return (
+        error: intent.error,
+        paymentId: orderId,
+        approvalUrl: approvalUrl,
+      );
     } on Exception catch (e) {
-      return (error: 'Pesapal connection error: $e', paymentId: null, approvalUrl: null);
+      return (
+        error: 'Pesapal connection error: $e',
+        paymentId: null,
+        approvalUrl: null,
+      );
     }
   }
 
-  Future<({String? error, String? referenceId, String? status})> requestMobileMoneyPayment({
+  Future<({String? error, String? referenceId, String? status})>
+  requestMobileMoneyPayment({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,
     required String billingCycle,
@@ -163,7 +205,11 @@ class SubscriptionPaymentService extends ChangeNotifier {
   }) async {
     final cleanPhone = phoneNumber.trim();
     if (cleanPhone.isEmpty) {
-      return (error: 'Please enter your Mobile Money phone number.', referenceId: null, status: null);
+      return (
+        error: 'Please enter your Mobile Money phone number.',
+        referenceId: null,
+        status: null,
+      );
     }
     try {
       final res = await http.post(
@@ -181,7 +227,11 @@ class SubscriptionPaymentService extends ChangeNotifier {
       );
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode != 200 || data['success'] != true) {
-        return (error: (data['error'] ?? 'Mobile Money request failed').toString(), referenceId: null, status: null);
+        return (
+          error: (data['error'] ?? 'Mobile Money request failed').toString(),
+          referenceId: null,
+          status: null,
+        );
       }
       final refId = (data['referenceId'] ?? '').toString();
       final status = (data['status'] ?? 'PENDING').toString();
@@ -196,11 +246,16 @@ class SubscriptionPaymentService extends ChangeNotifier {
       );
       return (error: null, referenceId: refId, status: status);
     } on Exception catch (e) {
-      return (error: 'Mobile Money connection error: $e', referenceId: null, status: null);
+      return (
+        error: 'Mobile Money connection error: $e',
+        referenceId: null,
+        status: null,
+      );
     }
   }
 
-  static const String _backendBaseUrl = 'https://tmg-render-backend.onrender.com';
+  static const String _backendBaseUrl =
+      'https://tmg-render-backend.onrender.com';
 
   Future<Map<String, bool>> fetchLivePaymentGateways({
     String backendBaseUrl = _backendBaseUrl,
@@ -221,16 +276,29 @@ class SubscriptionPaymentService extends ChangeNotifier {
         };
       }
     } on Exception catch (_) {}
-    return const {'pesapal': true, 'paypal': true, 'mobile_money': true, 'stripe': false, 'flutterwave': false};
+    return const {
+      'pesapal': true,
+      'paypal': true,
+      'mobile_money': true,
+      'stripe': false,
+      'flutterwave': false,
+    };
   }
 
-  Future<({String status, String planId, String billingCycle})> checkOrderStatus({
+  Future<({String status, String planId, String billingCycle})>
+  checkOrderStatus({
     required String reference,
     String backendBaseUrl = _backendBaseUrl,
   }) async {
     try {
       final res = await http
-          .get(Uri.parse(reference.contains('-') && reference.length > 25 ? '$backendBaseUrl/api/pesapal/status/${Uri.encodeComponent(reference)}' : '$backendBaseUrl/api/payments/status/${Uri.encodeComponent(reference)}'))
+          .get(
+            Uri.parse(
+              reference.contains('-') && reference.length > 25
+                  ? '$backendBaseUrl/api/pesapal/status/${Uri.encodeComponent(reference)}'
+                  : '$backendBaseUrl/api/payments/status/${Uri.encodeComponent(reference)}',
+            ),
+          )
           .timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -244,10 +312,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
     return (status: 'PENDING', planId: 'business', billingCycle: 'monthly');
   }
 
-  void applyLocalPlanActivation({
-    required String uid,
-    required String planId,
-  }) {
+  void applyLocalPlanActivation({required String uid, required String planId}) {
     final v2 = TmgPlatformV2Service.instance;
     for (final u in v2.allUsers) {
       if (u.uid == uid) {
@@ -267,7 +332,11 @@ class SubscriptionPaymentService extends ChangeNotifier {
     String backendBaseUrl = 'https://tmg-render-backend.onrender.com',
   }) async {
     try {
-      final res = await http.get(Uri.parse('$backendBaseUrl/api/momo/status/${Uri.encodeComponent(referenceId)}'));
+      final res = await http.get(
+        Uri.parse(
+          '$backendBaseUrl/api/momo/status/${Uri.encodeComponent(referenceId)}',
+        ),
+      );
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         return (data['status'] ?? 'PENDING').toString().toUpperCase();
@@ -275,6 +344,7 @@ class SubscriptionPaymentService extends ChangeNotifier {
     } on Exception catch (_) {}
     return 'PENDING';
   }
+
   Future<({String? error, String? paymentId})> createPendingCheckoutIntent({
     required TmgUserAccount user,
     required TmgSubscriptionPlan targetPlan,
@@ -286,7 +356,8 @@ class SubscriptionPaymentService extends ChangeNotifier {
   }) async {
     await ensureHydrated();
     final nowUtc = DateTime.now().toUtc();
-    final paymentId = '${provider.code}_${user.uid}_${nowUtc.millisecondsSinceEpoch}';
+    final paymentId =
+        '${provider.code}_${user.uid}_${nowUtc.millisecondsSinceEpoch}';
     final payload = <String, dynamic>{
       'paymentId': paymentId,
       'provider': provider.code,
@@ -307,7 +378,10 @@ class SubscriptionPaymentService extends ChangeNotifier {
 
     if (_cloudReady) {
       try {
-        await FirebaseFirestore.instance.collection('payments').doc(paymentId).set(payload);
+        await FirebaseFirestore.instance
+            .collection('payments')
+            .doc(paymentId)
+            .set(payload);
         listenForServerSubscriptionActivation(user.uid);
       } on Exception catch (e) {
         debugPrint('Cloud payment intent queued offline: $e');
@@ -327,7 +401,12 @@ class SubscriptionPaymentService extends ChangeNotifier {
     required String adminName,
     String? providerReference,
     Future<String?> Function()? tokenResolver,
-    Future<http.Response> Function(Uri uri, {Map<String, String>? headers, Object? body})? httpPost,
+    Future<http.Response> Function(
+      Uri uri, {
+      Map<String, String>? headers,
+      Object? body,
+    })?
+    httpPost,
   }) async {
     await ensureHydrated();
     final idx = _intents.indexWhere((p) => p['paymentId'] == paymentId);
@@ -337,20 +416,27 @@ class SubscriptionPaymentService extends ChangeNotifier {
     }
 
     final item = _intents[idx];
-    final currentStatus = (item['status'] ?? 'PENDING').toString().toUpperCase();
+    final currentStatus = (item['status'] ?? 'PENDING')
+        .toString()
+        .toUpperCase();
     if (currentStatus == 'VERIFIED') return 'Payment already verified.';
     if (currentStatus == 'REJECTED') {
       return 'Rejected payment intent cannot be activated.';
     }
 
-    final resolvedRef = (providerReference ?? item['providerReference'] ?? item['reference'] ?? paymentId)
-        .toString()
-        .trim();
+    final resolvedRef =
+        (providerReference ??
+                item['providerReference'] ??
+                item['reference'] ??
+                paymentId)
+            .toString()
+            .trim();
     if (resolvedRef.isEmpty) {
       return 'Trusted payment-provider reference is required.';
     }
 
-    final resolveToken = tokenResolver ?? TmgAiGatewayClient.resolveFirebaseIdToken;
+    final resolveToken =
+        tokenResolver ?? TmgAiGatewayClient.resolveFirebaseIdToken;
     final token = await resolveToken();
     if (token == null || token.trim().isEmpty) {
       return 'Authenticated online Super Admin session is required to verify payments.';
@@ -392,7 +478,8 @@ class SubscriptionPaymentService extends ChangeNotifier {
 
     final nowUtc = DateTime.now().toUtc();
     final uid = (item['uid'] ?? '').toString();
-    final targetPlanId = (verifiedBody['planId'] ?? item['planId'] ?? 'business').toString();
+    final targetPlanId =
+        (verifiedBody['planId'] ?? item['planId'] ?? 'business').toString();
     final expiresAtUtc = (verifiedBody['expiresAtUtc'] ?? '').toString();
 
     item['status'] = 'VERIFIED';
@@ -435,18 +522,30 @@ class SubscriptionPaymentService extends ChangeNotifier {
   void listenForServerSubscriptionActivation(String uid) {
     if (!_cloudReady || uid.isEmpty) return;
     _userSub?.cancel();
-    _userSub = FirebaseFirestore.instance.collection('users').doc(uid).snapshots().listen((snap) {
-      final data = snap.data();
-      if (data == null) return;
-      final serverPlan = (data['subscriptionPlanId'] ?? '').toString();
-      final active = TmgPlatformV2Service.instance.activeUser;
-      if (active != null && active.uid == uid && serverPlan.isNotEmpty && active.subscriptionPlanId != serverPlan) {
-        active.subscriptionPlanId = serverPlan;
-        TmgPlatformV2Service.instance.upsertPlan(TmgPlatformV2Service.instance.planById(serverPlan));
-      }
-    }, onError: (Object e) {
-      debugPrint('Subscription listener warning: $e');
-    });
+    _userSub = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .listen(
+          (snap) {
+            final data = snap.data();
+            if (data == null) return;
+            final serverPlan = (data['subscriptionPlanId'] ?? '').toString();
+            final active = TmgPlatformV2Service.instance.activeUser;
+            if (active != null &&
+                active.uid == uid &&
+                serverPlan.isNotEmpty &&
+                active.subscriptionPlanId != serverPlan) {
+              active.subscriptionPlanId = serverPlan;
+              TmgPlatformV2Service.instance.upsertPlan(
+                TmgPlatformV2Service.instance.planById(serverPlan),
+              );
+            }
+          },
+          onError: (Object e) {
+            debugPrint('Subscription listener warning: $e');
+          },
+        );
   }
 
   void disposeListener() {
@@ -454,6 +553,3 @@ class SubscriptionPaymentService extends ChangeNotifier {
     _userSub = null;
   }
 }
-
-
-

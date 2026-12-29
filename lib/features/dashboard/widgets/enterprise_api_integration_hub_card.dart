@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../services/integrations/enterprise_api_integration_hub.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class EnterpriseApiIntegrationHubCard extends StatefulWidget {
   final String businessId;
@@ -16,34 +19,45 @@ class EnterpriseApiIntegrationHubCard extends StatefulWidget {
       _EnterpriseApiIntegrationHubCardState();
 }
 
-class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrationHubCard> {
+class _EnterpriseApiIntegrationHubCardState
+    extends State<EnterpriseApiIntegrationHubCard> {
   String? _statusMsg;
 
   @override
   Widget build(BuildContext context) {
     final keys = EnterpriseApiIntegrationHub.keysForBusiness(widget.businessId);
-    final webhooks = EnterpriseApiIntegrationHub.webhooksForBusiness(widget.businessId);
-    final deliveries = EnterpriseApiIntegrationHub.deliveriesForBusiness(widget.businessId);
+    final webhooks = EnterpriseApiIntegrationHub.webhooksForBusiness(
+      widget.businessId,
+    );
+    final deliveries = EnterpriseApiIntegrationHub.deliveriesForBusiness(
+      widget.businessId,
+    );
     return Container(
       key: const Key('enterprise_api_integration_hub_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.14)),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF0F294A).withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.hub_outlined, size: 18, color: Color(0xFF0F294A)),
+              const Icon(
+                Icons.hub_outlined,
+                size: 20,
+                color: Color(0xFF0F294A),
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'REST API Gateway, HMAC Webhooks & Object Registry',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F294A),
                   ),
@@ -51,7 +65,11 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
               ),
               Text(
                 '${keys.length} Keys • ${webhooks.length} Webhooks',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.positive,
+                ),
               ),
             ],
           ),
@@ -60,9 +78,9 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
             width: double.infinity,
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: Colors.amber.shade50,
+              color: TmgColors.warningSurface,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.amber.shade700),
+              border: Border.all(color: TmgColors.warning),
             ),
             child: const Text(
               'DEMO / NOT CONNECTED: API keys and webhook events are local records; no external API or endpoint requests are made.',
@@ -74,10 +92,22 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
             spacing: 8,
             runSpacing: 6,
             children: [
-              _chip('API Keys', keys.where((k) => !k.revoked).length.toString(), const Color(0xFF0F294A)),
-              _chip('Webhooks', webhooks.length.toString(), Colors.indigo),
-              _chip('Simulated Events', deliveries.length.toString(), const Color(0xFF16A34A)),
-              _chip('Schemas', EnterpriseApiIntegrationHub.objectRegistry.length.toString(), Colors.teal),
+              _chip(
+                'API Keys',
+                keys.where((k) => !k.revoked).length.toString(),
+                const Color(0xFF0F294A),
+              ),
+              _chip('Webhooks', webhooks.length.toString(), TmgColors.info),
+              _chip(
+                'Simulated Events',
+                deliveries.length.toString(),
+                const Color(0xFF16A34A),
+              ),
+              _chip(
+                'Schemas',
+                EnterpriseApiIntegrationHub.objectRegistry.length.toString(),
+                TmgColors.positive,
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -89,22 +119,30 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
                 key: const ValueKey('issue_erp_api_key_btn'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F294A),
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () async {
                   final res = await EnterpriseApiIntegrationHub.issueApiKey(
                     businessId: widget.businessId,
                     label: 'External ERP / Bank Connector #${keys.length + 1}',
-                    scopes: const {ApiScope.readPos, ApiScope.readAccounting, ApiScope.readInventory},
+                    scopes: const {
+                      ApiScope.readPos,
+                      ApiScope.readAccounting,
+                      ApiScope.readInventory,
+                    },
                     issuedBy: widget.bossName,
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusMsg = 'Issued API Key ${res.$1.keyId} (${res.$1.keyPrefix}...) • Rate limit 120 req/min.';
+                    _statusMsg =
+                        'Issued API Key ${res.$1.keyId} (${res.$1.keyPrefix}...) • Rate limit 120 req/min.';
                   });
                 },
-                icon: const Icon(Icons.vpn_key_outlined, size: 15),
-                label: const Text('Issue Scoped API Key', style: TextStyle(fontSize: 11.5)),
+                icon: const Icon(Icons.vpn_key_outlined, size: 16),
+                label: const Text(
+                  'Issue Scoped API Key',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('register_and_test_webhook_btn'),
@@ -113,7 +151,10 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
                     businessId: widget.businessId,
                     targetName: 'SAP / PowerBI Warehouse Hook',
                     endpointUrl: 'example.com',
-                    subscribedEvents: const {'gl.journal_posted', 'sale.completed'},
+                    subscribedEvents: const {
+                      'gl.journal_posted',
+                      'sale.completed',
+                    },
                     registeredBy: widget.bossName,
                   );
                   final sent = await EnterpriseApiIntegrationHub.dispatchEvent(
@@ -123,11 +164,15 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusMsg = 'DEMO ONLY: Registered local record ${wh.webhookId}; logged ${sent.length} simulated HMAC-SHA256 event(s). No request was sent.';
+                    _statusMsg =
+                        'DEMO ONLY: Registered local record ${wh.webhookId}; logged ${sent.length} simulated HMAC-SHA256 event(s). No request was sent.';
                   });
                 },
-                icon: const Icon(Icons.webhook_outlined, size: 15),
-                label: const Text('Register & Test HMAC Webhook', style: TextStyle(fontSize: 11.5)),
+                icon: const Icon(Icons.webhook_outlined, size: 16),
+                label: const Text(
+                  'Register & Test HMAC Webhook',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -138,12 +183,16 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.amber.withValues(alpha: 0.16),
+                color: TmgColors.executiveGold.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 _statusMsg!,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F294A),
+                ),
               ),
             ),
           ],
@@ -160,7 +209,14 @@ class _EnterpriseApiIntegrationHubCardState extends State<EnterpriseApiIntegrati
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text('$label: $val', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+      child: Text(
+        '$label: $val',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
     );
   }
 }

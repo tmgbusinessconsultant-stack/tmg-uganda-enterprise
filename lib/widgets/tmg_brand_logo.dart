@@ -1,21 +1,14 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
-enum TmgBrandVariant {
-  consultingDark,
-  consultingLight,
-  suiteDark,
-  suiteLight,
-}
+import '../core/theme/app_theme.dart';
+
+enum TmgBrandVariant { consultingDark, consultingLight, suiteDark, suiteLight }
 
 class TmgGlobeEmblem extends StatelessWidget {
   final double size;
   final bool darkBackground;
 
-  const TmgGlobeEmblem({
-    super.key,
-    this.size = 40,
-    this.darkBackground = true,
-  });
+  const TmgGlobeEmblem({super.key, this.size = 40, this.darkBackground = true});
 
   @override
   Widget build(BuildContext context) {
@@ -23,15 +16,17 @@ class TmgGlobeEmblem extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: darkBackground ? const Color(0xFF0A192F) : Colors.white,
+        color: darkBackground ? const Color(0xFF0A192F) : TmgColors.onBrand,
         borderRadius: BorderRadius.circular(size * 0.24),
         border: Border.all(
-          color: darkBackground ? const Color(0xFFD4AF37) : const Color(0xFF0A192F),
+          color: darkBackground
+              ? const Color(0xFFD4AF37)
+              : const Color(0xFF0A192F),
           width: size >= 36 ? 1.6 : 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
+            color: TmgColors.textPrimary.withValues(alpha: 0.22),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -56,13 +51,17 @@ class _TmgGlobeSwooshPainter extends CustomPainter {
     final radius = w * 0.30;
 
     final globeStroke = Paint()
-      ..color = darkBackground ? Colors.white : const Color(0xFF0A192F)
+      ..color = darkBackground ? TmgColors.onBrand : const Color(0xFF0A192F)
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.045;
 
     canvas.drawCircle(center, radius, globeStroke);
     canvas.drawOval(
-      Rect.fromCenter(center: center, width: radius * 1.05, height: radius * 2.0),
+      Rect.fromCenter(
+        center: center,
+        width: radius * 1.05,
+        height: radius * 2.0,
+      ),
       globeStroke..strokeWidth = w * 0.032,
     );
     canvas.drawLine(
@@ -113,17 +112,19 @@ class TmgBrandLogo extends StatelessWidget {
   });
 
   bool get _isDark =>
-      variant == TmgBrandVariant.consultingDark || variant == TmgBrandVariant.suiteDark;
+      variant == TmgBrandVariant.consultingDark ||
+      variant == TmgBrandVariant.suiteDark;
 
   bool get _isConsultingPrimary =>
-      variant == TmgBrandVariant.consultingDark || variant == TmgBrandVariant.consultingLight;
+      variant == TmgBrandVariant.consultingDark ||
+      variant == TmgBrandVariant.consultingLight;
 
   @override
   Widget build(BuildContext context) {
     final emblem = TmgGlobeEmblem(size: size, darkBackground: _isDark);
     if (!showWordmark) return emblem;
 
-    final primaryColor = _isDark ? Colors.white : const Color(0xFF0A192F);
+    final primaryColor = _isDark ? TmgColors.onBrand : const Color(0xFF0A192F);
     const goldColor = Color(0xFFD4AF37);
 
     return Row(
@@ -146,12 +147,24 @@ class TmgBrandLogo extends StatelessWidget {
                   ),
                   children: _isConsultingPrimary
                       ? [
-                          TextSpan(text: 'TMG Business ', style: TextStyle(color: primaryColor)),
-                          const TextSpan(text: 'Consulting', style: TextStyle(color: goldColor)),
+                          TextSpan(
+                            text: 'TMG Business ',
+                            style: TextStyle(color: primaryColor),
+                          ),
+                          const TextSpan(
+                            text: 'Consulting',
+                            style: TextStyle(color: goldColor),
+                          ),
                         ]
                       : [
-                          TextSpan(text: 'TMG Business ', style: TextStyle(color: primaryColor)),
-                          const TextSpan(text: 'Suite', style: TextStyle(color: goldColor)),
+                          TextSpan(
+                            text: 'TMG Business ',
+                            style: TextStyle(color: primaryColor),
+                          ),
+                          const TextSpan(
+                            text: 'Suite',
+                            style: TextStyle(color: goldColor),
+                          ),
                         ],
                 ),
               ),
@@ -162,9 +175,11 @@ class TmgBrandLogo extends StatelessWidget {
                         : 'by TMG Business Consulting'),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: _isDark ? Colors.white70 : Colors.black54,
+                  color: _isDark
+                      ? TmgColors.onBrandMuted
+                      : TmgColors.textSecondary,
                   fontWeight: FontWeight.w600,
-                  fontSize: 10,
+                  fontSize: 11,
                 ),
               ),
             ],

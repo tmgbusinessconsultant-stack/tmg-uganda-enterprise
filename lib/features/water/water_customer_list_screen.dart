@@ -43,7 +43,7 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
       return Scaffold(
         appBar: AppBar(
           backgroundColor: TmgColors.primaryNavy,
-          foregroundColor: Colors.white,
+          foregroundColor: TmgColors.onBrand,
           title: const Text('Sector Module Restricted'),
         ),
         body: const Center(
@@ -52,7 +52,7 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
             child: Text(
               'Water Utility Provider tools are only available for registered Water Utility companies. To record your business water or electricity bills, use Expenses -> Utilities.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
         ),
@@ -68,10 +68,10 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
         return Scaffold(
           appBar: AppBar(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             title: Text(
               'Water Customers (${customers.length})',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             actions: [
               IconButton(
@@ -117,7 +117,7 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
           ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: TmgColors.executiveGreen,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -211,13 +211,13 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
                             child: ListTile(
                               leading: const CircleAvatar(
                                 backgroundColor: TmgColors.primaryNavy,
-                                foregroundColor: Colors.white,
-                                child: Icon(Icons.water_drop, size: 18),
+                                foregroundColor: TmgColors.onBrand,
+                                child: Icon(Icons.water_drop, size: 20),
                               ),
                               title: Text(
                                 '${c.fullName} (${c.customerCode})',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               subtitle: Text(
@@ -229,7 +229,7 @@ class _WaterCustomerListScreenState extends State<WaterCustomerListScreen> {
                                   c.status.label,
                                   style: const TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),

@@ -81,10 +81,12 @@ class EnterpriseSsoService {
 
       final rawRoles = claims['roles'];
       final claimRoles = <String>{
-        if (rawRoles is List) ...rawRoles.map((r) => r.toString().toLowerCase()),
+        if (rawRoles is List)
+          ...rawRoles.map((r) => r.toString().toLowerCase()),
         if (claims['role'] is String) (claims['role'] as String).toLowerCase(),
       };
-      final isSuperAdmin = claims['admin'] == true ||
+      final isSuperAdmin =
+          claims['admin'] == true ||
           claimRoles.contains('admin') ||
           claimRoles.contains('super_admin') ||
           email.toLowerCase() == 'info@tmgbusinessconsulting.com';
@@ -112,7 +114,8 @@ class EnterpriseSsoService {
         final bossLower = b.bossName.trim().toLowerCase();
         final phoneLower = b.phone.trim().toLowerCase();
         final isBossMatch =
-            (lowerEmail.isNotEmpty && (phoneLower == lowerEmail || bossLower == lowerEmail)) ||
+            (lowerEmail.isNotEmpty &&
+                (phoneLower == lowerEmail || bossLower == lowerEmail)) ||
             (lowerName.isNotEmpty && bossLower == lowerName);
         if (isBossMatch) {
           final ok = store.loginAsBossWithTrustedAuth(
@@ -146,8 +149,12 @@ class EnterpriseSsoService {
                 (lowerName.isNotEmpty && workerLower == lowerName) ||
                 (lowerEmail.isNotEmpty && workerLower == lowerEmail);
             if (isWorkerMatch) {
-              final staffRole = const {'WORKER', 'SUPERVISOR', 'MANAGER'}
-                      .contains(w.role.trim().toUpperCase())
+              final staffRole =
+                  const {
+                    'WORKER',
+                    'SUPERVISOR',
+                    'MANAGER',
+                  }.contains(w.role.trim().toUpperCase())
                   ? w.role.trim().toUpperCase()
                   : 'WORKER';
               store.loginAsServerActor(
@@ -162,7 +169,8 @@ class EnterpriseSsoService {
                 actorName: w.name,
                 actorRole: staffRole,
                 action: 'ENTERPRISE_SSO_STAFF_LOGIN',
-                details: 'Staff ($staffRole) signed in via $label ($email) at ${br.name}',
+                details:
+                    'Staff ($staffRole) signed in via $label ($email) at ${br.name}',
               );
               return EnterpriseSsoResult(
                 success: true,

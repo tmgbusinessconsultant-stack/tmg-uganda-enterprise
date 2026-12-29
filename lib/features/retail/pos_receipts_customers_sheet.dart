@@ -12,6 +12,8 @@ import '../../models/pos_receipt_model.dart';
 import '../../services/exports/receipt_print_service.dart';
 import '../../services/offline/tmg_store.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class PosReceiptsAndCustomersSheet extends StatefulWidget {
   final TmgStore store;
   final String branchId;
@@ -192,10 +194,9 @@ class _PosReceiptsAndCustomersSheetState
                 }
                 Navigator.pop(dCtx);
                 setState(() {});
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Return processed for ${r.receiptNumber}.'),
-                  ),
+                TmgMessenger.info(
+                  context,
+                  'Return processed for ${r.receiptNumber}.',
                 );
               },
               child: const Text('Confirm Return'),
@@ -282,10 +283,9 @@ class _PosReceiptsAndCustomersSheetState
               );
               Navigator.pop(ctx);
               setState(() {});
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Brand & customer message templates updated!'),
-                ),
+              TmgMessenger.info(
+                context,
+                'Brand & customer message templates updated!',
               );
             },
             child: const Text('Save Wording'),
@@ -613,14 +613,17 @@ class _PosReceiptsAndCustomersSheetState
               Text(
                 'Outstanding Credit Balance: ${widget.store.formatMoney(cust.creditBalanceUGX)}',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.deepOrange,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.warning,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Days Outstanding: ${_daysOutstanding(cust)}d \u2022 Risk: ${_riskLabel(cust)}',
-                style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: TmgColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -640,7 +643,7 @@ class _PosReceiptsAndCustomersSheetState
                   inlineError!,
                   style: const TextStyle(
                     color: TmgColors.statusRed,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
@@ -655,7 +658,7 @@ class _PosReceiptsAndCustomersSheetState
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.executiveGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
@@ -749,7 +752,7 @@ class _PosReceiptsAndCustomersSheetState
                 const Expanded(
                   child: Text(
                     'RECEIPTS & CUSTOMER CREDIT',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -767,18 +770,15 @@ class _PosReceiptsAndCustomersSheetState
                 TextButton.icon(
                   onPressed: _showAiCustomerReplyCopilotDialog,
                   icon: const Icon(Icons.auto_awesome, size: 16),
-                  label: const Text(
-                    'AI Reply',
-                    style: TextStyle(fontSize: 11.5),
-                  ),
+                  label: const Text('AI Reply', style: TextStyle(fontSize: 12)),
                 ),
                 if (isBossOrManager)
                   TextButton.icon(
                     onPressed: _showBrandInteractionPolicyDialog,
-                    icon: const Icon(Icons.edit_note, size: 17),
+                    icon: const Icon(Icons.edit_note, size: 16),
                     label: const Text(
                       'Brand Wording',
-                      style: TextStyle(fontSize: 11.5),
+                      style: TextStyle(fontSize: 12),
                     ),
                   ),
               ],
@@ -794,7 +794,7 @@ class _PosReceiptsAndCustomersSheetState
                       'Receipts (${receipts.length})',
                       maxLines: 1,
                       softWrap: false,
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                   ButtonSegment(
@@ -804,7 +804,7 @@ class _PosReceiptsAndCustomersSheetState
                       'Customers & Credit ($debtorCount due)',
                       maxLines: 1,
                       softWrap: false,
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                   if (isBossOrManager)
@@ -815,7 +815,7 @@ class _PosReceiptsAndCustomersSheetState
                         'Delivery Center',
                         maxLines: 1,
                         softWrap: false,
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                 ],
@@ -861,7 +861,7 @@ class _PosReceiptsAndCustomersSheetState
                             seg[1],
                             style: const TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           onSelected: (_) => setState(() => _segment = seg[0]),
@@ -896,7 +896,7 @@ class _PosReceiptsAndCustomersSheetState
                                   title: Text(
                                     '${r.receiptNumber} \u2022 ${widget.store.formatMoney(r.finalTotalUGX)}',
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -1075,14 +1075,9 @@ class _PosReceiptsAndCustomersSheetState
                                                         }
                                                         Navigator.pop(dCtx);
                                                         setState(() {});
-                                                        ScaffoldMessenger.of(
+                                                        TmgMessenger.info(
                                                           context,
-                                                        ).showSnackBar(
-                                                          SnackBar(
-                                                            content: Text(
-                                                              'Receipt ${r.receiptNumber} voided.',
-                                                            ),
-                                                          ),
+                                                          'Receipt ${r.receiptNumber} voided.',
                                                         );
                                                       },
                                                       child: const Text(
@@ -1100,8 +1095,8 @@ class _PosReceiptsAndCustomersSheetState
                                           label: Text(
                                             r.status.name.toUpperCase(),
                                             style: const TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                           ),
                                           visualDensity: VisualDensity.compact,
@@ -1138,21 +1133,21 @@ class _PosReceiptsAndCustomersSheetState
                                         leading: CircleAvatar(
                                           backgroundColor:
                                               c.creditBalanceUGX > 0
-                                              ? Colors.deepOrange
+                                              ? TmgColors.warning
                                               : TmgColors.primaryNavy,
                                           child: Text(
                                             c.name.isNotEmpty
                                                 ? c.name[0].toUpperCase()
                                                 : 'C',
                                             style: const TextStyle(
-                                              color: Colors.white,
+                                              color: TmgColors.onBrand,
                                             ),
                                           ),
                                         ),
                                         title: Text(
                                           '${c.name}${c.phone.isNotEmpty ? " (${c.phone})" : ""}',
                                           style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                         subtitle: Text(
@@ -1160,13 +1155,13 @@ class _PosReceiptsAndCustomersSheetState
                                               ? 'Balance: ${widget.store.formatMoney(c.creditBalanceUGX)} \u2022 Outstanding: ${daysOut}d \u2022 Risk: $risk\nLast Visit: ${DateFormat('dd MMM yyyy').format(c.lastVisitAt)} \u2022 Total Paid: ${widget.store.formatMoney(c.totalSpentUGX)}'
                                               : 'Visits: ${c.visitCount} \u2022 Total Paid: ${widget.store.formatMoney(c.totalSpentUGX)} \u2022 Status: Settled',
                                           style: TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: 12,
                                             color: c.creditBalanceUGX > 0
-                                                ? Colors.deepOrange.shade900
-                                                : Colors.black87,
+                                                ? TmgColors.warning
+                                                : TmgColors.textPrimary,
                                             fontWeight: c.creditBalanceUGX > 0
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
+                                                ? FontWeight.w700
+                                                : FontWeight.w400,
                                           ),
                                         ),
                                         isThreeLine: c.creditBalanceUGX > 0,
@@ -1175,7 +1170,8 @@ class _PosReceiptsAndCustomersSheetState
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor:
                                                       TmgColors.executiveGreen,
-                                                  foregroundColor: Colors.white,
+                                                  foregroundColor:
+                                                      TmgColors.onBrand,
                                                   padding:
                                                       const EdgeInsets.symmetric(
                                                         horizontal: 10,
@@ -1186,13 +1182,13 @@ class _PosReceiptsAndCustomersSheetState
                                                     _showCollectCreditDialog(c),
                                                 icon: const Icon(
                                                   Icons.payments,
-                                                  size: 15,
+                                                  size: 16,
                                                 ),
                                                 label: const Text(
                                                   'Collect',
                                                   style: TextStyle(
-                                                    fontSize: 11.5,
-                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
                                               )
@@ -1230,7 +1226,7 @@ class _PosReceiptsAndCustomersSheetState
                                             'CUSTOMER ACTION LOG - DELIVERY NOT CONFIRMED',
                                             style: TextStyle(
                                               color: TmgColors.accentGold,
-                                              fontWeight: FontWeight.w900,
+                                              fontWeight: FontWeight.w800,
                                               fontSize: 12,
                                             ),
                                           ),
@@ -1242,45 +1238,46 @@ class _PosReceiptsAndCustomersSheetState
                                               Text(
                                                 'Actions Today: ${stats['messagesToday']}',
                                                 style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 11.5,
+                                                  color: TmgColors.onBrand,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 12,
                                                 ),
                                               ),
                                               Text(
                                                 'WhatsApp Actions: ${stats['whatsappSent']}',
                                                 style: const TextStyle(
-                                                  color: Colors.greenAccent,
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 11.5,
+                                                  color: TmgColors.positive,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 12,
                                                 ),
                                               ),
                                               Text(
                                                 'SMS Actions: ${stats['smsSent']}',
                                                 style: const TextStyle(
-                                                  color: Colors.cyanAccent,
-                                                  fontSize: 11.5,
+                                                  color: TmgColors.info,
+                                                  fontSize: 12,
                                                 ),
                                               ),
                                               Text(
                                                 'PDF Actions: ${stats['pdfReceipts']}',
                                                 style: const TextStyle(
-                                                  color: Colors.amberAccent,
-                                                  fontSize: 11.5,
+                                                  color:
+                                                      TmgColors.executiveGold,
+                                                  fontSize: 12,
                                                 ),
                                               ),
                                               Text(
                                                 'Logged Failure Rate: ${stats['failedDeliveryPercent']}%',
                                                 style: const TextStyle(
-                                                  color: Colors.orangeAccent,
-                                                  fontSize: 11.5,
+                                                  color: TmgColors.warning,
+                                                  fontSize: 12,
                                                 ),
                                               ),
                                               Text(
                                                 'Synthetic Latency (demo): ${stats['avgDeliveryMs']}ms',
                                                 style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontSize: 11.5,
+                                                  color: TmgColors.onBrandMuted,
+                                                  fontSize: 12,
                                                 ),
                                               ),
                                             ],
@@ -1289,8 +1286,8 @@ class _PosReceiptsAndCustomersSheetState
                                           const Text(
                                             'Local action records only. WhatsApp/SMS delivery is not confirmed; latency is simulated.',
                                             style: TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 10.5,
+                                              color: TmgColors.onBrandMuted,
+                                              fontSize: 11,
                                             ),
                                           ),
                                         ],
@@ -1328,7 +1325,7 @@ class _PosReceiptsAndCustomersSheetState
                                               title: Text(
                                                 '${m.channel} \u2022 ${m.templateUsed} -> ${m.recipient}',
                                                 style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
+                                                  fontWeight: FontWeight.w700,
                                                   fontSize: 12,
                                                 ),
                                               ),

@@ -133,7 +133,7 @@ class MarketingUnicodeGraphicRenderer {
       text: headlineText,
       top: height * 0.24,
       fontSize: (width * 0.054).clamp(22.0, 62.0),
-      weight: FontWeight.w900,
+      weight: FontWeight.w800,
       color: const Color(0xFFFFFFFF),
       maxLines: 3,
     );

@@ -119,7 +119,7 @@ class ProductPhotoHelper {
       return const _ProductVisualSpec(
         icon: Icons.coffee_rounded,
         primary: Color(0xFF78350F),
-        secondary: Color(0xFFD97706),
+        secondary: TmgColors.warning,
         tag: 'CAFE',
       );
     }
@@ -187,7 +187,7 @@ class ProductPhotoHelper {
       return const _ProductVisualSpec(
         icon: Icons.receipt_long_rounded,
         primary: Color(0xFF334155),
-        secondary: Color(0xFF64748B),
+        secondary: TmgColors.statusGrey,
         tag: 'POS',
       );
     }
@@ -294,7 +294,7 @@ class ProductPhotoHelper {
         text.contains('rent')) {
       return const _ProductVisualSpec(
         icon: Icons.account_balance_rounded,
-        primary: Color(0xFF0F294A),
+        primary: TmgColors.brand,
         secondary: Color(0xFF1E40AF),
         tag: 'ACCT',
       );
@@ -320,7 +320,7 @@ class ProductPhotoHelper {
       final bytes = _decodeDataUri(clean);
       if (bytes != null && bytes.isNotEmpty) {
         return ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           child: Image.memory(
             bytes,
             width: size,
@@ -336,7 +336,7 @@ class ProductPhotoHelper {
     }
     if (clean.startsWith('http://') || clean.startsWith('https://')) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Image.network(
           clean,
           width: size,
@@ -363,7 +363,7 @@ class ProductPhotoHelper {
           end: Alignment.bottomRight,
           colors: [spec.primary, spec.secondary],
         ),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: spec.primary.withValues(alpha: 0.22),
@@ -383,11 +383,11 @@ class ProductPhotoHelper {
               height: size * 0.45,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.14),
+                color: TmgColors.onBrand.withValues(alpha: 0.14),
               ),
             ),
           ),
-          Icon(spec.icon, color: Colors.white, size: size * 0.48),
+          Icon(spec.icon, color: TmgColors.onBrand, size: size * 0.48),
         ],
       ),
     );
@@ -448,7 +448,7 @@ class ProductPhotoHelper {
           colors: [spec.primary, spec.secondary],
         ),
       ),
-      child: Icon(spec.icon, color: Colors.white, size: 44),
+      child: Icon(spec.icon, color: TmgColors.onBrand, size: 44),
     );
   }
 }

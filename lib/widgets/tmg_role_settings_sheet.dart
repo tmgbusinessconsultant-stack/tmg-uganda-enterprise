@@ -14,6 +14,8 @@ import '../core/constants/business_types.dart';
 import '../core/theme/app_theme.dart';
 import '../services/offline/tmg_store.dart';
 
+import 'tmg_messenger.dart';
+
 class TmgRoleSettingsSheet extends StatefulWidget {
   final TmgStore store;
   const TmgRoleSettingsSheet({super.key, required this.store});
@@ -102,8 +104,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   child: Text(
                     'APP & SECURITY SETTINGS ($role)',
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
                     ),
                   ),
                 ),
@@ -118,7 +120,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
             // 1. WORKER POS SETTINGS (Workers CANNOT change PINs \u2014 Boss controls all Worker PINs)
             if (role == 'WORKER') ...[
               Card(
-                color: Colors.blueGrey.shade50,
+                color: TmgColors.bgLight,
                 child: ListTile(
                   leading: const Icon(
                     Icons.badge,
@@ -126,7 +128,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   ),
                   title: Text(
                     'Cashier: ${widget.store.loggedInUserName}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
                     'Business: ${biz.bossName} (${config.title})\nSecurity Note: Worker PINs are managed strictly by your Boss.',
@@ -138,9 +140,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'POS TERMINAL PREFERENCES',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               SwitchListTile(
@@ -180,15 +182,15 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'COMPANY DEFAULT CURRENCY (SINGLE SOURCE)',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 6),
               const Text(
                 'All branches, supplier orders, POS, payroll & expenses inherit this currency. Historical records retain their original currency code.',
-                style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
@@ -295,9 +297,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'BUSINESS SECTOR & WORKSPACE',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -342,8 +344,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                             child: Text(
                               'Industry Sector Migration Review',
                               style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
@@ -360,7 +362,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                                 'Switching from ${fromCfg.title} to ${toCfg.title}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                   color: TmgColors.primaryNavy,
                                 ),
                               ),
@@ -377,10 +379,10 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: Colors.amber.shade50,
+                                    color: TmgColors.warningSurface,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: Colors.amber.shade400,
+                                      color: TmgColors.warning,
                                     ),
                                   ),
                                   child: Column(
@@ -391,8 +393,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                                         'IMPACT & COMPATIBILITY NOTES:',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.amber,
+                                          fontWeight: FontWeight.w800,
+                                          color: TmgColors.executiveGold,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -404,7 +406,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                                           child: Text(
                                             '• $w',
                                             style: const TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ),
@@ -418,7 +420,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                                 'All financial ledgers, staff PINs, Power BI exports, and audit logs remain intact.',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.black54,
+                                  color: TmgColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -433,7 +435,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.primaryNavy,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: () => Navigator.pop(dCtx, true),
                           child: const Text('Approve & Migrate'),
@@ -455,15 +457,15 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'BOSS SECURITY PIN',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Update your 4-digit Boss PIN below. To change or revoke a Worker\'s PIN when staff leave, open Dashboard \u2192 Branches & Team.',
-                style: TextStyle(fontSize: 11, color: Colors.black54),
+                style: TextStyle(fontSize: 11, color: TmgColors.textSecondary),
               ),
               const SizedBox(height: 14),
               Row(
@@ -499,25 +501,21 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () {
                       final ok = widget.store.updateBossPin(_pinCtrl.text);
                       if (!ok) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            backgroundColor: TmgColors.statusRed,
-                            content: Text('Enter a valid 4-digit numeric PIN!'),
-                          ),
+                        TmgMessenger.error(
+                          context,
+                          'Enter a valid 4-digit numeric PIN!',
                         );
                         return;
                       }
                       _pinCtrl.clear();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          backgroundColor: TmgColors.statusGreen,
-                          content: Text('Boss PIN updated successfully!'),
-                        ),
+                      TmgMessenger.success(
+                        context,
+                        'Boss PIN updated successfully!',
                       );
                     },
                     child: const Text('Update PIN'),
@@ -528,9 +526,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'POS & RECEIPT DEFAULTS',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               SwitchListTile(
@@ -545,20 +543,20 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 },
               ),
               Card(
-                color: Colors.indigo.shade50,
+                color: TmgColors.infoSurface,
                 child: ListTile(
                   dense: true,
                   title: Text(
                     'Subscription: ${biz.planName}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
                     'Fee: ${widget.store.formatMoneyForCurrency(biz.monthlyFeeUGX, biz.currencyCode)}/mo \u2022 Balance Due: ${widget.store.formatMoneyForCurrency(biz.balanceRemainingUGX, biz.currencyCode)}',
                   ),
                   trailing: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo.shade700,
-                      foregroundColor: Colors.white,
+                      backgroundColor: TmgColors.info,
+                      foregroundColor: TmgColors.onBrand,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 8,
@@ -566,12 +564,12 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                     ),
                     onPressed: () =>
                         _openGlobalSubscriptionCheckout(context, biz),
-                    icon: const Icon(Icons.rocket_launch, size: 15),
+                    icon: const Icon(Icons.rocket_launch, size: 16),
                     label: const Text(
                       'Upgrade / Pay',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -583,9 +581,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'GLOBAL DEFAULT COUNTRY & CURRENCY (NEW CLIENT DEFAULTS)',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -714,9 +712,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               Text(
                 'TMG GLOBAL HQ MASTER SECURITY',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -754,27 +752,23 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () {
                       final ok = widget.store.updateAdminMasterPin(
                         _pinCtrl.text,
                       );
                       if (!ok) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            backgroundColor: TmgColors.statusRed,
-                            content: Text('Enter 4 to 6 numeric digits!'),
-                          ),
+                        TmgMessenger.error(
+                          context,
+                          'Enter 4 to 6 numeric digits!',
                         );
                         return;
                       }
                       _pinCtrl.clear();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          backgroundColor: TmgColors.statusGreen,
-                          content: Text('TMG Master Admin PIN updated!'),
-                        ),
+                      TmgMessenger.success(
+                        context,
+                        'TMG Master Admin PIN updated!',
                       );
                     },
                     child: const Text('Save PIN'),
@@ -786,15 +780,15 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'LIVE CLOUD AI GATEWAY (SERVER-MANAGED GEMINI 3.5)',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Live AI runs securely via the authenticated Render Cloud Gateway (gemini-3.5-flash-lite). Optional local override key below is only needed for standalone offline-gateway diagnostics.',
-                style: TextStyle(fontSize: 11, color: Colors.black54),
+                style: TextStyle(fontSize: 11, color: TmgColors.textSecondary),
               ),
               const SizedBox(height: 14),
               Row(
@@ -829,19 +823,15 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.statusGreen,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () {
                       widget.store.updateGeminiApiKey(_geminiCtrl.text);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusGreen,
-                          content: Text(
-                            widget.store.geminiApiKey.isEmpty
-                                ? 'AI set to 100% Offline Sector Coach mode.'
-                                : 'Live Gemini AI Key saved! Online conversational AI active.',
-                          ),
-                        ),
+                      TmgMessenger.success(
+                        context,
+                        widget.store.geminiApiKey.isEmpty
+                            ? 'AI set to 100% Offline Sector Coach mode.'
+                            : 'Live Gemini AI Key saved! Online conversational AI active.',
                       );
                     },
                     child: const Text('Save Key'),
@@ -852,15 +842,15 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'LAUNCH TRIAL CONTROL (ENTERPRISE CAPPED AT 14 DAYS)',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Change launch trial days anytime (e.g. 30 at launch \u2192 14 \u2192 7). Enterprise Plan is automatically capped at 14 days max.',
-                style: TextStyle(fontSize: 11, color: Colors.black54),
+                style: TextStyle(fontSize: 11, color: TmgColors.textSecondary),
               ),
               const SizedBox(height: 14),
               Row(
@@ -888,7 +878,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: () {
                       final d = int.tryParse(_trialDaysCtrl.text.trim());
@@ -899,13 +889,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                         return;
                       }
                       widget.store.updateDefaultTrialDays(d);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusGreen,
-                          content: Text(
-                            'Launch Trial set to ${widget.store.defaultTrialDays} days (Enterprise max 14d).',
-                          ),
-                        ),
+                      TmgMessenger.success(
+                        context,
+                        'Launch Trial set to ${widget.store.defaultTrialDays} days (Enterprise max 14d).',
                       );
                     },
                     child: const Text('Save Days'),
@@ -916,9 +902,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
               const Text(
                 'LANDING PAGE, PUBLIC PRICING & CLIENT ADS',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  color: Colors.black54,
+                  color: TmgColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -1052,7 +1038,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.accentGold,
-                    foregroundColor: Colors.black,
+                    foregroundColor: TmgColors.textPrimary,
                   ),
                   onPressed: () {
                     widget.store.updateAdminCommercialConfig(
@@ -1066,19 +1052,15 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                       bossFee: double.tryParse(_bossFeeCtrl.text) ?? 0,
                       enterpriseFee: double.tryParse(_entFeeCtrl.text) ?? 149,
                     );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        backgroundColor: TmgColors.statusGreen,
-                        content: Text(
-                          'Landing page, subscription prices & client ads updated!',
-                        ),
-                      ),
+                    TmgMessenger.success(
+                      context,
+                      'Landing page, subscription prices & client ads updated!',
                     );
                   },
                   icon: const Icon(Icons.campaign),
                   label: const Text(
                     'PUBLISH LANDING, PRICES & ADS',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -1091,7 +1073,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   ),
                   title: const Text(
                     'Offline Hive & Cloud Sync Engine',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   subtitle: Text(
                     'Active Clients: ${widget.store.liveBusinesses.length} \u2022 Pending Offline Sync Items: ${widget.store.pendingSyncCount}',
@@ -1103,8 +1085,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
             const SizedBox(height: 12),
             Card(
               color: widget.store.isAppUpdateAvailable
-                  ? Colors.green.shade50
-                  : Colors.blueGrey.shade50,
+                  ? TmgColors.activeSurface
+                  : TmgColors.bgLight,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -1128,8 +1110,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                                 ? 'NEW APP UPDATE AVAILABLE (v${widget.store.latestCloudAppVersion})'
                                 : 'TMG App Version: v${TmgStore.installedAppVersion} (Up to Date)',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
                           ),
                         ),
@@ -1154,20 +1136,16 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () {
                               widget.store.setLatestCloudAppVersion(
                                 _appVerCtrl.text,
                               );
                               setState(() {});
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: TmgColors.statusGreen,
-                                  content: Text(
-                                    'Published cloud version v${_appVerCtrl.text.trim()}!',
-                                  ),
-                                ),
+                              TmgMessenger.success(
+                                context,
+                                'Published cloud version v${_appVerCtrl.text.trim()}!',
                               );
                             },
                             child: const Text('Publish'),
@@ -1184,7 +1162,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => launchUrl(
                               Uri.parse(AppReleaseConfig.androidApkUrl),
@@ -1193,7 +1171,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                             icon: const Icon(Icons.android, size: 16),
                             label: const Text(
                               'Update Android (.apk)',
-                              style: TextStyle(fontSize: 11.5),
+                              style: TextStyle(fontSize: 12),
                             ),
                           ),
                           OutlinedButton.icon(
@@ -1204,7 +1182,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                             icon: const Icon(Icons.desktop_windows, size: 16),
                             label: const Text(
                               'Update Windows (.zip)',
-                              style: TextStyle(fontSize: 11.5),
+                              style: TextStyle(fontSize: 12),
                             ),
                           ),
                         ],
@@ -1266,13 +1244,13 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.verified_user, color: Colors.indigo),
+                      const Icon(Icons.verified_user, color: TmgColors.info),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Upgrade / Renew Subscription ($currencyCode)',
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
                         ),
@@ -1314,8 +1292,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                     'AVAILABLE PAYMENT GATEWAYS ($currencyCode)',
                     style: const TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black54,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1324,8 +1302,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                     return Card(
                       elevation: isSelected ? 2 : 0,
                       color: isSelected
-                          ? Colors.indigo.shade50
-                          : Colors.grey.shade50,
+                          ? TmgColors.infoSurface
+                          : TmgColors.bgLight,
                       child: ListTile(
                         dense: true,
                         onTap: () =>
@@ -1335,8 +1313,8 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                               ? Icons.radio_button_checked
                               : Icons.radio_button_off,
                           color: isSelected
-                              ? Colors.indigo.shade700
-                              : Colors.grey,
+                              ? TmgColors.info
+                              : TmgColors.textMuted,
                         ),
                         title: Row(
                           children: [
@@ -1344,7 +1322,7 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                               child: Text(
                                 opt.title,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                 ),
                               ),
@@ -1356,15 +1334,15 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.green.shade700,
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: TmgColors.positive,
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Text(
                                   'RECOMMENDED',
                                   style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
+                                    color: TmgColors.onBrand,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -1392,19 +1370,16 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green.shade700,
-                      foregroundColor: Colors.white,
+                      backgroundColor: TmgColors.positive,
+                      foregroundColor: TmgColors.onBrand,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     onPressed: () {
                       final ref = refCtrl.text.trim().toUpperCase();
                       if (ref.length < 4) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Please enter a valid payment transaction reference.',
-                            ),
-                          ),
+                        TmgMessenger.info(
+                          context,
+                          'Please enter a valid payment transaction reference.',
                         );
                         return;
                       }
@@ -1422,13 +1397,9 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                       );
                       Navigator.pop(ctx);
                       setState(() {});
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Payment submitted via ${provider.displayName} ($ref)!',
-                          ),
-                          backgroundColor: Colors.green.shade800,
-                        ),
+                      TmgMessenger.success(
+                        context,
+                        'Payment submitted via ${provider.displayName} ($ref)!',
                       );
                     },
                     icon: const Icon(Icons.check_circle),

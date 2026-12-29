@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tmg_app/services/exports/tmg_pdf_text.dart';
 
 import 'pdf_unicode_theme_service.dart';
 
@@ -10,6 +11,7 @@ import 'package:printing/printing.dart';
 
 import '../../core/constants/business_types.dart';
 import '../../core/localization/language_governance_engine.dart';
+import '../../core/localization/tmg_doc_labels.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/business_model.dart';
 import '../../models/pos_receipt_model.dart';
@@ -104,7 +106,16 @@ class ReceiptPrintService {
     required BusinessModel business,
     required PosReceiptModel receipt,
     bool isGlobal = false,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
+    if (language == SupportedLanguage.arabic) {
+      return buildArabicRtlReceiptPdfBytes(
+        business: business,
+        receipt: receipt,
+        isGlobal: isGlobal,
+      );
+    }
+    final l = TmgDocLabels.of(language);
     final pdfTheme = await PdfUnicodeThemeService.loadTheme();
     final pdf = pw.Document(theme: pdfTheme);
     final config = BusinessTypeConfig.configs[business.businessType]!;
@@ -124,10 +135,10 @@ class ReceiptPrintService {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Center(
-                child: pw.Text(
+                child: TmgText(
                   business.isPersonal
-                      ? 'PERSONAL STATEMENT - ${brand.toUpperCase()}'
-                      : 'BUSINESS RECEIPT - ${brand.toUpperCase()}',
+                      ? '${l.personalStatement} - ${brand.toUpperCase()}'
+                      : '${l.receipt} - ${brand.toUpperCase()}',
                   style: pw.TextStyle(
                     fontWeight: pw.FontWeight.bold,
                     fontSize: 11,
@@ -135,7 +146,7 @@ class ReceiptPrintService {
                 ),
               ),
               pw.Center(
-                child: pw.Text(
+                child: TmgText(
                   business.isPersonal
                       ? 'My Wallet (Personal Ledger)'
                       : receipt.branchName,
@@ -143,29 +154,29 @@ class ReceiptPrintService {
                 ),
               ),
               pw.Center(
-                child: pw.Text(
+                child: TmgText(
                   '${config.title} | ${business.phone}',
                   style: const pw.TextStyle(fontSize: 8),
                 ),
               ),
               pw.Divider(),
-              pw.Text(
-                'Receipt: ${receipt.receiptNumber}',
+              TmgText(
+                '${l.receiptNo}: ${receipt.receiptNumber}',
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 9,
                 ),
               ),
-              pw.Text(
-                'Date: ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}',
+              TmgText(
+                '${l.date}: ${DateFormat('dd MMM yyyy HH:mm').format(receipt.createdAt)}',
                 style: const pw.TextStyle(fontSize: 8),
               ),
-              pw.Text(
-                'Served By: ${receipt.cashierName}',
+              TmgText(
+                '${l.servedBy}: ${receipt.cashierName}',
                 style: const pw.TextStyle(fontSize: 8),
               ),
-              pw.Text(
-                'Customer: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""}',
+              TmgText(
+                '${l.customer}: ${receipt.customerName}${receipt.customerPhone != null && receipt.customerPhone!.isNotEmpty ? " (${receipt.customerPhone})" : ""}',
                 style: const pw.TextStyle(fontSize: 8),
               ),
               pw.Divider(),
@@ -179,7 +190,7 @@ class ReceiptPrintService {
                         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                         children: [
                           pw.Expanded(
-                            child: pw.Text(
+                            child: TmgText(
                               '${line.quantity}x ${line.name}',
                               style: pw.TextStyle(
                                 fontSize: 9,
@@ -187,7 +198,7 @@ class ReceiptPrintService {
                               ),
                             ),
                           ),
-                          pw.Text(
+                          TmgText(
                             formatAmount(
                               line.lineTotalUGX,
                               isGlobal: isGlobal,
@@ -199,19 +210,19 @@ class ReceiptPrintService {
                       ),
                       if (line.batchNumber != null &&
                           line.batchNumber!.isNotEmpty)
-                        pw.Text(
-                          '  Batch: ${line.batchNumber}',
+                        TmgText(
+                          '  ${l.batch}: ${line.batchNumber}',
                           style: const pw.TextStyle(fontSize: 7),
                         ),
                       if (line.description != null &&
                           line.description!.trim().isNotEmpty)
-                        pw.Text(
+                        TmgText(
                           '  ${line.description!.trim()}',
                           style: const pw.TextStyle(fontSize: 7),
                         ),
                       if (line.expiryDate != null)
-                        pw.Text(
-                          '  Expiry: ${DateFormat('dd MMM yyyy').format(line.expiryDate!)}',
+                        TmgText(
+                          '  ${l.expiry}: ${DateFormat('dd MMM yyyy').format(line.expiryDate!)}',
                           style: const pw.TextStyle(fontSize: 7),
                         ),
                     ],
@@ -222,8 +233,11 @@ class ReceiptPrintService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text('Subtotal:', style: const pw.TextStyle(fontSize: 9)),
-                  pw.Text(
+                  TmgText(
+                    '${l.subtotal}:',
+                    style: const pw.TextStyle(fontSize: 9),
+                  ),
+                  TmgText(
                     formatAmount(
                       receipt.subtotalUGX,
                       isGlobal: isGlobal,
@@ -237,11 +251,11 @@ class ReceiptPrintService {
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text(
-                      'Discount (${receipt.discountLabel ?? "Off"}):',
+                    TmgText(
+                      '${l.discount} (${receipt.discountLabel ?? "Off"}):',
                       style: const pw.TextStyle(fontSize: 9),
                     ),
-                    pw.Text(
+                    TmgText(
                       '-${formatAmount(receipt.discountUGX, isGlobal: isGlobal, currencyCode: curr)}',
                       style: const pw.TextStyle(fontSize: 9),
                     ),
@@ -251,14 +265,14 @@ class ReceiptPrintService {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text(
-                    'TOTAL:',
+                  TmgText(
+                    '${l.total}:',
                     style: pw.TextStyle(
                       fontWeight: pw.FontWeight.bold,
                       fontSize: 13,
                     ),
                   ),
-                  pw.Text(
+                  TmgText(
                     formatAmount(
                       receipt.finalTotalUGX,
                       isGlobal: isGlobal,
@@ -272,8 +286,8 @@ class ReceiptPrintService {
                 ],
               ),
               pw.SizedBox(height: 3),
-              pw.Text(
-                'Payment: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (BALANCE DUE)" : " (PAID)"}',
+              TmgText(
+                '${l.payment}: ${receipt.paymentMethod.displayNameFor(isGlobal: isGlobal)}${receipt.isCreditSale ? " (${l.balanceDue})" : " (${l.paid})"}',
                 style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: 9,
@@ -281,14 +295,14 @@ class ReceiptPrintService {
               ),
               pw.Divider(),
               pw.Center(
-                child: pw.Text(
+                child: TmgText(
                   policy.receiptFooter,
                   textAlign: pw.TextAlign.center,
                   style: const pw.TextStyle(fontSize: 8),
                 ),
               ),
               pw.Center(
-                child: pw.Text(
+                child: TmgText(
                   'TMG Business Suite \u2022 by TMG Business Consulting',
                   style: const pw.TextStyle(fontSize: 7),
                 ),
@@ -305,11 +319,13 @@ class ReceiptPrintService {
     required BusinessModel business,
     required PosReceiptModel receipt,
     bool isGlobal = false,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
     final bytes = await buildReceiptPdfBytes(
       business: business,
       receipt: receipt,
       isGlobal: isGlobal,
+      language: language,
     );
     await Printing.layoutPdf(
       format: PdfPageFormat.roll80,
@@ -322,11 +338,13 @@ class ReceiptPrintService {
     required BusinessModel business,
     required PosReceiptModel receipt,
     bool isGlobal = false,
+    SupportedLanguage language = SupportedLanguage.english,
   }) async {
     final bytes = await buildReceiptPdfBytes(
       business: business,
       receipt: receipt,
       isGlobal: isGlobal,
+      language: language,
     );
     await Printing.sharePdf(
       bytes: bytes,
@@ -489,7 +507,7 @@ class ReceiptPrintService {
               children: [
                 pw.Directionality(
                   textDirection: pw.TextDirection.ltr,
-                  child: pw.Text(
+                  child: TmgText(
                     policy.brandDisplayName,
                     textAlign: pw.TextAlign.center,
                     style: pw.TextStyle(
@@ -500,7 +518,7 @@ class ReceiptPrintService {
                   ),
                 ),
                 pw.SizedBox(height: 2),
-                pw.Text(
+                TmgText(
                   'إيصال مبيعات رسمي',
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(
@@ -515,12 +533,12 @@ class ReceiptPrintService {
                   children: [
                     pw.Directionality(
                       textDirection: pw.TextDirection.ltr,
-                      child: pw.Text(
+                      child: TmgText(
                         receipt.receiptNumber,
                         style: pw.TextStyle(font: latinBold, fontSize: 9),
                       ),
                     ),
-                    pw.Text(
+                    TmgText(
                       'رقم الإيصال:',
                       style: pw.TextStyle(font: arabicFont, fontSize: 9),
                     ),
@@ -529,11 +547,11 @@ class ReceiptPrintService {
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text(
+                    TmgText(
                       receipt.customerName,
                       style: pw.TextStyle(font: arabicFont, fontSize: 9),
                     ),
-                    pw.Text(
+                    TmgText(
                       'العميل:',
                       style: pw.TextStyle(font: arabicFont, fontSize: 9),
                     ),
@@ -548,7 +566,7 @@ class ReceiptPrintService {
                       children: [
                         pw.Directionality(
                           textDirection: pw.TextDirection.ltr,
-                          child: pw.Text(
+                          child: TmgText(
                             formatAmount(
                               item.lineTotalUGX,
                               isGlobal: isGlobal,
@@ -558,7 +576,7 @@ class ReceiptPrintService {
                           ),
                         ),
                         pw.Expanded(
-                          child: pw.Text(
+                          child: TmgText(
                             '${item.quantity}x ${item.name}',
                             textAlign: pw.TextAlign.right,
                             style: pw.TextStyle(font: arabicFont, fontSize: 9),
@@ -573,7 +591,7 @@ class ReceiptPrintService {
                   children: [
                     pw.Directionality(
                       textDirection: pw.TextDirection.ltr,
-                      child: pw.Text(
+                      child: TmgText(
                         totalStr,
                         style: pw.TextStyle(
                           font: latinBold ?? arabicBold,
@@ -582,7 +600,7 @@ class ReceiptPrintService {
                         ),
                       ),
                     ),
-                    pw.Text(
+                    TmgText(
                       'الإجمالي المدفوع:',
                       style: pw.TextStyle(
                         font: arabicBold,
@@ -603,7 +621,7 @@ class ReceiptPrintService {
                   ),
                 ),
                 pw.SizedBox(height: 6),
-                pw.Text(
+                TmgText(
                   footerAr,
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(font: arabicFont, fontSize: 8),

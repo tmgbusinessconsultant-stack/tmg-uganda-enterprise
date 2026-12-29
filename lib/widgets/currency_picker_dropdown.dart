@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../core/utils/currency_service.dart';
 
 class CurrencyPickerDropdown extends StatelessWidget {
@@ -15,7 +16,8 @@ class CurrencyPickerDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final normalized = CurrencyService.allCurrencies.any((c) => c.code == value.toUpperCase())
+    final normalized =
+        CurrencyService.allCurrencies.any((c) => c.code == value.toUpperCase())
         ? value.toUpperCase()
         : 'USD';
 
@@ -33,7 +35,10 @@ class CurrencyPickerDropdown extends StatelessWidget {
               value: c.code,
               child: Text(
                 c.dropdownLabel,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -45,4 +50,3 @@ class CurrencyPickerDropdown extends StatelessWidget {
     );
   }
 }
-

@@ -21,34 +21,77 @@ class PersonalAutomationService {
   static String suggestCategory(String text, {String type = 'expense'}) {
     if (type == 'income') {
       final lower = text.toLowerCase();
-      if (lower.contains('salary') || lower.contains('payroll')) return 'Salary';
-      if (lower.contains('client') || lower.contains('invoice') || lower.contains('consult')) {
+      if (lower.contains('salary') || lower.contains('payroll')) {
+        return 'Salary';
+      }
+      if (lower.contains('client') ||
+          lower.contains('invoice') ||
+          lower.contains('consult')) {
         return 'Freelance & Consulting';
       }
-      if (lower.contains('dividend') || lower.contains('interest')) return 'Investments';
+      if (lower.contains('dividend') || lower.contains('interest')) {
+        return 'Investments';
+      }
       return 'Income';
     }
 
     final q = text.toLowerCase();
-    if (q.contains('uber') || q.contains('bolt') || q.contains('fuel') || q.contains('petrol') || q.contains('bus') || q.contains('flight') || q.contains('taxi') || q.contains('karwa')) {
+    if (q.contains('uber') ||
+        q.contains('bolt') ||
+        q.contains('fuel') ||
+        q.contains('petrol') ||
+        q.contains('bus') ||
+        q.contains('flight') ||
+        q.contains('taxi') ||
+        q.contains('karwa')) {
       return 'Transport';
     }
-    if (q.contains('supermarket') || q.contains('grocery') || q.contains('groceries') || q.contains('market') || q.contains('carrefour') || q.contains('shoprite') || q.contains('lulu') || q.contains('tesco')) {
+    if (q.contains('supermarket') ||
+        q.contains('grocery') ||
+        q.contains('groceries') ||
+        q.contains('market') ||
+        q.contains('carrefour') ||
+        q.contains('shoprite') ||
+        q.contains('lulu') ||
+        q.contains('tesco')) {
       return 'Groceries';
     }
-    if (q.contains('restaurant') || q.contains('cafe') || q.contains('coffee') || q.contains('lunch') || q.contains('dinner') || q.contains('pizza')) {
+    if (q.contains('restaurant') ||
+        q.contains('cafe') ||
+        q.contains('coffee') ||
+        q.contains('lunch') ||
+        q.contains('dinner') ||
+        q.contains('pizza')) {
       return 'Dining';
     }
-    if (q.contains('electric') || q.contains('water') || q.contains('internet') || q.contains('wifi') || q.contains('airtime') || q.contains('utility') || q.contains('kahramaa') || q.contains('umeme')) {
+    if (q.contains('electric') ||
+        q.contains('water') ||
+        q.contains('internet') ||
+        q.contains('wifi') ||
+        q.contains('airtime') ||
+        q.contains('utility') ||
+        q.contains('kahramaa') ||
+        q.contains('umeme')) {
       return 'Utilities';
     }
-    if (q.contains('rent') || q.contains('landlord') || q.contains('apartment') || q.contains('mortgage')) {
+    if (q.contains('rent') ||
+        q.contains('landlord') ||
+        q.contains('apartment') ||
+        q.contains('mortgage')) {
       return 'Housing & Rent';
     }
-    if (q.contains('pharmacy') || q.contains('hospital') || q.contains('clinic') || q.contains('doctor') || q.contains('dental')) {
+    if (q.contains('pharmacy') ||
+        q.contains('hospital') ||
+        q.contains('clinic') ||
+        q.contains('doctor') ||
+        q.contains('dental')) {
       return 'Healthcare';
     }
-    if (q.contains('netflix') || q.contains('spotify') || q.contains('cloud') || q.contains('subscription') || q.contains('software')) {
+    if (q.contains('netflix') ||
+        q.contains('spotify') ||
+        q.contains('cloud') ||
+        q.contains('subscription') ||
+        q.contains('software')) {
       return 'Subscriptions';
     }
     return 'General';

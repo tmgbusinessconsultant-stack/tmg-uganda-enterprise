@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../services/portal/external_partner_portal_engine.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class ExternalPartnerPortalCard extends StatefulWidget {
   final String businessId;
@@ -21,29 +24,39 @@ class _ExternalPartnerPortalCardState extends State<ExternalPartnerPortalCard> {
 
   @override
   Widget build(BuildContext context) {
-    final sessions = ExternalPartnerPortalEngine.sessionsForBusiness(widget.businessId);
-    final activities = ExternalPartnerPortalEngine.activitiesForBusiness(widget.businessId);
+    final sessions = ExternalPartnerPortalEngine.sessionsForBusiness(
+      widget.businessId,
+    );
+    final activities = ExternalPartnerPortalEngine.activitiesForBusiness(
+      widget.businessId,
+    );
 
     return Container(
       key: const Key('external_partner_portal_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.14)),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF0F294A).withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.public_outlined, size: 18, color: Color(0xFF0F294A)),
+              const Icon(
+                Icons.public_outlined,
+                size: 20,
+                color: Color(0xFF0F294A),
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'External Client & Supplier Self-Service Portal',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F294A),
                   ),
@@ -51,7 +64,11 @@ class _ExternalPartnerPortalCardState extends State<ExternalPartnerPortalCard> {
               ),
               Text(
                 '${sessions.length} Active Links • ${activities.length} Actions',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.positive,
+                ),
               ),
             ],
           ),
@@ -64,14 +81,15 @@ class _ExternalPartnerPortalCardState extends State<ExternalPartnerPortalCard> {
                 key: const ValueKey('issue_client_portal_btn'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0F294A),
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () async {
-                  final session = ExternalPartnerPortalEngine.issuePartnerSession(
-                    businessId: widget.businessId,
-                    partnerName: 'Al-Rayyan Enterprise Client',
-                    role: PartnerPortalRole.client,
-                  );
+                  final session =
+                      ExternalPartnerPortalEngine.issuePartnerSession(
+                        businessId: widget.businessId,
+                        partnerName: 'Al-Rayyan Enterprise Client',
+                        role: PartnerPortalRole.client,
+                      );
                   await ExternalPartnerPortalEngine.signContractExternally(
                     sessionToken: session.token,
                     contractTitle: 'Annual Supply & SLA Agreement',
@@ -79,20 +97,25 @@ class _ExternalPartnerPortalCardState extends State<ExternalPartnerPortalCard> {
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusMsg = 'Issued Client Portal (${session.token}) & verified external SHA-256 contract e-signature.';
+                    _statusMsg =
+                        'Issued Client Portal (${session.token}) & verified external SHA-256 contract e-signature.';
                   });
                 },
-                icon: const Icon(Icons.verified_outlined, size: 15),
-                label: const Text('Client Portal: E-Sign Contract', style: TextStyle(fontSize: 11.5)),
+                icon: const Icon(Icons.verified_outlined, size: 16),
+                label: const Text(
+                  'Client Portal: E-Sign Contract',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('issue_supplier_portal_btn'),
                 onPressed: () async {
-                  final session = ExternalPartnerPortalEngine.issuePartnerSession(
-                    businessId: widget.businessId,
-                    partnerName: 'Doha Cold-Chain Logistics',
-                    role: PartnerPortalRole.supplier,
-                  );
+                  final session =
+                      ExternalPartnerPortalEngine.issuePartnerSession(
+                        businessId: widget.businessId,
+                        partnerName: 'Doha Cold-Chain Logistics',
+                        role: PartnerPortalRole.supplier,
+                      );
                   await ExternalPartnerPortalEngine.uploadSupplierComplianceDocument(
                     sessionToken: session.token,
                     documentTitle: 'ISO-22000 Food & Pharma License',
@@ -100,11 +123,15 @@ class _ExternalPartnerPortalCardState extends State<ExternalPartnerPortalCard> {
                   );
                   if (!mounted) return;
                   setState(() {
-                    _statusMsg = 'Supplier Portal (${session.token}): Uploaded ISO-22000 compliance certificate.';
+                    _statusMsg =
+                        'Supplier Portal (${session.token}): Uploaded ISO-22000 compliance certificate.';
                   });
                 },
-                icon: const Icon(Icons.upload_file_outlined, size: 15),
-                label: const Text('Supplier Portal: Upload Cert', style: TextStyle(fontSize: 11.5)),
+                icon: const Icon(Icons.upload_file_outlined, size: 16),
+                label: const Text(
+                  'Supplier Portal: Upload Cert',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -115,7 +142,10 @@ class _ExternalPartnerPortalCardState extends State<ExternalPartnerPortalCard> {
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
                   '• [${a.actionType}] ${a.partnerName}: ${a.referenceTitle}',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E293B)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF1E293B),
+                  ),
                 ),
               );
             }),
@@ -127,12 +157,16 @@ class _ExternalPartnerPortalCardState extends State<ExternalPartnerPortalCard> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: TmgColors.positive.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 _statusMsg!,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F294A),
+                ),
               ),
             ),
           ],

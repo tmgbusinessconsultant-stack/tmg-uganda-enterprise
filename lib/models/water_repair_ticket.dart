@@ -26,13 +26,7 @@ extension WaterRepairCategoryX on WaterRepairCategory {
   }
 }
 
-enum WaterRepairStatus {
-  open,
-  assigned,
-  inProgress,
-  resolved,
-  closed,
-}
+enum WaterRepairStatus { open, assigned, inProgress, resolved, closed }
 
 extension WaterRepairStatusX on WaterRepairStatus {
   String get label {
@@ -119,24 +113,24 @@ class WaterRepairTicket {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'ticketNumber': ticketNumber,
-        'companyId': companyId,
-        'branchId': branchId,
-        'customerId': customerId,
-        'customerName': customerName,
-        'meterNumber': meterNumber,
-        'zoneName': zoneName,
-        'category': category.index,
-        'description': description,
-        'assignedTechnician': assignedTechnician,
-        'materialsCost': materialsCost,
-        'currencyCode': currencyCode,
-        'status': status.index,
-        'resolutionNotes': resolutionNotes,
-        'createdAt': createdAt.toIso8601String(),
-        'resolvedAt': resolvedAt?.toIso8601String(),
-      };
+    'id': id,
+    'ticketNumber': ticketNumber,
+    'companyId': companyId,
+    'branchId': branchId,
+    'customerId': customerId,
+    'customerName': customerName,
+    'meterNumber': meterNumber,
+    'zoneName': zoneName,
+    'category': category.index,
+    'description': description,
+    'assignedTechnician': assignedTechnician,
+    'materialsCost': materialsCost,
+    'currencyCode': currencyCode,
+    'status': status.index,
+    'resolutionNotes': resolutionNotes,
+    'createdAt': createdAt.toIso8601String(),
+    'resolvedAt': resolvedAt?.toIso8601String(),
+  };
 
   factory WaterRepairTicket.fromMap(Map<String, dynamic> m) {
     final cIdx = (m['category'] as num?)?.toInt() ?? 0;
@@ -150,15 +144,21 @@ class WaterRepairTicket {
       customerName: (m['customerName'] as String?) ?? '',
       meterNumber: (m['meterNumber'] as String?) ?? '',
       zoneName: (m['zoneName'] as String?) ?? 'General Zone',
-      category: WaterRepairCategory.values[cIdx.clamp(0, WaterRepairCategory.values.length - 1)],
+      category: WaterRepairCategory
+          .values[cIdx.clamp(0, WaterRepairCategory.values.length - 1)],
       description: (m['description'] as String?) ?? '',
       assignedTechnician: (m['assignedTechnician'] as String?) ?? '',
       materialsCost: (m['materialsCost'] as num?)?.toDouble() ?? 0.0,
       currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
-      status: WaterRepairStatus.values[sIdx.clamp(0, WaterRepairStatus.values.length - 1)],
+      status: WaterRepairStatus
+          .values[sIdx.clamp(0, WaterRepairStatus.values.length - 1)],
       resolutionNotes: (m['resolutionNotes'] as String?) ?? '',
-      createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
-      resolvedAt: m['resolvedAt'] != null ? DateTime.tryParse(m['resolvedAt'] as String) : null,
+      createdAt: m['createdAt'] != null
+          ? DateTime.tryParse(m['createdAt'] as String)
+          : null,
+      resolvedAt: m['resolvedAt'] != null
+          ? DateTime.tryParse(m['resolvedAt'] as String)
+          : null,
     );
   }
 }

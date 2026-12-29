@@ -1,11 +1,7 @@
 import '../integrations/enterprise_api_integration_hub.dart';
 import '../security/audit_log_service.dart';
 
-enum DeveloperVerificationStatus {
-  pending,
-  verified,
-  suspended,
-}
+enum DeveloperVerificationStatus { pending, verified, suspended }
 
 enum AppCertificationStatus {
   draft,
@@ -64,7 +60,8 @@ class MarketplaceAppSubmission {
   final String appId;
   final String developerId;
   final String name;
-  final String category; // PAYMENT_CONNECTOR | ACCOUNTING_SYNC | TAX_ENGINE | LOGISTICS | BI
+  final String
+  category; // PAYMENT_CONNECTOR | ACCOUNTING_SYNC | TAX_ENGINE | LOGISTICS | BI
   final String version;
   final double monthlyPriceUsd;
   final Set<ApiScope> requestedScopes;
@@ -169,11 +166,14 @@ class MarketplaceBillingEntry {
 }
 
 class P4EcosystemMarketplaceEngine {
-  static final Map<String, DeveloperPartnerProfile> _developers = <String, DeveloperPartnerProfile>{};
-  static final Map<String, MarketplaceAppSubmission> _apps = <String, MarketplaceAppSubmission>{};
+  static final Map<String, DeveloperPartnerProfile> _developers =
+      <String, DeveloperPartnerProfile>{};
+  static final Map<String, MarketplaceAppSubmission> _apps =
+      <String, MarketplaceAppSubmission>{};
   static final List<TenantInstalledApp> _installations = <TenantInstalledApp>[];
   static final List<PartnerSupportTicket> _tickets = <PartnerSupportTicket>[];
-  static final List<MarketplaceBillingEntry> _billingLedger = <MarketplaceBillingEntry>[];
+  static final List<MarketplaceBillingEntry> _billingLedger =
+      <MarketplaceBillingEntry>[];
   static int _seq = 0;
 
   static void clearForTest() {
@@ -190,9 +190,13 @@ class P4EcosystemMarketplaceEngine {
       .toList();
 
   static List<TenantInstalledApp> installationsForBusiness(String businessId) =>
-      _installations.where((i) => i.businessId == businessId.trim() && i.active).toList();
+      _installations
+          .where((i) => i.businessId == businessId.trim() && i.active)
+          .toList();
 
-  static List<MarketplaceBillingEntry> billingForDeveloper(String developerId) =>
+  static List<MarketplaceBillingEntry> billingForDeveloper(
+    String developerId,
+  ) =>
       _billingLedger.where((b) => b.developerId == developerId.trim()).toList();
 
   static Future<DeveloperPartnerProfile> registerDeveloper({
@@ -235,7 +239,9 @@ class P4EcosystemMarketplaceEngine {
       actorRole: 'PLATFORM_ADMIN',
       actorName: reviewerName,
       businessId: 'ECOSYSTEM_GLOBAL',
-      action: approved ? 'PARTNER_DEVELOPER_VERIFIED' : 'PARTNER_DEVELOPER_SUSPENDED',
+      action: approved
+          ? 'PARTNER_DEVELOPER_VERIFIED'
+          : 'PARTNER_DEVELOPER_SUSPENDED',
       details: 'Developer ${dev.developerId} status set to ${dev.status.name}.',
     );
     return null;
@@ -278,7 +284,8 @@ class P4EcosystemMarketplaceEngine {
       actorName: dev.organizationName,
       businessId: 'ECOSYSTEM_GLOBAL',
       action: 'MARKETPLACE_APP_SUBMITTED',
-      details: 'App $appId (${submission.name} v${submission.version}) submitted for certification.',
+      details:
+          'App $appId (${submission.name} v${submission.version}) submitted for certification.',
     );
     return submission;
   }
@@ -319,7 +326,8 @@ class P4EcosystemMarketplaceEngine {
       actorName: reviewerName,
       businessId: 'ECOSYSTEM_GLOBAL',
       action: 'MARKETPLACE_APP_CERTIFIED_PUBLISHED',
-      details: 'App ${app.appId} (${app.name}) certified with evidence ${app.evidence.evidenceReferenceId}.',
+      details:
+          'App ${app.appId} (${app.name}) certified with evidence ${app.evidence.evidenceReferenceId}.',
     );
     return null;
   }
@@ -339,7 +347,10 @@ class P4EcosystemMarketplaceEngine {
       throw StateError('Only certified and published apps can be installed.');
     }
     _seq++;
-    final (apiKeyRecord, rawSecret) = await EnterpriseApiIntegrationHub.issueApiKey(
+    final (
+      apiKeyRecord,
+      rawSecret,
+    ) = await EnterpriseApiIntegrationHub.issueApiKey(
       businessId: cleanBiz,
       label: 'Marketplace: ${app.name}',
       scopes: Set<ApiScope>.from(app.requestedScopes),
@@ -370,7 +381,9 @@ class P4EcosystemMarketplaceEngine {
     );
     _installations.add(install);
     if (app.monthlyPriceUsd > 0) {
-      final fee = double.parse((app.monthlyPriceUsd * platformShareRate).toStringAsFixed(2));
+      final fee = double.parse(
+        (app.monthlyPriceUsd * platformShareRate).toStringAsFixed(2),
+      );
       final net = double.parse((app.monthlyPriceUsd - fee).toStringAsFixed(2));
       _billingLedger.add(
         MarketplaceBillingEntry(
@@ -417,7 +430,8 @@ class P4EcosystemMarketplaceEngine {
       actorName: developerId,
       businessId: businessId.trim(),
       action: 'PARTNER_SUPPORT_TICKET_OPENED',
-      details: 'Ticket ${ticket.ticketId} (${ticket.severity}): ${ticket.subject}',
+      details:
+          'Ticket ${ticket.ticketId} (${ticket.severity}): ${ticket.subject}',
     );
     return ticket;
   }

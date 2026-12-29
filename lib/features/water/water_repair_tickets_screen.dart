@@ -6,6 +6,8 @@ import '../../core/theme/app_theme.dart';
 import '../../models/water_repair_ticket.dart';
 import '../../services/offline/tmg_store.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class WaterRepairTicketsScreen extends StatefulWidget {
   final TmgStore store;
   const WaterRepairTicketsScreen({super.key, required this.store});
@@ -21,11 +23,7 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
   Future<void> _openCreateDialog() async {
     final customers = widget.store.waterCustomersForActiveCompany();
     if (customers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Register at least one water customer first.'),
-        ),
-      );
+      TmgMessenger.info(context, 'Register at least one water customer first.');
       return;
     }
     var selectedCustomerId = customers.first.id;
@@ -119,12 +117,7 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                   assignedTechnician: techCtrl.text,
                 );
                 if (err != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: TmgColors.statusRed,
-                      content: Text(err),
-                    ),
-                  );
+                  TmgMessenger.error(context, err);
                   return;
                 }
                 Navigator.pop(ctx);
@@ -226,12 +219,9 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Prepared customer update for ${t.customerName} (${t.ticketNumber})',
-          ),
-        ),
+      TmgMessenger.info(
+        context,
+        'Prepared customer update for ${t.customerName} (${t.ticketNumber})',
       );
     }
   }
@@ -247,15 +237,15 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
         return Scaffold(
           appBar: AppBar(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             title: Text(
               'Water Complaints & Repairs (${tickets.length})',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             onPressed: _openCreateDialog,
             icon: const Icon(Icons.build),
             label: const Text('Log Repair Ticket'),
@@ -307,7 +297,7 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                                         child: Text(
                                           '${t.ticketNumber} \u2022 ${t.category.label}',
                                           style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.w800,
                                             color: TmgColors.primaryNavy,
                                           ),
                                         ),
@@ -324,19 +314,19 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                                   Text(
                                     '${t.customerName} (${t.meterNumber}) \u2022 ${t.zoneName}',
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
                                     ),
                                   ),
                                   Text(
                                     t.description,
-                                    style: const TextStyle(fontSize: 12.5),
+                                    style: const TextStyle(fontSize: 13),
                                   ),
                                   Text(
                                     'Logged: ${DateFormat('dd MMM HH:mm').format(t.createdAt)}',
                                     style: const TextStyle(
                                       fontSize: 11,
-                                      color: Colors.black54,
+                                      color: TmgColors.textSecondary,
                                     ),
                                   ),
                                   const SizedBox(height: 6),
@@ -368,12 +358,12 @@ class _WaterRepairTicketsScreenState extends State<WaterRepairTicketsScreen> {
                                             _notifyCustomerWhatsApp(t),
                                         icon: const Icon(
                                           Icons.chat,
-                                          size: 15,
+                                          size: 16,
                                           color: TmgColors.statusGreen,
                                         ),
                                         label: const Text(
                                           'Notify Customer',
-                                          style: TextStyle(fontSize: 11.5),
+                                          style: TextStyle(fontSize: 12),
                                         ),
                                       ),
                                     ],

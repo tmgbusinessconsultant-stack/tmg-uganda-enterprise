@@ -32,6 +32,8 @@ import '../../core/theme/app_theme.dart';
 import '../../models/business_model.dart';
 import '../../services/offline/tmg_store.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class TmgAuthGateScreen extends StatefulWidget {
   final TmgStore store;
   final MarketConfig marketConfig;
@@ -123,23 +125,17 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
       );
       if (!launched && mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Copied TMG WhatsApp/Phone (+256 762 491 484) to clipboard!',
-            ),
-          ),
+        TmgMessenger.info(
+          context,
+          'Copied TMG WhatsApp/Phone (+256 762 491 484) to clipboard!',
         );
       }
     } catch (_) {
       if (mounted) {
         Clipboard.setData(const ClipboardData(text: '+256 762 491 484'));
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'TMG WhatsApp/Phone copied: +256 762 491 484 | info@tmgbusinessconsulting.com',
-            ),
-          ),
+        TmgMessenger.info(
+          context,
+          'TMG WhatsApp/Phone copied: +256 762 491 484 | info@tmgbusinessconsulting.com',
         );
       }
     }
@@ -167,7 +163,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           title: const Text(
             'TMG Partner Program Application',
             style: TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
               fontSize: 16,
               color: TmgColors.primaryNavy,
             ),
@@ -181,7 +177,10 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 children: [
                   const Text(
                     'Earn recurring commissions by referring businesses, managing client workspaces, or offering TMG under your brand.',
-                    style: TextStyle(fontSize: 12, color: Colors.black87),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: TmgColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
@@ -249,18 +248,14 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 if (nameCtrl.text.trim().isEmpty ||
                     contactCtrl.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(
-                      backgroundColor: TmgColors.statusRed,
-                      content: Text(
-                        'Enter your name and WhatsApp/email to apply.',
-                      ),
-                    ),
+                  TmgMessenger.error(
+                    ctx,
+                    'Enter your name and WhatsApp/email to apply.',
                   );
                   return;
                 }
@@ -308,7 +303,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               ? 'Contact Enterprise Sales'
               : 'Book a Live 1-on-1 Demo',
           style: const TextStyle(
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
             fontSize: 16,
             color: TmgColors.primaryNavy,
           ),
@@ -323,7 +318,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                   : 'Enter your details below or connect instantly with a TMG specialist on WhatsApp or Email:',
               style: const TextStyle(
                 fontSize: 12,
-                color: Colors.black87,
+                color: TmgColors.textPrimary,
                 height: 1.35,
               ),
             ),
@@ -365,7 +360,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final summary = isEnterpriseSales
@@ -374,11 +369,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 Navigator.pop(ctx);
                 _openWhatsApp(summary);
               },
-              icon: const Icon(Icons.chat, size: 18),
+              icon: const Icon(Icons.chat, size: 20),
               label: Text(
                 'Send & Open WhatsApp (${widget.marketConfig.supportPhoneDisplay})',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
               ),
@@ -389,7 +384,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 Navigator.pop(ctx);
                 _openEmail();
               },
-              icon: const Icon(Icons.email_outlined, size: 17),
+              icon: const Icon(Icons.email_outlined, size: 16),
               label: const Text(
                 'Email: info@tmgbusinessconsulting.com',
                 style: TextStyle(fontSize: 12),
@@ -413,23 +408,23 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
         builder: (mCtx) => Scaffold(
           appBar: AppBar(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             title: const Text(
               'TMG Global B2B & B2C Marketplace',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 10),
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.amberAccent,
+                    foregroundColor: TmgColors.executiveGold,
                   ),
                   onPressed: () {
                     Navigator.pop(mCtx);
                     _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE');
                   },
-                  icon: const Icon(Icons.add_business_rounded, size: 17),
+                  icon: const Icon(Icons.add_business_rounded, size: 16),
                   label: const Text(
                     'Start Selling Free',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
@@ -516,17 +511,14 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
         scrollable: true,
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
-        content: Text(
-          body,
-          style: const TextStyle(fontSize: 12.5, height: 1.45),
-        ),
+        content: Text(body, style: const TextStyle(fontSize: 13, height: 1.45)),
         actions: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Close'),
@@ -603,9 +595,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
 
   void _showError(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(backgroundColor: TmgColors.statusRed, content: Text(msg)),
-    );
+    TmgMessenger.error(context, msg);
   }
 
   void _showForgotPinDialog({bool isWorker = false}) {
@@ -621,7 +611,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           isWorker
               ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
               : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Owner PIN.',
-          style: const TextStyle(fontSize: 12.5, height: 1.4),
+          style: const TextStyle(fontSize: 13, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -632,7 +622,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 Navigator.pop(ctx);
@@ -640,7 +630,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                   'Hello TMG Support, I need help resetting my 4-digit Owner PIN.',
                 );
               },
-              icon: const Icon(Icons.chat, size: 17),
+              icon: const Icon(Icons.chat, size: 16),
               label: const Text('Contact Support on WhatsApp'),
             ),
         ],
@@ -790,7 +780,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             const Text(
               'Explore the unified TMG Enterprise Business OS (v${AppReleaseConfig.installedVersion}) \u2014 built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
               ),
@@ -798,24 +788,24 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             const SizedBox(height: 10),
             const Text(
               '\u2022 Frontline POS & Barcode Checkout (Physical Stock + Services)',
-              style: TextStyle(fontSize: 11.5),
+              style: TextStyle(fontSize: 12),
             ),
             const Text(
               '\u2022 Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios',
-              style: TextStyle(fontSize: 11.5),
+              style: TextStyle(fontSize: 12),
             ),
             const Text(
               '\u2022 Procurement GRN 3-Way Match, HR Geofenced Attendance & Fixed Assets',
-              style: TextStyle(fontSize: 11.5),
+              style: TextStyle(fontSize: 12),
             ),
             const Text(
               '\u2022 Executive 360\u00B0 CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp',
-              style: TextStyle(fontSize: 11.5),
+              style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 10),
             const Text(
               'Choose which role workspace to preview immediately (no registration required):',
-              style: TextStyle(fontSize: 11.5, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
             ),
           ],
         ),
@@ -841,7 +831,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       currencyCode: widget.store.currencyCode,
                     );
                   },
-                  icon: const Icon(Icons.point_of_sale, size: 17),
+                  icon: const Icon(Icons.point_of_sale, size: 16),
                   label: const Text('Cashier POS Terminal'),
                 ),
                 const SizedBox(height: 8),
@@ -867,14 +857,14 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.account_balance, size: 17),
+                  icon: const Icon(Icons.account_balance, size: 16),
                   label: const Text('Accountant GL Workspace'),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   onPressed: () {
@@ -889,7 +879,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       currencyCode: widget.store.currencyCode,
                     );
                   },
-                  icon: const Icon(Icons.dashboard_customize, size: 17),
+                  icon: const Icon(Icons.dashboard_customize, size: 16),
                   label: const Text('CEO & 12-Industry Command'),
                 ),
                 const SizedBox(height: 4),
@@ -925,7 +915,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             Text(
               '1. Android Phones & Tablets (.apk):',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
                 fontSize: 13,
                 color: TmgColors.primaryNavy,
               ),
@@ -939,7 +929,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             Text(
               '2. Windows Laptops & Desktops (.zip / .exe):',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
                 fontSize: 13,
                 color: TmgColors.primaryNavy,
               ),
@@ -953,7 +943,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             Text(
               '3. iPhone, iPad & Mac:',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
                 fontSize: 13,
                 color: TmgColors.primaryNavy,
               ),
@@ -978,19 +968,19 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 Navigator.pop(ctx);
                 _downloadWindowsInstaller();
               },
-              icon: const Icon(Icons.desktop_windows, size: 17),
+              icon: const Icon(Icons.desktop_windows, size: 16),
               label: const Text('Download Windows Installer (.exe)'),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 Navigator.pop(ctx);
                 _downloadAndroidApk();
               },
-              icon: const Icon(Icons.android, size: 18),
+              icon: const Icon(Icons.android, size: 20),
               label: const Text('Download Android APK'),
             ),
           ],
@@ -1093,19 +1083,15 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               'step': _regStep,
             });
             if (!ctx.mounted) return;
-            ScaffoldMessenger.of(ctx).showSnackBar(
-              const SnackBar(
-                backgroundColor: TmgColors.primaryNavy,
-                content: Text(
-                  'Registration draft saved offline. Resume anytime.',
-                ),
-              ),
+            TmgMessenger.info(
+              ctx,
+              'Registration draft saved offline. Resume anytime.',
             );
           }
 
           final authCard = Card(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Padding(
               padding: const EdgeInsets.all(18),
@@ -1117,7 +1103,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       padding: const EdgeInsets.all(10),
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade50,
+                        color: TmgColors.negativeSurface,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: TmgColors.statusRed),
                       ),
@@ -1130,7 +1116,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               'SECURITY LOCKOUT: Too many failed PIN attempts. Try again in ${widget.store.loginLockoutSecondsLeft}s.',
                               style: const TextStyle(
                                 color: TmgColors.statusRed,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),
                             ),
@@ -1147,7 +1133,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0A192F),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: const Color(0xFFD4AF37),
                         width: 1.2,
@@ -1165,8 +1151,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           child: Text(
                             ' \u2022  ()',
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                              color: TmgColors.onBrand,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12,
                             ),
                           ),
@@ -1179,7 +1165,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       padding: const EdgeInsets.all(10),
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade50,
+                        color: TmgColors.negativeSurface,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: TmgColors.statusRed),
                       ),
@@ -1188,7 +1174,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           const Icon(
                             Icons.error_outline,
                             color: TmgColors.statusRed,
-                            size: 18,
+                            size: 20,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -1196,7 +1182,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               _inlineAuthError!,
                               style: const TextStyle(
                                 color: TmgColors.statusRed,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),
                             ),
@@ -1209,8 +1195,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     'HOW WILL YOU USE TMG?',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black54,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1219,29 +1205,29 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       segments: const [
                         ButtonSegment(
                           value: TmgAccountType.business,
-                          icon: Icon(Icons.business, size: 15),
+                          icon: Icon(Icons.business, size: 16),
                           label: Text(
                             'BUSINESS',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         ButtonSegment(
                           value: TmgAccountType.personal,
-                          icon: Icon(Icons.person, size: 15),
+                          icon: Icon(Icons.person, size: 16),
                           label: Text(
                             'PERSONAL',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -1319,7 +1305,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   backgroundColor: TmgColors.statusGreen,
                                   child: Icon(
                                     Icons.fingerprint,
-                                    color: Colors.white,
+                                    color: TmgColors.onBrand,
                                     size: 20,
                                   ),
                                 ),
@@ -1335,14 +1321,14 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
-                                          fontSize: 12.5,
+                                          fontSize: 13,
                                         ),
                                       ),
                                       const Text(
                                         'Saved after last successful login - Tap Fingerprint / Face ID',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: Colors.black54,
+                                          color: TmgColors.textSecondary,
                                         ),
                                       ),
                                     ],
@@ -1376,13 +1362,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       }
                                       _pinCtrl.clear();
                                     });
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        backgroundColor: TmgColors.statusGreen,
-                                        content: Text(
-                                          'Biometric verified! Enter your 4-digit PIN below to complete sign-in.',
-                                        ),
-                                      ),
+                                    TmgMessenger.success(
+                                      context,
+                                      'Biometric verified! Enter your 4-digit PIN below to complete sign-in.',
                                     );
                                   },
                                   child: const Text('Unlock'),
@@ -1393,7 +1375,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   icon: const Icon(
                                     Icons.close,
                                     size: 16,
-                                    color: Colors.black45,
+                                    color: TmgColors.textSecondary,
                                   ),
                                   onPressed: () async {
                                     await BiometricAuthService.clearProfile();
@@ -1409,8 +1391,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       'SELECT YOUR ROLE',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54,
+                        fontWeight: FontWeight.w700,
+                        color: TmgColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1441,9 +1423,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                     ChoiceChip(
                                       avatar: Icon(
                                         roleEntry.$3,
-                                        size: 15,
+                                        size: 16,
                                         color: _loginRole == roleEntry.$1
-                                            ? Colors.white
+                                            ? TmgColors.onBrand
                                             : TmgColors.primaryNavy,
                                       ),
                                       label: Text(
@@ -1452,13 +1434,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: _loginRole == roleEntry.$1
-                                              ? Colors.white
+                                              ? TmgColors.onBrand
                                               : TmgColors.primaryNavy,
                                         ),
                                       ),
                                       selected: _loginRole == roleEntry.$1,
                                       selectedColor: TmgColors.primaryNavy,
-                                      backgroundColor: Colors.grey.shade100,
+                                      backgroundColor: TmgColors.bgLight,
                                       showCheckmark: false,
                                       onSelected: (_) => setModalState(() {
                                         _loginRole = roleEntry.$1;
@@ -1534,7 +1516,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               'Enter employer phone ($_regDialCode...) to load assigned branches.',
                               style: const TextStyle(
                                 fontSize: 11,
-                                color: Colors.black54,
+                                color: TmgColors.textSecondary,
                               ),
                             );
                           }
@@ -1611,7 +1593,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 'No staff accounts are available for this role and branch.',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.black54,
+                                  color: TmgColors.textSecondary,
                                 ),
                               ),
                             );
@@ -1721,7 +1703,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: _isSubmittingAuth
@@ -1856,14 +1838,10 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       );
                                   Navigator.of(context).maybePop();
                                   if (!cloudSessionReady) {
-                                    ScaffoldMessenger.maybeOf(context)
-                                        ?.showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Secure cloud access is unavailable; continuing offline.',
-                                            ),
-                                          ),
-                                        );
+                                    TmgMessenger.info(
+                                      context,
+                                      'Secure cloud access is unavailable; continuing offline.',
+                                    );
                                   }
                                   return;
                                 }
@@ -1985,14 +1963,10 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   }
                                   Navigator.of(context).maybePop();
                                   if (!cloudSessionReady) {
-                                    ScaffoldMessenger.maybeOf(context)
-                                        ?.showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Secure cloud access is unavailable; continuing offline.',
-                                            ),
-                                          ),
-                                        );
+                                    TmgMessenger.info(
+                                      context,
+                                      'Secure cloud access is unavailable; continuing offline.',
+                                    );
                                   }
                                   return;
                                 }
@@ -2031,7 +2005,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             children: [
                               const Icon(
                                 Icons.cloud_sync,
-                                size: 17,
+                                size: 16,
                                 color: TmgColors.primaryNavy,
                               ),
                               const SizedBox(width: 6),
@@ -2052,15 +2026,15 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.shade100,
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: TmgColors.activeSurface,
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     'VERIFIED',
                                     style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.green.shade800,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: TmgColors.executiveGreen,
                                     ),
                                   ),
                                 ),
@@ -2070,8 +2044,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           const Text(
                             'Verify your email so you can log in the next day on any phone, laptop, or browser while keeping 100% offline PIN access.',
                             style: TextStyle(
-                              fontSize: 10.5,
-                              color: Colors.black54,
+                              fontSize: 11,
+                              color: TmgColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -2081,11 +2055,11 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             decoration: const InputDecoration(
                               labelText: 'Account Email Address *',
                               hintText: 'owner@company.com',
-                              prefixIcon: Icon(Icons.email_outlined, size: 18),
+                              prefixIcon: Icon(Icons.email_outlined, size: 20),
                               border: OutlineInputBorder(),
                               isDense: true,
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: TmgColors.onBrand,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -2094,13 +2068,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             obscureText: !_showCloudPass,
                             decoration: InputDecoration(
                               labelText: 'Cloud Password (min 6 chars) *',
-                              prefixIcon: const Icon(Icons.password, size: 18),
+                              prefixIcon: const Icon(Icons.password, size: 20),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _showCloudPass
                                       ? Icons.visibility_off
                                       : Icons.visibility,
-                                  size: 18,
+                                  size: 20,
                                 ),
                                 onPressed: () => setModalState(
                                   () => _showCloudPass = !_showCloudPass,
@@ -2109,7 +2083,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               border: const OutlineInputBorder(),
                               isDense: true,
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: TmgColors.onBrand,
                             ),
                           ),
                           if (_cloudStatusMsg != null) ...[
@@ -2118,13 +2092,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: _cloudStatusError
-                                    ? Colors.red.shade50
-                                    : Colors.green.shade50,
+                                    ? TmgColors.negativeSurface
+                                    : TmgColors.activeSurface,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: _cloudStatusError
-                                      ? Colors.red.shade300
-                                      : Colors.green.shade300,
+                                      ? TmgColors.negativeSurface
+                                      : TmgColors.activeSurface,
                                 ),
                               ),
                               child: Text(
@@ -2133,7 +2107,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: _cloudStatusError
-                                      ? Colors.red.shade800
+                                      ? TmgColors.negative
                                       : TmgColors.statusGreen,
                                 ),
                               ),
@@ -2147,7 +2121,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: TmgColors.primaryNavy,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: TmgColors.onBrand,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
                                     vertical: 9,
@@ -2187,7 +2161,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                           });
                                         }
                                       },
-                                icon: const Icon(Icons.cloud_done, size: 15),
+                                icon: const Icon(Icons.cloud_done, size: 16),
                                 label: Text(
                                   _cloudBusy
                                       ? 'Syncing...'
@@ -2225,7 +2199,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       },
                                 icon: const Icon(
                                   Icons.mark_email_unread_outlined,
-                                  size: 15,
+                                  size: 16,
                                 ),
                                 label: const Text(
                                   'Send Activation Email',
@@ -2260,7 +2234,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       },
                                 icon: const Icon(
                                   Icons.verified_outlined,
-                                  size: 15,
+                                  size: 16,
                                 ),
                                 label: const Text(
                                   'Verify & Activate Cloud',
@@ -2282,7 +2256,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         }),
                         child: const Text(
                           'New here? Create Workspace \u2192',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -2294,13 +2268,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.blue.shade50,
-                        borderRadius: BorderRadius.circular(10),
+                        color: TmgColors.infoSurface,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(
                         'Personal Workspace: Create CVs, Contracts, Proposals & AI Documents with PDF/DOCX export (No POS/Inventory clutter).',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: TmgColors.primaryNavy,
                           fontWeight: FontWeight.w600,
                         ),
@@ -2340,7 +2314,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       onPressed: () async {
@@ -2364,7 +2338,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       icon: const Icon(Icons.rocket_launch),
                       label: const Text(
                         'CREATE PERSONAL ACCOUNT (FREE)',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ]
@@ -2373,8 +2347,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: Colors.green.shade50,
-                        borderRadius: BorderRadius.circular(14),
+                        color: TmgColors.activeSurface,
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: TmgColors.statusGreen,
                           width: 1.5,
@@ -2392,7 +2366,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             'Workspace Created!',
                             style: TextStyle(
                               fontSize: 20,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                               color: TmgColors.primaryNavy,
                             ),
                           ),
@@ -2400,8 +2374,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           Text(
                             'Welcome, ${_regBossCtrl.text.trim()}!',
                             style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -2409,8 +2383,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             _createdWorkspaceSummary,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Colors.black87,
+                              fontSize: 13,
+                              color: TmgColors.textPrimary,
                               height: 1.45,
                             ),
                           ),
@@ -2418,7 +2392,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 13,
@@ -2434,7 +2408,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             icon: const Icon(Icons.dashboard),
                             label: const Text(
                               'GO TO EXECUTIVE DASHBOARD',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
@@ -2451,7 +2425,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             'Step ${_regStep + 1} of 4 \u2022 ${stepTitles[_regStep]}',
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                               fontSize: 13,
                               color: TmgColors.primaryNavy,
                             ),
@@ -2459,20 +2433,20 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         ),
                         TextButton.icon(
                           onPressed: saveDraftNow,
-                          icon: const Icon(Icons.save_outlined, size: 15),
+                          icon: const Icon(Icons.save_outlined, size: 16),
                           label: const Text(
                             'Save Draft',
-                            style: TextStyle(fontSize: 11.5),
+                            style: TextStyle(fontSize: 12),
                           ),
                         ),
                       ],
                     ),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: (_regStep + 1) / 4.0,
                         minHeight: 6,
-                        backgroundColor: Colors.grey.shade200,
+                        backgroundColor: TmgColors.border,
                         color: TmgColors.statusGreen,
                       ),
                     ),
@@ -2519,7 +2493,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                     _showRegBossPin
                                         ? Icons.visibility_off
                                         : Icons.visibility,
-                                    size: 18,
+                                    size: 20,
                                   ),
                                   onPressed: () => setModalState(
                                     () => _showRegBossPin = !_showRegBossPin,
@@ -2551,7 +2525,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         onPressed: () {
@@ -2591,7 +2565,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             _regStep = 1;
                           });
                         },
-                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        icon: const Icon(Icons.arrow_forward, size: 20),
                         label: const Text('Continue \u2192 Step 2'),
                       ),
                       const SizedBox(height: 6),
@@ -2648,15 +2622,15 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.indigo.shade50,
+                          color: TmgColors.infoSurface,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.indigo.shade200),
+                          border: Border.all(color: TmgColors.infoSurface),
                         ),
                         child: Text(
                           'Selected: ${BusinessTypeConfig.configs[_regSector]!.title} \u2022 Currency: $_regCurrencyCode \u2022 Phone: $_regDialCode',
                           style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                             color: TmgColors.primaryNavy,
                           ),
                         ),
@@ -2677,7 +2651,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: TmgColors.primaryNavy,
-                                foregroundColor: Colors.white,
+                                foregroundColor: TmgColors.onBrand,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 13,
                                 ),
@@ -2700,7 +2674,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   _regStep = 2;
                                 });
                               },
-                              icon: const Icon(Icons.arrow_forward, size: 18),
+                              icon: const Icon(Icons.arrow_forward, size: 20),
                               label: const Text('Continue \u2192 Step 3'),
                             ),
                           ),
@@ -2711,8 +2685,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       const Text(
                         'Choose Subscription Package *',
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -2731,8 +2705,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               label: Text(
                                 '${entry[1]} (${formatRegMoney(currentPlanFee(entry[0]))}/mo)',
                                 style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               onSelected: (_) => setModalState(() {
@@ -2748,7 +2722,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.indigo.shade50,
+                          color: TmgColors.infoSurface,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -2801,7 +2775,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         'Auto-Detected Timezone: $timezoneLabel',
                         style: const TextStyle(
                           fontSize: 11,
-                          color: Colors.black54,
+                          color: TmgColors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -2820,7 +2794,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: TmgColors.primaryNavy,
-                                foregroundColor: Colors.white,
+                                foregroundColor: TmgColors.onBrand,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 13,
                                 ),
@@ -2838,7 +2812,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   _regStep = 3;
                                 });
                               },
-                              icon: const Icon(Icons.arrow_forward, size: 18),
+                              icon: const Icon(Icons.arrow_forward, size: 20),
                               label: const Text('Continue \u2192 Step 4'),
                             ),
                           ),
@@ -2872,7 +2846,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                               _showRegWorkerPin
                                   ? Icons.visibility_off
                                   : Icons.visibility,
-                              size: 18,
+                              size: 20,
                             ),
                             onPressed: () => setModalState(
                               () => _showRegWorkerPin = !_showRegWorkerPin,
@@ -2887,8 +2861,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         'CHOOSE ACTIVATION METHOD',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black54,
+                          fontWeight: FontWeight.w700,
+                          color: TmgColors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -2896,8 +2870,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         'HOW WILL YOU USE TMG?',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black54,
+                          fontWeight: FontWeight.w700,
+                          color: TmgColors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -2905,23 +2879,23 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         segments: const [
                           ButtonSegment(
                             value: TmgAccountType.business,
-                            icon: Icon(Icons.business, size: 15),
+                            icon: Icon(Icons.business, size: 16),
                             label: Text(
                               'I AM A BUSINESS',
                               style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                           ButtonSegment(
                             value: TmgAccountType.personal,
-                            icon: Icon(Icons.person, size: 15),
+                            icon: Icon(Icons.person, size: 16),
                             label: Text(
                               'I AM AN INDIVIDUAL',
                               style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -2997,7 +2971,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       ),
                                       label: Text(
                                         opt.title,
-                                        style: const TextStyle(fontSize: 10),
+                                        style: const TextStyle(fontSize: 11),
                                       ),
                                       visualDensity: VisualDensity.compact,
                                     ),
@@ -3047,7 +3021,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: TmgColors.statusGreen,
-                                foregroundColor: Colors.white,
+                                foregroundColor: TmgColors.onBrand,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 13,
                                 ),
@@ -3146,14 +3120,14 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       'Your $planTitle workspace is ready.\nBusiness: $displayBizName \u2022 Branch: $branchName\nCurrency: $_regCurrencyCode \u2022 Phone: $phone';
                                 });
                               },
-                              icon: const Icon(Icons.rocket_launch, size: 17),
+                              icon: const Icon(Icons.rocket_launch, size: 16),
                               label: Text(
                                 _regActivationMode == 1
                                     ? 'PAY & ACTIVATE WORKSPACE'
                                     : 'CREATE ACCOUNT & START TRIAL',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -3167,7 +3141,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             ),
           );
           return Dialog(
-            backgroundColor: Colors.transparent,
+            backgroundColor: TmgColors.transparent,
             insetPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 20,
@@ -3182,7 +3156,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       alignment: Alignment.centerRight,
                       child: IconButton.filled(
                         style: IconButton.styleFrom(
-                          backgroundColor: Colors.white,
+                          backgroundColor: TmgColors.surface,
                           foregroundColor: TmgColors.primaryNavy,
                         ),
                         onPressed: () => Navigator.pop(dialogCtx),
@@ -3284,14 +3258,16 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               decoration: BoxDecoration(
                 color: active
                     ? TmgColors.accentGold
-                    : Colors.white.withValues(alpha: 0.08),
+                    : TmgColors.onBrand.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 label,
                 style: TextStyle(
-                  color: active ? Colors.black : Colors.white70,
-                  fontSize: 10.5,
+                  color: active
+                      ? TmgColors.textPrimary
+                      : TmgColors.onBrandMuted,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -3307,14 +3283,14 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: TmgColors.accentGold.withValues(alpha: 0.55),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
+                color: TmgColors.textPrimary.withValues(alpha: 0.35),
                 blurRadius: 24,
                 offset: const Offset(0, 12),
               ),
@@ -3329,7 +3305,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     width: 9,
                     height: 9,
                     decoration: const BoxDecoration(
-                      color: Colors.redAccent,
+                      color: TmgColors.negative,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -3338,7 +3314,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     width: 9,
                     height: 9,
                     decoration: const BoxDecoration(
-                      color: Colors.amberAccent,
+                      color: TmgColors.executiveGold,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -3347,7 +3323,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     width: 9,
                     height: 9,
                     decoration: const BoxDecoration(
-                      color: Colors.greenAccent,
+                      color: TmgColors.positive,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -3357,9 +3333,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                       modeTitles[previewMode],
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
+                        color: TmgColors.onBrandMuted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -3371,16 +3347,16 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha: 0.22),
+                        color: TmgColors.positive.withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(
                         '\u25CF OFFLINE + CLOUD',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.lightGreenAccent,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
+                          color: TmgColors.positive,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -3404,7 +3380,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.06),
+                        color: TmgColors.onBrand.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
@@ -3413,26 +3389,26 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           Text(
                             kpi1Label,
                             style: const TextStyle(
-                              color: Colors.white60,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              color: TmgColors.onBrandMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             kpi1Val,
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w900,
+                              color: TmgColors.onBrand,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             kpi1Sub,
                             style: const TextStyle(
-                              color: Colors.lightGreenAccent,
-                              fontSize: 10,
+                              color: TmgColors.positive,
+                              fontSize: 11,
                             ),
                           ),
                         ],
@@ -3456,26 +3432,26 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           Text(
                             kpi2Label,
                             style: const TextStyle(
-                              color: Colors.amberAccent,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              color: TmgColors.executiveGold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             kpi2Val,
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w900,
+                              color: TmgColors.onBrand,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             kpi2Sub,
                             style: const TextStyle(
-                              color: Colors.amberAccent,
-                              fontSize: 10,
+                              color: TmgColors.executiveGold,
+                              fontSize: 11,
                             ),
                           ),
                         ],
@@ -3491,8 +3467,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(10),
+                        color: TmgColors.warning.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3500,18 +3476,18 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           Text(
                             kpi3Label,
                             style: const TextStyle(
-                              color: Colors.orangeAccent,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
+                              color: TmgColors.warning,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             kpi3Val,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: TmgColors.onBrand,
                               fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -3523,8 +3499,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.cyan.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
+                        color: TmgColors.info.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3532,18 +3508,18 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                           Text(
                             kpi4Label,
                             style: const TextStyle(
-                              color: Colors.cyanAccent,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
+                              color: TmgColors.info,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             kpi4Val,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: TmgColors.onBrand,
                               fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -3558,15 +3534,15 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.statusGreen,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     textStyle: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
                   ),
                   onPressed: _showDemoPickerDialog,
-                  icon: const Icon(Icons.play_circle_fill, size: 19),
+                  icon: const Icon(Icons.play_circle_fill, size: 20),
                   label: const Text('OPEN INTERACTIVE DEMO NOW'),
                 ),
               ),
@@ -3603,7 +3579,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
         icon: const Icon(Icons.explore),
         label: const Text(
           'Help Me Decide',
-          style: TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
       body: Column(
@@ -3717,13 +3693,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   onPressed: () => _openWhatsApp(),
                                   icon: const Icon(
                                     Icons.chat,
-                                    color: Colors.lightGreenAccent,
+                                    color: TmgColors.positive,
                                     size: 16,
                                   ),
                                   label: Text(
                                     'WhatsApp: ${widget.marketConfig.supportPhoneDisplay}',
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: TmgColors.onBrand,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -3732,13 +3708,13 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   onPressed: _openEmail,
                                   icon: const Icon(
                                     Icons.email_outlined,
-                                    color: Colors.amberAccent,
+                                    color: TmgColors.executiveGold,
                                     size: 16,
                                   ),
                                   label: const Text(
                                     'info@tmgbusinessconsulting.com',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: TmgColors.onBrand,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -3747,21 +3723,24 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   onPressed: _showInstallAppGuideDialog,
                                   icon: const Icon(
                                     Icons.install_mobile,
-                                    color: Colors.cyanAccent,
+                                    color: TmgColors.info,
                                     size: 16,
                                   ),
                                   label: const Text(
                                     'Install App (Android / Windows / iOS)',
                                     style: TextStyle(
-                                      color: Colors.cyanAccent,
+                                      color: TmgColors.info,
                                       fontSize: 12,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const Divider(color: Colors.white12, height: 22),
+                            const Divider(
+                              color: TmgColors.onBrand54,
+                              height: 22,
+                            ),
                             Wrap(
                               spacing: 14,
                               runSpacing: 4,
@@ -3782,7 +3761,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                       link,
                                       style: const TextStyle(
                                         fontSize: 12,
-                                        color: Colors.white70,
+                                        color: TmgColors.onBrandMuted,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -3790,8 +3769,8 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                 const Text(
                                   '\u00A9 2026 TMG Enterprise. All Rights Reserved.',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: Colors.white54,
+                                    fontSize: 12,
+                                    color: TmgColors.onBrand54,
                                   ),
                                 ),
                               ],

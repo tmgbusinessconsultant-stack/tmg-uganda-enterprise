@@ -1,4 +1,4 @@
-﻿import '../models/money_amount.dart';
+import '../models/money_amount.dart';
 
 class CurrencyNeutralAdapter {
   static double readAmount(
@@ -24,9 +24,10 @@ class CurrencyNeutralAdapter {
     Map<String, dynamic> map, {
     String fallbackCurrency = 'USD',
   }) {
-    final raw = (map['currencyCode'] ?? map['primaryCurrency'] ?? map['currency'] ?? '')
-        .toString()
-        .trim();
+    final raw =
+        (map['currencyCode'] ?? map['primaryCurrency'] ?? map['currency'] ?? '')
+            .toString()
+            .trim();
     return raw.isNotEmpty ? raw.toUpperCase() : fallbackCurrency;
   }
 

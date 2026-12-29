@@ -7,6 +7,8 @@ import '../../models/water_customer_model.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../widgets/country_phone_field.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class WaterCustomerRegistrationScreen extends StatefulWidget {
   final TmgStore store;
   final String? defaultBranchId;
@@ -139,9 +141,7 @@ class _WaterCustomerRegistrationScreenState
         return;
       }
       if (err != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)),
-        );
+        TmgMessenger.error(context, err);
         return;
       }
       final updatedZones = widget.store.waterZonesForActiveCompany();
@@ -174,9 +174,7 @@ class _WaterCustomerRegistrationScreenState
     );
     if (err != null) {
       setState(() => _isSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: TmgColors.statusRed, content: Text(err)),
-      );
+      TmgMessenger.error(context, err);
       return;
     }
     Navigator.pop(context, true);
@@ -192,10 +190,10 @@ class _WaterCustomerRegistrationScreenState
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Register Water Customer',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -242,7 +240,7 @@ class _WaterCustomerRegistrationScreenState
                 height: 48,
                 child: OutlinedButton.icon(
                   onPressed: _promptAddZone,
-                  icon: const Icon(Icons.add_location_alt, size: 17),
+                  icon: const Icon(Icons.add_location_alt, size: 16),
                   label: const Text('+ Zone'),
                 ),
               );
@@ -351,9 +349,9 @@ class _WaterCustomerRegistrationScreenState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.blueGrey.shade50,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.blueGrey.shade200),
+              color: TmgColors.bgLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: TmgColors.bgLight),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,8 +359,8 @@ class _WaterCustomerRegistrationScreenState
                 const Text(
                   'METER GPS LOCATION (OPTIONAL)',
                   style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
                     color: TmgColors.primaryNavy,
                   ),
                 ),
@@ -370,10 +368,10 @@ class _WaterCustomerRegistrationScreenState
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.executiveGreen,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: _fetchingGps ? null : _captureGps,
-                  icon: const Icon(Icons.my_location, size: 17),
+                  icon: const Icon(Icons.my_location, size: 16),
                   label: Text(
                     _fetchingGps
                         ? 'Capturing GPS...'
@@ -431,14 +429,14 @@ class _WaterCustomerRegistrationScreenState
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
               padding: const EdgeInsets.symmetric(vertical: 15),
             ),
             onPressed: _isSubmitting ? null : _submit,
             icon: const Icon(Icons.person_add),
             label: const Text(
               'REGISTER WATER CUSTOMER',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],

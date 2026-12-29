@@ -54,17 +54,17 @@ class GovernanceWindowTrend {
   });
 
   Map<String, dynamic> toMap() => {
-        'window': window.name,
-        'label': window.label,
-        'days': window.days,
-        'dashboardOpens': dashboardOpens,
-        'policyChanges': policyChanges,
-        'selfHealingRecoveries': selfHealingRecoveries,
-        'selfHealingSuccessPercent': selfHealingSuccessPercent,
-        'rtlSuccessPercent': rtlSuccessPercent,
-        'languageSamples': languageSamples,
-        'activeAlertsCount': activeAlertsCount,
-      };
+    'window': window.name,
+    'label': window.label,
+    'days': window.days,
+    'dashboardOpens': dashboardOpens,
+    'policyChanges': policyChanges,
+    'selfHealingRecoveries': selfHealingRecoveries,
+    'selfHealingSuccessPercent': selfHealingSuccessPercent,
+    'rtlSuccessPercent': rtlSuccessPercent,
+    'languageSamples': languageSamples,
+    'activeAlertsCount': activeAlertsCount,
+  };
 }
 
 class GovernanceHealthScore {
@@ -89,17 +89,17 @@ class GovernanceHealthScore {
   });
 
   Map<String, dynamic> toMap() => {
-        'totalScore': totalScore,
-        'band': band.label,
-        'breakdown': {
-          'governanceActivity25': governanceActivityPoints,
-          'selfHealing25': selfHealingPoints,
-          'languageAdoption20': languageAdoptionPoints,
-          'auditCompliance15': auditCompliancePoints,
-          'policySync15': policySyncPoints,
-        },
-        'activeRisks': activeRisks,
-      };
+    'totalScore': totalScore,
+    'band': band.label,
+    'breakdown': {
+      'governanceActivity25': governanceActivityPoints,
+      'selfHealing25': selfHealingPoints,
+      'languageAdoption20': languageAdoptionPoints,
+      'auditCompliance15': auditCompliancePoints,
+      'policySync15': policySyncPoints,
+    },
+    'activeRisks': activeRisks,
+  };
 }
 
 /// Phase 9.8 (v3.66.0): 7/30/90-Day Governance Trends, Weighted Health Score & Risk Summary
@@ -115,36 +115,49 @@ class GovernanceTrendAndHealthEngine {
         : now.subtract(Duration(days: window.days));
 
     final logs = await AuditLogService.all(businessId: businessId);
-    final windowLogs = logs.where((e) => !e.timestamp.toUtc().isBefore(cutoff)).toList();
+    final windowLogs = logs
+        .where((e) => !e.timestamp.toUtc().isBefore(cutoff))
+        .toList();
 
     final policyChanges = windowLogs
-        .where((e) =>
-            e.action.contains('LANGUAGE_POLICY') ||
-            e.action.contains('SELF_HEALING') ||
-            e.action.contains('LAYOUT_PROPOSAL'))
+        .where(
+          (e) =>
+              e.action.contains('LANGUAGE_POLICY') ||
+              e.action.contains('SELF_HEALING') ||
+              e.action.contains('LAYOUT_PROPOSAL'),
+        )
         .length;
 
-    final openEvents = DashboardTelemetryEngine.eventsFor(
-      businessId: businessId,
-      actorRole: 'BOSS',
-    )
-        .where((e) =>
-            e.type == DashboardEventType.dashboardOpen &&
-            !e.occurredAt.toUtc().isBefore(cutoff))
-        .length;
+    final openEvents =
+        DashboardTelemetryEngine.eventsFor(
+              businessId: businessId,
+              actorRole: 'BOSS',
+            )
+            .where(
+              (e) =>
+                  e.type == DashboardEventType.dashboardOpen &&
+                  !e.occurredAt.toUtc().isBefore(cutoff),
+            )
+            .length;
 
     final healEvents = SelfHealingResilienceEngine.history
-        .where((r) =>
-            r.businessId == businessId &&
-            r.attemptNumber > 0 &&
-            !r.occurredAt.toUtc().isBefore(cutoff))
+        .where(
+          (r) =>
+              r.businessId == businessId &&
+              r.attemptNumber > 0 &&
+              !r.occurredAt.toUtc().isBefore(cutoff),
+        )
         .toList();
     final healSucceeded = healEvents.where((r) => r.succeeded).length;
     final healPct = healEvents.isEmpty
         ? 100.0
-        : double.parse(((healSucceeded / healEvents.length) * 100.0).toStringAsFixed(1));
+        : double.parse(
+            ((healSucceeded / healEvents.length) * 100.0).toStringAsFixed(1),
+          );
 
-    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(businessId);
+    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(
+      businessId,
+    );
     final alerts = GovernanceAutomationEngine.evaluateAlerts(
       scorecard: scorecard,
       auditLogs: windowLogs,
@@ -162,7 +175,8 @@ class GovernanceTrendAndHealthEngine {
     );
   }
 
-  static Future<Map<GovernanceTrendWindow, GovernanceWindowTrend>> evaluateAllWindows({
+  static Future<Map<GovernanceTrendWindow, GovernanceWindowTrend>>
+  evaluateAllWindows({
     required String businessId,
     DateTime? nowOverride,
   }) async {
@@ -180,21 +194,24 @@ class GovernanceTrendAndHealthEngine {
   static Future<GovernanceHealthScore> computeHealthScore({
     required String businessId,
   }) async {
-    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(businessId);
+    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(
+      businessId,
+    );
     final logs = await AuditLogService.all(businessId: businessId);
     final risks = <String>[];
 
     // 1. Governance Activity (25 pts)
-    final activitySignals = scorecard.dashboardOpens +
+    final activitySignals =
+        scorecard.dashboardOpens +
         scorecard.layoutProposalsAccepted +
         scorecard.layoutProposalsRejected;
     final int activityPts = activitySignals >= 5
         ? 25
         : activitySignals >= 2
-            ? 20
-            : activitySignals == 1
-                ? 15
-                : 10;
+        ? 20
+        : activitySignals == 1
+        ? 15
+        : 10;
     if (scorecard.dashboardOpens == 0) {
       risks.add('No Boss dashboard activity recorded');
     }
@@ -224,16 +241,21 @@ class GovernanceTrendAndHealthEngine {
 
     // 5. Policy Sync Health (15 pts)
     final failedSyncs = logs
-        .where((e) =>
-            e.action == 'LANGUAGE_POLICY_CLOUD_SYNCED' &&
-            e.details.contains('cloud=false'))
+        .where(
+          (e) =>
+              e.action == 'LANGUAGE_POLICY_CLOUD_SYNCED' &&
+              e.details.contains('cloud=false'),
+        )
         .length;
     final int syncPts = failedSyncs == 0 ? 15 : 8;
     if (failedSyncs > 0) {
       risks.add('Policy cloud sync pending ($failedSyncs offline save)');
     }
 
-    final total = (activityPts + healPts + langPts + auditPts + syncPts).clamp(0, 100);
+    final total = (activityPts + healPts + langPts + auditPts + syncPts).clamp(
+      0,
+      100,
+    );
     return GovernanceHealthScore(
       totalScore: total,
       band: GovernanceHealthBand.fromScore(total),

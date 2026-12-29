@@ -54,7 +54,8 @@ class EnterpriseDocumentCenterService {
       category: 'Operations & Safety',
       documentType: 'SOP',
       tags: ['Restaurant', 'Food Safety', 'Checklist', 'SOP'],
-      bodyTemplate: 'RESTAURANT FOOD SAFETY & HYGIENE CHECKLIST\n\n'
+      bodyTemplate:
+          'RESTAURANT FOOD SAFETY & HYGIENE CHECKLIST\n\n'
           '1. Cold-chain chiller temperature verified between 1°C and 4°C.\n'
           '2. Freezer storage temperature verified at or below -18°C.\n'
           '3. Kitchen staff PPE, handwashing logs, and allergen separation verified before shift.\n'
@@ -67,7 +68,8 @@ class EnterpriseDocumentCenterService {
       category: 'Regulatory & Compliance',
       documentType: 'License',
       tags: ['Pharmacy', 'Drug License', 'Compliance', 'Audit'],
-      bodyTemplate: 'PHARMACY CONTROLLED DRUG LICENSE & COLD-CHAIN SOP\n\n'
+      bodyTemplate:
+          'PHARMACY CONTROLLED DRUG LICENSE & COLD-CHAIN SOP\n\n'
           '1. Verify active National Drug Authority / Ministry of Health pharmacy operating license.\n'
           '2. Reconcile Schedule II/III controlled substance register against physical stock.\n'
           '3. Log vaccine and insulin refrigerator temperatures twice daily.\n'
@@ -80,7 +82,8 @@ class EnterpriseDocumentCenterService {
       category: 'HSE & Permits',
       documentType: 'Permit',
       tags: ['Construction', 'Permit', 'Risk Assessment', 'HSE'],
-      bodyTemplate: 'SITE SAFETY PERMIT & METHOD STATEMENT\n\n'
+      bodyTemplate:
+          'SITE SAFETY PERMIT & METHOD STATEMENT\n\n'
           '1. Municipal building permit and site boundary hoarding verified.\n'
           '2. Mandatory PPE (helmets, harnesses, high-visibility vests) checked at site gate.\n'
           '3. Daily toolbox talk and hazard isolation signed by Site Engineer.',
@@ -92,7 +95,8 @@ class EnterpriseDocumentCenterService {
       category: 'Quality Assurance',
       documentType: 'SOP',
       tags: ['Manufacturing', 'SOP', 'QA', 'Work Instruction'],
-      bodyTemplate: 'MANUFACTURING PRODUCTION LINE SOP\n\n'
+      bodyTemplate:
+          'MANUFACTURING PRODUCTION LINE SOP\n\n'
           '1. Pre-start machine calibration and emergency stop check completed.\n'
           '2. Raw material batch lot numbers recorded prior to line feeding.\n'
           '3. Hourly QA weight/seal inspection logged; non-conforming units quarantined.',
@@ -104,7 +108,8 @@ class EnterpriseDocumentCenterService {
       category: 'Human Resources',
       documentType: 'Contract',
       tags: ['HR', 'Contract', 'NDA', 'Employee File'],
-      bodyTemplate: 'EMPLOYMENT CONTRACT & CONFIDENTIALITY AGREEMENT\n\n'
+      bodyTemplate:
+          'EMPLOYMENT CONTRACT & CONFIDENTIALITY AGREEMENT\n\n'
           '1. Role, working hours, branch assignment, and compensation schedule confirmed.\n'
           '2. Employee agrees to POS PIN security, customer data privacy, and confidentiality.\n'
           '3. Signed electronically by both Employee and Authorized Executive.',
@@ -164,7 +169,8 @@ class EnterpriseDocumentCenterService {
       title: title,
       category: template.category,
       documentType: template.documentType,
-      description: '${template.sector} compliance template (${template.documentType})',
+      description:
+          '${template.sector} compliance template (${template.documentType})',
       contentPlainText: template.bodyTemplate,
       templateId: template.id,
       ownerId: user.userId,
@@ -201,7 +207,11 @@ class EnterpriseDocumentCenterService {
 
     await DocumentRepository.instance.saveAndSync(doc);
     // Ensure document is registered in DocumentRepository list if not already present
-    if (DocumentRepository.instance.findByIdForTenant(user.businessId, doc.id) == null) {
+    if (DocumentRepository.instance.findByIdForTenant(
+          user.businessId,
+          doc.id,
+        ) ==
+        null) {
       await DocumentRepository.instance.upsertDocument(doc);
     }
     return doc;
@@ -213,7 +223,10 @@ class EnterpriseDocumentCenterService {
     required String updatedPlainText,
     required String changeSummary,
   }) async {
-    final doc = DocumentRepository.instance.findByIdForTenant(user.businessId, documentId);
+    final doc = DocumentRepository.instance.findByIdForTenant(
+      user.businessId,
+      documentId,
+    );
     if (doc == null) return null;
 
     final nowUtc = DateTime.now().toUtc();
@@ -223,7 +236,9 @@ class EnterpriseDocumentCenterService {
     doc.revisionNumber = nextRev;
     doc.version = nextLabel;
     doc.contentPlainText = updatedPlainText.trim();
-    doc.contentDeltaJson = DocumentMigrationEngine.plainTextToDeltaJson(updatedPlainText.trim());
+    doc.contentDeltaJson = DocumentMigrationEngine.plainTextToDeltaJson(
+      updatedPlainText.trim(),
+    );
     doc.updatedAtUtc = nowUtc;
 
     // Editing an approved document requires fresh executive re-approval
@@ -236,7 +251,9 @@ class EnterpriseDocumentCenterService {
         versionLabel: nextLabel,
         contentPlainText: updatedPlainText.trim(),
         editorName: user.userName,
-        changeSummary: changeSummary.trim().isEmpty ? 'Updated content' : changeSummary.trim(),
+        changeSummary: changeSummary.trim().isEmpty
+            ? 'Updated content'
+            : changeSummary.trim(),
         timestampUtc: nowUtc,
       ),
     );
@@ -257,7 +274,10 @@ class EnterpriseDocumentCenterService {
     required String documentId,
     required String targetVersionLabel,
   }) async {
-    final doc = DocumentRepository.instance.findByIdForTenant(user.businessId, documentId);
+    final doc = DocumentRepository.instance.findByIdForTenant(
+      user.businessId,
+      documentId,
+    );
     if (doc == null) return null;
 
     DocumentVersion? target;
@@ -275,12 +295,16 @@ class EnterpriseDocumentCenterService {
       changeSummary: 'Restored content from ${target.versionLabel}',
     );
   }
+
   static Future<String?> approveAndSign({
     required TmgUserContext user,
     required String documentId,
     String signatureNote = 'Executive Approval & E-Signature',
   }) async {
-    final doc = DocumentRepository.instance.findByIdForTenant(user.businessId, documentId);
+    final doc = DocumentRepository.instance.findByIdForTenant(
+      user.businessId,
+      documentId,
+    );
     if (doc == null) return 'Document not found.';
     final approvalErr = DocumentApprovalService.instance.decideApproval(
       user: user,

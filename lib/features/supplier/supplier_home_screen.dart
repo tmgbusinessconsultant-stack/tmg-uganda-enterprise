@@ -56,12 +56,15 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
           return Scaffold(
             appBar: AppBar(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
               title: const Text('First Login - Set Your Personal PIN'),
               actions: [
                 IconButton(
                   tooltip: 'Logout',
-                  icon: const Icon(Icons.logout, color: Colors.amberAccent),
+                  icon: const Icon(
+                    Icons.logout,
+                    color: TmgColors.executiveGold,
+                  ),
                   onPressed: widget.store.logout,
                 ),
               ],
@@ -81,7 +84,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                           Text(
                             'Welcome, ${supplier.name} (${supplier.supplierCode})',
                             style: const TextStyle(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                               fontSize: 16,
                               color: TmgColors.primaryNavy,
                             ),
@@ -90,8 +93,8 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                           const Text(
                             'For your account security, you must replace your temporary initial PIN with a personal 6-digit PIN before viewing orders.',
                             style: TextStyle(
-                              fontSize: 12.5,
-                              color: Colors.black87,
+                              fontSize: 13,
+                              color: TmgColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -136,7 +139,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                               _pinError!,
                               style: const TextStyle(
                                 color: TmgColors.statusRed,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),
                             ),
@@ -145,7 +148,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.executiveGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                             onPressed: () {
@@ -190,15 +193,15 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
         return Scaffold(
           appBar: AppBar(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             title: Text(
               'SUPPLIER PORTAL \u2022 ${supplier.name} (${supplier.supplierCode})',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             actions: [
               TextButton.icon(
                 style: TextButton.styleFrom(
-                  foregroundColor: Colors.amberAccent,
+                  foregroundColor: TmgColors.executiveGold,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 onPressed: () => showModalBottomSheet(
@@ -208,17 +211,17 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                 ),
                 icon: const Icon(
                   Icons.auto_awesome,
-                  color: Colors.amberAccent,
-                  size: 17,
+                  color: TmgColors.executiveGold,
+                  size: 16,
                 ),
                 label: const Text(
                   'Ask AI',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
                 ),
               ),
               IconButton(
                 tooltip: 'Logout',
-                icon: const Icon(Icons.logout, color: Colors.amberAccent),
+                icon: const Icon(Icons.logout, color: TmgColors.executiveGold),
                 onPressed: widget.store.logout,
               ),
             ],
@@ -290,10 +293,10 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                       ? 'All (${myOrders.length})'
                                       : SupplierOrderStatus.label(f),
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
                                     color: _statusFilter == f
-                                        ? Colors.white
+                                        ? TmgColors.onBrand
                                         : TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -340,8 +343,8 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
+                                color: TmgColors.onBrand,
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: accent.withValues(alpha: 0.35),
                                 ),
@@ -354,9 +357,9 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black54,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: TmgColors.textSecondary,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
@@ -365,8 +368,8 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
                                       color: accent,
                                     ),
                                   ),
@@ -403,7 +406,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                   kpiPill(
                                     'FULFILL SLA',
                                     '$slaPct% ($deliveredCount/$nonCancelled)',
-                                    Colors.teal.shade800,
+                                    TmgColors.executiveGreen,
                                   ),
                                 ],
                               ),
@@ -413,8 +416,8 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                 child: LinearProgressIndicator(
                                   value: (slaPct / 100.0).clamp(0.05, 1.0),
                                   minHeight: 5,
-                                  backgroundColor: Colors.grey.shade200,
-                                  color: Colors.teal.shade700,
+                                  backgroundColor: TmgColors.border,
+                                  color: TmgColors.positive,
                                 ),
                               ),
                             ],
@@ -459,16 +462,17 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                                 Text(
                                                   '${o.id} \u2022 ${o.branchName}',
                                                   style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 14,
                                                   ),
                                                 ),
                                                 const SizedBox(height: 4),
                                                 Text(
                                                   '${SupplierOrderStatus.label(o.status)} \u2022 Needed ${DateFormat('dd MMM').format(o.neededBy)} \u2022 ${o.items.length} item(s)',
                                                   style: const TextStyle(
-                                                    fontSize: 11.5,
-                                                    color: Colors.black87,
+                                                    fontSize: 12,
+                                                    color:
+                                                        TmgColors.textPrimary,
                                                   ),
                                                 ),
                                               ],
@@ -485,7 +489,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                                   o.currencyCode,
                                                 ),
                                                 style: const TextStyle(
-                                                  fontWeight: FontWeight.w900,
+                                                  fontWeight: FontWeight.w800,
                                                   color: TmgColors.primaryNavy,
                                                   fontSize: 13,
                                                 ),
@@ -495,7 +499,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                                 'Open ->',
                                                 style: TextStyle(
                                                   fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
+                                                  fontWeight: FontWeight.w700,
                                                   color:
                                                       TmgColors.executiveGreen,
                                                 ),
@@ -524,8 +528,8 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             Text(
                               supplier.name,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 20,
                                 color: TmgColors.primaryNavy,
                               ),
                             ),
@@ -542,7 +546,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: TmgColors.primaryNavy,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                   ),
                                   onPressed: () {
                                     final delivered = myOrders
@@ -582,7 +586,7 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: TmgColors.statusRed,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                   ),
                                   onPressed: widget.store.logout,
                                   icon: const Icon(Icons.logout, size: 16),

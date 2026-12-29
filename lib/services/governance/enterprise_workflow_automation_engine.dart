@@ -6,10 +6,16 @@ import 'enterprise_task_approval_engine.dart';
 
 enum WorkflowTriggerType {
   lowStockAlert('LOW_STOCK', 'Low Stock Alert → Auto Restock Task'),
-  leaveSubmitted('LEAVE_SUBMITTED', 'New Leave Request → Manager Approval Task'),
+  leaveSubmitted(
+    'LEAVE_SUBMITTED',
+    'New Leave Request → Manager Approval Task',
+  ),
   poAboveThreshold('PO_THRESHOLD', 'PO Above Threshold → Director Approval'),
   documentRevised('DOC_REVISED', 'Document Revision → Approver Review Task'),
-  branchCreated('BRANCH_CREATED', 'New Branch Created → Generate Compliance Pack');
+  branchCreated(
+    'BRANCH_CREATED',
+    'New Branch Created → Generate Compliance Pack',
+  );
 
   final String code;
   final String label;
@@ -37,9 +43,11 @@ class EnterpriseWorkflowAutomationEngine {
   static final Map<WorkflowTriggerType, bool> _enabledRules = {
     for (final t in WorkflowTriggerType.values) t: true,
   };
-  static final List<WorkflowExecutionRecord> _executions = <WorkflowExecutionRecord>[];
+  static final List<WorkflowExecutionRecord> _executions =
+      <WorkflowExecutionRecord>[];
 
-  static bool isRuleEnabled(WorkflowTriggerType trigger) => _enabledRules[trigger] ?? true;
+  static bool isRuleEnabled(WorkflowTriggerType trigger) =>
+      _enabledRules[trigger] ?? true;
 
   static void setRuleEnabled(WorkflowTriggerType trigger, bool enabled) {
     _enabledRules[trigger] = enabled;
@@ -95,12 +103,15 @@ class EnterpriseWorkflowAutomationEngine {
       requestedBy: requestedBy,
       requiredRole: 'BOSS',
     );
-    final existing = ApprovalWorkflowEngine.requestsForBusiness(businessId).whereType<GovernanceApprovalRequest>().toList();
+    final existing = ApprovalWorkflowEngine.requestsForBusiness(businessId)
+        .whereType<GovernanceApprovalRequest>()
+        .toList();
     ApprovalWorkflowEngine.hydrateFromDisk([req, ...existing]);
     return _recordExecution(
       businessId: businessId,
       trigger: WorkflowTriggerType.poAboveThreshold,
-      summary: 'Queued Director approval ${req.id} for $supplierName ($currencyCode ${amount.toStringAsFixed(0)})',
+      summary:
+          'Queued Director approval ${req.id} for $supplierName ($currencyCode ${amount.toStringAsFixed(0)})',
       actor: requestedBy,
     );
   }
@@ -114,7 +125,8 @@ class EnterpriseWorkflowAutomationEngine {
     if (!isRuleEnabled(WorkflowTriggerType.documentRevised)) return null;
     final task = await EnterpriseTaskApprovalEngine.assignTask(
       businessId: businessId,
-      title: 'Approve & E-Sign Revised Document: $documentTitle ($versionLabel)',
+      title:
+          'Approve & E-Sign Revised Document: $documentTitle ($versionLabel)',
       assigneeName: 'Executive Approver',
       assigneeRole: 'BOSS',
       priority: 'HIGH',
@@ -154,7 +166,8 @@ class EnterpriseWorkflowAutomationEngine {
     return _recordExecution(
       businessId: businessId,
       trigger: WorkflowTriggerType.branchCreated,
-      summary: 'Generated ${EnterpriseDocumentCenterService.complianceTemplates.length} compliance documents for $branchName',
+      summary:
+          'Generated ${EnterpriseDocumentCenterService.complianceTemplates.length} compliance documents for $branchName',
       actor: bossName,
     );
   }

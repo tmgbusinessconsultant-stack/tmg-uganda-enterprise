@@ -11,6 +11,8 @@ import '../../models/catalog_item_model.dart';
 import '../../services/offline/tmg_store.dart';
 import 'telecom_counter_service.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class TelecomCounterSheet extends StatefulWidget {
   const TelecomCounterSheet({
     super.key,
@@ -58,12 +60,20 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
       sectionSubtitle: 'Dealer code, float wallet & customer ID reference',
       expandComplianceByDefault: false,
       fields: [
-        SectorFieldSpec(key: 'dealerCode', label: 'Dealer / Agent ID', hint: 'e.g. QAT-AGT-09'),
+        SectorFieldSpec(
+          key: 'dealerCode',
+          label: 'Dealer / Agent ID',
+          hint: 'e.g. QAT-AGT-09',
+        ),
         SectorFieldSpec(
           key: 'floatSource',
           label: 'Float Wallet Source',
           fieldType: SectorFieldType.dropdown,
-          options: ['Main Agent SIM', 'Ooredoo Money / MoMo', 'Voucher Vault Stock'],
+          options: [
+            'Main Agent SIM',
+            'Ooredoo Money / MoMo',
+            'Voucher Vault Stock',
+          ],
         ),
       ],
     );
@@ -144,10 +154,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
         ? customAmt
         : (_selectedOffer?.price ?? 0);
     if (finalPrice <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Select a bundle or enter a valid amount first.'),
-        ),
+      TmgMessenger.info(
+        context,
+        'Select a bundle or enter a valid amount first.',
       );
       return;
     }
@@ -167,13 +176,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
       );
       if (!mounted) return;
       if (consumedPin == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: TmgColors.statusRed,
-            content: Text(
-              'No unused ${_operator.label} voucher PIN for ${finalPrice.toStringAsFixed(0)} ${_operator.currency} in Vault.',
-            ),
-          ),
+        TmgMessenger.error(
+          context,
+          'No unused ${_operator.label} voucher PIN for ${finalPrice.toStringAsFixed(0)} ${_operator.currency} in Vault.',
         );
         return;
       }
@@ -213,11 +218,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
       dropdownValues: _sectorDropdowns,
     );
     if (!validation.isValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: TmgColors.statusRed,
-          content: Text(validation.firstError ?? 'Invalid telecom order.'),
-        ),
+      TmgMessenger.error(
+        context,
+        validation.firstError ?? 'Invalid telecom order.',
       );
       return;
     }
@@ -255,13 +258,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
     widget.onAddToPosCart(posItem);
     if (!mounted) return;
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: TmgColors.statusGreen,
-        content: Text(
-          'Added "$baseTitle" to POS Cart & QR Receipt (+${commissionEarned.toStringAsFixed(2)} ${_operator.currency} profit)!',
-        ),
-      ),
+    TmgMessenger.success(
+      context,
+      'Added "$baseTitle" to POS Cart & QR Receipt (+${commissionEarned.toStringAsFixed(2)} ${_operator.currency} profit)!',
     );
   }
 
@@ -317,8 +316,8 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                     child: Text(
                       'Airtime, Data Combos & GCC/Dubai Roaming',
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                       ),
                     ),
                   ),
@@ -396,12 +395,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                         );
                         if (!context.mounted) return;
                         setState(() {});
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Saved shop commission rate: ${parsed.toStringAsFixed(1)}%',
-                            ),
-                          ),
+                        TmgMessenger.info(
+                          context,
+                          'Saved shop commission rate: ${parsed.toStringAsFixed(1)}%',
                         );
                       },
                       child: const Text('Save Rate'),
@@ -434,12 +430,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                           return;
                         }
                         setState(() {});
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Saved ${_operator.label} USSD: ${TelecomCounterService.getCustomUssdCode(biz.id, _operator)}',
-                            ),
-                          ),
+                        TmgMessenger.info(
+                          context,
+                          'Saved ${_operator.label} USSD: ${TelecomCounterService.getCustomUssdCode(biz.id, _operator)}',
                         );
                       },
                       child: const Text('Save USSD'),
@@ -453,7 +446,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                     child: Center(
                       child: Text(
                         'No airtime or data transactions recorded yet.',
-                        style: TextStyle(color: Colors.black54),
+                        style: TextStyle(color: TmgColors.textSecondary),
                       ),
                     ),
                   )
@@ -479,7 +472,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                             trailing: Text(
                               '${tx.amount.toStringAsFixed(0)} ${tx.currency}',
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 color: TmgColors.primaryNavy,
                               ),
                             ),
@@ -496,7 +489,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                           label: Text(
                             '${op.label} (${op.currency})',
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -531,7 +524,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                     hintText: _operator.countryCode == 'QA'
                         ? '+974 3300 0000'
                         : '+256 750 000 000',
-                    prefixIcon: const Icon(Icons.phone_android, size: 18),
+                    prefixIcon: const Icon(Icons.phone_android, size: 20),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -585,7 +578,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                         offer.title,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 12.5,
+                          fontSize: 13,
                         ),
                       ),
                       subtitle: Text(
@@ -595,7 +588,7 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                       trailing: Text(
                         '${offer.price.toStringAsFixed(0)} ${offer.currency}',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           color: TmgColors.primaryNavy,
                         ),
                       ),
@@ -612,7 +605,9 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                     children: [
                       TextField(
                         controller: _customAmountCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           isDense: true,
@@ -722,10 +717,10 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0F766E),
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: _completeCounterSale,
-                        icon: const Icon(Icons.add_shopping_cart, size: 17),
+                        icon: const Icon(Icons.add_shopping_cart, size: 16),
                         label: const Text(
                           'Add to POS Cart & Receipt',
                           style: TextStyle(fontWeight: FontWeight.w800),
@@ -749,13 +744,13 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 10.5, color: Colors.black54),
+          style: const TextStyle(fontSize: 11, color: TmgColors.textSecondary),
         ),
         Text(
           value,
           style: const TextStyle(
-            fontWeight: FontWeight.w900,
-            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
             color: TmgColors.primaryNavy,
           ),
         ),

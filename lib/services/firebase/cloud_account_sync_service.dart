@@ -1,8 +1,10 @@
 import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
+
 import '../../models/business_model.dart';
 import 'firebase_auth_guard.dart';
 
@@ -10,7 +12,8 @@ class CloudAccountSyncService {
   static const String _boxName = 'tmg_cloud_identity_v1';
 
   /// Separated service endpoints by actual deployment target
-  static const String defaultBackendBaseUrl = 'https://tmg-render-backend.onrender.com';
+  static const String defaultBackendBaseUrl =
+      'https://tmg-render-backend.onrender.com';
   static const String defaultFunctionsBaseUrl = String.fromEnvironment(
     'TMG_FUNCTIONS_BASE_URL',
     defaultValue: 'https://cloudfunctions.net',
@@ -44,7 +47,7 @@ class CloudAccountSyncService {
       if (savedCloudUid != null && savedCloudUid!.isNotEmpty) {
         savedCloudBusinessId =
             box.get('businessId_$savedCloudUid')?.toString() ??
-                box.get('businessId')?.toString();
+            box.get('businessId')?.toString();
       } else {
         savedCloudBusinessId = box.get('businessId')?.toString();
       }
@@ -118,7 +121,7 @@ class CloudAccountSyncService {
   }
 
   static Future<({bool ok, bool emailVerified, String message})>
-      registerAndSendActivation({
+  registerAndSendActivation({
     required String email,
     required String password,
     required BusinessModel business,
@@ -128,7 +131,7 @@ class CloudAccountSyncService {
       return (
         ok: false,
         emailVerified: false,
-        message: 'Enter a valid email and a password of at least 6 characters.'
+        message: 'Enter a valid email and a password of at least 6 characters.',
       );
     }
     if (!FirebaseAuthGuard.isFirebaseReady) {
@@ -140,8 +143,7 @@ class CloudAccountSyncService {
       return (
         ok: false,
         emailVerified: false,
-        message:
-            'Cloud is offline. Your workspace is saved locally — tap Activate Cloud when reconnected.'
+        message: 'Cloud is offline. Your workspace is saved locally — tap Activate Cloud when reconnected.',
       );
     }
     try {
@@ -162,19 +164,15 @@ class CloudAccountSyncService {
         ok: true,
         emailVerified: false,
         message:
-            'Activation link sent to $cleanEmail. Click the link in your inbox, then tap "I\'ve Verified, Continue".'
+            'Activation link sent to $cleanEmail. Click the link in your inbox, then tap "I\'ve Verified, Continue".',
       );
     } on FirebaseAuthException catch (e) {
-      return (
-        ok: false,
-        emailVerified: false,
-        message: _friendlyAuthError(e),
-      );
+      return (ok: false, emailVerified: false, message: _friendlyAuthError(e));
     } catch (e) {
       return (
         ok: false,
         emailVerified: false,
-        message: 'Registration failed: $e'
+        message: 'Registration failed: $e',
       );
     }
   }
@@ -185,14 +183,14 @@ class CloudAccountSyncService {
       return (
         ok: false,
         message:
-            'Please wait ${waitSeconds}s before requesting another verification link.'
+            'Please wait ${waitSeconds}s before requesting another verification link.',
       );
     }
     final user = FirebaseAuthGuard.currentUser;
     if (user == null || user.isAnonymous) {
       return (
         ok: false,
-        message: 'Sign in with your email and password first.'
+        message: 'Sign in with your email and password first.',
       );
     }
     try {
@@ -202,7 +200,7 @@ class CloudAccountSyncService {
         return (
           ok: true,
           message:
-              'Your email is already verified! Tap "I\'ve Verified, Continue".'
+              'Your email is already verified! Tap "I\'ve Verified, Continue".',
         );
       }
       await FirebaseAuthGuard.sendEmailVerification();
@@ -210,7 +208,7 @@ class CloudAccountSyncService {
       return (
         ok: true,
         message:
-            'A fresh verification link was sent to ${user.email}. Check your inbox and spam folder.'
+            'A fresh verification link was sent to ${user.email}. Check your inbox and spam folder.',
       );
     } on FirebaseAuthException catch (e) {
       return (ok: false, message: _friendlyAuthError(e));
@@ -220,14 +218,13 @@ class CloudAccountSyncService {
   }
 
   static Future<({bool ok, bool emailVerified, String message})>
-      verifyEmailAndProvisionTenant({required BusinessModel business}) async {
+  verifyEmailAndProvisionTenant({required BusinessModel business}) async {
     if (!FirebaseAuthGuard.isFirebaseReady ||
         FirebaseAuthGuard.currentUser == null) {
       return (
         ok: false,
         emailVerified: false,
-        message:
-            'Sign in with your email and password first, then verify activation.'
+        message: 'Sign in with your email and password first, then verify activation.',
       );
     }
     try {
@@ -245,7 +242,7 @@ class CloudAccountSyncService {
           ok: false,
           emailVerified: false,
           message:
-              'Email is not verified yet. Open the link sent to ${user?.email ?? savedCloudEmail}, then tap "I\'ve Verified, Continue".'
+              'Email is not verified yet. Open the link sent to ${user?.email ?? savedCloudEmail}, then tap "I\'ve Verified, Continue".',
         );
       }
       final prov = await provisionVerifiedTenant(business: business);
@@ -254,7 +251,7 @@ class CloudAccountSyncService {
       return (
         ok: false,
         emailVerified: false,
-        message: 'Verification check failed: $e'
+        message: 'Verification check failed: $e',
       );
     }
   }
@@ -268,7 +265,7 @@ class CloudAccountSyncService {
     if (!cleanNew.contains('@') || currentPassword.trim().isEmpty) {
       return (
         ok: false,
-        message: 'Enter your current password and a valid new email address.'
+        message: 'Enter your current password and a valid new email address.',
       );
     }
     if (!FirebaseAuthGuard.isFirebaseReady ||
@@ -276,7 +273,7 @@ class CloudAccountSyncService {
         FirebaseAuthGuard.currentUser!.isAnonymous) {
       return (
         ok: false,
-        message: 'Sign in to your active cloud account before changing your email address.'
+        message: 'Sign in to your active cloud account before changing your email address.',
       );
     }
     try {
@@ -293,7 +290,7 @@ class CloudAccountSyncService {
       return (
         ok: true,
         message:
-            'Verification link sent to $cleanNew. Open the link in your new inbox to finalize the email change while keeping your existing workspace.'
+            'Verification link sent to $cleanNew. Open the link in your new inbox to finalize the email change while keeping your existing workspace.',
       );
     } on FirebaseAuthException catch (e) {
       return (ok: false, message: _friendlyAuthError(e));
@@ -309,10 +306,11 @@ class CloudAccountSyncService {
     if (!FirebaseAuthGuard.hasVerifiedEmailIdentity) {
       return (
         ok: false,
-        message: 'Email verification is required before cloud provisioning.'
+        message: 'Email verification is required before cloud provisioning.',
       );
     }
-    final resolvedBaseUrl = (backendBaseUrl != null &&
+    final resolvedBaseUrl =
+        (backendBaseUrl != null &&
             backendBaseUrl.trim().isNotEmpty &&
             !backendBaseUrl.contains('cloudfunctions.net'))
         ? backendBaseUrl.trim()
@@ -352,14 +350,14 @@ class CloudAccountSyncService {
         return (
           ok: true,
           message:
-              'Cloud workspace activated & backed up for cross-device login.'
+              'Cloud workspace activated & backed up for cross-device login.',
         );
       }
       return (
         ok: false,
         message:
             (data['error'] ?? 'Cloud tenant sync failed (${res.statusCode})')
-                .toString()
+                .toString(),
       );
     } catch (e) {
       return (ok: false, message: 'Cloud sync network error: $e');
@@ -367,14 +365,16 @@ class CloudAccountSyncService {
   }
 
   static Future<
-      ({
-        bool ok,
-        bool emailVerified,
-        bool needsEmailVerification,
-        String message,
-        List<Map<String, dynamic>> tenants,
-        String? preferredBusinessId,
-      })> signInAndFetchTenants({
+    ({
+      bool ok,
+      bool emailVerified,
+      bool needsEmailVerification,
+      String message,
+      List<Map<String, dynamic>> tenants,
+      String? preferredBusinessId,
+    })
+  >
+  signInAndFetchTenants({
     required String email,
     required String password,
     String backendBaseUrl = defaultBackendBaseUrl,
@@ -395,8 +395,7 @@ class CloudAccountSyncService {
         ok: false,
         emailVerified: false,
         needsEmailVerification: false,
-        message:
-            'Offline mode active — use your local device PIN or offline workspace.',
+        message: 'Offline mode active — use your local device PIN or offline workspace.',
         tenants: const <Map<String, dynamic>>[],
         preferredBusinessId: null,
       );
@@ -452,8 +451,8 @@ class CloudAccountSyncService {
           ok: false,
           emailVerified: true,
           needsEmailVerification: false,
-          message:
-              (data['error'] ?? 'Failed to load cloud workspaces').toString(),
+          message: (data['error'] ?? 'Failed to load cloud workspaces')
+              .toString(),
           tenants: const <Map<String, dynamic>>[],
           preferredBusinessId: null,
         );
@@ -467,7 +466,8 @@ class CloudAccountSyncService {
       String? resolvedBusinessId;
       if (rawList.isNotEmpty) {
         final uidLastBiz = await getLastBusinessIdForUid(uid);
-        final hasPrevious = uidLastBiz != null &&
+        final hasPrevious =
+            uidLastBiz != null &&
             rawList.any((t) => (t['id'] ?? '').toString() == uidLastBiz);
         resolvedBusinessId = hasPrevious
             ? uidLastBiz

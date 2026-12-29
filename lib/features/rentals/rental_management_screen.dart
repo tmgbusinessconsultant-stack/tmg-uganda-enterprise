@@ -1,4 +1,7 @@
 import 'package:intl/intl.dart';
+
+import '../../core/localization/language_governance_engine.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/bos_architecture.dart';
@@ -10,6 +13,8 @@ import '../../services/exports/voucher_print_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/rental_model.dart';
 import '../../services/offline/tmg_store.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class RentalManagementScreen extends StatefulWidget {
   final TmgStore store;
@@ -37,12 +42,9 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Prepared rent notice for ${u.tenantName} (${u.unitNumber})',
-          ),
-        ),
+      TmgMessenger.info(
+        context,
+        'Prepared rent notice for ${u.tenantName} (${u.unitNumber})',
       );
     }
   }
@@ -56,7 +58,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
       return Scaffold(
         appBar: AppBar(
           backgroundColor: TmgColors.primaryNavy,
-          foregroundColor: Colors.white,
+          foregroundColor: TmgColors.onBrand,
           title: const Text('Sector Module Restricted'),
         ),
         body: const Center(
@@ -65,7 +67,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
             child: Text(
               'Property & Rental Management is only active for registered Real Estate & Rental businesses.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
         ),
@@ -76,33 +78,36 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Rental Property & Tenant Management',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: Column(
         children: [
           Container(
-            color: Colors.white,
+            color: TmgColors.onBrand,
             padding: const EdgeInsets.all(10),
-            child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SegmentedButton<int>(
-              segments: [
-                ButtonSegment(
-                  value: 0,
-                  icon: const Icon(Icons.apartment, size: 16),
-                  label: Text('Units & Arrears (${units.length})'),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  icon: const Icon(Icons.receipt_long, size: 16),
-                  label: Text('Rent Receipts (${payments.length})'),
-                ),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) => setState(() => _tab = s.first),
-            )),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<int>(
+                segments: [
+                  ButtonSegment(
+                    value: 0,
+                    icon: const Icon(Icons.apartment, size: 16),
+                    label: Text('Units & Arrears (${units.length})'),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    icon: const Icon(Icons.receipt_long, size: 16),
+                    label: Text('Rent Receipts (${payments.length})'),
+                  ),
+                ],
+                selected: {_tab},
+                onSelectionChanged: (s) => setState(() => _tab = s.first),
+              ),
+            ),
           ),
           Expanded(
             child: ListView(
@@ -110,7 +115,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
               children: [
                 if (_tab == 0) ...[
                   Card(
-                    color: Colors.indigo.shade50,
+                    color: TmgColors.infoSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -124,16 +129,16 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                   'RENT COLLECTED / ARREARS DUE',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   'Paid: ${widget.store.formatMoney(widget.store.totalRentCollectedUGX)} \u2022 Due: ${widget.store.formatMoney(widget.store.totalRentalArrearsUGX)}',
                                   style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -144,10 +149,10 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => _showAddUnitDialog(context),
-                            icon: const Icon(Icons.add_home, size: 18),
+                            icon: const Icon(Icons.add_home, size: 20),
                             label: const Text('Add Unit'),
                           ),
                         ],
@@ -178,13 +183,13 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                     radius: 16,
                                     backgroundColor: u.isOccupied
                                         ? TmgColors.statusGreen
-                                        : Colors.grey,
+                                        : TmgColors.textMuted,
                                     child: Icon(
                                       u.isOccupied
                                           ? Icons.person
                                           : Icons.door_front_door,
-                                      color: Colors.white,
-                                      size: 17,
+                                      color: TmgColors.onBrand,
+                                      size: 16,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -192,8 +197,8 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                     child: Text(
                                       '${u.propertyName} \u2022 ${u.unitNumber}',
                                       style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
                                       ),
                                     ),
                                   ),
@@ -204,13 +209,13 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                 'Tenant: ${u.isOccupied ? "${u.tenantName} (${u.tenantPhone})" : "VACANT"}\n'
                                 'Monthly Rent: ${widget.store.formatMoney(u.monthlyRentUGX)} \u2022 Arrears: ${widget.store.formatMoney(u.arrearsUGX)}',
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   color: u.arrearsUGX > 0
                                       ? TmgColors.statusRed
-                                      : Colors.black87,
+                                      : TmgColors.textPrimary,
                                   fontWeight: u.arrearsUGX > 0
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -221,14 +226,14 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: TmgColors.primaryNavy,
-                                      foregroundColor: Colors.white,
+                                      foregroundColor: TmgColors.onBrand,
                                     ),
                                     onPressed: () =>
                                         _showCollectRentDialog(context, u),
-                                    icon: const Icon(Icons.payments, size: 15),
+                                    icon: const Icon(Icons.payments, size: 16),
                                     label: const Text(
                                       'Collect / Bill Rent',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                   if (u.isOccupied)
@@ -236,12 +241,12 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                       onPressed: () => _notifyTenantWhatsApp(u),
                                       icon: const Icon(
                                         Icons.chat,
-                                        size: 15,
+                                        size: 16,
                                         color: TmgColors.statusGreen,
                                       ),
                                       label: const Text(
                                         'Notify Tenant',
-                                        style: TextStyle(fontSize: 11.5),
+                                        style: TextStyle(fontSize: 12),
                                       ),
                                     ),
                                 ],
@@ -271,7 +276,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                           title: Text(
                             '${p.unitLabel} \u2022 ${p.tenantName}',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -286,8 +291,8 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                 '+${widget.store.formatMoney(p.amountUGX)}',
                                 style: const TextStyle(
                                   color: TmgColors.statusGreen,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
                                 ),
                               ),
                               IconButton(
@@ -299,6 +304,10 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                                 ),
                                 onPressed: () =>
                                     VoucherPrintService.showVoucherPreviewSheet(
+                                      initialLanguage:
+                                          SupportedLanguage.fromCode(
+                                            widget.store.preferredLanguageCode,
+                                          ),
                                       context: context,
                                       business: widget.store.activeBusiness,
                                       voucherTitle: 'Official Rent Receipt',
@@ -411,7 +420,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final rent = double.tryParse(rentCtrl.text) ?? 0;
@@ -514,7 +523,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.statusGreen,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 final err = widget.store.recordRentPayment(
@@ -525,12 +534,7 @@ class _RentalManagementScreenState extends State<RentalManagementScreen> {
                   addNewMonthBill: addNewMonthBill,
                 );
                 if (err != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: TmgColors.statusRed,
-                      content: Text(err),
-                    ),
-                  );
+                  TmgMessenger.error(context, err);
                   return;
                 }
                 setState(() {});

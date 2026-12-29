@@ -82,12 +82,12 @@ class UnifiedTopNavBar extends StatelessWidget {
               icon: const Icon(
                 Icons.expand_more,
                 color: Colors.amberAccent,
-                size: 15,
+                size: 16,
               ),
               style: const TextStyle(
                 color: Colors.amberAccent,
                 fontWeight: FontWeight.w800,
-                fontSize: 11.5,
+                fontSize: 12,
               ),
               items: quickCurrencies
                   .map(
@@ -132,7 +132,7 @@ class UnifiedTopNavBar extends StatelessWidget {
           onPressed: onTapStartFree,
           child: const Text(
             'Start Free',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
           ),
         );
 
@@ -199,7 +199,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                                 'Menu',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                 ),
                               ),
                             ),
@@ -270,7 +270,7 @@ class UnifiedTopNavBar extends StatelessWidget {
         label,
         style: const TextStyle(
           color: Colors.white70,
-          fontSize: 12.5,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -301,7 +301,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.amberAccent,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         fontSize: 12,
                         letterSpacing: 0.6,
                       ),
@@ -329,7 +329,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                     'Browse Live Marketplace',
                     style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   onTap: () {
@@ -347,7 +347,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                   'Platform & Departments',
                   style: TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 onTap: () {
@@ -365,7 +365,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                   '12 Built-In Industries',
                   style: TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 onTap: () {
@@ -383,7 +383,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                   'Global Plans & Pricing',
                   style: TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 onTap: () {
@@ -401,7 +401,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                   'Partner Economy',
                   style: TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 onTap: () {
@@ -420,7 +420,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                     'Developers & API Portal',
                     style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   onTap: () {
@@ -438,7 +438,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                   'Contact & Enterprise Sales',
                   style: TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 onTap: () {
@@ -475,7 +475,7 @@ class UnifiedTopNavBar extends StatelessWidget {
                       },
                       child: const Text(
                         'Start Free',
-                        style: TextStyle(fontWeight: FontWeight.w900),
+                        style: TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),
@@ -547,7 +547,7 @@ class UnifiedHeroSection extends StatelessWidget {
           'RUN YOUR ENTIRE BUSINESS. ANYWHERE.',
           style: TextStyle(
             color: Colors.white,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
             fontSize: isWide ? 42 : 28,
             height: 1.12,
             letterSpacing: -0.5,
@@ -578,7 +578,7 @@ class UnifiedHeroSection extends StatelessWidget {
                     '\u2713 $b',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -601,10 +601,10 @@ class UnifiedHeroSection extends StatelessWidget {
                 ),
               ),
               onPressed: onStartFreeToday,
-              icon: const Icon(Icons.rocket_launch, size: 18),
+              icon: const Icon(Icons.rocket_launch, size: 20),
               label: const Text(
                 'Start Free Today',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               ),
             ),
             ElevatedButton.icon(
@@ -617,10 +617,10 @@ class UnifiedHeroSection extends StatelessWidget {
                 ),
               ),
               onPressed: onTryLiveDemo,
-              icon: const Icon(Icons.play_circle_filled, size: 18),
+              icon: const Icon(Icons.play_circle_filled, size: 20),
               label: const Text(
                 'Try Live Demo',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               ),
             ),
             OutlinedButton.icon(
@@ -633,7 +633,7 @@ class UnifiedHeroSection extends StatelessWidget {
                 ),
               ),
               onPressed: onWatchDemo,
-              icon: const Icon(Icons.ondemand_video, size: 18),
+              icon: const Icon(Icons.ondemand_video, size: 20),
               label: Text(
                 'Watch 2-Minute Demo',
                 style: TextStyle(
@@ -660,7 +660,7 @@ class UnifiedHeroSection extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.white12),
             ),
             child: Column(
@@ -678,7 +678,7 @@ class UnifiedHeroSection extends StatelessWidget {
                         const Icon(
                           Icons.verified_rounded,
                           color: Colors.greenAccent,
-                          size: 15,
+                          size: 16,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -688,7 +688,7 @@ class UnifiedHeroSection extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 10.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.5,
                             ),
@@ -716,7 +716,7 @@ class UnifiedHeroSection extends StatelessWidget {
                           ),
                         ),
                         onPressed: onDownloadAndroid,
-                        icon: const Icon(Icons.android, size: 17),
+                        icon: const Icon(Icons.android, size: 16),
                         label: const Text(
                           'Download Android (.apk)',
                           style: TextStyle(
@@ -740,7 +740,7 @@ class UnifiedHeroSection extends StatelessWidget {
                           ),
                         ),
                         onPressed: onDownloadWindows,
-                        icon: const Icon(Icons.desktop_windows, size: 17),
+                        icon: const Icon(Icons.desktop_windows, size: 16),
                         label: const Text(
                           'Download Windows (.exe)',
                           style: TextStyle(
@@ -824,7 +824,7 @@ class UnifiedHeroSection extends StatelessWidget {
                                   st.$1,
                                   style: TextStyle(
                                     color: st.$3,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w800,
                                     fontSize: 20,
                                   ),
                                 ),
@@ -835,7 +835,7 @@ class UnifiedHeroSection extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white70,
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -949,7 +949,7 @@ class UnifiedPricingSection extends StatelessWidget {
               const Text(
                 'SIMPLE, TRANSPARENT GLOBAL PRICING',
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   fontSize: 24,
                   color: TmgColors.primaryNavy,
                 ),
@@ -958,7 +958,7 @@ class UnifiedPricingSection extends StatelessWidget {
               Text(
                 'Canonical USD pricing with instant local currency conversion ($displayCurrency). Upgrade or cancel anytime.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.black54, fontSize: 13.5),
+                style: const TextStyle(color: Colors.black54, fontSize: 14),
               ),
               const SizedBox(height: 22),
               LayoutBuilder(
@@ -1007,7 +1007,7 @@ class UnifiedPricingSection extends StatelessWidget {
                                     p.title,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontWeight: FontWeight.w900,
+                                      fontWeight: FontWeight.w800,
                                       fontSize: 14,
                                       color: p.highlight
                                           ? Colors.amberAccent
@@ -1029,8 +1029,8 @@ class UnifiedPricingSection extends StatelessWidget {
                                       'MOST POPULAR',
                                       style: TextStyle(
                                         color: Colors.black,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 11,
                                       ),
                                     ),
                                   ),
@@ -1040,8 +1040,8 @@ class UnifiedPricingSection extends StatelessWidget {
                             Text(
                               p.price,
                               style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 24,
                                 color: p.highlight
                                     ? Colors.white
                                     : Colors.black87,
@@ -1066,7 +1066,7 @@ class UnifiedPricingSection extends StatelessWidget {
                                   children: [
                                     Icon(
                                       Icons.check_circle,
-                                      size: 15,
+                                      size: 16,
                                       color: p.highlight
                                           ? Colors.lightGreenAccent
                                           : TmgColors.statusGreen,
@@ -1112,7 +1112,7 @@ class UnifiedPricingSection extends StatelessWidget {
                                 child: Text(
                                   p.cta,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w800,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -1258,7 +1258,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
-          color: const Color(0xFFF8FAFC),
+          color: TmgColors.background,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1180),
@@ -1267,8 +1267,8 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const Text(
                     'ONE PLATFORM. EVERY DEPARTMENT.',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -1276,7 +1276,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const Text(
                     'Replace disconnected spreadsheets, cashbooks, and point tools with one unified Business Operating System.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black54, fontSize: 13.5),
+                    style: TextStyle(color: Colors.black54, fontSize: 14),
                   ),
                   const SizedBox(height: 22),
                   LayoutBuilder(
@@ -1308,7 +1308,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                       height: 40,
                                       decoration: BoxDecoration(
                                         color: d.$4.withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(11),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Icon(d.$3, color: d.$4, size: 20),
                                     ),
@@ -1321,7 +1321,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                           Text(
                                             d.$1,
                                             style: TextStyle(
-                                              fontWeight: FontWeight.w900,
+                                              fontWeight: FontWeight.w800,
                                               fontSize: 13,
                                               color: d.$4,
                                             ),
@@ -1364,8 +1364,8 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const Text(
                     'BUILT FOR YOUR INDUSTRY',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -1373,7 +1373,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const Text(
                     'Choose your business type and start immediately\u2014zero custom development required.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black54, fontSize: 13.5),
+                    style: TextStyle(color: Colors.black54, fontSize: 14),
                   ),
                   const SizedBox(height: 20),
                   LayoutBuilder(
@@ -1400,7 +1400,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                 vertical: 10,
                               ),
                               borderRadius: 12,
-                              baseColor: const Color(0xFFF8FAFC),
+                              baseColor: TmgColors.background,
                               hoverColor: Colors.white,
                               baseBorderColor: TmgColors.primaryNavy.withValues(
                                 alpha: 0.14,
@@ -1468,7 +1468,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
-                                        fontSize: 11.8,
+                                        fontSize: 12,
                                         height: 1.22,
                                         color: TmgColors.primaryNavy,
                                       ),
@@ -1499,8 +1499,8 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const Text(
                     'WHY GLOBAL ENTERPRISES CHOOSE TMG',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
                       color: Colors.white,
                     ),
                   ),
@@ -1556,8 +1556,8 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                             item.$1,
                                             style: const TextStyle(
                                               color: Colors.amberAccent,
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 14,
                                             ),
                                           ),
                                         ),
@@ -1588,7 +1588,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                       gradient: const LinearGradient(
                         colors: [Color(0xFF132A4A), Color(0xFF0F3D3E)],
                       ),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: Colors.greenAccent.withValues(alpha: 0.5),
                       ),
@@ -1606,8 +1606,8 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               'EXPERIENCE TMG INSTANTLY \u2014 24-HOUR LIVE DEMO',
                               style: TextStyle(
                                 color: Colors.lightGreenAccent,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
                               ),
                             ),
                             SizedBox(height: 4),
@@ -1615,7 +1615,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               'Fully populated workspace: Products, Customers, Employees, Sales Data, Reports & Dashboards. No signup required.',
                               style: TextStyle(
                                 color: Colors.white70,
-                                fontSize: 12.5,
+                                fontSize: 13,
                               ),
                             ),
                           ],
@@ -1634,7 +1634,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                           label: const Text(
                             'TRY LIVE DEMO',
                             style: TextStyle(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w800,
                               fontSize: 13,
                             ),
                           ),
@@ -1650,7 +1650,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
-          color: const Color(0xFFF8FAFC),
+          color: TmgColors.background,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1180),
@@ -1659,8 +1659,8 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const Text(
                     'MEET YOUR BUSINESS AI ASSISTANT',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -1719,7 +1719,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               Text(
                                 'PARTNER PROGRAM \u2014 EARN WITH TMG',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   fontSize: 16,
                                   color: TmgColors.primaryNavy,
                                 ),
@@ -1728,7 +1728,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               Text(
                                 'Affiliate: Share link & earn 20% Year 1 + 10% renewal commissions. Reseller: Manage client workspaces. White-Label: Offer TMG under your brand.',
                                 style: TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                   color: Colors.black87,
                                 ),
                               ),
@@ -1745,7 +1745,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                             ),
                           ),
                           onPressed: onBecomePartner,
-                          icon: const Icon(Icons.handshake, size: 17),
+                          icon: const Icon(Icons.handshake, size: 16),
                           label: const Text(
                             'BECOME A PARTNER',
                             style: TextStyle(
@@ -1774,8 +1774,8 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const Text(
                     'FREQUENTLY ASKED QUESTIONS',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
                       color: TmgColors.primaryNavy,
                     ),
                   ),
@@ -1787,7 +1787,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                         title: Text(
                           f.$1,
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
                         ),
@@ -1797,7 +1797,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                             child: Text(
                               f.$2,
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 color: Colors.black87,
                                 height: 1.4,
                               ),
@@ -1813,7 +1813,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: const Color(0xFF071120),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
                       children: [
@@ -1821,7 +1821,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                           'READY TO GROW?',
                           style: TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                             fontSize: 24,
                           ),
                         ),
@@ -1852,7 +1852,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                               onPressed: onStartFree,
                               child: const Text(
                                 'Register Business',
-                                style: TextStyle(fontWeight: FontWeight.w900),
+                                style: TextStyle(fontWeight: FontWeight.w800),
                               ),
                             ),
                             ElevatedButton(
@@ -1899,7 +1899,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                 ),
                               ),
                               onPressed: () => onOpenPolicy('DOWNLOAD_ANDROID'),
-                              icon: const Icon(Icons.android, size: 17),
+                              icon: const Icon(Icons.android, size: 16),
                               label: const Text(
                                 'Download Android (.apk)',
                                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -1919,7 +1919,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                                 ),
                               ),
                               onPressed: () => onOpenPolicy('DOWNLOAD_WINDOWS'),
-                              icon: const Icon(Icons.desktop_windows, size: 17),
+                              icon: const Icon(Icons.desktop_windows, size: 16),
                               label: const Text(
                                 'Download Windows (.exe)',
                                 style: TextStyle(fontWeight: FontWeight.w800),

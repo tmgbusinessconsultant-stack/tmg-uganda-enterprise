@@ -116,20 +116,20 @@ void main() {
       await tester.pumpAndSettle();
 
       // Must start locked even after loginAsWorker
-      expect(find.text('UNLOCK BRANCH POS'), findsOneWidget);
+      expect(find.text('Unlock branch POS'), findsOneWidget);
       expect(find.textContaining('CURRENT POS CART'), findsNothing);
 
       // Wrong PIN stays locked
       await tester.enterText(find.widgetWithText(TextField, 'Worker 4-Digit PIN'), '0000');
-      await tester.tap(find.text('UNLOCK BRANCH POS'));
+      await tester.tap(find.text('Unlock branch POS'));
       await tester.pumpAndSettle();
-      expect(find.text('UNLOCK BRANCH POS'), findsOneWidget);
+      expect(find.text('Unlock branch POS'), findsOneWidget);
 
       // Valid PIN unlocks terminal
       await tester.enterText(find.widgetWithText(TextField, 'Worker 4-Digit PIN'), '4829');
-      await tester.tap(find.text('UNLOCK BRANCH POS'));
+      await tester.tap(find.text('Unlock branch POS'));
       await tester.pumpAndSettle();
-      expect(find.text('UNLOCK BRANCH POS'), findsNothing);
+      expect(find.text('Unlock branch POS'), findsNothing);
       expect(find.textContaining('CURRENT POS CART'), findsOneWidget);
     });
 
@@ -150,7 +150,7 @@ void main() {
 
       // Unlock POS
       await tester.enterText(find.widgetWithText(TextField, 'Worker 4-Digit PIN'), '4829');
-      await tester.tap(find.text('UNLOCK BRANCH POS'));
+      await tester.tap(find.text('Unlock branch POS'));
       await tester.pumpAndSettle();
 
       final vatField = find.byKey(const Key('pos_vat_rate_input'));

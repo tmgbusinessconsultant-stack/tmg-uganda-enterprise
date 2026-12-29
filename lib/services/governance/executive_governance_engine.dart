@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+
 import '../firebase/enterprise_cloud_sync_service.dart';
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
@@ -55,30 +56,39 @@ class ExecutiveGovernanceEngine {
     final now = DateTime.now();
     final prs = ProcurementEngine.requisitionsForBusiness(biz.id);
     final openPos = prs
-        .where((r) =>
-            r.stage == ProcurementStage.pendingApproval ||
-            r.stage == ProcurementStage.approved ||
-            r.stage == ProcurementStage.poIssued)
+        .where(
+          (r) =>
+              r.stage == ProcurementStage.pendingApproval ||
+              r.stage == ProcurementStage.approved ||
+              r.stage == ProcurementStage.poIssued,
+        )
         .length;
     final delayed = store.supplierOrders
-        .where((o) =>
-            o.companyId == biz.id &&
-            o.status != 'DELIVERED' &&
-            o.status != 'CANCELLED' &&
-            now.isAfter(o.neededBy))
+        .where(
+          (o) =>
+              o.companyId == biz.id &&
+              o.status != 'DELIVERED' &&
+              o.status != 'CANCELLED' &&
+              now.isAfter(o.neededBy),
+        )
         .length;
     final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id);
     final dueService = assets.where((a) => a.isServiceOverdue).length;
     final breakdowns = assets
-        .where((a) =>
-            a.status == AssetOperationalStatus.underMaintenance ||
-            a.status == AssetOperationalStatus.outOfService)
+        .where(
+          (a) =>
+              a.status == AssetOperationalStatus.underMaintenance ||
+              a.status == AssetOperationalStatus.outOfService,
+        )
         .length;
     final leads = CrmPipelineEngine.opportunitiesForBusiness(biz.id);
-    final openLeadsList =
-        leads.where((l) => !l.isWon && l.stage != CrmLeadStage.lost).toList();
-    final pipelineVal =
-        openLeadsList.fold<double>(0, (sum, l) => sum + l.estimatedValue);
+    final openLeadsList = leads
+        .where((l) => !l.isWon && l.stage != CrmLeadStage.lost)
+        .toList();
+    final pipelineVal = openLeadsList.fold<double>(
+      0,
+      (sum, l) => sum + l.estimatedValue,
+    );
     final convRate = CrmPipelineEngine.conversionRatePercent(biz.id);
     final aprs = ApprovalWorkflowEngine.requestsForBusiness(biz.id);
     final pendingApr = aprs
@@ -89,7 +99,8 @@ class ExecutiveGovernanceEngine {
     final auditEntries = allTenantEntries.where((e) {
       final roleUpper = e.actorRole.trim().toUpperCase();
       final actionUpper = e.action.trim().toUpperCase();
-      final isPlatformGatewayEvent = roleUpper == 'SYSTEM' && actionUpper.startsWith('AI_GATEWAY_');
+      final isPlatformGatewayEvent =
+          roleUpper == 'SYSTEM' && actionUpper.startsWith('AI_GATEWAY_');
       return !isPlatformGatewayEvent;
     }).toList();
     DateTime? lastBackup;
@@ -124,22 +135,28 @@ class ExecutiveGovernanceEngine {
     }
     if (lastBackup == null || now.difference(lastBackup).inDays > 7) {
       score -= 10;
-      attention.add(lastBackup == null
-          ? 'No encrypted workspace backup recorded yet'
-          : 'Last backup is older than 7 days');
+      attention.add(
+        lastBackup == null
+            ? 'No encrypted workspace backup recorded yet'
+            : 'Last backup is older than 7 days',
+      );
     }
     if (openLeadsList.isNotEmpty) {
-      attention.add('${openLeadsList.length} active CRM prospect(s) in pipeline');
+      attention.add(
+        '${openLeadsList.length} active CRM prospect(s) in pipeline',
+      );
     }
     if (attention.isEmpty) {
-      attention.add('All governance, asset, backup & sync checks are optimal today.');
+      attention.add(
+        'All governance, asset, backup & sync checks are optimal today.',
+      );
     }
     final clampedScore = score.clamp(0, 100);
     final label = clampedScore >= 85
         ? 'Optimal Governance'
         : clampedScore >= 65
-            ? 'Attention Needed'
-            : 'Action Required';
+        ? 'Attention Needed'
+        : 'Action Required';
     return ExecutiveGovernanceSnapshot(
       healthScore: clampedScore,
       healthLabel: label,
@@ -156,10 +173,13 @@ class ExecutiveGovernanceEngine {
       decidedApprovals: decidedApr,
       lastBackupAt: lastBackup,
       lastRestoreAt: lastRestore,
-      pendingSyncCount: store.pendingSyncCount + EnterpriseCloudSyncService.pendingCountForBusiness(biz.id),
-      storageHealthy: Hive.isBoxOpen('tmg_enterprise_box_v1') || Hive.isBoxOpen('tmg_audit_logs_v1'),
+      pendingSyncCount:
+          store.pendingSyncCount +
+          EnterpriseCloudSyncService.pendingCountForBusiness(biz.id),
+      storageHealthy:
+          Hive.isBoxOpen('tmg_enterprise_box_v1') ||
+          Hive.isBoxOpen('tmg_audit_logs_v1'),
       recentAuditEntries: auditEntries.take(8).toList(),
     );
   }
 }
-

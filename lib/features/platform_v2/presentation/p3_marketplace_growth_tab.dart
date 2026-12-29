@@ -1,4 +1,5 @@
-﻿import '../../../widgets/country_phone_field.dart';
+import '../../../widgets/country_phone_field.dart';
+import '../../../core/localization/language_governance_engine.dart';
 import '../../../core/utils/country_dial_service.dart';
 import '../../../core/utils/product_photo_helper.dart';
 
@@ -26,6 +27,8 @@ import '../../../models/catalog_item_model.dart';
 import '../../../services/exports/ai_document_pdf_service.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../../ai_center/domain/document_permissions.dart';
+
+import '../../../widgets/tmg_messenger.dart';
 
 enum MarketplaceListingStatus {
   draft,
@@ -65,10 +68,7 @@ enum SellerPublicationLifecycleState {
     'Submitted for Review',
     'Listing is queued for marketplace moderation approval.',
   ),
-  published(
-    'Published & Live',
-    'Visible to buyers on TMG Global Marketplace.',
-  ),
+  published('Published & Live', 'Visible to buyers on TMG Global Marketplace.'),
   rejected(
     'Rejected',
     'Listing or seller verification was declined. Update details and resubmit.',
@@ -180,7 +180,8 @@ class PublicMarketplaceListing {
     return '';
   }
 
-  static ({String city, String region, String countryCode}) parseStructuredLocation(
+  static ({String city, String region, String countryCode})
+  parseStructuredLocation(
     String rawLocation, {
     String fallbackCountryCode = '',
   }) {
@@ -199,7 +200,11 @@ class PublicMarketplaceListing {
     if (parts.length == 2) {
       return (city: parts[0], region: parts[1], countryCode: cc);
     }
-    return (city: parts[0], region: parts[1], countryCode: cc.isNotEmpty ? cc : parts.last.toUpperCase());
+    return (
+      city: parts[0],
+      region: parts[1],
+      countryCode: cc.isNotEmpty ? cc : parts.last.toUpperCase(),
+    );
   }
 
   factory PublicMarketplaceListing.fromBusinessAndProduct({
@@ -235,8 +240,14 @@ class PublicMarketplaceListing {
           : biz.bossName.trim(),
       locationText: loc,
       countryCode: biz.countryCode.trim().toUpperCase(),
-      city: parseStructuredLocation(loc, fallbackCountryCode: biz.countryCode).city,
-      region: parseStructuredLocation(loc, fallbackCountryCode: biz.countryCode).region,
+      city: parseStructuredLocation(
+        loc,
+        fallbackCountryCode: biz.countryCode,
+      ).city,
+      region: parseStructuredLocation(
+        loc,
+        fallbackCountryCode: biz.countryCode,
+      ).region,
       serviceCoverage: loc,
       whatsappPhone: wa,
       websiteUrl: sanitizeWebsiteUrl(biz.publicWebsiteUrl),
@@ -245,7 +256,9 @@ class PublicMarketplaceListing {
       unitLabel: config.unitLabel,
       verificationStatus: biz.verificationStatus,
       moderationStatus: item is CatalogItemModel
-          ? MarketplacePublicationPolicy.resolveExplicitModerationStatus(item: item)
+          ? MarketplacePublicationPolicy.resolveExplicitModerationStatus(
+              item: item,
+            )
           : MarketplaceListingStatus.pendingReview,
       updatedAtUtc: updatedAtUtc ?? DateTime.now().toUtc().toIso8601String(),
     );
@@ -325,16 +338,18 @@ class PublicMarketplaceListing {
           : (m['isVerifiedSeller'] == true
                 ? SellerVerificationStatus.verified
                 : SellerVerificationStatus.pending),
-      moderationStatus: m['moderationStatus'] != null &&
+      moderationStatus:
+          m['moderationStatus'] != null &&
               m['moderationStatus'].toString().trim().isNotEmpty
           ? MarketplaceListingStatus.fromName(m['moderationStatus'].toString())
           : ((m['verificationStatus'] != null
-                      ? SellerVerificationStatus.fromName(
-                          m['verificationStatus'].toString(),
-                        ) == SellerVerificationStatus.verified
-                      : m['isVerifiedSeller'] == true)
-                  ? MarketplaceListingStatus.approved
-                  : MarketplaceListingStatus.pendingReview),
+                    ? SellerVerificationStatus.fromName(
+                            m['verificationStatus'].toString(),
+                          ) ==
+                          SellerVerificationStatus.verified
+                    : m['isVerifiedSeller'] == true)
+                ? MarketplaceListingStatus.approved
+                : MarketplaceListingStatus.pendingReview),
       customStorefrontDomain: (m['customStorefrontDomain'] ?? '').toString(),
       updatedAtUtc: (m['updatedAtUtc'] ?? m['publishedAt'] ?? '').toString(),
     );
@@ -663,11 +678,12 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             .limit(_pageSize)
             .get();
         if (!mounted) return;
-        final fallbackFetched = snap.docs
-            .map((d) => PublicMarketplaceListing.fromMap(d.id, d.data()))
-            .where((x) => x.productName.isNotEmpty)
-            .toList()
-          ..sort((a, b) => b.updatedAtUtc.compareTo(a.updatedAtUtc));
+        final fallbackFetched =
+            snap.docs
+                .map((d) => PublicMarketplaceListing.fromMap(d.id, d.data()))
+                .where((x) => x.productName.isNotEmpty)
+                .toList()
+              ..sort((a, b) => b.updatedAtUtc.compareTo(a.updatedAtUtc));
         setState(() {
           _remoteListings = fallbackFetched;
           _lastRemoteDoc = snap.docs.isNotEmpty ? snap.docs.last : null;
@@ -682,8 +698,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           setState(() {
             _isLoadingMore = false;
             _loadStatus = MarketplaceLoadStatus.error;
-            _remoteLoadError =
-                'Unable to sync marketplace listings right now. Check connection and retry.';
+            _remoteLoadError = 'Unable to sync marketplace listings right now. Check connection and retry.';
           });
         }
         debugPrint('Marketplace cloud retrieval error: $err');
@@ -707,8 +722,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       final remoteById = <String, Map<String, dynamic>>{
         for (final doc in existingSnap.docs) doc.id: doc.data(),
       };
-      final isAdmin = const {'PLATFORM_ADMIN', 'SUPER_ADMIN'}
-          .contains(widget.user.roleCode.trim().toUpperCase());
+      final isAdmin = const {
+        'PLATFORM_ADMIN',
+        'SUPER_ADMIN',
+      }.contains(widget.user.roleCode.trim().toUpperCase());
 
       for (final item in bizItems) {
         final listingId = '${biz.id}_${item.id}';
@@ -724,14 +741,17 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           explicitModerationStatus: remoteMod,
         );
 
-        final isSellerSubmitted = biz.isOnMarketplace &&
+        final isSellerSubmitted =
+            biz.isOnMarketplace &&
             item.isPublishedToMarketplace &&
             item.name.trim().isNotEmpty &&
             item.sellingPriceUGX > 0 &&
             biz.verificationStatus != SellerVerificationStatus.suspended &&
             biz.verificationStatus != SellerVerificationStatus.rejected &&
-            decision.effectiveModerationStatus != MarketplaceListingStatus.suspended &&
-            decision.effectiveModerationStatus != MarketplaceListingStatus.rejected;
+            decision.effectiveModerationStatus !=
+                MarketplaceListingStatus.suspended &&
+            decision.effectiveModerationStatus !=
+                MarketplaceListingStatus.rejected;
 
         if (isSellerSubmitted) {
           activeListingIds.add(listingId);
@@ -750,7 +770,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             payload['verificationReference'] =
                 existingData?['verificationReference'];
           } else {
-            payload['moderationStatus'] = decision.effectiveModerationStatus.name;
+            payload['moderationStatus'] =
+                decision.effectiveModerationStatus.name;
           }
           await col.doc(listingId).set(payload, SetOptions(merge: true));
         } else {
@@ -881,12 +902,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         if (!hay.contains(q)) return false;
       }
       return true;
-    }).toList()
-      ..sort((a, b) {
-        if (_sortMode == 'PRICE_ASC') return a.price.compareTo(b.price);
-        if (_sortMode == 'PRICE_DESC') return b.price.compareTo(a.price);
-        return b.updatedAtUtc.compareTo(a.updatedAtUtc);
-      });
+    }).toList()..sort((a, b) {
+      if (_sortMode == 'PRICE_ASC') return a.price.compareTo(b.price);
+      if (_sortMode == 'PRICE_DESC') return b.price.compareTo(a.price);
+      return b.updatedAtUtc.compareTo(a.updatedAtUtc);
+    });
   }
 
   void _openMarketplaceAiSourcingModal(
@@ -899,7 +919,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: TmgColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
@@ -910,12 +930,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               final q = queryCtrl.text.trim();
               if (q.isEmpty) return;
               setModalState(() => isSearching = true);
-              final res = await MarketplaceAiAssistantService.searchAndMatchSuppliers(
-                businessId: _store.activeBusinessId,
-                naturalLanguageQuery: q,
-                eligibleListings: eligibleListings,
-                workspaceRole: widget.user.roleCode,
-              );
+              final res =
+                  await MarketplaceAiAssistantService.searchAndMatchSuppliers(
+                    businessId: _store.activeBusinessId,
+                    naturalLanguageQuery: q,
+                    eligibleListings: eligibleListings,
+                    workspaceRole: widget.user.roleCode,
+                  );
               if (modalCtx.mounted) {
                 setModalState(() {
                   aiResult = res;
@@ -951,8 +972,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           child: Text(
                             'TMG Grounded AI Sourcing & RFQ Assistant',
                             style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
                               color: TmgColors.primaryNavy,
                             ),
                           ),
@@ -965,7 +986,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     ),
                     const Text(
                       'Describe what you need. AI searches only verified, moderation-approved TMG sellers and prepares a draft RFQ for your review.',
-                      style: TextStyle(fontSize: 12, color: TmgColors.textMuted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: TmgColors.textMuted,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -974,8 +998,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           child: TextField(
                             controller: queryCtrl,
                             decoration: const InputDecoration(
-                              hintText:
-                                  'e.g., Find verified solar pumps in Kampala...',
+                              hintText: 'e.g., Find verified solar pumps in Kampala...',
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -986,7 +1009,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.primaryNavy,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: isSearching ? null : runSearch,
                           icon: isSearching
@@ -995,7 +1018,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   height: 14,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: TmgColors.onBrand,
                                   ),
                                 )
                               : const Icon(Icons.search_rounded, size: 16),
@@ -1010,7 +1033,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: TmgColors.primaryNavy.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           aiResult!.summary,
@@ -1041,7 +1064,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   ),
                                   subtitle: Text(
                                     m.matchReasons.join(' • '),
-                                    style: const TextStyle(fontSize: 11.5),
+                                    style: const TextStyle(fontSize: 12),
                                   ),
                                   trailing: OutlinedButton(
                                     onPressed: () {
@@ -1051,7 +1074,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     },
                                     child: const Text(
                                       'Draft RFQ',
-                                      style: TextStyle(fontSize: 11.5),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                 ),
@@ -1107,14 +1130,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         );
       }
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 2),
-        backgroundColor: TmgColors.primaryNavy,
-        content: Text(
-          'Added "${item.productName}" to RFQ Order Cart (${_rfqCart.length} item(s))',
-        ),
-      ),
+    TmgMessenger.info(
+      context,
+      'Added "${item.productName}" to RFQ Order Cart (${_rfqCart.length} item(s))',
     );
   }
 
@@ -1125,23 +1143,16 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     await Clipboard.setData(ClipboardData(text: url));
     final target = feedbackCtx ?? context;
     if (!target.mounted) return;
-    ScaffoldMessenger.of(target).showSnackBar(
-      SnackBar(
-        backgroundColor: TmgColors.primaryNavy,
-        content: Text('Storefront link copied: $url'),
-      ),
-    );
+    TmgMessenger.info(target, 'Storefront link copied: $url');
   }
 
   Future<void> _orderOnWhatsApp(PublicMarketplaceListing item) async {
     final digits = item.whatsappPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: TmgColors.statusRed,
-          content: Text('Seller has not added a WhatsApp number yet.'),
-        ),
+      TmgMessenger.error(
+        context,
+        'Seller has not added a WhatsApp number yet.',
       );
       return;
     }
@@ -1167,11 +1178,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         seller.businessId.trim().isNotEmpty &&
         seller.businessId.trim() == _store.activeBusinessId.trim()) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: TmgColors.statusRed,
-            content: Text('You cannot submit a buyer RFQ to your own storefront.'),
-          ),
+        TmgMessenger.error(
+          context,
+          'You cannot submit a buyer RFQ to your own storefront.',
         );
       }
       return;
@@ -1200,7 +1209,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         )
         .join('\n');
     final rfqId = 'RFQ-${DateTime.now().millisecondsSinceEpoch}';
-    final resolvedBuyerBusinessId = (widget.isPublicBuyerMode || authenticatedUid.isEmpty)
+    final resolvedBuyerBusinessId =
+        (widget.isPublicBuyerMode || authenticatedUid.isEmpty)
         ? ''
         : _store.activeBusinessId.trim();
     final resolvedBuyerUid = widget.isPublicBuyerMode ? '' : authenticatedUid;
@@ -1242,13 +1252,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       } catch (e) {
         debugPrint('Cloud RFQ submission failed: $e');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              backgroundColor: TmgColors.statusRed,
-              content: Text(
-                'RFQ was not submitted to cloud. Please check your connection and retry.',
-              ),
-            ),
+          TmgMessenger.error(
+            context,
+            'RFQ was not submitted to cloud. Please check your connection and retry.',
           );
         }
         return;
@@ -1294,17 +1300,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       }
     });
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: submissionState == MarketplaceSubmissionState.submitted
-              ? TmgColors.statusGreen
-              : TmgColors.accentGold,
-          content: Text(
-            submissionState == MarketplaceSubmissionState.submitted
-                ? 'RFQ $rfqId submitted to ${seller.businessName}.'
-                : 'RFQ $rfqId saved offline (Pending Sync).',
-          ),
-        ),
+      TmgMessenger.success(
+        context,
+        submissionState == MarketplaceSubmissionState.submitted
+            ? 'RFQ $rfqId submitted to ${seller.businessName}.'
+            : 'RFQ $rfqId saved offline (Pending Sync).',
       );
     }
     final digits = seller.whatsappPhone.replaceAll(RegExp(r'[^0-9]'), '');
@@ -1378,8 +1378,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       child: Text(
                         'RFQ Order Cart (${_rfqCart.length}) & My Inquiries (${_sentRfqs.length})',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
                           color: TmgColors.primaryNavy,
                         ),
                       ),
@@ -1396,15 +1396,18 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Text(
                       'Your RFQ cart is empty. Tap "+ Add to RFQ" on any listing to bundle multiple items from a seller.',
-                      style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: TmgColors.textSecondary,
+                      ),
                     ),
                   )
                 else ...[
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
+                      color: TmgColors.background,
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFCBD5E1)),
                     ),
                     child: Column(
@@ -1413,7 +1416,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         const Text(
                           'YOUR CONTACT DETAILS (SO THE SELLER CAN REPLY VIA WHATSAPP OR EMAIL)',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: TmgColors.primaryNavy,
                             letterSpacing: 0.4,
@@ -1463,13 +1466,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                       children: [
                                         Text(
                                           selCountry.flagEmoji,
-                                          style: const TextStyle(fontSize: 15),
+                                          style: const TextStyle(fontSize: 16),
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
                                           selCountry.dialCode,
                                           style: const TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: 12,
                                             fontWeight: FontWeight.w700,
                                             color: TmgColors.primaryNavy,
                                           ),
@@ -1517,7 +1520,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             cartError!,
                             style: const TextStyle(
                               color: TmgColors.statusRed,
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -1543,7 +1546,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             Text(
                               'Seller: ${first.businessName}',
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 14,
                                 color: TmgColors.primaryNavy,
                               ),
@@ -1556,7 +1559,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     child: Text(
                                       '${line.listing.productName} (${CurrencyService.format(line.listing.price, line.listing.currency)})',
                                       style: const TextStyle(
-                                        fontSize: 12.5,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -1564,7 +1567,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   IconButton(
                                     icon: const Icon(
                                       Icons.remove_circle_outline,
-                                      size: 18,
+                                      size: 20,
                                     ),
                                     onPressed: () {
                                       setState(() {
@@ -1582,13 +1585,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   Text(
                                     '${line.quantity}',
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   IconButton(
                                     icon: const Icon(
                                       Icons.add_circle_outline,
-                                      size: 18,
+                                      size: 20,
                                     ),
                                     onPressed: () {
                                       setState(() => line.quantity += 1);
@@ -1605,14 +1608,14 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 Text(
                                   'Total: ${CurrencyService.format(groupTotal, first.currency)}',
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: TmgColors.statusGreen,
-                                    foregroundColor: Colors.white,
+                                    foregroundColor: TmgColors.onBrand,
                                   ),
                                   onPressed: () async {
                                     final bName = buyerNameCtrl.text.trim();
@@ -1648,7 +1651,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     );
                                     if (ctx.mounted) Navigator.pop(ctx);
                                   },
-                                  icon: const Icon(Icons.send, size: 15),
+                                  icon: const Icon(Icons.send, size: 16),
                                   label: Text(
                                     _isServiceOrBookingSector(first.sectorType)
                                         ? 'Book Service & Request Quote'
@@ -1690,13 +1693,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         ClipboardData(text: '${rfq.rfqId} (${rfq.buyerDisplayStatus})'),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: TmgColors.primaryNavy,
-          content: Text(
-            'Seller WhatsApp not listed. Copied RFQ ref ${rfq.rfqId} to clipboard.',
-          ),
-        ),
+      TmgMessenger.info(
+        context,
+        'Seller WhatsApp not listed. Copied RFQ ref ${rfq.rfqId} to clipboard.',
       );
       return;
     }
@@ -1723,13 +1722,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         icon = Icons.verified;
         break;
       case 'ACCEPTED':
-        bg = Colors.blue.withValues(alpha: 0.14);
-        fg = Colors.blue.shade800;
+        bg = TmgColors.info.withValues(alpha: 0.14);
+        fg = TmgColors.primaryNavy;
         icon = Icons.thumb_up_alt_outlined;
         break;
       default:
-        bg = Colors.orange.withValues(alpha: 0.16);
-        fg = Colors.orange.shade900;
+        bg = TmgColors.warning.withValues(alpha: 0.16);
+        fg = TmgColors.warning;
         icon = Icons.hourglass_top;
         break;
     }
@@ -1748,8 +1747,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           Text(
             displayStatus,
             style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w900,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
               color: fg,
             ),
           ),
@@ -1768,11 +1767,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: TmgColors.primaryNavy.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: const Text(
             'No sent RFQs yet. Submit an RFQ above to track live seller status (PENDING, ACCEPTED, CONVERTED) and message sellers directly.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
           ),
         );
       }
@@ -1791,8 +1790,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 child: Text(
                   'MY SENT RFQS (${records.length})',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
                     color: TmgColors.primaryNavy,
                   ),
                 ),
@@ -1801,7 +1800,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 const Text(
                   'LIVE SYNC',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: TmgColors.statusGreen,
                   ),
@@ -1814,7 +1813,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             return Card(
               margin: const EdgeInsets.only(bottom: 8),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
                   color: TmgColors.primaryNavy.withValues(alpha: 0.14),
                 ),
@@ -1830,8 +1829,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           child: Text(
                             '${r.sellerName} (${r.itemCount} item(s))',
                             style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
                               color: TmgColors.primaryNavy,
                             ),
                           ),
@@ -1845,7 +1844,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black87,
+                        color: TmgColors.textPrimary,
                       ),
                     ),
                     if (r.summaryText.isNotEmpty) ...[
@@ -1855,8 +1854,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.black54,
+                          fontSize: 12,
+                          color: TmgColors.textSecondary,
                         ),
                       ),
                     ],
@@ -1865,7 +1864,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       Text(
                         'Receipt / Sale Ref: ${r.convertedReceiptId}',
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: TmgColors.statusGreen,
                         ),
@@ -1882,11 +1881,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                               visualDensity: VisualDensity.compact,
                             ),
                             onPressed: () => _exportRfqContractPdf(r),
-                            icon: const Icon(Icons.picture_as_pdf, size: 15),
+                            icon: const Icon(Icons.picture_as_pdf, size: 16),
                             label: const Text(
                               'Contract / Proforma PDF',
                               style: TextStyle(
@@ -1898,11 +1897,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.primaryNavy,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () => _openRfqChatModal(r),
-                          icon: const Icon(Icons.forum_outlined, size: 15),
+                          icon: const Icon(Icons.forum_outlined, size: 16),
                           label: const Text(
                             'In-App Chat',
                             style: TextStyle(
@@ -1920,7 +1919,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () => _messageSellerAboutRfq(r),
-                          icon: const Icon(Icons.chat, size: 15),
+                          icon: const Icon(Icons.chat, size: 16),
                           label: const Text(
                             'WhatsApp',
                             style: TextStyle(
@@ -2053,8 +2052,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       'Start negotiating ${rfq.rfqId} directly inside TMG.\nConfirm unit prices, delivery city, or payment terms.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 12.5,
-                        color: Colors.black54,
+                        fontSize: 13,
+                        color: TmgColors.textSecondary,
                       ),
                     ),
                   ),
@@ -2083,7 +2082,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       decoration: BoxDecoration(
                         color: isMine
                             ? TmgColors.primaryNavy
-                            : Colors.grey.shade200,
+                            : TmgColors.border,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
@@ -2092,9 +2091,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           Text(
                             '${m.senderName} (${m.senderRole})',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: isMine ? Colors.white70 : Colors.black54,
+                              color: isMine
+                                  ? TmgColors.onBrandMuted
+                                  : TmgColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -2102,7 +2103,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             m.text,
                             style: TextStyle(
                               fontSize: 13,
-                              color: isMine ? Colors.white : Colors.black87,
+                              color: isMine
+                                  ? TmgColors.onBrand
+                                  : TmgColors.textPrimary,
                             ),
                           ),
                         ],
@@ -2130,7 +2133,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               Text(
                                 '${rfq.sellerName} \u2022 ${rfq.rfqId}',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   fontSize: 14,
                                   color: TmgColors.primaryNavy,
                                 ),
@@ -2138,8 +2141,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               Text(
                                 'Status: ${rfq.buyerDisplayStatus} \u2022 ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
                                 style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: Colors.black54,
+                                  fontSize: 12,
+                                  color: TmgColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -2208,7 +2211,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.primaryNavy,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: () async {
                             final txt = msgCtrl.text;
@@ -2297,6 +2300,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
           '${isBinding ? "Supply Agreement & Proforma" : "RFQ Commercial Summary"} - ${rfq.rfqId}',
       content: content,
       marketConfig: widget.market,
+      language: SupportedLanguage.fromCode(_store.preferredLanguageCode),
     );
   }
 
@@ -2328,9 +2332,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         ? seller.businessName[0].toUpperCase()
                         : 'T',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 18,
+                      color: TmgColors.onBrand,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
                     ),
                   ),
                 ),
@@ -2345,7 +2349,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             child: Text(
                               seller.businessName,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 16,
                                 color: TmgColors.primaryNavy,
                               ),
@@ -2355,7 +2359,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             const SizedBox(width: 6),
                             const Icon(
                               Icons.verified,
-                              size: 17,
+                              size: 16,
                               color: TmgColors.statusGreen,
                             ),
                           ],
@@ -2364,7 +2368,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       Text(
                         seller.sectorLabel,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: TmgColors.accentGold,
                         ),
@@ -2375,7 +2379,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             const Icon(
                               Icons.location_on,
                               size: 14,
-                              color: Colors.black54,
+                              color: TmgColors.textSecondary,
                             ),
                             const SizedBox(width: 3),
                             Expanded(
@@ -2383,7 +2387,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 seller.locationText,
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: Colors.black54,
+                                  color: TmgColors.textSecondary,
                                 ),
                               ),
                             ),
@@ -2402,7 +2406,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.statusGreen,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: () => _orderOnWhatsApp(seller),
                   icon: const Icon(Icons.chat, size: 16),
@@ -2428,8 +2432,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             Text(
               'PUBLISHED CATALOG (${sellerProducts.length})',
               style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
                 color: TmgColors.primaryNavy,
               ),
             ),
@@ -2441,8 +2445,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   title: Text(
                     p.productName,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
                     ),
                   ),
                   subtitle: Text(
@@ -2547,7 +2551,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       }
     } catch (_) {}
     final actor = MarketplaceRfqPolicy.resolveActor(
-      isPlatformAdmin: const {'PLATFORM_ADMIN', 'SUPER_ADMIN'}.contains(widget.user.roleCode.trim().toUpperCase()),
+      isPlatformAdmin: const {
+        'PLATFORM_ADMIN',
+        'SUPER_ADMIN',
+      }.contains(widget.user.roleCode.trim().toUpperCase()),
       activeBusinessId: _store.activeBusinessId,
       currentUserUid: currentUid,
       sellerBusinessId: rfq.sellerBusinessId,
@@ -2563,12 +2570,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     if (!decision.allowed) {
       debugPrint('Blocked unauthorized RFQ transition: ${decision.reason}');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: TmgColors.statusRed,
-            content: Text(decision.reason),
-          ),
-        );
+        TmgMessenger.error(context, decision.reason);
       }
       return false;
     }
@@ -2591,13 +2593,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
       } catch (e) {
         debugPrint('RFQ status cloud update failed: $e');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              backgroundColor: TmgColors.statusRed,
-              content: Text(
-                'Could not update RFQ status in cloud. Please check permissions and retry.',
-              ),
-            ),
+          TmgMessenger.error(
+            context,
+            'Could not update RFQ status in cloud. Please check permissions and retry.',
           );
         }
         return false;
@@ -2642,8 +2640,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
             title: const Text(
               'My Storefront & Incoming RFQs',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
                 color: TmgColors.primaryNavy,
               ),
             ),
@@ -2658,18 +2656,18 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       segments: [
                         const ButtonSegment(
                           value: 0,
-                          icon: Icon(Icons.storefront, size: 15),
+                          icon: Icon(Icons.storefront, size: 16),
                           label: Text(
                             'Storefront',
-                            style: TextStyle(fontSize: 11.5),
+                            style: TextStyle(fontSize: 12),
                           ),
                         ),
                         ButtonSegment(
                           value: 1,
-                          icon: const Icon(Icons.inbox, size: 15),
+                          icon: const Icon(Icons.inbox, size: 16),
                           label: Text(
                             'Incoming RFQs (${incomingRfqs.length}${newCount > 0 ? " \u2022 $newCount NEW" : ""})',
-                            style: const TextStyle(fontSize: 11.5),
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ),
                       ],
@@ -2698,7 +2696,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 color: color.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: color.withValues(alpha: 0.25),
                                 ),
@@ -2708,15 +2706,15 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 children: [
                                   Row(
                                     children: [
-                                      Icon(icon, size: 15, color: color),
+                                      Icon(icon, size: 16, color: color),
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
                                           label,
                                           style: const TextStyle(
-                                            fontSize: 10.5,
+                                            fontSize: 11,
                                             fontWeight: FontWeight.w700,
-                                            color: Colors.black54,
+                                            color: TmgColors.textSecondary,
                                           ),
                                         ),
                                       ),
@@ -2727,7 +2725,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     value,
                                     style: TextStyle(
                                       fontSize: 16,
-                                      fontWeight: FontWeight.w900,
+                                      fontWeight: FontWeight.w800,
                                       color: color,
                                     ),
                                   ),
@@ -2743,7 +2741,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 'MARKETPLACE CONVERSION FUNNEL',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   color: TmgColors.primaryNavy,
                                 ),
                               ),
@@ -2764,7 +2762,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                       'Product Views',
                                       '${m.productViews}',
                                       Icons.inventory_2,
-                                      Colors.indigo,
+                                      TmgColors.info,
                                     ),
                                   ),
                                 ],
@@ -2786,7 +2784,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                       'Website Clicks',
                                       '${m.websiteClicks}',
                                       Icons.language,
-                                      Colors.teal,
+                                      TmgColors.positive,
                                     ),
                                   ),
                                 ],
@@ -2799,7 +2797,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                       'RFQ Quotes',
                                       '${m.quoteRequests}',
                                       Icons.request_quote,
-                                      Colors.deepOrange,
+                                      TmgColors.warning,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -2831,8 +2829,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   'No incoming buyer RFQ orders yet. Share your storefront link on WhatsApp or social media to start receiving orders!',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: Colors.black54,
+                                    fontSize: 13,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                               );
@@ -2847,8 +2845,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                       'LIVE REAL-TIME SELLER INBOX',
                                       textAlign: TextAlign.right,
                                       style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
                                         color: TmgColors.statusGreen,
                                       ),
                                     ),
@@ -2861,7 +2859,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   final badgeColor = isConverted
                                       ? TmgColors.statusGreen
                                       : (isConfirmed
-                                            ? Colors.blue.shade700
+                                            ? TmgColors.info
                                             : TmgColors.accentGold);
                                   return Card(
                                     margin: const EdgeInsets.only(bottom: 10),
@@ -2877,7 +2875,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                 child: Text(
                                                   '${rfq.buyerName} (${rfq.rfqId})',
                                                   style: const TextStyle(
-                                                    fontWeight: FontWeight.w900,
+                                                    fontWeight: FontWeight.w800,
                                                     fontSize: 13,
                                                   ),
                                                 ),
@@ -2893,13 +2891,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                     alpha: 0.14,
                                                   ),
                                                   borderRadius:
-                                                      BorderRadius.circular(6),
+                                                      BorderRadius.circular(8),
                                                 ),
                                                 child: Text(
                                                   rfq.buyerDisplayStatus,
                                                   style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w900,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
                                                     color: badgeColor,
                                                   ),
                                                 ),
@@ -2910,8 +2908,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                           Text(
                                             rfq.summaryText,
                                             style: const TextStyle(
-                                              fontSize: 11.5,
-                                              color: Colors.black87,
+                                              fontSize: 12,
+                                              color: TmgColors.textPrimary,
                                             ),
                                           ),
                                           if (rfq.buyerNote.isNotEmpty) ...[
@@ -2921,7 +2919,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                               style: const TextStyle(
                                                 fontSize: 11,
                                                 fontStyle: FontStyle.italic,
-                                                color: Colors.black54,
+                                                color: TmgColors.textSecondary,
                                               ),
                                             ),
                                           ],
@@ -2942,7 +2940,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                           Text(
                                             'Total: ${CurrencyService.format(rfq.totalAmount, rfq.currency)}',
                                             style: const TextStyle(
-                                              fontWeight: FontWeight.w900,
+                                              fontWeight: FontWeight.w800,
                                               fontSize: 13,
                                               color: TmgColors.primaryNavy,
                                             ),
@@ -2956,7 +2954,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor:
                                                       TmgColors.primaryNavy,
-                                                  foregroundColor: Colors.white,
+                                                  foregroundColor:
+                                                      TmgColors.onBrand,
                                                   visualDensity:
                                                       VisualDensity.compact,
                                                 ),
@@ -2964,12 +2963,12 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                     _openRfqChatModal(rfq),
                                                 icon: const Icon(
                                                   Icons.forum_outlined,
-                                                  size: 15,
+                                                  size: 16,
                                                 ),
                                                 label: const Text(
                                                   'In-App Chat',
                                                   style: TextStyle(
-                                                    fontSize: 11.5,
+                                                    fontSize: 12,
                                                     fontWeight: FontWeight.w800,
                                                   ),
                                                 ),
@@ -2995,12 +2994,12 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                       ),
                                                   icon: const Icon(
                                                     Icons.picture_as_pdf,
-                                                    size: 15,
+                                                    size: 16,
                                                   ),
                                                   label: const Text(
                                                     'Contract / Proforma PDF',
                                                     style: TextStyle(
-                                                      fontSize: 11.5,
+                                                      fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.w800,
                                                     ),
@@ -3045,12 +3044,12 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                   },
                                                   icon: const Icon(
                                                     Icons.chat_outlined,
-                                                    size: 15,
+                                                    size: 16,
                                                   ),
                                                   label: const Text(
                                                     'Reply WhatsApp',
                                                     style: TextStyle(
-                                                      fontSize: 11.5,
+                                                      fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.w800,
                                                     ),
@@ -3063,9 +3062,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                   style:
                                                       OutlinedButton.styleFrom(
                                                         foregroundColor:
-                                                            Colors.indigo,
+                                                            TmgColors.info,
                                                         side: const BorderSide(
-                                                          color: Colors.indigo,
+                                                          color: TmgColors.info,
                                                         ),
                                                         visualDensity:
                                                             VisualDensity
@@ -3091,82 +3090,105 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                                   },
                                                   icon: const Icon(
                                                     Icons.email_outlined,
-                                                    size: 15,
+                                                    size: 16,
                                                   ),
                                                   label: const Text(
                                                     'Reply Email',
                                                     style: TextStyle(
-                                                      fontSize: 11.5,
+                                                      fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.w800,
                                                     ),
                                                   ),
                                                 ),
-                                              if (rfq.buyerDisplayStatus == MarketplaceRfqPolicy.statusPending) ...[
+                                              if (rfq.buyerDisplayStatus ==
+                                                  MarketplaceRfqPolicy
+                                                      .statusPending) ...[
                                                 OutlinedButton.icon(
-                                                  style: OutlinedButton.styleFrom(
-                                                    visualDensity: VisualDensity.compact,
-                                                  ),
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                      ),
                                                   onPressed: () async {
-                                                    final ok = await _updateRfqStatus(
-                                                      rfq,
-                                                      MarketplaceRfqPolicy.statusQuoted,
-                                                      sellerQuoteNote:
-                                                          'Commercial quote issued for ${CurrencyService.format(rfq.totalAmount, rfq.currency)}.',
-                                                    );
+                                                    final ok =
+                                                        await _updateRfqStatus(
+                                                          rfq,
+                                                          MarketplaceRfqPolicy
+                                                              .statusQuoted,
+                                                          sellerQuoteNote:
+                                                              'Commercial quote issued for ${CurrencyService.format(rfq.totalAmount, rfq.currency)}.',
+                                                        );
                                                     if (ok) setD(() {});
                                                   },
                                                   icon: const Icon(
-                                                    Icons.request_quote_outlined,
-                                                    size: 15,
+                                                    Icons
+                                                        .request_quote_outlined,
+                                                    size: 16,
                                                   ),
                                                   label: const Text(
                                                     'Issue Quote',
                                                     style: TextStyle(
-                                                      fontSize: 11.5,
+                                                      fontSize: 12,
                                                     ),
                                                   ),
                                                 ),
                                                 TextButton.icon(
                                                   style: TextButton.styleFrom(
-                                                    foregroundColor: TmgColors.statusRed,
-                                                    visualDensity: VisualDensity.compact,
+                                                    foregroundColor:
+                                                        TmgColors.statusRed,
+                                                    visualDensity:
+                                                        VisualDensity.compact,
                                                   ),
                                                   onPressed: () async {
-                                                    final ok = await _updateRfqStatus(
-                                                      rfq,
-                                                      MarketplaceRfqPolicy.statusDeclined,
-                                                    );
+                                                    final ok =
+                                                        await _updateRfqStatus(
+                                                          rfq,
+                                                          MarketplaceRfqPolicy
+                                                              .statusDeclined,
+                                                        );
                                                     if (ok) setD(() {});
                                                   },
                                                   icon: const Icon(
                                                     Icons.close,
-                                                    size: 15,
+                                                    size: 16,
                                                   ),
                                                   label: const Text(
                                                     'Decline',
                                                     style: TextStyle(
-                                                      fontSize: 11.5,
+                                                      fontSize: 12,
                                                     ),
                                                   ),
                                                 ),
                                               ],
-                                              if (rfq.buyerDisplayStatus == MarketplaceRfqPolicy.statusQuoted)
+                                              if (rfq.buyerDisplayStatus ==
+                                                  MarketplaceRfqPolicy
+                                                      .statusQuoted)
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 6,
-                                                  ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 6,
+                                                      ),
                                                   decoration: BoxDecoration(
-                                                    color: TmgColors.accentGold.withValues(alpha: 0.12),
-                                                    borderRadius: BorderRadius.circular(8),
+                                                    color: TmgColors.accentGold
+                                                        .withValues(
+                                                          alpha: 0.12,
+                                                        ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
                                                   ),
                                                   child: const Text(
                                                     'Quote Sent • Awaiting Buyer Acceptance',
                                                     style: TextStyle(
                                                       fontSize: 11,
-                                                      fontWeight: FontWeight.w700,
-                                                      color: TmgColors.accentGold,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color:
+                                                          TmgColors.accentGold,
                                                     ),
                                                   ),
                                                 ),
@@ -3225,13 +3247,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.blueGrey.shade50,
+                          color: TmgColors.bgLight,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
                           'Privacy Guarantee: Your daily sales, stock quantities, cost prices, staff PINs, and customer ledgers remain 100% PRIVATE. Only selected products and your storefront card become public.',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: TmgColors.primaryNavy,
                           ),
@@ -3243,7 +3265,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         title: const Text(
                           'Publish Storefront to Marketplace',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
                         ),
@@ -3307,8 +3329,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             child: Text(
                               'SELECT PRODUCTS TO PUBLISH (OPT-IN):',
                               style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
                                 color: TmgColors.primaryNavy,
                               ),
                             ),
@@ -3337,7 +3359,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     title: const Text(
                                       'Add Quick Marketplace Item',
                                       style: TextStyle(
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w800,
                                         fontSize: 14,
                                       ),
                                     ),
@@ -3481,13 +3503,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             },
                             icon: const Icon(
                               Icons.add_circle_outline,
-                              size: 15,
+                              size: 16,
                             ),
                             label: const Text(
                               '+ Quick Item',
                               style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -3497,7 +3519,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       if (myItems.isEmpty)
                         const Text(
                           'No catalog products yet. Add items in Stock/Inventory first.',
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: TmgColors.textSecondary,
+                          ),
                         )
                       else
                         ...myItems.map(
@@ -3508,20 +3533,20 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             title: Text(
                               it.name,
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
                             ),
                             subtitle: Builder(
                               builder: (_) {
                                 final pubState =
                                     PublicMarketplaceListing.evaluatePublicationState(
-                                  biz: biz,
-                                  item: it,
-                                );
+                                      biz: biz,
+                                      item: it,
+                                    );
                                 return Text(
                                   '${CurrencyService.format(it.sellingPriceUGX, biz.currencyCode)} \u2022 ${it.category} \u2022 ${it.isOutOfStock ? "Out of Stock" : "In Stock"}\nStatus: ${pubState.label} \u2014 ${pubState.sellerGuidance}',
-                                  style: const TextStyle(fontSize: 11.5),
+                                  style: const TextStyle(fontSize: 12),
                                 );
                               },
                             ),
@@ -3547,17 +3572,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: TmgColors.primaryNavy,
-                  foregroundColor: Colors.white,
+                  foregroundColor: TmgColors.onBrand,
                 ),
                 onPressed: () async {
                   if (isPublic && !biz.isVerifiedSeller) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      const SnackBar(
-                        backgroundColor: TmgColors.statusRed,
-                        content: Text(
-                          'Seller verification required before public publication.',
-                        ),
-                      ),
+                    TmgMessenger.error(
+                      ctx,
+                      'Seller verification required before public publication.',
                     );
                     return;
                   }
@@ -3567,25 +3588,16 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       dialCodeHint: biz.dialCode,
                     );
                     if (waErr != null) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(
-                          backgroundColor: TmgColors.statusRed,
-                          content: Text(waErr),
-                        ),
-                      );
+                      TmgMessenger.error(ctx, waErr);
                       return;
                     }
                   }
                   if (isPublic &&
                       (locCtrl.text.trim().isEmpty ||
                           waCtrl.text.trim().isEmpty)) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      const SnackBar(
-                        backgroundColor: TmgColors.statusRed,
-                        content: Text(
-                          'Enter Location and WhatsApp number before publishing.',
-                        ),
-                      ),
+                    TmgMessenger.error(
+                      ctx,
+                      'Enter Location and WhatsApp number before publishing.',
                     );
                     return;
                   }
@@ -3631,16 +3643,24 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     for (final l in listings) {
       final rawLoc = l.locationText.trim();
       if (rawLoc.isEmpty) continue;
-      final parts = rawLoc.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+      final parts = rawLoc
+          .split(',')
+          .map((p) => p.trim())
+          .where((p) => p.isNotEmpty)
+          .toList();
       dynamicCities.add(parts.isNotEmpty ? parts.last : rawLoc);
     }
     final activeHubs = <String>[
       'ALL',
       if (_detectedHub != null &&
-          dynamicCities.any((c) => c.toLowerCase() == _detectedHub!.toLowerCase()))
+          dynamicCities.any(
+            (c) => c.toLowerCase() == _detectedHub!.toLowerCase(),
+          ))
         _detectedHub!,
       ...dynamicCities.where(
-        (c) => _detectedHub == null || c.toLowerCase() != _detectedHub!.toLowerCase(),
+        (c) =>
+            _detectedHub == null ||
+            c.toLowerCase() != _detectedHub!.toLowerCase(),
       ),
     ];
     final quickTags = listings
@@ -3661,7 +3681,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
               children: [
                 const Icon(
                   Icons.cloud_off_rounded,
-                  size: 18,
+                  size: 20,
                   color: TmgColors.statusRed,
                 ),
                 const SizedBox(width: 8),
@@ -3681,10 +3701,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   onPressed: _loadStatus == MarketplaceLoadStatus.retrying
                       ? null
                       : () => _loadCloudListings(reset: true, isRetry: true),
-                  icon: const Icon(Icons.refresh, size: 15),
+                  icon: const Icon(Icons.refresh, size: 16),
                   label: const Text(
                     'Retry',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -3693,7 +3713,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
         // FROZEN TOP COMMAND BAR (Search + RFQ Cart pinned at top)
         Container(
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: TmgColors.onBrand,
             border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
           ),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -3704,7 +3724,8 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 TextField(
                   controller: _searchCtrl,
                   decoration: const InputDecoration(
-                    hintText: 'Search products, services, categories, or cities...',
+                    hintText:
+                        'Search products, services, categories, or cities...',
                     prefixIcon: Icon(Icons.search),
                     border: OutlineInputBorder(),
                     isDense: true,
@@ -3716,17 +3737,18 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _openMarketplaceAiSourcingModal(listings),
+                        onPressed: () =>
+                            _openMarketplaceAiSourcingModal(listings),
                         icon: const Icon(
                           Icons.auto_awesome_rounded,
-                          size: 15,
+                          size: 16,
                           color: TmgColors.accentGold,
                         ),
                         label: const Text(
                           'AI Match',
                           style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -3740,7 +3762,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           'RFQ (${_rfqCart.length})',
                           style: const TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -3751,7 +3773,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.primaryNavy,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: _openMyStorefrontDialog,
                           icon: Icon(
@@ -3764,7 +3786,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             'My Storefront',
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -3788,17 +3810,18 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     ),
                     const SizedBox(width: 6),
                     OutlinedButton.icon(
-                      onPressed: () => _openMarketplaceAiSourcingModal(listings),
+                      onPressed: () =>
+                          _openMarketplaceAiSourcingModal(listings),
                       icon: const Icon(
                         Icons.auto_awesome_rounded,
-                        size: 15,
+                        size: 16,
                         color: TmgColors.accentGold,
                       ),
                       label: const Text(
                         'AI Sourcing',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -3810,7 +3833,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         'RFQ (${_rfqCart.length})',
                         style: const TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -3819,7 +3842,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: widget.onStartSellingTap,
                         icon: const Icon(Icons.storefront_rounded, size: 16),
@@ -3827,7 +3850,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           'Sell on TMG',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       )
@@ -3835,7 +3858,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: _openMyStorefrontDialog,
                         icon: Icon(
@@ -3848,7 +3871,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           'My Storefront',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -3867,7 +3890,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             Icons.my_location_rounded,
                             size: 14,
                             color: _selectedHub == _detectedHub
-                                ? Colors.white
+                                ? TmgColors.onBrand
                                 : TmgColors.statusGreen,
                           ),
                           backgroundColor: _selectedHub == _detectedHub
@@ -3881,7 +3904,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: _selectedHub == _detectedHub
-                                  ? Colors.white
+                                  ? TmgColors.onBrand
                                   : TmgColors.statusGreen,
                             ),
                           ),
@@ -3908,7 +3931,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: _query.toLowerCase() == tag.toLowerCase()
-                                  ? Colors.white
+                                  ? TmgColors.onBrand
                                   : TmgColors.primaryNavy,
                             ),
                           ),
@@ -3947,7 +3970,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: TmgColors.executiveGold.withValues(alpha: 0.45),
                     ),
@@ -3963,11 +3986,11 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               color: TmgColors.executiveGold.withValues(
                                 alpha: 0.16,
                               ),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(
                               Icons.public_rounded,
-                              color: Colors.amberAccent,
+                              color: TmgColors.executiveGold,
                               size: 20,
                             ),
                           ),
@@ -3979,9 +4002,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 Text(
                                   'GLOBAL B2B & B2C PRODUCTS & SERVICES MARKETPLACE',
                                   style: TextStyle(
-                                    color: Colors.amberAccent,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
+                                    color: TmgColors.executiveGold,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
                                   ),
                                 ),
@@ -3989,7 +4012,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 Text(
                                   'Order products, book services & request quotes across 12+ industries \u2014 or register free to showcase your business worldwide.',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: TmgColors.onBrand,
                                     fontSize: 12,
                                     height: 1.35,
                                   ),
@@ -4009,26 +4032,26 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: TmgColors.executiveGold,
-                                foregroundColor: Colors.black,
+                                foregroundColor: TmgColors.textPrimary,
                                 visualDensity: VisualDensity.compact,
                               ),
                               onPressed: widget.onStartSellingTap,
                               icon: const Icon(
                                 Icons.rocket_launch_rounded,
-                                size: 15,
+                                size: 16,
                               ),
                               label: const Text(
                                 'List Your Business Free',
                                 style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
                             const Text(
                               'AI-Powered Storefront \u2022 Instant POS Receipts \u2022 Zero Listing Fees',
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: TmgColors.onBrandMuted,
                                 fontSize: 11,
                               ),
                             ),
@@ -4048,19 +4071,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       segments: const [
                         ButtonSegment(
                           value: false,
-                          icon: Icon(Icons.public, size: 15),
-                          label: Text(
-                            'Global',
-                            style: TextStyle(fontSize: 11.5),
-                          ),
+                          icon: Icon(Icons.public, size: 16),
+                          label: Text('Global', style: TextStyle(fontSize: 12)),
                         ),
                         ButtonSegment(
                           value: true,
-                          icon: Icon(Icons.near_me, size: 15),
-                          label: Text(
-                            'Nearby',
-                            style: TextStyle(fontSize: 11.5),
-                          ),
+                          icon: Icon(Icons.near_me, size: 16),
+                          label: Text('Nearby', style: TextStyle(fontSize: 12)),
                         ),
                       ],
                       selected: {_nearbyOnly},
@@ -4097,10 +4114,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       color: biz.isOnMarketplace
                           ? TmgColors.statusGreen
-                          : Colors.black54,
+                          : TmgColors.textSecondary,
                     ),
                   ),
                 ),
@@ -4111,19 +4128,13 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       segments: const [
                         ButtonSegment(
                           value: false,
-                          icon: Icon(Icons.public, size: 15),
-                          label: Text(
-                            'Global',
-                            style: TextStyle(fontSize: 11.5),
-                          ),
+                          icon: Icon(Icons.public, size: 16),
+                          label: Text('Global', style: TextStyle(fontSize: 12)),
                         ),
                         ButtonSegment(
                           value: true,
-                          icon: Icon(Icons.near_me, size: 15),
-                          label: Text(
-                            'Nearby',
-                            style: TextStyle(fontSize: 11.5),
-                          ),
+                          icon: Icon(Icons.near_me, size: 16),
+                          label: Text('Nearby', style: TextStyle(fontSize: 12)),
                         ),
                       ],
                       selected: {_nearbyOnly},
@@ -4158,10 +4169,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                           color: widget.isPublicBuyerMode || biz.isOnMarketplace
                               ? TmgColors.statusGreen
-                              : Colors.black54,
+                              : TmgColors.textSecondary,
                         ),
                       ),
                     ),
@@ -4172,7 +4183,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                 alignment: Alignment.centerRight,
                 child: Text(
                   'Swipe filters sideways to see more',
-                  style: TextStyle(fontSize: 10, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: TmgColors.textSecondary,
+                  ),
                 ),
               ),
               _MarketArrowFilterRow(
@@ -4183,9 +4197,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                       'All Sectors',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         color: _selectedSector == 'ALL'
-                            ? Colors.white
+                            ? TmgColors.onBrand
                             : TmgColors.primaryNavy,
                       ),
                     ),
@@ -4204,10 +4218,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: _selectedSector == bt.name
-                                ? FontWeight.bold
+                                ? FontWeight.w700
                                 : FontWeight.w500,
                             color: _selectedSector == bt.name
-                                ? Colors.white
+                                ? TmgColors.onBrand
                                 : TmgColors.primaryNavy,
                           ),
                         ),
@@ -4243,7 +4257,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                     Icons.public,
                                     size: 13,
                                     color: _selectedCountry == cc
-                                        ? Colors.white
+                                        ? TmgColors.onBrand
                                         : TmgColors.primaryNavy,
                                   ),
                             label: Text(
@@ -4251,10 +4265,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: _selectedCountry == cc
-                                    ? FontWeight.bold
+                                    ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: _selectedCountry == cc
-                                    ? Colors.white
+                                    ? TmgColors.onBrand
                                     : TmgColors.primaryNavy,
                               ),
                             ),
@@ -4272,9 +4286,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           'Price: Low \u2192 High',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             color: _sortMode == 'PRICE_ASC'
-                                ? Colors.white
+                                ? TmgColors.onBrand
                                 : TmgColors.primaryNavy,
                           ),
                         ),
@@ -4290,9 +4304,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           'Price: High \u2192 Low',
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             color: _sortMode == 'PRICE_DESC'
-                                ? Colors.white
+                                ? TmgColors.onBrand
                                 : TmgColors.primaryNavy,
                           ),
                         ),
@@ -4319,7 +4333,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                   Icons.location_city,
                                   size: 13,
                                   color: _selectedHub == hub
-                                      ? Colors.white
+                                      ? TmgColors.onBrand
                                       : TmgColors.primaryNavy,
                                 ),
                           label: Text(
@@ -4327,10 +4341,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: _selectedHub == hub
-                                  ? FontWeight.bold
+                                  ? FontWeight.w700
                                   : FontWeight.w500,
                               color: _selectedHub == hub
-                                  ? Colors.white
+                                  ? TmgColors.onBrand
                                   : TmgColors.primaryNavy,
                             ),
                           ),
@@ -4356,10 +4370,10 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: _selectedCat == catItem
-                                  ? FontWeight.bold
+                                  ? FontWeight.w700
                                   : FontWeight.w500,
                               color: _selectedCat == catItem
-                                  ? Colors.white
+                                  ? TmgColors.onBrand
                                   : TmgColors.primaryNavy,
                             ),
                           ),
@@ -4382,7 +4396,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         const Icon(
                           Icons.store_mall_directory_outlined,
                           size: 40,
-                          color: Colors.black38,
+                          color: TmgColors.textMuted,
                         ),
                         const SizedBox(height: 10),
                         Text(
@@ -4395,7 +4409,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                               ? 'No public marketplace listings match your active filters.'
                               : 'No verified public listings are live yet.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -4412,7 +4426,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.black54,
+                            color: TmgColors.textSecondary,
                           ),
                         ),
                       ],
@@ -4434,7 +4448,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                           spacing: gap,
                           runSpacing: gap,
                           children: listings.map((item) {
-                            final isSaved = _savedListingIds.contains(item.listingId);
+                            final isSaved = _savedListingIds.contains(
+                              item.listingId,
+                            );
                             return SizedBox(
                               width: cardWidth,
                               child: MarketplaceListingCard(
@@ -4455,9 +4471,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                                 ),
                                 onOpenWebsite: item.websiteUrl.trim().isNotEmpty
                                     ? () => _openWebsite(
-                                          item.websiteUrl,
-                                          businessId: item.businessId,
-                                        )
+                                        item.websiteUrl,
+                                        businessId: item.businessId,
+                                      )
                                     : null,
                               ),
                             );
@@ -4536,12 +4552,12 @@ class _MarketArrowFilterRowState extends State<_MarketArrowFilterRow> {
       children: [
         InkWell(
           onTap: () => _scrollBy(-180),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: const Padding(
             padding: EdgeInsets.all(4),
             child: Icon(
               Icons.chevron_left_rounded,
-              size: 18,
+              size: 20,
               color: TmgColors.primaryNavy,
             ),
           ),
@@ -4552,10 +4568,10 @@ class _MarketArrowFilterRowState extends State<_MarketArrowFilterRow> {
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
               colors: [
-                Colors.transparent,
-                Colors.black,
-                Colors.black,
-                Colors.transparent,
+                TmgColors.transparent,
+                TmgColors.textPrimary,
+                TmgColors.textPrimary,
+                TmgColors.transparent,
               ],
               stops: [0.0, 0.02, 0.98, 1.0],
             ).createShader(bounds),
@@ -4569,12 +4585,12 @@ class _MarketArrowFilterRowState extends State<_MarketArrowFilterRow> {
         ),
         InkWell(
           onTap: () => _scrollBy(180),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: const Padding(
             padding: EdgeInsets.all(4),
             child: Icon(
               Icons.chevron_right_rounded,
-              size: 18,
+              size: 20,
               color: TmgColors.primaryNavy,
             ),
           ),

@@ -1,4 +1,4 @@
-﻿import 'business_model.dart';
+import 'business_model.dart';
 import '../core/utils/currency_service.dart';
 
 class CompanySettings {
@@ -25,7 +25,9 @@ class CompanySettings {
   });
 
   factory CompanySettings.fromBusiness(BusinessModel biz) {
-    final code = biz.currencyCode.trim().isEmpty ? 'USD' : biz.currencyCode.trim().toUpperCase();
+    final code = biz.currencyCode.trim().isEmpty
+        ? 'USD'
+        : biz.currencyCode.trim().toUpperCase();
     final opt = CurrencyService.byCode(code);
     return CompanySettings(
       companyId: biz.id,
@@ -41,19 +43,21 @@ class CompanySettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'companyId': companyId,
-        'companyName': companyName,
-        'currencyCode': currencyCode,
-        'currencySymbol': currencySymbol,
-        'currencyName': currencyName,
-        'countryCode': countryCode,
-        'locale': locale,
-        'decimalPlaces': decimalPlaces,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'companyId': companyId,
+    'companyName': companyName,
+    'currencyCode': currencyCode,
+    'currencySymbol': currencySymbol,
+    'currencyName': currencyName,
+    'countryCode': countryCode,
+    'locale': locale,
+    'decimalPlaces': decimalPlaces,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory CompanySettings.fromJson(Map<String, dynamic> json) {
-    final code = (json['currencyCode'] as String? ?? 'USD').trim().toUpperCase();
+    final code = (json['currencyCode'] as String? ?? 'USD')
+        .trim()
+        .toUpperCase();
     final opt = CurrencyService.byCode(code);
     return CompanySettings(
       companyId: json['companyId'] as String? ?? 'default_company',
@@ -63,9 +67,12 @@ class CompanySettings {
       currencyName: json['currencyName'] as String? ?? opt.name,
       countryCode: json['countryCode'] as String? ?? 'QA',
       locale: json['locale'] as String? ?? 'en_US',
-      decimalPlaces: (json['decimalPlaces'] as num?)?.toInt() ?? (opt.zeroDecimals ? 0 : 2),
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      decimalPlaces:
+          (json['decimalPlaces'] as num?)?.toInt() ??
+          (opt.zeroDecimals ? 0 : 2),
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.now(),
     );
   }
 }
-

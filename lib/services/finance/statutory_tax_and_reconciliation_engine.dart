@@ -26,7 +26,8 @@ class RegionalTaxJurisdiction {
     this.reviewedAtUtc = '2026-01-15T00:00:00Z',
   });
 
-  bool get isExternallyReviewed => reviewedBy.trim().isNotEmpty && reviewedAtUtc.trim().isNotEmpty;
+  bool get isExternallyReviewed =>
+      reviewedBy.trim().isNotEmpty && reviewedAtUtc.trim().isNotEmpty;
 }
 
 class TaxScheduleSummary {
@@ -48,9 +49,12 @@ class TaxScheduleSummary {
     required this.netVatPayable,
   });
 
-  MoneyAmount get canonicalNetVatPayable => MoneyAmount(amount: netVatPayable, currencyCode: currencyCode);
-  MoneyAmount get canonicalOutputVat => MoneyAmount(amount: outputVat, currencyCode: currencyCode);
-  MoneyAmount get canonicalInputVatCredit => MoneyAmount(amount: inputVatCredit, currencyCode: currencyCode);
+  MoneyAmount get canonicalNetVatPayable =>
+      MoneyAmount(amount: netVatPayable, currencyCode: currencyCode);
+  MoneyAmount get canonicalOutputVat =>
+      MoneyAmount(amount: outputVat, currencyCode: currencyCode);
+  MoneyAmount get canonicalInputVatCredit =>
+      MoneyAmount(amount: inputVatCredit, currencyCode: currencyCode);
 }
 
 class SettlementReconciliationEntry {
@@ -112,7 +116,8 @@ class StatutoryTaxAndReconciliationEngine {
 
   static final Map<String, String> _selectedJurisdictionByBiz = {};
   static final Map<String, RegionalTaxJurisdiction> _customPolicyOverrides = {};
-  static final Map<String, List<SettlementReconciliationEntry>> _reconciliationsByBiz = {};
+  static final Map<String, List<SettlementReconciliationEntry>>
+  _reconciliationsByBiz = {};
 
   static void resetForTest() {
     _selectedJurisdictionByBiz.clear();
@@ -132,7 +137,8 @@ class StatutoryTaxAndReconciliationEngine {
       actorName: actorName,
       actorRole: 'FINANCE',
       action: 'TAX_POLICY_VERSION_PUBLISHED',
-      details: 'Published tax policy $code (${policy.policyVersion}, VAT ${policy.standardVatPercent}%, reviewed by ${policy.reviewedBy})',
+      details:
+          'Published tax policy $code (${policy.policyVersion}, VAT ${policy.standardVatPercent}%, reviewed by ${policy.reviewedBy})',
     );
   }
 
@@ -144,9 +150,17 @@ class StatutoryTaxAndReconciliationEngine {
     return 'GLOBAL';
   }
 
-  static RegionalTaxJurisdiction activeJurisdiction(String businessId, String currencyCode) {
-    final code = (_selectedJurisdictionByBiz[businessId] ?? defaultCodeForCurrency(currencyCode)).toUpperCase();
-    return _customPolicyOverrides[code] ?? jurisdictions[code] ?? jurisdictions['GLOBAL']!;
+  static RegionalTaxJurisdiction activeJurisdiction(
+    String businessId,
+    String currencyCode,
+  ) {
+    final code =
+        (_selectedJurisdictionByBiz[businessId] ??
+                defaultCodeForCurrency(currencyCode))
+            .toUpperCase();
+    return _customPolicyOverrides[code] ??
+        jurisdictions[code] ??
+        jurisdictions['GLOBAL']!;
   }
 
   static void setJurisdiction({
@@ -155,14 +169,18 @@ class StatutoryTaxAndReconciliationEngine {
     required String actorName,
   }) {
     final cleanCode = jurisdictionCode.trim().toUpperCase();
-    final target = _customPolicyOverrides[cleanCode] ?? jurisdictions[cleanCode] ?? jurisdictions['GLOBAL']!;
+    final target =
+        _customPolicyOverrides[cleanCode] ??
+        jurisdictions[cleanCode] ??
+        jurisdictions['GLOBAL']!;
     _selectedJurisdictionByBiz[businessId] = target.code;
     AuditLogService.record(
       businessId: businessId,
       actorName: actorName,
       actorRole: 'FINANCE',
       action: 'TAX_JURISDICTION_UPDATED',
-      details: 'Active tax engine set to ${target.label} (${target.standardVatPercent.toStringAsFixed(0)}% VAT)',
+      details:
+          'Active tax engine set to ${target.label} (${target.standardVatPercent.toStringAsFixed(0)}% VAT)',
     );
   }
 
@@ -176,9 +194,13 @@ class StatutoryTaxAndReconciliationEngine {
     final rate = j.standardVatPercent / 100.0;
     final outputVat = grossTaxableSales * rate;
     final inputVat = taxablePurchases * rate;
-    final netPayable = (outputVat - inputVat) < 0 ? 0.0 : (outputVat - inputVat);
+    final netPayable = (outputVat - inputVat) < 0
+        ? 0.0
+        : (outputVat - inputVat);
     return TaxScheduleSummary(
-      currencyCode: currencyCode.trim().isEmpty ? 'USD' : currencyCode.trim().toUpperCase(),
+      currencyCode: currencyCode.trim().isEmpty
+          ? 'USD'
+          : currencyCode.trim().toUpperCase(),
       jurisdiction: j,
       grossTaxableSales: grossTaxableSales,
       taxablePurchases: taxablePurchases,
@@ -188,7 +210,9 @@ class StatutoryTaxAndReconciliationEngine {
     );
   }
 
-  static List<SettlementReconciliationEntry> reconciliationsForBusiness(String businessId) {
+  static List<SettlementReconciliationEntry> reconciliationsForBusiness(
+    String businessId,
+  ) {
     return List.unmodifiable(_reconciliationsByBiz[businessId] ?? const []);
   }
 
@@ -213,8 +237,11 @@ class StatutoryTaxAndReconciliationEngine {
       businessId: businessId,
       actorName: actorName,
       actorRole: 'FINANCE',
-      action: entry.isMatched ? 'SETTLEMENT_RECONCILED' : 'SETTLEMENT_VARIANCE_FLAGGED',
-      details: '$channel ($reference): Expected ${ledgerExpected.toStringAsFixed(0)}, Settled ${statementSettled.toStringAsFixed(0)}',
+      action: entry.isMatched
+          ? 'SETTLEMENT_RECONCILED'
+          : 'SETTLEMENT_VARIANCE_FLAGGED',
+      details:
+          '$channel ($reference): Expected ${ledgerExpected.toStringAsFixed(0)}, Settled ${statementSettled.toStringAsFixed(0)}',
     );
     return entry;
   }

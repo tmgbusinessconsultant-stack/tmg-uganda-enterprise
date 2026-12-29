@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/backup/backup_models.dart';
 import '../../services/backup/backup_service.dart';
@@ -17,6 +19,8 @@ import '../../services/firebase/firebase_auth_guard.dart';
 import '../../services/security/permission_service.dart';
 import '../../services/security/update_service.dart';
 import 'business_audit_history_screen.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class DataManagementScreen extends StatefulWidget {
   final TmgStore store;
@@ -41,8 +45,9 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
   }
 
   Future<void> _loadAuditLogs() async {
-    final logs =
-        await AuditLogService.all(businessId: widget.store.activeBusiness.id);
+    final logs = await AuditLogService.all(
+      businessId: widget.store.activeBusiness.id,
+    );
     if (!mounted) return;
     setState(() => _recentLogs = logs);
   }
@@ -54,16 +59,11 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       final synced = await widget.store.checkNetworkAndSyncNow();
       await _loadAuditLogs();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor:
-              synced ? TmgColors.statusGreen : Colors.orange.shade800,
-          content: Text(
-            synced
-                ? 'Cloud sync completed! Pending queue: ${widget.store.pendingSyncCount}.'
-                : 'Offline or cloud session not signed in — ${widget.store.pendingSyncCount} record(s) safely queued locally.',
-          ),
-        ),
+      TmgMessenger.success(
+        context,
+        synced
+            ? 'Cloud sync completed! Pending queue: ${widget.store.pendingSyncCount}.'
+            : 'Offline or cloud session not signed in — ${widget.store.pendingSyncCount} record(s) safely queued locally.',
       );
     } finally {
       if (mounted) setState(() => _syncingNow = false);
@@ -72,11 +72,9 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
 
   Future<void> _createEncryptedBackup() async {
     if (!PermissionService.canManageBackups(widget.store.currentUserRole)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Only Owner or Admin accounts can create workspace backups.'),
-        ),
+      TmgMessenger.info(
+        context,
+        'Only Owner or Admin accounts can create workspace backups.',
       );
       return;
     }
@@ -103,18 +101,22 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       setState(() {
         _lastLoadedFileName = fileName;
         _lastLoadedRawContent = sealedContent;
-        _verificationReport =
-            RestoreValidationService.inspectBackup(sealedContent);
+        _verificationReport = RestoreValidationService.inspectBackup(
+          sealedContent,
+        );
         _busy = false;
       });
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Text('Backup Encrypted & Saved'),
           content: const Text(
-              'Your workspace backup has been encrypted and saved successfully.'),
+            'Your workspace backup has been encrypted and saved successfully.',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -126,13 +128,13 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Backup error: $e')));
+      TmgMessenger.info(context, 'Backup error: $e');
     }
   }
 
-  Future<void> _pickAndVerifyBackup(
-      {required bool triggerRestoreAfterVerify}) async {
+  Future<void> _pickAndVerifyBackup({
+    required bool triggerRestoreAfterVerify,
+  }) async {
     final files = await FilePicker.pickFiles(type: FileType.any);
     if (files.isEmpty) return;
     final file = files.first;
@@ -158,12 +160,9 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     });
     if (triggerRestoreAfterVerify) {
       if (!report.isValid) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: TmgColors.statusRed,
-            content: Text(
-                'Cannot restore: ${report.errorMessage ?? "Invalid backup"}'),
-          ),
+        TmgMessenger.error(
+          context,
+          'Cannot restore: ${report.errorMessage ?? "Invalid backup"}',
         );
         return;
       }
@@ -196,7 +195,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Confirm & Restore'),
@@ -213,19 +212,16 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     await _loadAuditLogs();
     if (!mounted) return;
     setState(() => _busy = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor:
-            err == null ? TmgColors.statusGreen : TmgColors.statusRed,
-        content:
-            Text(err ?? 'Workspace restored successfully from $fileName!'),
-      ),
+    TmgMessenger.error(
+      context,
+      err ?? 'Workspace restored successfully from $fileName!',
     );
   }
 
   Future<void> _exportAuditLogsJson() async {
     final jsonStr = await AuditLogService.exportAuditJson(
-        businessId: widget.store.activeBusiness.id);
+      businessId: widget.store.activeBusiness.id,
+    );
     final fileName =
         'TMG_AUDIT_LOGS_${DateTime.now().millisecondsSinceEpoch}.json';
     final xFile = XFile.fromData(
@@ -249,7 +245,8 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         title: const Text('Emergency Recovery \u2014 Clear Workspace'),
         content: const Text(
-            'This will clear local products, sales, and logs for the active workspace so you can restore from a clean backup. Continue?'),
+          'This will clear local products, sales, and logs for the active workspace so you can restore from a clean backup. Continue?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -258,7 +255,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusRed,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Reset Workspace'),
@@ -285,39 +282,40 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       child: Container(
         padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-border: Border.all(color: accent.withValues(alpha: 0.3)),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-label,
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
-style: const TextStyle(
-fontSize: 9.5,
-fontWeight: FontWeight.w700,
-color: Colors.black54,
-),
-),
-const SizedBox(height: 2),
-Text(
-value,
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
-style: TextStyle(
-fontSize: 13.5,
-fontWeight: FontWeight.w900,
-color: accent,
-),
-),
-],
-),
-),
-);
-}
+          color: TmgColors.onBrand,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: accent.withValues(alpha: 0.3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: TmgColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: accent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _showActivateCloudAccountDialog() async {
     final biz = widget.store.activeBusiness;
     final emailCtrl = TextEditingController(
@@ -333,7 +331,10 @@ color: accent,
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Text('Activate Cloud Account'),
           content: SingleChildScrollView(
             child: Column(
@@ -342,7 +343,10 @@ color: accent,
               children: [
                 Text(
                   'Connect an email & password to back up "${biz.bossName}" to TMG Cloud without creating a new workspace.',
-                  style: const TextStyle(fontSize: 12.5, color: Colors.black87),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: TmgColors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -390,8 +394,8 @@ color: accent,
                       setD(() => busyDialog = true);
                       final res =
                           await CloudAccountSyncService.verifyEmailAndProvisionTenant(
-                        business: biz,
-                      );
+                            business: biz,
+                          );
                       await _loadAuditLogs();
                       if (!ctx.mounted) return;
                       setD(() {
@@ -407,7 +411,7 @@ color: accent,
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: busyDialog
                   ? null
@@ -415,10 +419,10 @@ color: accent,
                       setD(() => busyDialog = true);
                       final res =
                           await CloudAccountSyncService.registerAndSendActivation(
-                        email: emailCtrl.text.trim(),
-                        password: passCtrl.text.trim(),
-                        business: biz,
-                      );
+                            email: emailCtrl.text.trim(),
+                            password: passCtrl.text.trim(),
+                            business: biz,
+                          );
                       await _loadAuditLogs();
                       if (!ctx.mounted) return;
                       setD(() {
@@ -446,7 +450,10 @@ color: accent,
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 18,
+          ),
           title: const Text('Change Account Email'),
           content: SingleChildScrollView(
             child: Column(
@@ -455,7 +462,7 @@ color: accent,
               children: [
                 const Text(
                   'Re-enter your current cloud password and new email address. Your workspace ownership and offline records remain intact.',
-                  style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                  style: TextStyle(fontSize: 13, color: TmgColors.textPrimary),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -499,7 +506,7 @@ color: accent,
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: busyDialog
                   ? null
@@ -507,10 +514,10 @@ color: accent,
                       setD(() => busyDialog = true);
                       final res =
                           await CloudAccountSyncService.requestEmailChange(
-                        currentPassword: currentPassCtrl.text.trim(),
-                        newEmail: newEmailCtrl.text.trim(),
-                        business: biz,
-                      );
+                            currentPassword: currentPassCtrl.text.trim(),
+                            newEmail: newEmailCtrl.text.trim(),
+                            business: biz,
+                          );
                       if (res.ok) {
                         await AuditLogService.record(
                           actorRole: widget.store.currentUserRole ?? 'BOSS',
@@ -539,24 +546,27 @@ color: accent,
 
   Widget _buildAccountAndSecurityCard(BusinessModel biz, int pendingSync) {
     final liveUser = FirebaseAuthGuard.currentUser;
-    final linkedEmail = (liveUser?.email ??
-            CloudAccountSyncService.savedCloudEmail ??
-            biz.email)
-        .trim();
+    final linkedEmail =
+        (liveUser?.email ??
+                CloudAccountSyncService.savedCloudEmail ??
+                biz.email)
+            .trim();
     final hasEmail = linkedEmail.isNotEmpty;
     final isVerified =
         (liveUser != null && !liveUser.isAnonymous && liveUser.emailVerified) ||
-            CloudAccountSyncService.savedEmailVerified;
-    final isCloudActivated = isVerified || (CloudAccountSyncService.savedCloudBusinessId == biz.id && isVerified);
+        CloudAccountSyncService.savedEmailVerified;
+    final isCloudActivated =
+        isVerified ||
+        (CloudAccountSyncService.savedCloudBusinessId == biz.id && isVerified);
 
     final String accountStateLabel;
     final Color accountStateColor;
     if (!hasEmail) {
       accountStateLabel = 'Email not connected';
-      accountStateColor = Colors.orange.shade800;
+      accountStateColor = TmgColors.warning;
     } else if (!isVerified) {
       accountStateLabel = 'Verification pending ($linkedEmail)';
-      accountStateColor = Colors.amber.shade900;
+      accountStateColor = TmgColors.warning;
     } else if (isCloudActivated) {
       accountStateLabel = 'Cloud workspace activated ($linkedEmail)';
       accountStateColor = TmgColors.statusGreen;
@@ -565,15 +575,16 @@ color: accent,
       accountStateColor = TmgColors.primaryNavy;
     }
 
-    final syncStateLabel = !FirebaseAuthGuard.isFirebaseReady || !isCloudActivated
+    final syncStateLabel =
+        !FirebaseAuthGuard.isFirebaseReady || !isCloudActivated
         ? 'Synchronization unavailable (offline-first queue: $pendingSync)'
         : (pendingSync == 0
-            ? 'Synchronization successful'
-            : 'Synchronization pending ($pendingSync queued)');
+              ? 'Synchronization successful'
+              : 'Synchronization pending ($pendingSync queued)');
 
     return Card(
       elevation: 1.5,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -581,8 +592,11 @@ color: accent,
           children: [
             const Row(
               children: [
-                Icon(Icons.verified_user_outlined,
-                    color: TmgColors.primaryNavy, size: 20),
+                Icon(
+                  Icons.verified_user_outlined,
+                  color: TmgColors.primaryNavy,
+                  size: 20,
+                ),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -600,7 +614,7 @@ color: accent,
             Text(
               'Status: $accountStateLabel',
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: accountStateColor,
               ),
@@ -608,7 +622,10 @@ color: accent,
             const SizedBox(height: 4),
             Text(
               'Sync: $syncStateLabel',
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: const TextStyle(
+                fontSize: 12,
+                color: TmgColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -618,7 +635,7 @@ color: accent,
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: _showActivateCloudAccountDialog,
                   icon: const Icon(Icons.cloud_done_outlined, size: 16),
@@ -631,14 +648,15 @@ color: accent,
                 if (hasEmail && !isVerified)
                   OutlinedButton.icon(
                     onPressed: () async {
-                      final res = await CloudAccountSyncService
-                          .resendVerificationEmail();
+                      final res =
+                          await CloudAccountSyncService.resendVerificationEmail();
                       if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(res.message)),
-                      );
+                      TmgMessenger.info(context, res.message);
                     },
-                    icon: const Icon(Icons.mark_email_unread_outlined, size: 16),
+                    icon: const Icon(
+                      Icons.mark_email_unread_outlined,
+                      size: 16,
+                    ),
                     label: const Text('Resend Verification'),
                   ),
                 if (hasEmail)
@@ -654,443 +672,481 @@ color: accent,
       ),
     );
   }
-@override
-Widget build(BuildContext context) {
-final report = _verificationReport;
-final biz = widget.store.activeBusiness;
-final canManageBackups =
-PermissionService.canManageBackups(widget.store.currentUserRole);
-final pendingSync = widget.store.pendingSyncCount;
-final productCount = widget.store.catalogItems.length;
-final workerCount = biz.totalWorkerCount;
-final saleCount = widget.store.records.length;
-return Scaffold(
-appBar: AppBar(
-backgroundColor: TmgColors.primaryNavy,
-foregroundColor: Colors.white,
-title: const Text(
-'Data Management & Security',
-style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-),
-),
-body: ListView(
-padding: const EdgeInsets.all(16),
-children: [
-        _buildAccountAndSecurityCard(biz, pendingSync),
-        const SizedBox(height: 12),
-Container(
-padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(
-gradient: const LinearGradient(
-colors: [TmgColors.primaryNavy, Color(0xFF173D6E)],
-begin: Alignment.topLeft,
-end: Alignment.bottomRight,
-),
-borderRadius: BorderRadius.circular(14),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-const Text(
-'DATA MANAGEMENT',
-style: TextStyle(
-color: Colors.white,
-fontWeight: FontWeight.w900,
-fontSize: 16,
-),
-),
-const SizedBox(height: 4),
-const Text(
-'Protect your business data with AES-256 encrypted backups, SHA-256 verification, and immutable audit logs.',
-style: TextStyle(color: Colors.white70, fontSize: 12),
-),
-const SizedBox(height: 10),
-Wrap(
-spacing: 6,
-runSpacing: 6,
-children: [
-_securityBadge(
-'AES-256-GCM SEALED',
-Icons.enhanced_encryption,
-Colors.greenAccent,
-),
-_securityBadge(
-'SHA-256 INTEGRITY',
-Icons.verified_user,
-Colors.amberAccent,
-),
-_securityBadge(
-canManageBackups ? 'RBAC: AUTHORIZED' : 'RBAC: VIEW ONLY',
-Icons.admin_panel_settings,
-canManageBackups
-? Colors.lightBlueAccent
-: Colors.orangeAccent,
-),
-],
-),
-],
-),
-),
-const SizedBox(height: 12),
-Row(
-children: [
-_footprintTile('PRODUCTS', '$productCount', TmgColors.primaryNavy),
-const SizedBox(width: 6),
-_footprintTile('WORKERS', '$workerCount', Colors.indigo),
-const SizedBox(width: 6),
-_footprintTile('SALES', '$saleCount', TmgColors.statusGreen),
-const SizedBox(width: 6),
-_footprintTile(
-'AUDIT LOGS', '${_recentLogs.length}', Colors.deepPurple),
-],
-),
-const SizedBox(height: 12),
-const Text(
-'CLOUD SYNC & SYSTEM DIAGNOSTICS',
-style: TextStyle(
-fontSize: 10.5,
-fontWeight: FontWeight.w800,
-color: Colors.black54,
-letterSpacing: 0.4,
-),
-),
-const SizedBox(height: 6),
-Card(
-color: pendingSync == 0
-? const Color(0xFFE8F5E9)
-: const Color(0xFFFFF8E1),
-child: Padding(
-padding: const EdgeInsets.all(12),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-children: [
-Icon(
-pendingSync == 0
-? Icons.cloud_done_rounded
-: Icons.cloud_upload_rounded,
-color: pendingSync == 0
-? TmgColors.statusGreen
-: Colors.orange.shade800,
-),
-const SizedBox(width: 8),
-Expanded(
-child: Text(
-pendingSync == 0
-? 'Cloud Sync: All Records Synchronized'
-: 'Cloud Sync Queue: $pendingSync Pending Record(s)',
-style: const TextStyle(
-fontWeight: FontWeight.w800,
-fontSize: 12.5,
-),
-),
-),
-FilledButton.icon(
-style: FilledButton.styleFrom(
-backgroundColor: TmgColors.primaryNavy,
-visualDensity: VisualDensity.compact,
-),
-onPressed: _syncingNow ? null : _triggerManualSync,
-icon: const Icon(Icons.sync, size: 15),
-label: Text(
-_syncingNow ? 'Syncing...' : 'Sync Now',
-style: const TextStyle(fontSize: 11.5),
-),
-),
-],
-),
-],
-),
-),
-),
-Builder(
-builder: (context) {
-final snap = widget.store.lastHealthSnapshot;
-final isOk = snap?.isHealthy ?? true;
-return Card(
-color: isOk
-? const Color(0xFFE8F5E9)
-: const Color(0xFFFFF3E0),
-child: Padding(
-padding: const EdgeInsets.all(12),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Row(
-children: [
-const Expanded(
-child: Text(
-'SYSTEM HEALTH & INTEGRITY MONITOR',
-style: TextStyle(
-fontWeight: FontWeight.w900,
-fontSize: 12,
-color: TmgColors.primaryNavy,
-),
-),
-),
-TextButton.icon(
-onPressed: () async {
-await widget.store.runSystemHealthDiagnostics();
-if (mounted) setState(() {});
-},
-icon: const Icon(Icons.health_and_safety, size: 16),
-label: const Text(
-'Run Check',
-style: TextStyle(
-fontSize: 11.5,
-fontWeight: FontWeight.bold,
-),
-),
-),
-],
-),
-Text(
-'Version: v${UpdateService.appVersion}+${UpdateService.appBuildNumber} \u2022 Schema: v${snap?.schemaVersion ?? 2} \u2022 Sync Queue: ${widget.store.pendingSyncCount} \u2022 Audit Logs: ${_recentLogs.length}',
-style: const TextStyle(
-fontSize: 11.5,
-fontWeight: FontWeight.w600,
-),
-),
-const SizedBox(height: 4),
-Text(
-snap?.summaryLabel ??
-'Storage & Encryption Verified \u2022 Ready',
-style: TextStyle(
-fontSize: 11.5,
-fontWeight: FontWeight.bold,
-color: isOk
-? TmgColors.executiveGreen
-: Colors.deepOrange.shade900,
-),
-),
-],
-),
-),
-);
-},
-),
-const SizedBox(height: 10),
-const Text(
-'ENCRYPTED BACKUP & DISASTER RECOVERY',
-style: TextStyle(
-fontSize: 10.5,
-fontWeight: FontWeight.w800,
-color: Colors.black54,
-letterSpacing: 0.4,
-),
-),
-const SizedBox(height: 6),
-Card(
-child: ListTile(
-leading: const Icon(Icons.enhanced_encryption,
-color: TmgColors.statusGreen),
-title: const Text('Create Encrypted Backup',
-style: TextStyle(fontWeight: FontWeight.bold)),
-subtitle: const Text(
-'Creates secure backup of: Sales, Inventory, Workers, Payroll, Audit Logs'),
-trailing: ElevatedButton(
-style: ElevatedButton.styleFrom(
-backgroundColor: TmgColors.statusGreen,
-foregroundColor: Colors.white,
-),
-onPressed: _busy ? null : _createEncryptedBackup,
-child: const Text('Backup'),
-),
-),
-),
-Card(
-child: ListTile(
-leading:
-const Icon(Icons.restore_page, color: TmgColors.primaryNavy),
-title: const Text('Restore Backup',
-style: TextStyle(fontWeight: FontWeight.bold)),
-subtitle: const Text(
-'Recover from previous .tmgbackup file (Decrypt -> Validate -> Verify Hash)'),
-trailing: OutlinedButton(
-onPressed: _busy
-? null
-: () =>
-_pickAndVerifyBackup(triggerRestoreAfterVerify: true),
-child: const Text('Restore'),
-),
-),
-),
-Card(
-child: ListTile(
-leading: const Icon(Icons.verified_user, color: Colors.blue),
-title: const Text('Verify Backup',
-style: TextStyle(fontWeight: FontWeight.bold)),
-subtitle: const Text(
-'Check backup integrity & SHA-256 checksum without modifying data'),
-trailing: OutlinedButton(
-onPressed: _busy
-? null
-: () =>
-_pickAndVerifyBackup(triggerRestoreAfterVerify: false),
-child: const Text('Verify'),
-),
-),
-),
-const SizedBox(height: 10),
-const Text(
-'COMPLIANCE AUDIT TRAIL & EMERGENCY CONTROLS',
-style: TextStyle(
-fontSize: 10.5,
-fontWeight: FontWeight.w800,
-color: Colors.black54,
-letterSpacing: 0.4,
-),
-),
-const SizedBox(height: 6),
-Card(
-child: ListTile(
-leading:
-const Icon(Icons.fact_check, color: TmgColors.primaryNavy),
-title: const Text('View Immutable Audit Trail',
-style: TextStyle(fontWeight: FontWeight.bold)),
-subtitle: Text(
-'Inspect Who, Action & Timestamp (${_recentLogs.length} records)'),
-trailing: OutlinedButton(
-onPressed: () => Navigator.push(
-context,
-MaterialPageRoute(
-builder: (_) =>
-BusinessAuditHistoryScreen(store: widget.store),
-),
-),
-child: const Text('Open Logs'),
-),
-),
-),
-Card(
-child: ListTile(
-leading:
-const Icon(Icons.history_edu, color: Colors.deepPurple),
-title: const Text('Export Audit Logs',
-style: TextStyle(fontWeight: FontWeight.bold)),
-subtitle: Text(
-'JSON Export (${_recentLogs.length} immutable audit records)'),
-trailing: OutlinedButton(
-onPressed: _busy ? null : _exportAuditLogsJson,
-child: const Text('JSON Export'),
-),
-),
-),
-Card(
-child: ListTile(
-leading: const Icon(Icons.warning_amber_rounded,
-color: TmgColors.statusRed),
-title: const Text('Emergency Recovery',
-style: TextStyle(fontWeight: FontWeight.bold)),
-subtitle: const Text('Restore factory state for active workspace'),
-trailing: TextButton(
-onPressed: _busy ? null : _emergencyResetFactoryState,
-child: const Text('Reset',
-style: TextStyle(color: TmgColors.statusRed)),
-),
-),
-),
-if (report != null) ...[
-const SizedBox(height: 16),
-Container(
-padding: const EdgeInsets.all(14),
-decoration: BoxDecoration(
-color: report.isValid
-? Colors.green.shade50
-: Colors.red.shade50,
-borderRadius: BorderRadius.circular(12),
-border: Border.all(
-color: report.isValid
-? Colors.green.shade300
-: Colors.red.shade300,
-),
-),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-'BACKUP VERIFICATION REPORT',
-style: TextStyle(
-fontWeight: FontWeight.w900,
-fontSize: 12,
-color: report.isValid
-? TmgColors.statusGreen
-: TmgColors.statusRed,
-),
-),
-const SizedBox(height: 8),
-Text('File name: ${_lastLoadedFileName ?? "N/A"}'),
-Text('Status: ${report.statusLabel}'),
-Text('Version: ${report.version}'),
-Text('Export Date: ${report.exportDate}'),
-Text('Business Name: ${report.businessName}'),
-Text(
-'Counts: Products (${report.productCount}), Workers (${report.workerCount}), Sales (${report.saleCount})'),
-Text(
-'Integrity: ${report.isValid ? "PASSED" : "FAILED"}',
-style: TextStyle(
-fontWeight: FontWeight.bold,
-color: report.isValid
-? TmgColors.statusGreen
-: TmgColors.statusRed,
-),
-),
-if (report.errorMessage != null)
-Text(
-'Reason: ${report.errorMessage}',
-style: const TextStyle(
-color: TmgColors.statusRed,
-fontWeight: FontWeight.bold,
-),
-),
-if (report.isValid && _lastLoadedRawContent != null) ...[
-const SizedBox(height: 10),
-ElevatedButton.icon(
-style: ElevatedButton.styleFrom(
-backgroundColor: TmgColors.primaryNavy,
-foregroundColor: Colors.white,
-),
-onPressed: () => _confirmAndRestore(
-_lastLoadedFileName ?? 'backup.tmgbackup',
-_lastLoadedRawContent!,
-report,
-),
-icon: const Icon(Icons.restore, size: 16),
-label: const Text('Restore This Verified Backup'),
-),
-],
-],
-),
-),
-],
-],
-),
-);
-}
-Widget _securityBadge(String label, IconData icon, Color accent) {
-return Container(
-padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-decoration: BoxDecoration(
-color: Colors.white.withValues(alpha: 0.12),
-borderRadius: BorderRadius.circular(8),
-border: Border.all(color: accent.withValues(alpha: 0.45)),
-),
-child: Row(
-mainAxisSize: MainAxisSize.min,
-children: [
-Icon(icon, size: 12, color: accent),
-const SizedBox(width: 4),
-Text(
-label,
-style: TextStyle(
-color: accent,
-fontSize: 9.5,
-fontWeight: FontWeight.w800,
-),
-),
-],
-),
-);
-}
+
+  @override
+  Widget build(BuildContext context) {
+    final report = _verificationReport;
+    final biz = widget.store.activeBusiness;
+    final canManageBackups = PermissionService.canManageBackups(
+      widget.store.currentUserRole,
+    );
+    final pendingSync = widget.store.pendingSyncCount;
+    final productCount = widget.store.catalogItems.length;
+    final workerCount = biz.totalWorkerCount;
+    final saleCount = widget.store.records.length;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: TmgColors.primaryNavy,
+        foregroundColor: TmgColors.onBrand,
+        title: const Text(
+          'Data Management & Security',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _buildAccountAndSecurityCard(biz, pendingSync),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [TmgColors.primaryNavy, Color(0xFF173D6E)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'DATA MANAGEMENT',
+                  style: TextStyle(
+                    color: TmgColors.onBrand,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Protect your business data with AES-256 encrypted backups, SHA-256 verification, and immutable audit logs.',
+                  style: TextStyle(color: TmgColors.onBrandMuted, fontSize: 12),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _securityBadge(
+                      'AES-256-GCM SEALED',
+                      Icons.enhanced_encryption,
+                      TmgColors.positive,
+                    ),
+                    _securityBadge(
+                      'SHA-256 INTEGRITY',
+                      Icons.verified_user,
+                      TmgColors.executiveGold,
+                    ),
+                    _securityBadge(
+                      canManageBackups ? 'RBAC: AUTHORIZED' : 'RBAC: VIEW ONLY',
+                      Icons.admin_panel_settings,
+                      canManageBackups
+                          ? Colors.lightBlueAccent
+                          : TmgColors.warning,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _footprintTile(
+                'PRODUCTS',
+                '$productCount',
+                TmgColors.primaryNavy,
+              ),
+              const SizedBox(width: 6),
+              _footprintTile('WORKERS', '$workerCount', TmgColors.info),
+              const SizedBox(width: 6),
+              _footprintTile('SALES', '$saleCount', TmgColors.statusGreen),
+              const SizedBox(width: 6),
+              _footprintTile(
+                'AUDIT LOGS',
+                '${_recentLogs.length}',
+                TmgColors.info,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'CLOUD SYNC & SYSTEM DIAGNOSTICS',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: TmgColors.textSecondary,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Card(
+            color: pendingSync == 0
+                ? const Color(0xFFE8F5E9)
+                : const Color(0xFFFFF8E1),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        pendingSync == 0
+                            ? Icons.cloud_done_rounded
+                            : Icons.cloud_upload_rounded,
+                        color: pendingSync == 0
+                            ? TmgColors.statusGreen
+                            : TmgColors.warning,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          pendingSync == 0
+                              ? 'Cloud Sync: All Records Synchronized'
+                              : 'Cloud Sync Queue: $pendingSync Pending Record(s)',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: TmgColors.primaryNavy,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: _syncingNow ? null : _triggerManualSync,
+                        icon: const Icon(Icons.sync, size: 16),
+                        label: Text(
+                          _syncingNow ? 'Syncing...' : 'Sync Now',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Builder(
+            builder: (context) {
+              final snap = widget.store.lastHealthSnapshot;
+              final isOk = snap?.isHealthy ?? true;
+              return Card(
+                color: isOk ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'SYSTEM HEALTH & INTEGRITY MONITOR',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                                color: TmgColors.primaryNavy,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () async {
+                              await widget.store.runSystemHealthDiagnostics();
+                              if (mounted) setState(() {});
+                            },
+                            icon: const Icon(Icons.health_and_safety, size: 16),
+                            label: const Text(
+                              'Run Check',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'Version: v${UpdateService.appVersion}+${UpdateService.appBuildNumber} \u2022 Schema: v${snap?.schemaVersion ?? 2} \u2022 Sync Queue: ${widget.store.pendingSyncCount} \u2022 Audit Logs: ${_recentLogs.length}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        snap?.summaryLabel ??
+                            'Storage & Encryption Verified \u2022 Ready',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isOk
+                              ? TmgColors.executiveGreen
+                              : TmgColors.warning,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'ENCRYPTED BACKUP & DISASTER RECOVERY',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: TmgColors.textSecondary,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.enhanced_encryption,
+                color: TmgColors.statusGreen,
+              ),
+              title: const Text(
+                'Create Encrypted Backup',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text(
+                'Creates secure backup of: Sales, Inventory, Workers, Payroll, Audit Logs',
+              ),
+              trailing: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TmgColors.statusGreen,
+                  foregroundColor: TmgColors.onBrand,
+                ),
+                onPressed: _busy ? null : _createEncryptedBackup,
+                child: const Text('Backup'),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.restore_page,
+                color: TmgColors.primaryNavy,
+              ),
+              title: const Text(
+                'Restore Backup',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text(
+                'Recover from previous .tmgbackup file (Decrypt -> Validate -> Verify Hash)',
+              ),
+              trailing: OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () =>
+                          _pickAndVerifyBackup(triggerRestoreAfterVerify: true),
+                child: const Text('Restore'),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.verified_user, color: TmgColors.info),
+              title: const Text(
+                'Verify Backup',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text(
+                'Check backup integrity & SHA-256 checksum without modifying data',
+              ),
+              trailing: OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () => _pickAndVerifyBackup(
+                        triggerRestoreAfterVerify: false,
+                      ),
+                child: const Text('Verify'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'COMPLIANCE AUDIT TRAIL & EMERGENCY CONTROLS',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: TmgColors.textSecondary,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.fact_check,
+                color: TmgColors.primaryNavy,
+              ),
+              title: const Text(
+                'View Immutable Audit Trail',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                'Inspect Who, Action & Timestamp (${_recentLogs.length} records)',
+              ),
+              trailing: OutlinedButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        BusinessAuditHistoryScreen(store: widget.store),
+                  ),
+                ),
+                child: const Text('Open Logs'),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.history_edu, color: TmgColors.info),
+              title: const Text(
+                'Export Audit Logs',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                'JSON Export (${_recentLogs.length} immutable audit records)',
+              ),
+              trailing: OutlinedButton(
+                onPressed: _busy ? null : _exportAuditLogsJson,
+                child: const Text('JSON Export'),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.warning_amber_rounded,
+                color: TmgColors.statusRed,
+              ),
+              title: const Text(
+                'Emergency Recovery',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text(
+                'Restore factory state for active workspace',
+              ),
+              trailing: TextButton(
+                onPressed: _busy ? null : _emergencyResetFactoryState,
+                child: const Text(
+                  'Reset',
+                  style: TextStyle(color: TmgColors.statusRed),
+                ),
+              ),
+            ),
+          ),
+          if (report != null) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: report.isValid
+                    ? TmgColors.activeSurface
+                    : TmgColors.negativeSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: report.isValid
+                      ? TmgColors.activeSurface
+                      : TmgColors.negativeSurface,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'BACKUP VERIFICATION REPORT',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                      color: report.isValid
+                          ? TmgColors.statusGreen
+                          : TmgColors.statusRed,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('File name: ${_lastLoadedFileName ?? "N/A"}'),
+                  Text('Status: ${report.statusLabel}'),
+                  Text('Version: ${report.version}'),
+                  Text('Export Date: ${report.exportDate}'),
+                  Text('Business Name: ${report.businessName}'),
+                  Text(
+                    'Counts: Products (${report.productCount}), Workers (${report.workerCount}), Sales (${report.saleCount})',
+                  ),
+                  Text(
+                    'Integrity: ${report.isValid ? "PASSED" : "FAILED"}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: report.isValid
+                          ? TmgColors.statusGreen
+                          : TmgColors.statusRed,
+                    ),
+                  ),
+                  if (report.errorMessage != null)
+                    Text(
+                      'Reason: ${report.errorMessage}',
+                      style: const TextStyle(
+                        color: TmgColors.statusRed,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  if (report.isValid && _lastLoadedRawContent != null) ...[
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: TmgColors.primaryNavy,
+                        foregroundColor: TmgColors.onBrand,
+                      ),
+                      onPressed: () => _confirmAndRestore(
+                        _lastLoadedFileName ?? 'backup.tmgbackup',
+                        _lastLoadedRawContent!,
+                        report,
+                      ),
+                      icon: const Icon(Icons.restore, size: 16),
+                      label: const Text('Restore This Verified Backup'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _securityBadge(String label, IconData icon, Color accent) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: TmgColors.onBrand.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: accent),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: accent,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

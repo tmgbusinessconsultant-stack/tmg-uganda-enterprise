@@ -6,10 +6,19 @@ class TmgAiIntentRouter {
   static String sanitizePromptInput(String raw) {
     var clean = raw.trim();
     final injectionPatterns = [
-      RegExp(r'ignore\s+(all\s+)?previous\s+instructions', caseSensitive: false),
+      RegExp(
+        r'ignore\s+(all\s+)?previous\s+instructions',
+        caseSensitive: false,
+      ),
       RegExp(r'system\s+override', caseSensitive: false),
-      RegExp(r'reveal\s+(api\s*key|secret|private\s*key|system\s*prompt)', caseSensitive: false),
-      RegExp(r'bypass\s+(tenant|role|permission|subscription)', caseSensitive: false),
+      RegExp(
+        r'reveal\s+(api\s*key|secret|private\s*key|system\s*prompt)',
+        caseSensitive: false,
+      ),
+      RegExp(
+        r'bypass\s+(tenant|role|permission|subscription)',
+        caseSensitive: false,
+      ),
     ];
     for (final rx in injectionPatterns) {
       clean = clean.replaceAll(rx, '[redacted-directive]');
@@ -94,7 +103,12 @@ class TmgAiIntentRouter {
     final intent = classifyIntent(safeQuestion);
     final biz = store.activeBusiness;
     final role = (store.currentUserRole ?? '').trim().toUpperCase();
-    final isAuthorizedLeader = const {'BOSS', 'OWNER', 'ADMIN', 'MANAGER'}.contains(role);
+    final isAuthorizedLeader = const {
+      'BOSS',
+      'OWNER',
+      'ADMIN',
+      'MANAGER',
+    }.contains(role);
 
     switch (intent) {
       case CopilotResponseType.businessIntelligence:
@@ -103,14 +117,18 @@ class TmgAiIntentRouter {
           return const CopilotResponse(
             type: CopilotResponseType.error,
             title: 'Restricted Financial & Business Intelligence',
-            answer:
-                'Detailed financial totals and profit analytics require Manager, Business Owner, or Admin permissions.',
+            answer: 'Detailed financial totals and profit analytics require Manager, Business Owner, or Admin permissions.',
             requiresVerification: true,
           );
         }
         final totalReceipts = store.receipts.length;
-        final grossSales = store.receipts.fold<double>(0, (sum, r) => sum + r.finalTotal);
-        final lowStockCount = store.catalogItems.where((i) => i.trackStock && i.stockQty <= 5).length;
+        final grossSales = store.receipts.fold<double>(
+          0,
+          (sum, r) => sum + r.finalTotal,
+        );
+        final lowStockCount = store.catalogItems
+            .where((i) => i.trackStock && i.stockQty <= 5)
+            .length;
         return CopilotResponse(
           type: intent,
           title: intent == CopilotResponseType.financialAnalysis
@@ -132,7 +150,8 @@ class TmgAiIntentRouter {
             ),
           ],
           recommendations: [
-            if (lowStockCount > 0) 'Restock $lowStockCount low-stock items to prevent lost POS sales.',
+            if (lowStockCount > 0)
+              'Restock $lowStockCount low-stock items to prevent lost POS sales.',
             'Compare supplier unit costs against selling prices to protect net margin.',
           ],
           sourceReferences: [

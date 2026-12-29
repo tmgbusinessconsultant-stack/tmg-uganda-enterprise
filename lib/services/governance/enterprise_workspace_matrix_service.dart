@@ -86,7 +86,10 @@ class EnterpriseWorkspaceMatrixService {
       metadata: {'tenantId': tenantId, 'department': department, 'name': name},
     );
 
-    return GovernanceActionResult<CollaborationSpace>(success: true, data: space);
+    return GovernanceActionResult<CollaborationSpace>(
+      success: true,
+      data: space,
+    );
   }
 
   GovernanceActionResult<CollaborationSpace> assignSpaceMember({
@@ -125,10 +128,13 @@ class EnterpriseWorkspaceMatrixService {
       performedBy: actorId,
       metadata: {'targetUserId': targetUserId, 'role': role.name},
     );
-    return GovernanceActionResult<CollaborationSpace>(success: true, data: updated);
+    return GovernanceActionResult<CollaborationSpace>(
+      success: true,
+      data: updated,
+    );
   }
 
-    static ApprovalMatrixRule resolveMatrixRuleForMoney(
+  static ApprovalMatrixRule resolveMatrixRuleForMoney(
     MoneyAmount candidate, {
     List<ApprovalMatrixRule> rules = defaultApprovalMatrix,
   }) {
@@ -239,7 +245,10 @@ class EnterpriseWorkspaceMatrixService {
         );
       }
     }
-    return GovernanceActionResult<MultiStageApprovalState>(success: true, data: nextState);
+    return GovernanceActionResult<MultiStageApprovalState>(
+      success: true,
+      data: nextState,
+    );
   }
 
   GovernanceActionResult<CollaborationSpace> provisionCompliancePack({

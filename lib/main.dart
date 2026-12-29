@@ -1,5 +1,7 @@
 import 'package:media_kit/media_kit.dart';
 
+import 'core/localization/language_governance_engine.dart';
+
 import 'services/analytics/p3_ai_governance_rag_engine.dart';
 import 'services/analytics/tmg_ai_gateway_client.dart';
 import 'widgets/proactive_daily_briefing_banner.dart';
@@ -184,17 +186,44 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
             ),
+            dividerTheme: const DividerThemeData(
+              space: 1,
+              thickness: 1,
+              color: TmgColors.border,
+            ),
+            listTileTheme: const ListTileThemeData(
+              contentPadding: EdgeInsets.symmetric(horizontal: 16),
+              minVerticalPadding: 8,
+            ),
             cardTheme: CardThemeData(
+              margin: EdgeInsets.zero,
               color: Colors.white,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 side: const BorderSide(color: TmgColors.borderSubtle),
               ),
             ),
             inputDecorationTheme: InputDecorationTheme(
               isDense: true,
+              labelStyle: const TextStyle(
+                fontSize: 13,
+                color: TmgColors.textMuted,
+              ),
+              hintStyle: const TextStyle(
+                fontSize: 13,
+                color: TmgColors.textMuted,
+              ),
+              helperStyle: const TextStyle(
+                fontSize: 11,
+                color: TmgColors.textMuted,
+              ),
+              errorStyle: const TextStyle(
+                fontSize: 11,
+                color: TmgColors.statusRed,
+                fontWeight: FontWeight.w600,
+              ),
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(
@@ -209,11 +238,113 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: TmgColors.borderSubtle),
               ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: TmgColors.statusRed),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: TmgColors.statusRed,
+                  width: 1.5,
+                ),
+              ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(
                   color: TmgColors.primaryNavy,
                   width: 1.5,
+                ),
+              ),
+            ),
+            dialogTheme: DialogThemeData(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              titleTextStyle: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: TmgColors.textDark,
+              ),
+              contentTextStyle: TextStyle(
+                fontSize: 13,
+                color: TmgColors.textDark,
+                height: 1.35,
+              ),
+            ),
+            bottomSheetTheme: BottomSheetThemeData(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              showDragHandle: true,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+            ),
+            snackBarTheme: SnackBarThemeData(
+              backgroundColor: TmgColors.primaryNavy,
+              contentTextStyle: TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              actionTextColor: TmgColors.executiveGold,
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                backgroundColor: TmgColors.primaryNavy,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TmgColors.primaryNavy,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: TmgColors.primaryNavy,
+                side: const BorderSide(color: TmgColors.borderSubtle),
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: TmgColors.primaryNavy,
+                minimumSize: const Size(0, 44),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -229,7 +360,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
               unselectedIconTheme: IconThemeData(color: TmgColors.textMuted),
               selectedLabelTextStyle: TextStyle(
                 color: TmgColors.primaryNavy,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 fontSize: 11,
               ),
               unselectedLabelTextStyle: TextStyle(
@@ -327,7 +458,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: isCompactPhone ? 13 : 14,
                     ),
                   ),
@@ -362,8 +493,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                         : '$planTitle \u2022 UPGRADE',
                                     style: const TextStyle(
                                       color: Colors.black,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 11,
                                     ),
                                   ),
                                 ],
@@ -407,6 +538,9 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                     ? TmgEcosystemHubScreen(
                         initialSection: _activeEcosystemSection!,
                         marketConfig: activeCfg,
+                        language: SupportedLanguage.fromCode(
+                          _store.preferredLanguageCode,
+                        ),
                         onBackToGate: () =>
                             setState(() => _activeEcosystemSection = null),
                       )
@@ -471,7 +605,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                 child: Card(
                   margin: const EdgeInsets.all(20),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -488,8 +622,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                           title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
                             color: TmgColors.primaryNavy,
                           ),
                         ),
@@ -732,7 +866,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
               fontSize: compactToolbar ? 13 : 14,
             ),
           ),
@@ -745,7 +879,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
               icon: const Icon(
                 Icons.auto_awesome,
                 color: Colors.amberAccent,
-                size: 18,
+                size: 20,
               ),
             )
           else
@@ -758,11 +892,11 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
               icon: const Icon(
                 Icons.auto_awesome,
                 color: Colors.amberAccent,
-                size: 18,
+                size: 20,
               ),
               label: const Text(
                 'Ask AI',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
               ),
             ),
           if (compactToolbar)
@@ -800,7 +934,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                           : _store.pendingSyncCount == 0
                           ? Colors.greenAccent
                           : Colors.amberAccent,
-                      size: 18,
+                      size: 20,
                     ),
             )
           else
@@ -840,8 +974,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                               backgroundColor: Colors.orange.shade800,
                               content: Text(
                                 _store.pendingSyncCount > 0
-                                    ? 'Offline â€¢ ${_store.pendingSyncCount} items saved locally & queued for auto-sync.'
-                                    : 'Offline â€¢ Working locally. Changes will sync automatically when reconnected.',
+                                    ? 'Offline \u2022 ${_store.pendingSyncCount} items saved locally & queued for auto-sync.'
+                                    : 'Offline \u2022 Working locally. Changes will sync automatically when reconnected.',
                               ),
                             ),
                           );
@@ -869,21 +1003,21 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                             : _store.pendingSyncCount == 0
                             ? Colors.greenAccent
                             : Colors.amberAccent,
-                        size: 15,
+                        size: 16,
                       ),
                 label: Text(
                   _store.isSyncing
                       ? 'SYNCING...'
                       : !_store.isCloudConnected
                       ? (_store.pendingSyncCount > 0
-                            ? 'OFFLINE â€¢ ${_store.pendingSyncCount} QUEUED'
-                            : 'OFFLINE â€¢ SAVED LOCAL')
+                            ? 'OFFLINE \u2022 ${_store.pendingSyncCount} QUEUED'
+                            : 'OFFLINE \u2022 SAVED LOCAL')
                       : _store.pendingSyncCount == 0
-                      ? 'ONLINE â€¢ SYNCED'
-                      : 'ONLINE â€¢ SYNC (${_store.pendingSyncCount})',
+                      ? 'ONLINE \u2022 SYNCED'
+                      : 'ONLINE \u2022 SYNC (${_store.pendingSyncCount})',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.3,
                   ),
@@ -900,8 +1034,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                     paymentStatus,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
                     ),
                   ),
                 ),
@@ -989,8 +1123,8 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                       bState.bannerMessage!,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -1028,7 +1162,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w800,
-                                        fontSize: 13.5,
+                                        fontSize: 14,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
@@ -1063,7 +1197,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                                 alpha: 0.10,
                                               )
                                             : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(12),
                                         border: Border(
                                           left: BorderSide(
                                             color: selected
@@ -1119,14 +1253,14 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                 dense: true,
                                 leading: const Icon(
                                   Icons.auto_awesome,
-                                  size: 18,
+                                  size: 20,
                                   color: TmgColors.executiveGold,
                                 ),
                                 title: const Text(
                                   'Ask Gemmie AI',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                   ),
                                 ),
                                 onTap: openAiCopilot,
@@ -1135,14 +1269,14 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
                                 dense: true,
                                 leading: const Icon(
                                   Icons.settings,
-                                  size: 18,
+                                  size: 20,
                                   color: Colors.black54,
                                 ),
                                 title: const Text(
                                   'Workspace Settings',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                   ),
                                 ),
                                 onTap: openSettings,

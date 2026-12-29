@@ -85,21 +85,21 @@ class ServiceRequestModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'businessId': businessId,
-        'serviceCategory': serviceCategory,
-        'serviceTitle': serviceTitle,
-        'clientName': clientName,
-        'clientPhone': clientPhone,
-        'businessDetails': businessDetails,
-        'currencyCode': currencyCode,
-        'quotedAmount': quotedAmount,
-        'status': status.name,
-        'adminNotes': adminNotes,
-        'deliverableUrl': deliverableUrl,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'serviceCategory': serviceCategory,
+    'serviceTitle': serviceTitle,
+    'clientName': clientName,
+    'clientPhone': clientPhone,
+    'businessDetails': businessDetails,
+    'currencyCode': currencyCode,
+    'quotedAmount': quotedAmount,
+    'status': status.name,
+    'adminNotes': adminNotes,
+    'deliverableUrl': deliverableUrl,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory ServiceRequestModel.fromJson(Map<String, dynamic> json) {
     final statusName = (json['status'] as String?) ?? 'newRequest';
@@ -110,7 +110,8 @@ class ServiceRequestModel {
     return ServiceRequestModel(
       id: (json['id'] as String?) ?? '',
       businessId: (json['businessId'] as String?) ?? 'public',
-      serviceCategory: (json['serviceCategory'] as String?) ?? 'Business Launch',
+      serviceCategory:
+          (json['serviceCategory'] as String?) ?? 'Business Launch',
       serviceTitle: (json['serviceTitle'] as String?) ?? 'Professional Service',
       clientName: (json['clientName'] as String?) ?? '',
       clientPhone: (json['clientPhone'] as String?) ?? '',
@@ -120,8 +121,12 @@ class ServiceRequestModel {
       status: parsedStatus,
       adminNotes: (json['adminNotes'] as String?) ?? '',
       deliverableUrl: (json['deliverableUrl'] as String?) ?? '',
-      createdAt: DateTime.tryParse((json['createdAt'] as String?) ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse((json['updatedAt'] as String?) ?? '') ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse((json['createdAt'] as String?) ?? '') ??
+          DateTime.now(),
+      updatedAt:
+          DateTime.tryParse((json['updatedAt'] as String?) ?? '') ??
+          DateTime.now(),
     );
   }
 }

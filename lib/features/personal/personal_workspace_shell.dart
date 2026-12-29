@@ -1,5 +1,6 @@
 import '../platform_v2/services/subscription_payment_service.dart';
 import '../platform_v2/services/tmg_platform_v2_service.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,8 @@ import '../../services/offline/tmg_store.dart';
 import '../ai_center/presentation/tmg_ai_center_screen.dart';
 import '../unified_agenda/presentation/unified_agenda_sheet.dart';
 import '../unified_agenda/services/unified_agenda_engine.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class PersonalWorkspaceShell extends StatefulWidget {
   final TmgStore store;
@@ -81,8 +84,8 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                           backgroundColor: TmgColors.executiveGold,
                           child: Icon(
                             Icons.person,
-                            size: 18,
-                            color: Colors.black,
+                            size: 20,
+                            color: TmgColors.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -93,9 +96,9 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                               Text(
                                 'Welcome back, ${widget.store.loggedInUserName.trim().isNotEmpty ? widget.store.loggedInUserName.trim() : "Personal Member"}',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: TmgColors.onBrand,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
+                                  fontSize: 14,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -103,7 +106,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                               const Text(
                                 'Private Personal Space \u2022 Wallets, Vault & AI Studio',
                                 style: TextStyle(
-                                  color: Colors.white70,
+                                  color: TmgColors.onBrandMuted,
                                   fontSize: 11,
                                 ),
                               ),
@@ -127,7 +130,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                                 0,
                             child: const Icon(
                               Icons.calendar_month_rounded,
-                              color: Colors.white,
+                              color: TmgColors.onBrand,
                               size: 20,
                             ),
                           ),
@@ -135,7 +138,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                         if (widget.onUpgradePressed != null)
                           TextButton.icon(
                             style: TextButton.styleFrom(
-                              backgroundColor: Colors.white.withValues(
+                              backgroundColor: TmgColors.surface.withValues(
                                 alpha: 0.14,
                               ),
                               foregroundColor: TmgColors.executiveGold,
@@ -152,7 +155,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                                   : 'Start Business',
                               style: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -162,7 +165,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                 ),
               ),
               Container(
-                color: Colors.white,
+                color: TmgColors.onBrand,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -208,14 +211,14 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
       avatar: Icon(
         icon,
         size: 16,
-        color: selected ? Colors.white : TmgColors.primaryNavy,
+        color: selected ? TmgColors.onBrand : TmgColors.primaryNavy,
       ),
       label: Text(
         label,
         style: TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 12,
-          color: selected ? Colors.white : TmgColors.primaryNavy,
+          color: selected ? TmgColors.onBrand : TmgColors.primaryNavy,
         ),
       ),
       selectedColor: TmgColors.primaryNavy,
@@ -257,7 +260,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                 const Text(
                   'PERSONAL NET WORTH',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: TmgColors.onBrandMuted,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.0,
@@ -267,9 +270,9 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                 Text(
                   '$cur ${netWorth.toStringAsFixed(2)}',
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
+                    color: TmgColors.onBrand,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -279,7 +282,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                       child: Text(
                         'Income: $cur ${totalIncome.toStringAsFixed(2)}',
                         style: const TextStyle(
-                          color: Colors.greenAccent,
+                          color: TmgColors.positive,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -289,7 +292,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                       child: Text(
                         'Expenses: $cur ${totalExpense.toStringAsFixed(2)}',
                         style: const TextStyle(
-                          color: Colors.amberAccent,
+                          color: TmgColors.executiveGold,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -308,27 +311,27 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           children: [
             ElevatedButton.icon(
               onPressed: () => _showAddTransactionDialog(context, wallets),
-              icon: const Icon(Icons.add_circle_outline, size: 18),
+              icon: const Icon(Icons.add_circle_outline, size: 20),
               label: const Text('Log Transaction'),
             ),
             FilledButton.tonalIcon(
               onPressed: () => _showConnectExternalAccountDialog(context, cur),
-              icon: const Icon(Icons.link_rounded, size: 18),
+              icon: const Icon(Icons.link_rounded, size: 20),
               label: const Text('Connect PayPal / Bank / Card'),
             ),
             OutlinedButton.icon(
               onPressed: () => _showAddWalletDialog(context),
-              icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+              icon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
               label: const Text('Add Wallet'),
             ),
             OutlinedButton.icon(
               onPressed: () => _showAddGoalDialog(context, cur),
-              icon: const Icon(Icons.flag_outlined, size: 18),
+              icon: const Icon(Icons.flag_outlined, size: 20),
               label: const Text('Add Goal'),
             ),
             OutlinedButton.icon(
               onPressed: () => _showAddDebtDialog(context, cur),
-              icon: const Icon(Icons.handshake_outlined, size: 18),
+              icon: const Icon(Icons.handshake_outlined, size: 20),
               label: const Text('Add Debt'),
             ),
           ],
@@ -336,7 +339,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         const SizedBox(height: 16),
         const Text(
           'Wallets',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         const SizedBox(height: 8),
         ...wallets.map(
@@ -347,18 +350,18 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                 backgroundColor: w.provider == 'paypal'
                     ? const Color(0xFF003087)
                     : (w.provider == 'card'
-                        ? const Color(0xFF1E293B)
-                        : TmgColors.activeSurface),
+                          ? const Color(0xFF1E293B)
+                          : TmgColors.activeSurface),
                 child: Icon(
                   w.provider == 'paypal'
                       ? Icons.account_balance_wallet_rounded
                       : (w.provider == 'bank'
-                          ? Icons.account_balance_rounded
-                          : (w.provider == 'card'
-                              ? Icons.credit_card_rounded
-                              : Icons.wallet)),
+                            ? Icons.account_balance_rounded
+                            : (w.provider == 'card'
+                                  ? Icons.credit_card_rounded
+                                  : Icons.wallet)),
                   color: (w.provider == 'paypal' || w.provider == 'card')
-                      ? Colors.white
+                      ? TmgColors.onBrand
                       : TmgColors.primaryNavy,
                   size: 19,
                 ),
@@ -381,14 +384,14 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                       ),
                       decoration: BoxDecoration(
                         color: w.isVerified
-                            ? Colors.green.withValues(alpha: 0.14)
-                            : Colors.amber.withValues(alpha: 0.18),
+                            ? TmgColors.positive.withValues(alpha: 0.14)
+                            : TmgColors.executiveGold.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         w.provider.toUpperCase(),
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: w.isVerified
                               ? TmgColors.statusGreen
@@ -417,7 +420,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         const SizedBox(height: 16),
         const Text(
           'Savings Goals',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         const SizedBox(height: 8),
         if (goals.isEmpty)
@@ -452,7 +455,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                         Icon(
                           Icons.psychology,
                           color: TmgColors.primaryNavy,
-                          size: 18,
+                          size: 20,
                         ),
                         SizedBox(width: 6),
                         Text(
@@ -485,7 +488,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         ...goals.map(
           (g) => Card(
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               onTap: () => _showContributeGoalDialog(context, g, wallets),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -508,7 +511,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                         TextButton.icon(
                           onPressed: () =>
                               _showContributeGoalDialog(context, g, wallets),
-                          icon: const Icon(Icons.add, size: 15),
+                          icon: const Icon(Icons.add, size: 16),
                           label: const Text('Contribute'),
                         ),
                       ],
@@ -527,7 +530,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         const SizedBox(height: 16),
         const Text(
           'Debts & Loans',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         const SizedBox(height: 8),
         if (debts.isEmpty)
@@ -546,8 +549,8 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                     ? Icons.arrow_downward
                     : Icons.arrow_upward,
                 color: d.direction == 'owed_to_me'
-                    ? Colors.green
-                    : Colors.redAccent,
+                    ? TmgColors.positive
+                    : TmgColors.negative,
               ),
               title: Text(
                 d.counterparty,
@@ -566,7 +569,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
         const SizedBox(height: 16),
         const Text(
           'Recent Personal Transactions',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         const SizedBox(height: 8),
         if (txs.isEmpty)
@@ -582,8 +585,8 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                   leading: Icon(
                     t.type == 'income' ? Icons.south_west : Icons.north_east,
                     color: t.type == 'income'
-                        ? Colors.green
-                        : Colors.deepOrange,
+                        ? TmgColors.positive
+                        : TmgColors.warning,
                   ),
                   title: Text(
                     '${t.category}${t.note.isNotEmpty ? " ? ${t.note}" : ""}',
@@ -597,8 +600,8 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: t.type == 'income'
-                          ? Colors.green
-                          : Colors.redAccent,
+                          ? TmgColors.positive
+                          : TmgColors.negative,
                     ),
                   ),
                 ),
@@ -656,20 +659,26 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                       'Plan: ${spec.displayName}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        fontSize: 16,
                       ),
                     ),
                     if (!spec.isUnlimitedDocuments)
                       TextButton(
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         onPressed: widget.onUpgradePressed,
                         child: const Text(
                           'Upgrade to Premium (\$9/mo)',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                   ],
@@ -702,12 +711,12 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
           children: [
             ElevatedButton.icon(
               onPressed: () => _showOcrScanDialog(context),
-              icon: const Icon(Icons.document_scanner_outlined, size: 18),
+              icon: const Icon(Icons.document_scanner_outlined, size: 20),
               label: const Text('Scan Receipt (OCR + Auto-Expense)'),
             ),
             OutlinedButton.icon(
               onPressed: () => _showAddDocumentDialog(context),
-              icon: const Icon(Icons.upload_file, size: 18),
+              icon: const Icon(Icons.upload_file, size: 20),
               label: const Text('Add Document'),
             ),
           ],
@@ -769,7 +778,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
               ),
               trailing: doc.isScannedOcr
                   ? const Chip(
-                      label: Text('OCR', style: TextStyle(fontSize: 10)),
+                      label: Text('OCR', style: TextStyle(fontSize: 11)),
                     )
                   : null,
             ),
@@ -781,7 +790,8 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
 
   String _detectCardBrand(String digits) {
     if (digits.startsWith('4')) return 'Visa';
-    if (RegExp(r'^(5[1-5]|222[1-9]|22[3-9]|2[3-6]|27[01]|2720)').hasMatch(digits)) {
+    if (RegExp(r'^(5[1-5]|222[1-9]|22[3-9]|2[3-6]|27[01]|2720)')
+        .hasMatch(digits)) {
       return 'Mastercard';
     }
     if (RegExp(r'^3[47]').hasMatch(digits)) return 'American Express';
@@ -821,150 +831,212 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
     ];
 
     try {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) {
-          final rawDigits = cardNumberCtrl.text.replaceAll(RegExp(r'\D'), '');
-          final detectedBrand = _detectCardBrand(rawDigits);
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setD) {
+            final rawDigits = cardNumberCtrl.text.replaceAll(RegExp(r'\D'), '');
+            final detectedBrand = _detectCardBrand(rawDigits);
 
-          return AlertDialog(
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 18,
-            ),
-            title: const Row(
-              children: [
-                Icon(Icons.link_rounded, color: TmgColors.primaryNavy, size: 20),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Connect PayPal, Bank or Card',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-                  ),
-                ),
-              ],
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            return AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 18,
+              ),
+              title: const Row(
                 children: [
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(
-                        value: 'paypal',
-                        icon: Icon(Icons.account_balance_wallet, size: 15),
-                        label: Text('PayPal', style: TextStyle(fontSize: 11.5)),
-                      ),
-                      ButtonSegment(
-                        value: 'bank',
-                        icon: Icon(Icons.account_balance, size: 15),
-                        label: Text('Bank', style: TextStyle(fontSize: 11.5)),
-                      ),
-                      ButtonSegment(
-                        value: 'card',
-                        icon: Icon(Icons.credit_card, size: 15),
-                        label: Text('Card', style: TextStyle(fontSize: 11.5)),
-                      ),
-                    ],
-                    selected: {selectedKind},
-                    onSelectionChanged: (s) => setD(() {
-                      selectedKind = s.first;
-                      errorMsg = null;
-                    }),
+                  Icon(
+                    Icons.link_rounded,
+                    color: TmgColors.primaryNavy,
+                    size: 20,
                   ),
-                  const SizedBox(height: 12),
-                  if (selectedKind == 'paypal') ...[
-                    TextField(
-                      controller: paypalEmailCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'PayPal Account Email *',
-                        hintText: 'you@example.com',
-                        border: OutlineInputBorder(),
-                        isDense: true,
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Connect PayPal, Bank or Card',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: paypalPayerIdCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'PayPal Merchant / Payer ID (Optional)',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
+                  ),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 'paypal',
+                          icon: Icon(Icons.account_balance_wallet, size: 16),
+                          label: Text('PayPal', style: TextStyle(fontSize: 12)),
+                        ),
+                        ButtonSegment(
+                          value: 'bank',
+                          icon: Icon(Icons.account_balance, size: 16),
+                          label: Text('Bank', style: TextStyle(fontSize: 12)),
+                        ),
+                        ButtonSegment(
+                          value: 'card',
+                          icon: Icon(Icons.credit_card, size: 16),
+                          label: Text('Card', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                      selected: {selectedKind},
+                      onSelectionChanged: (s) => setD(() {
+                        selectedKind = s.first;
+                        errorMsg = null;
+                      }),
                     ),
-                    const SizedBox(height: 6),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      value: verifyPayPalLive,
-                      onChanged: (v) =>
-                          setD(() => verifyPayPalLive = v ?? false),
-                      title: const Text(
-                        'Verify live via PayPal Checkout (USD 1.00 authorization)',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                    const SizedBox(height: 12),
+                    if (selectedKind == 'paypal') ...[
+                      TextField(
+                        controller: paypalEmailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'PayPal Account Email *',
+                          hintText: 'you@example.com',
+                          border: OutlineInputBorder(),
+                          isDense: true,
                         ),
                       ),
-                    ),
-                  ],
-                  if (selectedKind == 'bank') ...[
-                    TextField(
-                      controller: bankNameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Bank Name *',
-                        hintText: 'e.g., QNB, CBQ, Stanbic, Equity, HSBC',
-                        border: OutlineInputBorder(),
-                        isDense: true,
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: paypalPayerIdCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'PayPal Merchant / Payer ID (Optional)',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: bankIbanCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'IBAN or Account Number *',
-                        hintText: 'Only last 4 digits are stored',
-                        border: OutlineInputBorder(),
-                        isDense: true,
+                      const SizedBox(height: 6),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        value: verifyPayPalLive,
+                        onChanged: (v) =>
+                            setD(() => verifyPayPalLive = v ?? false),
+                        title: const Text(
+                          'Verify live via PayPal Checkout (USD 1.00 authorization)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                  if (selectedKind == 'card') ...[
-                    TextField(
-                      controller: cardNumberCtrl,
-                      keyboardType: TextInputType.number,
-                      onChanged: (_) => setD(() {}),
-                      decoration: InputDecoration(
-                        labelText: 'Card Number (Visa / MC / Amex / Mada) *',
-                        hintText: '4XXX XXXX XXXX XXXX',
-                        suffixText: rawDigits.isNotEmpty ? detectedBrand : null,
-                        border: const OutlineInputBorder(),
-                        isDense: true,
+                    ],
+                    if (selectedKind == 'bank') ...[
+                      TextField(
+                        controller: bankNameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Bank Name *',
+                          hintText: 'e.g., QNB, CBQ, Stanbic, Equity, HSBC',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: bankIbanCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'IBAN or Account Number *',
+                          hintText: 'Only last 4 digits are stored',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ],
+                    if (selectedKind == 'card') ...[
+                      TextField(
+                        controller: cardNumberCtrl,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setD(() {}),
+                        decoration: InputDecoration(
+                          labelText: 'Card Number (Visa / MC / Amex / Mada) *',
+                          hintText: '4XXX XXXX XXXX XXXX',
+                          suffixText: rawDigits.isNotEmpty
+                              ? detectedBrand
+                              : null,
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: cardExpiryCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Expiry (MM/YY) *',
+                                hintText: '08/28',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: cardHolderCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Name on Card',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'PCI-DSS Safe: Full card digits are never stored\u2014only card brand & last 4 digits are saved.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: TmgColors.textSecondary,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: cardExpiryCtrl,
+                          flex: 2,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: currencies.contains(currency)
+                                ? currency
+                                : 'USD',
                             decoration: const InputDecoration(
-                              labelText: 'Expiry (MM/YY) *',
-                              hintText: '08/28',
+                              labelText: 'Currency',
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
+                            items: currencies
+                                .map(
+                                  (c) => DropdownMenuItem(
+                                    value: c,
+                                    child: Text(c),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setD(() => currency = v);
+                            },
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
+                          flex: 3,
                           child: TextField(
-                            controller: cardHolderCtrl,
+                            controller: openingBalCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
-                              labelText: 'Name on Card',
+                              labelText: 'Current Balance',
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -972,227 +1044,188 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'PCI-DSS Safe: Full card digits are never stored\u2014only card brand & last 4 digits are saved.',
-                      style: TextStyle(fontSize: 10.5, color: Colors.black54),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: currencies.contains(currency)
-                              ? currency
-                              : 'USD',
-                          decoration: const InputDecoration(
-                            labelText: 'Currency',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          items: currencies
-                              .map(
-                                (c) =>
-                                    DropdownMenuItem(value: c, child: Text(c)),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setD(() => currency = v);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 3,
-                        child: TextField(
-                          controller: openingBalCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Current Balance',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
+                    if (errorMsg != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorMsg!,
+                        style: const TextStyle(
+                          color: TmgColors.statusRed,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
-                  ),
-                  if (errorMsg != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      errorMsg!,
-                      style: const TextStyle(
-                        color: TmgColors.statusRed,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
                   ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: busy ? null : () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: TmgColors.primaryNavy,
-                  foregroundColor: Colors.white,
                 ),
-                onPressed: busy
-                    ? null
-                    : () async {
-                        final bal =
-                            double.tryParse(openingBalCtrl.text.trim()) ?? 0.0;
-                        try {
-                        if (selectedKind == 'paypal') {
-                          final email = paypalEmailCtrl.text.trim();
-                          if (email.isEmpty || !email.contains('@')) {
-                            setD(
-                              () => errorMsg =
-                                  'Enter a valid PayPal email address.',
-                            );
-                            return;
-                          }
-                          setD(() => busy = true);
-                          String? approvalUrl;
-                          if (verifyPayPalLive) {
-                            final v2 = TmgPlatformV2Service.instance;
-                            final user = v2.activeUser;
-                            if (user != null) {
-                              final res = await SubscriptionPaymentService
-                                  .instance
-                                  .createPayPalCheckoutOrder(
-                                user: user,
-                                targetPlan: v2.activePlan,
-                                billingCycle: 'monthly',
-                                usdAmount: 1.0,
-                                displayAmount: 1.0,
-                                displayCurrency: 'USD',
-                              );
-                              if (res.error != null && res.error!.isNotEmpty) {
-                                if (ctx.mounted) {
-                                  setD(() {
-                                    busy = false;
-                                    errorMsg = res.error;
-                                  });
-                                }
+              ),
+              actions: [
+                TextButton(
+                  onPressed: busy ? null : () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: TmgColors.onBrand,
+                  ),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final bal =
+                              double.tryParse(openingBalCtrl.text.trim()) ??
+                              0.0;
+                          try {
+                            if (selectedKind == 'paypal') {
+                              final email = paypalEmailCtrl.text.trim();
+                              if (email.isEmpty || !email.contains('@')) {
+                                setD(
+                                  () => errorMsg =
+                                      'Enter a valid PayPal email address.',
+                                );
                                 return;
                               }
-                              approvalUrl = res.approvalUrl;
-                            }
-                          }
-                          widget.store.addPersonalWallet(
-                            name: 'PayPal ($email)',
-                            type: 'PayPal',
-                            currencyCode: currency,
-                            initialBalance: bal,
-                            provider: 'paypal',
-                            institutionName: 'PayPal',
-                            accountHandle: email,
-                            accountMask: paypalPayerIdCtrl.text.trim(),
-                            isVerified: !verifyPayPalLive,
-                            userId: widget.userId,
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          if (approvalUrl != null && approvalUrl.isNotEmpty) {
-                            final uri = Uri.tryParse(approvalUrl);
-                            if (uri != null) {
-                              await launchUrl(
-                                uri,
-                                mode: kIsWeb
-                                    ? LaunchMode.platformDefault
-                                    : LaunchMode.externalApplication,
+                              setD(() => busy = true);
+                              String? approvalUrl;
+                              if (verifyPayPalLive) {
+                                final v2 = TmgPlatformV2Service.instance;
+                                final user = v2.activeUser;
+                                if (user != null) {
+                                  final res = await SubscriptionPaymentService
+                                      .instance
+                                      .createPayPalCheckoutOrder(
+                                        user: user,
+                                        targetPlan: v2.activePlan,
+                                        billingCycle: 'monthly',
+                                        usdAmount: 1.0,
+                                        displayAmount: 1.0,
+                                        displayCurrency: 'USD',
+                                      );
+                                  if (res.error != null &&
+                                      res.error!.isNotEmpty) {
+                                    if (ctx.mounted) {
+                                      setD(() {
+                                        busy = false;
+                                        errorMsg = res.error;
+                                      });
+                                    }
+                                    return;
+                                  }
+                                  approvalUrl = res.approvalUrl;
+                                }
+                              }
+                              widget.store.addPersonalWallet(
+                                name: 'PayPal ($email)',
+                                type: 'PayPal',
+                                currencyCode: currency,
+                                initialBalance: bal,
+                                provider: 'paypal',
+                                institutionName: 'PayPal',
+                                accountHandle: email,
+                                accountMask: paypalPayerIdCtrl.text.trim(),
+                                isVerified: !verifyPayPalLive,
+                                userId: widget.userId,
                               );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (approvalUrl != null &&
+                                  approvalUrl.isNotEmpty) {
+                                final uri = Uri.tryParse(approvalUrl);
+                                if (uri != null) {
+                                  await launchUrl(
+                                    uri,
+                                    mode: kIsWeb
+                                        ? LaunchMode.platformDefault
+                                        : LaunchMode.externalApplication,
+                                  );
+                                }
+                              }
+                              return;
+                            }
+                            if (selectedKind == 'bank') {
+                              final bankName = bankNameCtrl.text.trim();
+                              final cleanAcct = bankIbanCtrl.text.replaceAll(
+                                RegExp(r'\s+'),
+                                '',
+                              );
+                              if (bankName.isEmpty || cleanAcct.length < 4) {
+                                setD(
+                                  () => errorMsg = 'Enter bank name and at least 4 account/IBAN characters.',
+                                );
+                                return;
+                              }
+                              final last4 = cleanAcct.substring(
+                                cleanAcct.length - 4,
+                              );
+                              widget.store.addPersonalWallet(
+                                name:
+                                    '$bankName (\u2022\u2022\u2022\u2022 $last4)',
+                                type: 'Bank',
+                                currencyCode: currency,
+                                initialBalance: bal,
+                                provider: 'bank',
+                                institutionName: bankName,
+                                accountMask: last4,
+                                isVerified: true,
+                                userId: widget.userId,
+                              );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              return;
+                            }
+                            final digitsOnly = cardNumberCtrl.text.replaceAll(
+                              RegExp(r'\D'),
+                              '',
+                            );
+                            if (digitsOnly.length < 13 ||
+                                digitsOnly.length > 19) {
+                              setD(
+                                () => errorMsg =
+                                    'Enter a valid 13-19 digit card number.',
+                              );
+                              return;
+                            }
+                            final exp = cardExpiryCtrl.text.trim();
+                            if (!RegExp(r'^(0[1-9]|1[0-2])/\d{2}$')
+                                .hasMatch(exp)) {
+                              setD(
+                                () => errorMsg = 'Enter valid expiry date as MM/YY (e.g. 08/28).',
+                              );
+                              return;
+                            }
+                            final last4 = digitsOnly.substring(
+                              digitsOnly.length - 4,
+                            );
+                            final brand = _detectCardBrand(digitsOnly);
+                            cardNumberCtrl.clear();
+                            widget.store.addPersonalWallet(
+                              name: '$brand \u2022\u2022\u2022\u2022 $last4',
+                              type: 'Card',
+                              currencyCode: currency,
+                              initialBalance: bal,
+                              provider: 'card',
+                              institutionName: brand,
+                              accountMask: last4,
+                              cardBrand: brand,
+                              expiryLabel: exp,
+                              isVerified: true,
+                              userId: widget.userId,
+                            );
+                            if (ctx.mounted) Navigator.pop(ctx);
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              setD(() {
+                                busy = false;
+                                errorMsg = 'Connection failed: $e';
+                              });
                             }
                           }
-                          return;
-                        }
-                        if (selectedKind == 'bank') {
-                          final bankName = bankNameCtrl.text.trim();
-                          final cleanAcct = bankIbanCtrl.text.replaceAll(
-                            RegExp(r'\s+'),
-                            '',
-                          );
-                          if (bankName.isEmpty || cleanAcct.length < 4) {
-                            setD(
-                              () => errorMsg =
-                                  'Enter bank name and at least 4 account/IBAN characters.',
-                            );
-                            return;
-                          }
-                          final last4 = cleanAcct.substring(
-                            cleanAcct.length - 4,
-                          );
-                          widget.store.addPersonalWallet(
-                            name: '$bankName (\u2022\u2022\u2022\u2022 $last4)',
-                            type: 'Bank',
-                            currencyCode: currency,
-                            initialBalance: bal,
-                            provider: 'bank',
-                            institutionName: bankName,
-                            accountMask: last4,
-                            isVerified: true,
-                            userId: widget.userId,
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          return;
-                        }
-                        final digitsOnly = cardNumberCtrl.text.replaceAll(
-                          RegExp(r'\D'),
-                          '',
-                        );
-                        if (digitsOnly.length < 13 || digitsOnly.length > 19) {
-                          setD(
-                            () => errorMsg =
-                                'Enter a valid 13-19 digit card number.',
-                          );
-                          return;
-                        }
-                        final exp = cardExpiryCtrl.text.trim();
-                        if (!RegExp(r'^(0[1-9]|1[0-2])/\d{2}$').hasMatch(exp)) {
-                          setD(
-                            () => errorMsg =
-                                'Enter valid expiry date as MM/YY (e.g. 08/28).',
-                          );
-                          return;
-                        }
-                        final last4 = digitsOnly.substring(
-                          digitsOnly.length - 4,
-                        );
-                        final brand = _detectCardBrand(digitsOnly);
-                        cardNumberCtrl.clear();
-                        widget.store.addPersonalWallet(
-                          name: '$brand \u2022\u2022\u2022\u2022 $last4',
-                          type: 'Card',
-                          currencyCode: currency,
-                          initialBalance: bal,
-                          provider: 'card',
-                          institutionName: brand,
-                          accountMask: last4,
-                          cardBrand: brand,
-                          expiryLabel: exp,
-                          isVerified: true,
-                          userId: widget.userId,
-                        );
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        } catch (e) {
-                          if (ctx.mounted) setD(() { busy = false; errorMsg = 'Connection failed: $e'; });
-                        }
-                      },
-                icon: const Icon(Icons.check_circle_outline, size: 16),
-                label: Text(busy ? 'Connecting...' : 'Connect Account'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+                        },
+                  icon: const Icon(Icons.check_circle_outline, size: 16),
+                  label: Text(busy ? 'Connecting...' : 'Connect Account'),
+                ),
+              ],
+            );
+          },
+        ),
+      );
     } finally {
       paypalEmailCtrl.dispose();
       paypalPayerIdCtrl.dispose();
@@ -1204,6 +1237,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
       openingBalCtrl.dispose();
     }
   }
+
   Future<void> _showAddWalletDialog(BuildContext context) async {
     final nameCtrl = TextEditingController();
     final balCtrl = TextEditingController(text: '0');
@@ -1659,13 +1693,9 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
               );
               Navigator.pop(ctx);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  backgroundColor: err != null
-                      ? TmgColors.statusRed
-                      : TmgColors.statusGreen,
-                  content: Text(err ?? 'Wallet "${wallet.name}" removed.'),
-                ),
+              TmgMessenger.error(
+                context,
+                err ?? 'Wallet "${wallet.name}" removed.',
               );
             },
             child: const Text(
@@ -1688,12 +1718,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
               );
               Navigator.pop(ctx);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: TmgColors.statusGreen,
-                  content: Text('Wallet updated.'),
-                ),
-              );
+              TmgMessenger.success(context, 'Wallet updated.');
             },
             child: const Text('Save'),
           ),
@@ -1765,16 +1790,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
               );
               Navigator.pop(ctx);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  backgroundColor: err != null
-                      ? TmgColors.statusRed
-                      : TmgColors.statusGreen,
-                  content: Text(
-                    err ??
-                        'Added ${goal.currencyCode} ${amt.toStringAsFixed(2)} to ${goal.title}',
-                  ),
-                ),
+              TmgMessenger.error(
+                context,
+                err ??
+                    'Added ${goal.currencyCode} ${amt.toStringAsFixed(2)} to ${goal.title}',
               );
             },
             child: const Text('Add Funds'),
@@ -1848,16 +1867,10 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
               );
               Navigator.pop(ctx);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  backgroundColor: err != null
-                      ? TmgColors.statusRed
-                      : TmgColors.statusGreen,
-                  content: Text(
-                    err ??
-                        'Recorded ${debt.currencyCode} ${amt.toStringAsFixed(2)} settlement.',
-                  ),
-                ),
+              TmgMessenger.error(
+                context,
+                err ??
+                    'Recorded ${debt.currencyCode} ${amt.toStringAsFixed(2)} settlement.',
               );
             },
             child: const Text('Confirm'),
@@ -1903,12 +1916,7 @@ class _PersonalWorkspaceShellState extends State<PersonalWorkspaceShell> {
               widget.store.deleteVaultDocument(doc.id);
               Navigator.pop(ctx);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  backgroundColor: TmgColors.statusRed,
-                  content: Text('Deleted "${doc.title}" from Vault.'),
-                ),
-              );
+              TmgMessenger.error(context, 'Deleted "${doc.title}" from Vault.');
             },
             child: const Text(
               'Delete',

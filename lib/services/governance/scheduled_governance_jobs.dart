@@ -24,15 +24,15 @@ class GovernanceNotificationEvent {
     required this.createdAt,
   });
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'tenantId': tenantId,
-        'type': type,
-        'entityId': entityId,
-        'recipientUserId': recipientUserId,
-        'title': title,
-        'message': message,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'tenantId': tenantId,
+    'type': type,
+    'entityId': entityId,
+    'recipientUserId': recipientUserId,
+    'title': title,
+    'message': message,
+    'createdAt': createdAt.toIso8601String(),
+  };
 }
 
 class ScheduledGovernanceRunSummary {
@@ -84,7 +84,8 @@ class ScheduledGovernanceJobRunner {
             entityId: g.documentId,
             recipientUserId: g.grantedBy,
             title: 'External/Share Access Expired',
-            message: 'Access for ${g.recipientName} (${g.recipientId}) expired and was revoked.',
+            message:
+                'Access for ${g.recipientName} (${g.recipientId}) expired and was revoked.',
             createdAt: now,
           ),
         );
@@ -107,7 +108,8 @@ class ScheduledGovernanceJobRunner {
       if (policy == null || policy.legalHoldEnabled) continue;
       final expiry = policy.retentionExpiryFrom(doc.createdAt);
       final daysUntilExpiry = expiry.difference(now).inDays;
-      if (daysUntilExpiry >= 0 && daysUntilExpiry <= retentionWarningWindowDays) {
+      if (daysUntilExpiry >= 0 &&
+          daysUntilExpiry <= retentionWarningWindowDays) {
         retentionAlerts++;
         notifications.add(
           GovernanceNotificationEvent(

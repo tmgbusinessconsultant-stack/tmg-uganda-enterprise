@@ -1,6 +1,7 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../services/subscription_billing_center_engine.dart';
@@ -27,7 +28,10 @@ class _BillingCenterScreenState extends State<BillingCenterScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final items = await SubscriptionBillingCenterEngine.listDocumentsForBusiness(widget.store.activeBusiness);
+    final items =
+        await SubscriptionBillingCenterEngine.listDocumentsForBusiness(
+          widget.store.activeBusiness,
+        );
     if (!mounted) return;
     setState(() {
       _docs = items;
@@ -64,9 +68,16 @@ class _BillingCenterScreenState extends State<BillingCenterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('TMG Enterprise - Billing & Tax Invoices', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        title: const Text(
+          'TMG Enterprise - Billing & Tax Invoices',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _load, tooltip: 'Refresh Ledger'),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _load,
+            tooltip: 'Refresh Ledger',
+          ),
         ],
       ),
       body: ListView(
@@ -80,25 +91,47 @@ class _BillingCenterScreenState extends State<BillingCenterScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.receipt_long, color: TmgColors.primaryNavy),
+                      const Icon(
+                        Icons.receipt_long,
+                        color: TmgColors.primaryNavy,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '${biz.businessName.trim().isNotEmpty ? biz.businessName.trim() : biz.bossName} - ${biz.planName}',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: TmgColors.primaryNavy),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            color: TmgColors.primaryNavy,
+                          ),
                         ),
                       ),
                       ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: TmgColors.accentGold, foregroundColor: Colors.black),
-                        onPressed: () => showSubscriptionUpgradeDialog(context: context, currencyCode: biz.currencyCode),
-                        child: const Text('Upgrade Plan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: TmgColors.accentGold,
+                          foregroundColor: TmgColors.textPrimary,
+                        ),
+                        onPressed: () => showSubscriptionUpgradeDialog(
+                          context: context,
+                          currencyCode: biz.currencyCode,
+                        ),
+                        child: const Text(
+                          'Upgrade Plan',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Monthly Rate: ${widget.store.formatMoney(biz.monthlyFeeUGX)} | Paid: ${widget.store.formatMoney(biz.amountPaidUGX)} | Balance: ${widget.store.formatMoney(biz.balanceRemainingUGX)}',
-                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: TmgColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -106,19 +139,31 @@ class _BillingCenterScreenState extends State<BillingCenterScreen> {
                     runSpacing: 6,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () => _issueDocument(BillingDocumentType.taxInvoice),
-                        icon: const Icon(Icons.description_outlined, size: 15),
-                        label: const Text('Generate Tax Invoice', style: TextStyle(fontSize: 11.5)),
+                        onPressed: () =>
+                            _issueDocument(BillingDocumentType.taxInvoice),
+                        icon: const Icon(Icons.description_outlined, size: 16),
+                        label: const Text(
+                          'Generate Tax Invoice',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () => _issueDocument(BillingDocumentType.receipt),
-                        icon: const Icon(Icons.verified_outlined, size: 15),
-                        label: const Text('Issue Receipt', style: TextStyle(fontSize: 11.5)),
+                        onPressed: () =>
+                            _issueDocument(BillingDocumentType.receipt),
+                        icon: const Icon(Icons.verified_outlined, size: 16),
+                        label: const Text(
+                          'Issue Receipt',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () => _issueDocument(BillingDocumentType.payoutStatement),
-                        icon: const Icon(Icons.account_balance, size: 15),
-                        label: const Text('Payout Statement', style: TextStyle(fontSize: 11.5)),
+                        onPressed: () =>
+                            _issueDocument(BillingDocumentType.payoutStatement),
+                        icon: const Icon(Icons.account_balance, size: 16),
+                        label: const Text(
+                          'Payout Statement',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -146,7 +191,12 @@ class _BillingCenterScreenState extends State<BillingCenterScreen> {
           ),
           const SizedBox(height: 10),
           if (_loading)
-            const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: CircularProgressIndicator(),
+              ),
+            )
           else if (filtered.isEmpty)
             const Card(
               child: Padding(
@@ -154,7 +204,10 @@ class _BillingCenterScreenState extends State<BillingCenterScreen> {
                 child: Text(
                   'No billing records in this category yet. Click "Generate Tax Invoice" or "Issue Receipt" above to create an official PDF record.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.5, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: TmgColors.textSecondary,
+                  ),
                 ),
               ),
             )
@@ -164,16 +217,25 @@ class _BillingCenterScreenState extends State<BillingCenterScreen> {
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
-                  leading: const Icon(Icons.picture_as_pdf, color: TmgColors.primaryNavy),
-                  title: Text('${doc.documentNumber} - ${doc.type.label}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                  leading: const Icon(
+                    Icons.picture_as_pdf,
+                    color: TmgColors.primaryNavy,
+                  ),
+                  title: Text(
+                    '${doc.documentNumber} - ${doc.type.label}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
                   subtitle: Text(
                     '${DateFormat('yyyy-MM-dd').format(doc.issuedAtUtc)} | ${doc.currencyCode} ${fmt.format(doc.totalAmount)} (Tax: ${fmt.format(doc.taxAmount)}) | ${doc.status}',
                     style: const TextStyle(fontSize: 11),
                   ),
                   trailing: ElevatedButton.icon(
                     onPressed: () => _previewPdf(doc),
-                    icon: const Icon(Icons.download, size: 15),
-                    label: const Text('PDF', style: TextStyle(fontSize: 11.5)),
+                    icon: const Icon(Icons.download, size: 16),
+                    label: const Text('PDF', style: TextStyle(fontSize: 12)),
                   ),
                 ),
               );

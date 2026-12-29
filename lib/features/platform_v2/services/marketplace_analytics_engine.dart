@@ -29,19 +29,25 @@ class MarketplaceFunnelMetrics {
   }
 
   Map<String, dynamic> toMap() => {
-        'businessId': businessId,
-        'storefrontViews': storefrontViews,
-        'productViews': productViews,
-        'whatsappClicks': whatsappClicks,
-        'websiteClicks': websiteClicks,
-        'quoteRequests': quoteRequests,
-        'totalLeads': totalLeads,
-        'conversionRatePercent': double.parse(conversionRatePercent.toStringAsFixed(2)),
-        'updatedAtUtc': updatedAtUtc.toIso8601String(),
-      };
+    'businessId': businessId,
+    'storefrontViews': storefrontViews,
+    'productViews': productViews,
+    'whatsappClicks': whatsappClicks,
+    'websiteClicks': websiteClicks,
+    'quoteRequests': quoteRequests,
+    'totalLeads': totalLeads,
+    'conversionRatePercent': double.parse(
+      conversionRatePercent.toStringAsFixed(2),
+    ),
+    'updatedAtUtc': updatedAtUtc.toIso8601String(),
+  };
 
-  factory MarketplaceFunnelMetrics.fromMap(String businessId, Map<dynamic, dynamic> map) {
-    int asInt(dynamic v) => v is int ? v : int.tryParse(v?.toString() ?? '') ?? 0;
+  factory MarketplaceFunnelMetrics.fromMap(
+    String businessId,
+    Map<dynamic, dynamic> map,
+  ) {
+    int asInt(dynamic v) =>
+        v is int ? v : int.tryParse(v?.toString() ?? '') ?? 0;
     return MarketplaceFunnelMetrics(
       businessId: businessId,
       storefrontViews: asInt(map['storefrontViews']),
@@ -49,7 +55,9 @@ class MarketplaceFunnelMetrics {
       whatsappClicks: asInt(map['whatsappClicks']),
       websiteClicks: asInt(map['websiteClicks']),
       quoteRequests: asInt(map['quoteRequests']),
-      updatedAtUtc: DateTime.tryParse((map['updatedAtUtc'] ?? '').toString()) ?? DateTime.now().toUtc(),
+      updatedAtUtc:
+          DateTime.tryParse((map['updatedAtUtc'] ?? '').toString()) ??
+          DateTime.now().toUtc(),
     );
   }
 }
@@ -70,7 +78,10 @@ class MarketplaceAnalyticsEngine {
   static Future<MarketplaceFunnelMetrics> getMetrics(String businessId) async {
     final cleanId = businessId.trim();
     if (cleanId.isEmpty) {
-      return MarketplaceFunnelMetrics(businessId: 'unknown', updatedAtUtc: DateTime.now().toUtc());
+      return MarketplaceFunnelMetrics(
+        businessId: 'unknown',
+        updatedAtUtc: DateTime.now().toUtc(),
+      );
     }
     final box = await _openBox();
     if (box != null) {
@@ -80,7 +91,10 @@ class MarketplaceAnalyticsEngine {
       }
     }
     return _memoryFallback[cleanId] ??
-        MarketplaceFunnelMetrics(businessId: cleanId, updatedAtUtc: DateTime.now().toUtc());
+        MarketplaceFunnelMetrics(
+          businessId: cleanId,
+          updatedAtUtc: DateTime.now().toUtc(),
+        );
   }
 
   static Future<MarketplaceFunnelMetrics> recordEvent({
@@ -93,7 +107,10 @@ class MarketplaceAnalyticsEngine {
   }) async {
     final cleanId = businessId.trim();
     if (cleanId.isEmpty) {
-      return MarketplaceFunnelMetrics(businessId: 'unknown', updatedAtUtc: DateTime.now().toUtc());
+      return MarketplaceFunnelMetrics(
+        businessId: 'unknown',
+        updatedAtUtc: DateTime.now().toUtc(),
+      );
     }
     final current = await getMetrics(cleanId);
     final updated = MarketplaceFunnelMetrics(

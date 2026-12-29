@@ -118,30 +118,36 @@ class MultiBranchGovernanceEngine {
 
     final logs = await AuditLogService.all(businessId: businessId);
     final prevPolicyChanges = logs
-        .where((e) =>
-            !e.timestamp.toUtc().isBefore(prevStart) &&
-            e.timestamp.toUtc().isBefore(currentStart) &&
-            (e.action.contains('LANGUAGE_POLICY') ||
-                e.action.contains('SELF_HEALING') ||
-                e.action.contains('LAYOUT_PROPOSAL')))
+        .where(
+          (e) =>
+              !e.timestamp.toUtc().isBefore(prevStart) &&
+              e.timestamp.toUtc().isBefore(currentStart) &&
+              (e.action.contains('LANGUAGE_POLICY') ||
+                  e.action.contains('SELF_HEALING') ||
+                  e.action.contains('LAYOUT_PROPOSAL')),
+        )
         .length;
 
-    final prevOpens = DashboardTelemetryEngine.eventsFor(
-      businessId: businessId,
-      actorRole: 'BOSS',
-    )
-        .where((e) =>
-            e.type == DashboardEventType.dashboardOpen &&
-            !e.occurredAt.toUtc().isBefore(prevStart) &&
-            e.occurredAt.toUtc().isBefore(currentStart))
-        .length;
+    final prevOpens =
+        DashboardTelemetryEngine.eventsFor(
+              businessId: businessId,
+              actorRole: 'BOSS',
+            )
+            .where(
+              (e) =>
+                  e.type == DashboardEventType.dashboardOpen &&
+                  !e.occurredAt.toUtc().isBefore(prevStart) &&
+                  e.occurredAt.toUtc().isBefore(currentStart),
+            )
+            .length;
 
     final currentSignal = current.dashboardOpens + current.policyChanges;
     final prevSignal = prevOpens + prevPolicyChanges;
     final delta = currentSignal - prevSignal;
 
     final TrendDirection dir;
-    if (current.selfHealingSuccessPercent < 90.0 || current.rtlSuccessPercent < 95.0) {
+    if (current.selfHealingSuccessPercent < 90.0 ||
+        current.rtlSuccessPercent < 95.0) {
       dir = TrendDirection.deteriorating;
     } else if (delta > 0) {
       dir = TrendDirection.improving;
@@ -174,17 +180,24 @@ class MultiBranchGovernanceEngine {
           ]
         : branches;
 
-    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(businessId);
+    final scorecard = await EnterpriseEffectivenessScorecard.evaluate(
+      businessId,
+    );
     final logs = await AuditLogService.all(businessId: businessId);
-    final events = DashboardTelemetryEngine.eventsFor(businessId: businessId, actorRole: 'BOSS');
+    final events = DashboardTelemetryEngine.eventsFor(
+      businessId: businessId,
+      actorRole: 'BOSS',
+    );
     final healHistory = SelfHealingResilienceEngine.history
         .where((r) => r.businessId == businessId && r.attemptNumber > 0)
         .toList();
 
     final failedSyncCount = logs
-        .where((e) =>
-            e.action == 'LANGUAGE_POLICY_CLOUD_SYNCED' &&
-            e.details.contains('cloud=false'))
+        .where(
+          (e) =>
+              e.action == 'LANGUAGE_POLICY_CLOUD_SYNCED' &&
+              e.details.contains('cloud=false'),
+        )
         .length;
 
     final rows = <BranchGovernanceRankingRow>[];
@@ -192,26 +205,31 @@ class MultiBranchGovernanceEngine {
 
     for (final b in effectiveBranches) {
       final branchIdNorm = b.id.trim();
-      final branchEvents = events.where((e) => e.branchId.trim() == branchIdNorm).toList();
+      final branchEvents = events
+          .where((e) => e.branchId.trim() == branchIdNorm)
+          .toList();
       final branchLogs = logs
-          .where((e) =>
-              e.details.contains(branchIdNorm) ||
-              e.details.toLowerCase().contains(b.name.toLowerCase()))
+          .where(
+            (e) =>
+                e.details.contains(branchIdNorm) ||
+                e.details.toLowerCase().contains(b.name.toLowerCase()),
+          )
           .toList();
       final branchRisks = <BranchGovernanceRisk>[];
 
       // 1. Audit column (20 pts)
-      final hasAudit = branchLogs.isNotEmpty || branchEvents.isNotEmpty || logs.isNotEmpty;
+      final hasAudit =
+          branchLogs.isNotEmpty || branchEvents.isNotEmpty || logs.isNotEmpty;
       final auditStatus = (branchLogs.isNotEmpty || branchEvents.isNotEmpty)
           ? HeatmapCellStatus.green
           : hasAudit
-              ? HeatmapCellStatus.amber
-              : HeatmapCellStatus.red;
+          ? HeatmapCellStatus.amber
+          : HeatmapCellStatus.red;
       final auditPts = auditStatus == HeatmapCellStatus.green
           ? 20
           : auditStatus == HeatmapCellStatus.amber
-              ? 15
-              : 8;
+          ? 15
+          : 8;
 
       // 2. Language column (20 pts)
       final languageStatus = scorecard.totalLanguageSamples > 0
@@ -240,7 +258,8 @@ class MultiBranchGovernanceEngine {
             branchId: b.id,
             branchName: b.name,
             severity: 'WARNING',
-            summary: '${b.name}: Policy sync outdated ($failedSyncCount offline)',
+            summary:
+                '${b.name}: Policy sync outdated ($failedSyncCount offline)',
           ),
         );
       }
@@ -259,7 +278,8 @@ class MultiBranchGovernanceEngine {
             summary: '${b.name}: Kill switch disabled',
           ),
         );
-      } else if (scorecard.selfHealingSuccessPercent < 90.0 && healHistory.isNotEmpty) {
+      } else if (scorecard.selfHealingSuccessPercent < 90.0 &&
+          healHistory.isNotEmpty) {
         recoveryStatus = HeatmapCellStatus.red;
         recoveryPts = 8;
         branchRisks.add(
@@ -267,7 +287,8 @@ class MultiBranchGovernanceEngine {
             branchId: b.id,
             branchName: b.name,
             severity: 'CRITICAL',
-            summary: '${b.name}: Repeated recovery failures (${scorecard.selfHealingSuccessPercent}%)',
+            summary:
+                '${b.name}: Repeated recovery failures (${scorecard.selfHealingSuccessPercent}%)',
           ),
         );
       } else {
@@ -278,7 +299,8 @@ class MultiBranchGovernanceEngine {
       // 5. RTL & Branch Operational Activity column (20 pts)
       final HeatmapCellStatus rtlStatus;
       final int rtlPts;
-      if (scorecard.rtlPdfSamples > 0 && scorecard.rtlSuccessRatePercent < 95.0) {
+      if (scorecard.rtlPdfSamples > 0 &&
+          scorecard.rtlSuccessRatePercent < 95.0) {
         rtlStatus = HeatmapCellStatus.red;
         rtlPts = 7;
         branchRisks.add(
@@ -289,7 +311,9 @@ class MultiBranchGovernanceEngine {
             summary: '${b.name}: RTL render accuracy below 95%',
           ),
         );
-      } else if (branchEvents.isEmpty && b.workers.isEmpty && effectiveBranches.length > 1) {
+      } else if (branchEvents.isEmpty &&
+          b.workers.isEmpty &&
+          effectiveBranches.length > 1) {
         rtlStatus = HeatmapCellStatus.amber;
         rtlPts = 14;
         branchRisks.add(
@@ -297,7 +321,8 @@ class MultiBranchGovernanceEngine {
             branchId: b.id,
             branchName: b.name,
             severity: 'WARNING',
-            summary: '${b.name}: Inactive branch telemetry / 0 assigned workers',
+            summary:
+                '${b.name}: Inactive branch telemetry / 0 assigned workers',
           ),
         );
       } else {
@@ -305,7 +330,10 @@ class MultiBranchGovernanceEngine {
         rtlPts = 20;
       }
 
-      final score = (auditPts + langPts + syncPts + recoveryPts + rtlPts).clamp(0, 100);
+      final score = (auditPts + langPts + syncPts + recoveryPts + rtlPts).clamp(
+        0,
+        100,
+      );
       rows.add(
         BranchGovernanceRankingRow(
           branchId: b.id,
@@ -367,6 +395,7 @@ class MultiBranchGovernanceCommandRollup {
       final s = raw.toLowerCase();
       return s.contains('approved') || s.contains('rejected');
     }
+
     final pendingApprovals = workflows
         .where((w) => !isTerminal(w.status.toString()))
         .length;

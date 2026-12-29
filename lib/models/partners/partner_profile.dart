@@ -45,18 +45,9 @@ enum PartnerVerificationStatus {
   rejected,
 }
 
-enum PartnerComplianceStatus {
-  valid,
-  expiringSoon,
-  expired,
-}
+enum PartnerComplianceStatus { valid, expiringSoon, expired }
 
-enum PartnerContractStatus {
-  unsigned,
-  active,
-  expired,
-  terminated,
-}
+enum PartnerContractStatus { unsigned, active, expired, terminated }
 
 class PartnerAvailability {
   final bool isOnline;
@@ -98,7 +89,9 @@ class PartnerAvailability {
     if (parts.length != 2) return null;
     final h = int.tryParse(parts[0]);
     final m = int.tryParse(parts[1]);
-    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) return null;
+    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
+      return null;
+    }
     return h * 60 + m;
   }
 
@@ -121,15 +114,16 @@ class PartnerAvailability {
   }
 
   Map<String, dynamic> toJson() => {
-        'isOnline': isOnline,
-        'isAcceptingJobs': isAcceptingJobs,
-        'availableFrom': availableFrom,
-        'availableUntil': availableUntil,
-        'maxDailyJobs': maxDailyJobs,
-        'currentActiveJobs': currentActiveJobs,
-      };
+    'isOnline': isOnline,
+    'isAcceptingJobs': isAcceptingJobs,
+    'availableFrom': availableFrom,
+    'availableUntil': availableUntil,
+    'maxDailyJobs': maxDailyJobs,
+    'currentActiveJobs': currentActiveJobs,
+  };
 
-  factory PartnerAvailability.fromJson(Map<String, dynamic> json) => PartnerAvailability(
+  factory PartnerAvailability.fromJson(Map<String, dynamic> json) =>
+      PartnerAvailability(
         isOnline: (json['isOnline'] as bool?) ?? true,
         isAcceptingJobs: (json['isAcceptingJobs'] as bool?) ?? true,
         availableFrom: json['availableFrom']?.toString(),
@@ -238,10 +232,16 @@ class PartnerProfile {
     required this.createdAt,
   });
 
-  bool get isVerified => verificationStatus == PartnerVerificationStatus.verified && !isBlacklisted;
+  bool get isVerified =>
+      verificationStatus == PartnerVerificationStatus.verified &&
+      !isBlacklisted;
 
   PartnerComplianceStatus complianceStatusAt(DateTime now) {
-    final dates = [kycExpiryDate, licenseExpiryDate, insuranceExpiryDate].whereType<DateTime>().toList();
+    final dates = [
+      kycExpiryDate,
+      licenseExpiryDate,
+      insuranceExpiryDate,
+    ].whereType<DateTime>().toList();
     if (dates.isEmpty) return PartnerComplianceStatus.valid;
     for (final d in dates) {
       if (!d.isAfter(now)) return PartnerComplianceStatus.expired;
@@ -266,7 +266,9 @@ class PartnerProfile {
 
   bool isDispatchEligibleAt(DateTime now) {
     if (!isVerified || isBlacklisted) return false;
-    if (complianceStatusAt(now) == PartnerComplianceStatus.expired) return false;
+    if (complianceStatusAt(now) == PartnerComplianceStatus.expired) {
+      return false;
+    }
     if (isContractBlockedAt(now)) return false;
     if (!availability.isAvailableAt(now)) return false;
     return true;
@@ -333,7 +335,8 @@ class PartnerProfile {
       verificationStatus: verificationStatus ?? this.verificationStatus,
       verifiedAt: verifiedAt ?? this.verifiedAt,
       verifiedBy: verifiedBy ?? this.verifiedBy,
-      verificationReference: verificationReference ?? this.verificationReference,
+      verificationReference:
+          verificationReference ?? this.verificationReference,
       rejectionReason: rejectionReason ?? this.rejectionReason,
       suspensionReason: suspensionReason ?? this.suspensionReason,
       isBlacklisted: isBlacklisted ?? this.isBlacklisted,
@@ -371,63 +374,72 @@ class PartnerProfile {
   }
 
   Map<String, dynamic> toJson() => {
-        'partnerId': partnerId,
-        'type': type.name,
-        'fullName': fullName,
-        'phone': phone,
-        'email': email,
-        'countryCode': countryCode,
-        'city': city,
-        'currencyCode': currencyCode,
-        'accessPin': accessPin,
-        'firebaseUid': firebaseUid,
-        'verificationStatus': verificationStatus.name,
-        'verifiedAt': verifiedAt?.toIso8601String(),
-        'verifiedBy': verifiedBy,
-        'verificationReference': verificationReference,
-        'rejectionReason': rejectionReason,
-        'suspensionReason': suspensionReason,
-        'isBlacklisted': isBlacklisted,
-        'blacklistReason': blacklistReason,
-        'nationalIdRef': nationalIdRef,
-        'licenseOrRegRef': licenseOrRegRef,
-        'vehicleType': vehicleType,
-        'skillsOrCategories': skillsOrCategories,
-        'payoutMethod': payoutMethod,
-        'payoutAccount': payoutAccount,
-        'lastLat': lastLat,
-        'lastLng': lastLng,
-        'availability': availability.toJson(),
-        'kycExpiryDate': kycExpiryDate?.toIso8601String(),
-        'licenseExpiryDate': licenseExpiryDate?.toIso8601String(),
-        'insuranceExpiryDate': insuranceExpiryDate?.toIso8601String(),
-        'contractStatus': contractStatus.name,
-        'contractVersion': contractVersion,
-        'contractSignedAt': contractSignedAt?.toIso8601String(),
-        'contractExpiresAt': contractExpiresAt?.toIso8601String(),
-        'activeJobs': activeJobs,
-        'weeklyJobs': weeklyJobs,
-        'monthlyJobs': monthlyJobs,
-        'weeklyPeriodKey': weeklyPeriodKey,
-        'monthlyPeriodKey': monthlyPeriodKey,
-        'trustScore': trustScore,
-        'completedJobs': completedJobs,
-        'totalAssignedJobs': totalAssignedJobs,
-        'successfulDeliveries': successfulDeliveries,
-        'disputesCount': disputesCount,
-        'averageRating': averageRating,
-        'lifetimeEarnings': lifetimeEarnings,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'partnerId': partnerId,
+    'type': type.name,
+    'fullName': fullName,
+    'phone': phone,
+    'email': email,
+    'countryCode': countryCode,
+    'city': city,
+    'currencyCode': currencyCode,
+    'accessPin': accessPin,
+    'firebaseUid': firebaseUid,
+    'verificationStatus': verificationStatus.name,
+    'verifiedAt': verifiedAt?.toIso8601String(),
+    'verifiedBy': verifiedBy,
+    'verificationReference': verificationReference,
+    'rejectionReason': rejectionReason,
+    'suspensionReason': suspensionReason,
+    'isBlacklisted': isBlacklisted,
+    'blacklistReason': blacklistReason,
+    'nationalIdRef': nationalIdRef,
+    'licenseOrRegRef': licenseOrRegRef,
+    'vehicleType': vehicleType,
+    'skillsOrCategories': skillsOrCategories,
+    'payoutMethod': payoutMethod,
+    'payoutAccount': payoutAccount,
+    'lastLat': lastLat,
+    'lastLng': lastLng,
+    'availability': availability.toJson(),
+    'kycExpiryDate': kycExpiryDate?.toIso8601String(),
+    'licenseExpiryDate': licenseExpiryDate?.toIso8601String(),
+    'insuranceExpiryDate': insuranceExpiryDate?.toIso8601String(),
+    'contractStatus': contractStatus.name,
+    'contractVersion': contractVersion,
+    'contractSignedAt': contractSignedAt?.toIso8601String(),
+    'contractExpiresAt': contractExpiresAt?.toIso8601String(),
+    'activeJobs': activeJobs,
+    'weeklyJobs': weeklyJobs,
+    'monthlyJobs': monthlyJobs,
+    'weeklyPeriodKey': weeklyPeriodKey,
+    'monthlyPeriodKey': monthlyPeriodKey,
+    'trustScore': trustScore,
+    'completedJobs': completedJobs,
+    'totalAssignedJobs': totalAssignedJobs,
+    'successfulDeliveries': successfulDeliveries,
+    'disputesCount': disputesCount,
+    'averageRating': averageRating,
+    'lifetimeEarnings': lifetimeEarnings,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory PartnerProfile.fromJson(Map<String, dynamic> json) {
-    final typeName = (json['type'] ?? PartnerType.deliveryRider.name).toString();
-    final statusName = (json['verificationStatus'] ?? PartnerVerificationStatus.pendingVerification.name).toString();
-    final contractName = (json['contractStatus'] ?? PartnerContractStatus.unsigned.name).toString();
+    final typeName = (json['type'] ?? PartnerType.deliveryRider.name)
+        .toString();
+    final statusName =
+        (json['verificationStatus'] ??
+                PartnerVerificationStatus.pendingVerification.name)
+            .toString();
+    final contractName =
+        (json['contractStatus'] ?? PartnerContractStatus.unsigned.name)
+            .toString();
     final rawAvail = json['availability'];
     return PartnerProfile(
       partnerId: (json['partnerId'] ?? '').toString(),
-      type: PartnerType.values.firstWhere((e) => e.name == typeName, orElse: () => PartnerType.deliveryRider),
+      type: PartnerType.values.firstWhere(
+        (e) => e.name == typeName,
+        orElse: () => PartnerType.deliveryRider,
+      ),
       fullName: (json['fullName'] ?? '').toString(),
       phone: (json['phone'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
@@ -439,7 +451,9 @@ class PartnerProfile {
         (e) => e.name == statusName,
         orElse: () => PartnerVerificationStatus.pendingVerification,
       ),
-      verifiedAt: json['verifiedAt'] != null ? DateTime.tryParse(json['verifiedAt'].toString()) : null,
+      verifiedAt: json['verifiedAt'] != null
+          ? DateTime.tryParse(json['verifiedAt'].toString())
+          : null,
       verifiedBy: json['verifiedBy']?.toString(),
       verificationReference: json['verificationReference']?.toString(),
       rejectionReason: json['rejectionReason']?.toString(),
@@ -459,16 +473,26 @@ class PartnerProfile {
       availability: rawAvail is Map
           ? PartnerAvailability.fromJson(Map<String, dynamic>.from(rawAvail))
           : const PartnerAvailability(),
-      kycExpiryDate: json['kycExpiryDate'] != null ? DateTime.tryParse(json['kycExpiryDate'].toString()) : null,
-      licenseExpiryDate: json['licenseExpiryDate'] != null ? DateTime.tryParse(json['licenseExpiryDate'].toString()) : null,
-      insuranceExpiryDate: json['insuranceExpiryDate'] != null ? DateTime.tryParse(json['insuranceExpiryDate'].toString()) : null,
+      kycExpiryDate: json['kycExpiryDate'] != null
+          ? DateTime.tryParse(json['kycExpiryDate'].toString())
+          : null,
+      licenseExpiryDate: json['licenseExpiryDate'] != null
+          ? DateTime.tryParse(json['licenseExpiryDate'].toString())
+          : null,
+      insuranceExpiryDate: json['insuranceExpiryDate'] != null
+          ? DateTime.tryParse(json['insuranceExpiryDate'].toString())
+          : null,
       contractStatus: PartnerContractStatus.values.firstWhere(
         (e) => e.name == contractName,
         orElse: () => PartnerContractStatus.unsigned,
       ),
       contractVersion: json['contractVersion']?.toString(),
-      contractSignedAt: json['contractSignedAt'] != null ? DateTime.tryParse(json['contractSignedAt'].toString()) : null,
-      contractExpiresAt: json['contractExpiresAt'] != null ? DateTime.tryParse(json['contractExpiresAt'].toString()) : null,
+      contractSignedAt: json['contractSignedAt'] != null
+          ? DateTime.tryParse(json['contractSignedAt'].toString())
+          : null,
+      contractExpiresAt: json['contractExpiresAt'] != null
+          ? DateTime.tryParse(json['contractExpiresAt'].toString())
+          : null,
       activeJobs: (json['activeJobs'] as num?)?.toInt() ?? 0,
       weeklyJobs: (json['weeklyJobs'] as num?)?.toInt() ?? 0,
       monthlyJobs: (json['monthlyJobs'] as num?)?.toInt() ?? 0,
@@ -477,11 +501,14 @@ class PartnerProfile {
       trustScore: (json['trustScore'] as num?)?.toDouble() ?? 50.0,
       completedJobs: (json['completedJobs'] as num?)?.toInt() ?? 0,
       totalAssignedJobs: (json['totalAssignedJobs'] as num?)?.toInt() ?? 0,
-      successfulDeliveries: (json['successfulDeliveries'] as num?)?.toInt() ?? 0,
+      successfulDeliveries:
+          (json['successfulDeliveries'] as num?)?.toInt() ?? 0,
       disputesCount: (json['disputesCount'] as num?)?.toInt() ?? 0,
       averageRating: (json['averageRating'] as num?)?.toDouble() ?? 5.0,
       lifetimeEarnings: (json['lifetimeEarnings'] as num?)?.toDouble() ?? 0.0,
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 }

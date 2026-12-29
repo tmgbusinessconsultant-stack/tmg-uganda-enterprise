@@ -1,10 +1,13 @@
-﻿import '../resilience/self_healing_resilience_engine.dart';
+import '../resilience/self_healing_resilience_engine.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+
 import '../assets/asset_maintenance_engine.dart';
 import '../customers/crm_pipeline_engine.dart';
 import '../governance/approval_workflow_engine.dart';
@@ -44,7 +47,10 @@ class EnterpriseCloudSyncService {
   static const int maxFirestoreBatchSize = 400;
   static const int realtimeListenerLimit = 250;
 
-  static List<List<T>> chunkItems<T>(List<T> items, {int chunkSize = maxFirestoreBatchSize}) {
+  static List<List<T>> chunkItems<T>(
+    List<T> items, {
+    int chunkSize = maxFirestoreBatchSize,
+  }) {
     final safeSize = chunkSize.clamp(1, 500);
     if (items.isEmpty) return const [];
     final chunks = <List<T>>[];
@@ -62,7 +68,7 @@ class EnterpriseCloudSyncService {
   static final Map<String, Map<String, dynamic>> _memoryQueue = {};
 
   static final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
-      _subscriptions = [];
+  _subscriptions = [];
   static String? _listeningBusinessId;
   static int _realtimeMergeEventsCount = 0;
 
@@ -87,8 +93,9 @@ class EnterpriseCloudSyncService {
       final raw = _queueBox!.get(key);
       if (raw != null) {
         try {
-          _memoryQueue[key.toString()] =
-              Map<String, dynamic>.from(jsonDecode(raw) as Map);
+          _memoryQueue[key.toString()] = Map<String, dynamic>.from(
+            jsonDecode(raw) as Map,
+          );
         } catch (_) {}
       }
     }
@@ -125,21 +132,21 @@ class EnterpriseCloudSyncService {
           .limit(realtimeListenerLimit)
           .snapshots()
           .listen((snap) {
-        if (snap.docChanges.isEmpty) return;
-        final changedMaps = snap.docChanges
-            .where((c) => c.type != DocumentChangeType.removed)
-            .map((c) => c.doc.data())
-            .whereType<Map<String, dynamic>>()
-            .toList();
-        if (changedMaps.isEmpty) return;
+            if (snap.docChanges.isEmpty) return;
+            final changedMaps = snap.docChanges
+                .where((c) => c.type != DocumentChangeType.removed)
+                .map((c) => c.doc.data())
+                .whereType<Map<String, dynamic>>()
+                .toList();
+            if (changedMaps.isEmpty) return;
 
-        processIncomingRealtimeDomainBatch(
-          businessId: businessId,
-          domain: domain,
-          records: changedMaps,
-          onMerged: onMerged,
-        );
-      });
+            processIncomingRealtimeDomainBatch(
+              businessId: businessId,
+              domain: domain,
+              records: changedMaps,
+              onMerged: onMerged,
+            );
+          });
       _subscriptions.add(sub);
     }
   }
@@ -291,7 +298,8 @@ class EnterpriseCloudSyncService {
         actorName: actorName,
         businessId: businessId,
         action: 'ENTERPRISE_CLOUD_SYNCED',
-        details: 'Synced ${items.length} enterprise record(s) across devices (Self-Healing #${healResult.attemptNumber}).',
+        details:
+            'Synced ${items.length} enterprise record(s) across devices (Self-Healing #${healResult.attemptNumber}).',
       );
 
       return EnterpriseSyncReport(
@@ -306,7 +314,8 @@ class EnterpriseCloudSyncService {
       syncedToCloud: false,
       recordsPushed: 0,
       remainingQueued: items.length,
-      statusMessage: 'Sync deferred (${lastError ?? healResult.diagnosticNote}). ${items.length} item(s) remain queued.',
+      statusMessage:
+          'Sync deferred (${lastError ?? healResult.diagnosticNote}). ${items.length} item(s) remain queued.',
     );
   }
 
@@ -322,13 +331,17 @@ class EnterpriseCloudSyncService {
 
     if (procurement.isNotEmpty) {
       final map = {
-        for (final r in ProcurementEngine.requisitionsForBusiness(businessId)) r.id: r
+        for (final r in ProcurementEngine.requisitionsForBusiness(businessId))
+          r.id: r,
       };
       for (final raw in procurement) {
         final item = ProcurementRequisition.fromMap(raw);
         if (item.businessId == businessId) {
           map[item.id] = item;
-          EnterprisePersistenceService.saveProcurement(item, enqueueSync: false);
+          EnterprisePersistenceService.saveProcurement(
+            item,
+            enqueueSync: false,
+          );
           mergedCount++;
         }
       }
@@ -337,7 +350,8 @@ class EnterpriseCloudSyncService {
 
     if (assets.isNotEmpty || maintenance.isNotEmpty) {
       final assetMap = {
-        for (final a in AssetMaintenanceEngine.assetsForBusiness(businessId)) a.id: a
+        for (final a in AssetMaintenanceEngine.assetsForBusiness(businessId))
+          a.id: a,
       };
       for (final raw in assets) {
         final item = EnterpriseAsset.fromMap(raw);
@@ -348,13 +362,17 @@ class EnterpriseCloudSyncService {
         }
       }
       final ticketMap = {
-        for (final t in AssetMaintenanceEngine.ticketsForBusiness(businessId)) t.id: t
+        for (final t in AssetMaintenanceEngine.ticketsForBusiness(businessId))
+          t.id: t,
       };
       for (final raw in maintenance) {
         final item = MaintenanceTicket.fromMap(raw);
         if (item.businessId == businessId) {
           ticketMap[item.id] = item;
-          EnterprisePersistenceService.saveMaintenanceTicket(item, enqueueSync: false);
+          EnterprisePersistenceService.saveMaintenanceTicket(
+            item,
+            enqueueSync: false,
+          );
           mergedCount++;
         }
       }
@@ -365,13 +383,17 @@ class EnterpriseCloudSyncService {
     }
     if (crm.isNotEmpty) {
       final map = {
-        for (final o in CrmPipelineEngine.opportunitiesForBusiness(businessId)) o.id: o
+        for (final o in CrmPipelineEngine.opportunitiesForBusiness(businessId))
+          o.id: o,
       };
       for (final raw in crm) {
         final item = CrmOpportunity.fromMap(raw);
         if (item.businessId == businessId) {
           map[item.id] = item;
-          EnterprisePersistenceService.saveCrmOpportunity(item, enqueueSync: false);
+          EnterprisePersistenceService.saveCrmOpportunity(
+            item,
+            enqueueSync: false,
+          );
           mergedCount++;
         }
       }
@@ -379,13 +401,17 @@ class EnterpriseCloudSyncService {
     }
     if (approvals.isNotEmpty) {
       final map = {
-        for (final a in ApprovalWorkflowEngine.requestsForBusiness(businessId)) a.id: a
+        for (final a in ApprovalWorkflowEngine.requestsForBusiness(businessId))
+          a.id: a,
       };
       for (final raw in approvals) {
         final item = GovernanceApprovalRequest.fromMap(raw);
         if (item.businessId == businessId) {
           map[item.id] = item;
-          EnterprisePersistenceService.saveApprovalRequest(item, enqueueSync: false);
+          EnterprisePersistenceService.saveApprovalRequest(
+            item,
+            enqueueSync: false,
+          );
           mergedCount++;
         }
       }
@@ -393,6 +419,7 @@ class EnterpriseCloudSyncService {
     }
     return mergedCount;
   }
+
   static Future<void> clearQueueForTest() async {
     _memoryQueue.clear();
     _realtimeMergeEventsCount = 0;
@@ -402,4 +429,3 @@ class EnterpriseCloudSyncService {
     }
   }
 }
-

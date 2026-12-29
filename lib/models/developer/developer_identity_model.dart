@@ -28,20 +28,21 @@ class DeveloperIdentity {
   bool get isActiveSession => !suspended && status != 'SUSPENDED';
 
   Map<String, dynamic> toMap() => {
-        'developerId': developerId,
-        'firebaseUid': firebaseUid,
-        'organizationId': organizationId,
-        'ownerUserId': ownerUserId,
-        'companyName': companyName,
-        'email': email,
-        'emailVerified': emailVerified,
-        'mfaEnabled': mfaEnabled,
-        'suspended': suspended,
-        'status': status,
-        'registeredAtUtc': registeredAtUtc.toIso8601String(),
-      };
+    'developerId': developerId,
+    'firebaseUid': firebaseUid,
+    'organizationId': organizationId,
+    'ownerUserId': ownerUserId,
+    'companyName': companyName,
+    'email': email,
+    'emailVerified': emailVerified,
+    'mfaEnabled': mfaEnabled,
+    'suspended': suspended,
+    'status': status,
+    'registeredAtUtc': registeredAtUtc.toIso8601String(),
+  };
 
-  factory DeveloperIdentity.fromMap(Map<String, dynamic> map) => DeveloperIdentity(
+  factory DeveloperIdentity.fromMap(Map<String, dynamic> map) =>
+      DeveloperIdentity(
         developerId: (map['developerId'] ?? '').toString(),
         firebaseUid: (map['firebaseUid'] ?? '').toString(),
         organizationId: (map['organizationId'] ?? '').toString(),
@@ -52,7 +53,8 @@ class DeveloperIdentity {
         mfaEnabled: map['mfaEnabled'] == true,
         suspended: map['suspended'] == true,
         status: (map['status'] ?? 'APPROVED').toString(),
-        registeredAtUtc: DateTime.tryParse((map['registeredAtUtc'] ?? '').toString()) ??
+        registeredAtUtc:
+            DateTime.tryParse((map['registeredAtUtc'] ?? '').toString()) ??
             DateTime.now().toUtc(),
       );
 }

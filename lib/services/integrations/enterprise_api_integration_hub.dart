@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import '../security/audit_log_service.dart';
 
 enum ApiScope {
@@ -94,42 +96,82 @@ class EnterpriseObjectSchema {
 
 /// Phase 11.5 (v3.85.0): REST API Gateway, Scoped Keys, Rate Limits, HMAC Webhooks & Object Registry
 class EnterpriseApiIntegrationHub {
-
   static const List<EnterpriseObjectSchema> objectRegistry = [
     EnterpriseObjectSchema(
       objectCode: 'POS_RECEIPT',
       domain: 'Commerce',
-      requiredFields: ['id', 'businessId', 'branchId', 'totalAmount', 'currencyCode', 'createdAtUtc'],
+      requiredFields: [
+        'id',
+        'businessId',
+        'branchId',
+        'totalAmount',
+        'currencyCode',
+        'createdAtUtc',
+      ],
     ),
     EnterpriseObjectSchema(
       objectCode: 'GL_JOURNAL_ENTRY',
       domain: 'Accounting',
-      requiredFields: ['id', 'businessId', 'reference', 'totalDebits', 'totalCredits', 'lines'],
+      requiredFields: [
+        'id',
+        'businessId',
+        'reference',
+        'totalDebits',
+        'totalCredits',
+        'lines',
+      ],
     ),
     EnterpriseObjectSchema(
       objectCode: 'PROCUREMENT_GRN',
       domain: 'SupplyChain',
-      requiredFields: ['grnId', 'requisitionId', 'supplierId', 'orderedQuantity', 'receivedQuantity', 'matchStatus'],
+      requiredFields: [
+        'grnId',
+        'requisitionId',
+        'supplierId',
+        'orderedQuantity',
+        'receivedQuantity',
+        'matchStatus',
+      ],
     ),
     EnterpriseObjectSchema(
       objectCode: 'CRM_OPPORTUNITY',
       domain: 'Sales',
-      requiredFields: ['id', 'companyName', 'leadSource', 'dealValue', 'stage', 'weightedForecastValue'],
+      requiredFields: [
+        'id',
+        'companyName',
+        'leadSource',
+        'dealValue',
+        'stage',
+        'weightedForecastValue',
+      ],
     ),
     EnterpriseObjectSchema(
       objectCode: 'FIXED_ASSET',
       domain: 'Assets',
-      requiredFields: ['id', 'assetTag', 'purchaseCost', 'netBookValue', 'warrantyExpiryUtc'],
+      requiredFields: [
+        'id',
+        'assetTag',
+        'purchaseCost',
+        'netBookValue',
+        'warrantyExpiryUtc',
+      ],
     ),
     EnterpriseObjectSchema(
       objectCode: 'ENTERPRISE_DOCUMENT',
       domain: 'Governance',
-      requiredFields: ['id', 'title', 'version', 'documentStatus', 'signatureHash'],
+      requiredFields: [
+        'id',
+        'title',
+        'version',
+        'documentStatus',
+        'signatureHash',
+      ],
     ),
   ];
 
   static final List<EnterpriseApiKey> _keys = <EnterpriseApiKey>[];
-  static final List<OutboundWebhookEndpoint> _webhooks = <OutboundWebhookEndpoint>[];
+  static final List<OutboundWebhookEndpoint> _webhooks =
+      <OutboundWebhookEndpoint>[];
   static final List<WebhookDeliveryLog> _deliveries = <WebhookDeliveryLog>[];
 
   static List<EnterpriseApiKey> keysForBusiness(String businessId) =>
@@ -172,7 +214,8 @@ class EnterpriseApiIntegrationHub {
       actorName: issuedBy,
       actorRole: 'SYSTEM_ADMIN',
       action: 'API_KEY_ISSUED',
-      details: 'Issued API key ${record.keyId} (${record.label}) with ${scopes.length} scopes',
+      details:
+          'Issued API key ${record.keyId} (${record.label}) with ${scopes.length} scopes',
     );
     return (record, rawSecret);
   }
@@ -183,7 +226,9 @@ class EnterpriseApiIntegrationHub {
     required String rawApiKey,
     required ApiScope requiredScope,
   }) {
-    final incomingHash = sha256.convert(utf8.encode(rawApiKey.trim())).toString();
+    final incomingHash = sha256
+        .convert(utf8.encode(rawApiKey.trim()))
+        .toString();
     for (final k in _keys) {
       if (k.businessId == businessId.trim() && k.keyHash == incomingHash) {
         if (k.revoked) return false;
@@ -228,7 +273,11 @@ class EnterpriseApiIntegrationHub {
     required String registeredBy,
   }) async {
     final now = DateTime.now().toUtc();
-    final secretSeed = sha256.convert(utf8.encode('$businessId|$endpointUrl|${now.microsecondsSinceEpoch}')).toString();
+    final secretSeed = sha256
+        .convert(
+          utf8.encode('$businessId|$endpointUrl|${now.microsecondsSinceEpoch}'),
+        )
+        .toString();
     final wh = OutboundWebhookEndpoint(
       webhookId: 'WH-${secretSeed.substring(0, 8).toUpperCase()}',
       businessId: businessId.trim(),
@@ -243,7 +292,8 @@ class EnterpriseApiIntegrationHub {
       actorName: registeredBy,
       actorRole: 'SYSTEM_ADMIN',
       action: 'WEBHOOK_DEMO_REGISTERED',
-      details: 'Recorded local demo webhook ${wh.webhookId} -> ${wh.endpointUrl}; no endpoint connection was tested.',
+      details:
+          'Recorded local demo webhook ${wh.webhookId} -> ${wh.endpointUrl}; no endpoint connection was tested.',
     );
     return wh;
   }
@@ -265,7 +315,8 @@ class EnterpriseApiIntegrationHub {
     final sent = <WebhookDeliveryLog>[];
     for (final wh in webhooksForBusiness(clean)) {
       if (!wh.active) continue;
-      if (!wh.subscribedEvents.contains(eventType) && !wh.subscribedEvents.contains('*')) {
+      if (!wh.subscribedEvents.contains(eventType) &&
+          !wh.subscribedEvents.contains('*')) {
         continue;
       }
       final sig = computeHmacSignature(wh.signingSecret, encodedPayload);

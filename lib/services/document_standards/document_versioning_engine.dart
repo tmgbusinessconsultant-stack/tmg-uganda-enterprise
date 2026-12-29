@@ -1,4 +1,4 @@
-﻿class DocumentVersioningEngine {
+class DocumentVersioningEngine {
   static String formatDate(DateTime date) {
     const months = <String>[
       'January',

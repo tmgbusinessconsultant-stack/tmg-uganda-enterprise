@@ -22,18 +22,24 @@ import '../dashboard/widgets/statutory_tax_reconciliation_card.dart';
 import '../dashboard/widgets/enterprise_tasks_approvals_card.dart';
 import '../dashboard/widgets/enterprise_document_center_card.dart';
 import '../dashboard/widgets/multi_branch_governance_command_card.dart';
+
 import 'package:flutter/material.dart' as fl;
+
 import '../dashboard/widgets/boss_language_and_scorecard_console.dart';
 import 'audit_compliance_dashboard_screen.dart';
 import '../../services/firebase/enterprise_cloud_sync_service.dart';
+
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/backup/backup_service.dart';
 import '../../services/governance/executive_governance_engine.dart';
 import '../../services/offline/tmg_store.dart';
 import 'bos_enterprise_workspace_screen.dart';
 import 'enterprise_sso_screen.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class ExecutiveGovernanceCenterScreen extends StatefulWidget {
   final TmgStore store;
@@ -72,12 +78,18 @@ class _ExecutiveGovernanceCenterScreenState
   @override
   Widget build(BuildContext context) {
     final role = (widget.store.currentUserRole ?? '').trim().toUpperCase();
-    final canAccessGovernance = const {'ADMIN', 'BOSS', 'OWNER', 'MANAGER', 'SUPERVISOR'}.contains(role);
+    final canAccessGovernance = const {
+      'ADMIN',
+      'BOSS',
+      'OWNER',
+      'MANAGER',
+      'SUPERVISOR',
+    }.contains(role);
     if (!canAccessGovernance) {
       return Scaffold(
         appBar: AppBar(
           backgroundColor: TmgColors.primaryNavy,
-          foregroundColor: Colors.white,
+          foregroundColor: TmgColors.onBrand,
           title: const Text('Executive Governance Center'),
         ),
         body: const Center(
@@ -95,10 +107,10 @@ class _ExecutiveGovernanceCenterScreenState
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Executive Governance Center',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
@@ -118,11 +130,22 @@ class _ExecutiveGovernanceCenterScreenState
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, color: TmgColors.statusRed, size: 36),
+                    const Icon(
+                      Icons.error_outline,
+                      color: TmgColors.statusRed,
+                      size: 36,
+                    ),
                     const SizedBox(height: 8),
-                    const Text('Unable to load Business Governance snapshot.', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Unable to load Business Governance snapshot.',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 10),
-                    ElevatedButton.icon(onPressed: _reload, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+                    ElevatedButton.icon(
+                      onPressed: _reload,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
                   ],
                 ),
               ),
@@ -135,8 +158,8 @@ class _ExecutiveGovernanceCenterScreenState
           final scoreColor = data.healthScore >= 85
               ? TmgColors.statusGreen
               : data.healthScore >= 65
-                  ? Colors.orange.shade800
-                  : TmgColors.statusRed;
+              ? TmgColors.warning
+              : TmgColors.statusRed;
 
           return ListView(
             padding: const EdgeInsets.all(14),
@@ -155,14 +178,17 @@ class _ExecutiveGovernanceCenterScreenState
                             child: Text(
                               'BUSINESS HEALTH SCORE',
                               style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold),
+                                color: TmgColors.onBrandMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: scoreColor,
                               borderRadius: BorderRadius.circular(12),
@@ -170,9 +196,10 @@ class _ExecutiveGovernanceCenterScreenState
                             child: Text(
                               '${data.healthScore}/100 \u2022 ${data.healthLabel}',
                               style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11),
+                                color: TmgColors.onBrand,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
+                              ),
                             ),
                           ),
                         ],
@@ -181,9 +208,10 @@ class _ExecutiveGovernanceCenterScreenState
                       const Text(
                         'What Needs My Attention Today:',
                         style: TextStyle(
-                            color: Colors.amberAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12.5),
+                          color: TmgColors.executiveGold,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       ...data.attentionToday.map(
@@ -192,14 +220,21 @@ class _ExecutiveGovernanceCenterScreenState
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('\u2022 ',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold)),
+                              const Text(
+                                '\u2022 ',
+                                style: TextStyle(
+                                  color: TmgColors.onBrand,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                               Expanded(
-                                child: Text(item,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 12)),
+                                child: Text(
+                                  item,
+                                  style: const TextStyle(
+                                    color: TmgColors.onBrand,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -238,7 +273,7 @@ class _ExecutiveGovernanceCenterScreenState
                       title: 'Assets',
                       line1: 'Due Service: ${data.assetsDueService}',
                       line2: 'Breakdowns: ${data.activeBreakdowns}',
-                      accent: Colors.deepOrange,
+                      accent: TmgColors.warning,
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -284,7 +319,7 @@ class _ExecutiveGovernanceCenterScreenState
                       title: 'Approvals',
                       line1: 'Pending: ${data.pendingApprovals}',
                       line2: 'Completed: ${data.decidedApprovals}',
-                      accent: Colors.purple,
+                      accent: TmgColors.info,
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -308,41 +343,52 @@ class _ExecutiveGovernanceCenterScreenState
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.backup,
-                              size: 18, color: TmgColors.primaryNavy),
+                          Icon(
+                            Icons.backup,
+                            size: 20,
+                            color: TmgColors.primaryNavy,
+                          ),
                           SizedBox(width: 8),
-                          Text('BACKUP & DISASTER RECOVERY STATUS',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          Text(
+                            'BACKUP & DISASTER RECOVERY STATUS',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text('Last Backup: ${_fmtDate(data.lastBackupAt)}',
-                          style: const TextStyle(fontSize: 12)),
-                      Text('Last Restore Test: ${_fmtDate(data.lastRestoreAt)}',
-                          style: const TextStyle(fontSize: 12)),
+                      Text(
+                        'Last Backup: ${_fmtDate(data.lastBackupAt)}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      Text(
+                        'Last Restore Test: ${_fmtDate(data.lastRestoreAt)}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
                       const SizedBox(height: 8),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.statusGreen,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: () async {
                           await BackupService.createEncryptedBackupFileContent(
-                              widget.store);
+                            widget.store,
+                          );
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              backgroundColor: TmgColors.statusGreen,
-                              content: Text(
-                                  'Encrypted Workspace & Enterprise Backup Snapshot Created!'),
-                            ),
+                          TmgMessenger.success(
+                            context,
+                            'Encrypted Workspace & Enterprise Backup Snapshot Created!',
                           );
                           _reload();
                         },
                         icon: const Icon(Icons.shield, size: 16),
-                        label: const Text('Run Instant Encrypted Backup',
-                            style: TextStyle(fontSize: 11.5)),
+                        label: const Text(
+                          'Run Instant Encrypted Backup',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -357,56 +403,74 @@ class _ExecutiveGovernanceCenterScreenState
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.fact_check,
-                              size: 18, color: TmgColors.primaryNavy),
+                          Icon(
+                            Icons.fact_check,
+                            size: 20,
+                            color: TmgColors.primaryNavy,
+                          ),
                           SizedBox(width: 8),
-                          Text('BUSINESS WORKSPACE HEALTH & AUDIT TRAIL',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 12.5)),
+                          Text(
+                            'BUSINESS WORKSPACE HEALTH & AUDIT TRAIL',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Sync Queue: ${data.pendingSyncCount} pending \u2022 Local Storage: ${data.storageHealthy ? "VERIFIED ACTIVE" : "UNVERIFIED"} \u2022 Scope: ${widget.store.activeBusiness.businessName}',
                         style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: () async {
                           final biz = widget.store.activeBusiness;
-                          final report = await EnterpriseCloudSyncService.pushPendingForBusiness(
-                            businessId: biz.id,
-                            actorName: biz.bossName,
-                          );
+                          final report =
+                              await EnterpriseCloudSyncService.pushPendingForBusiness(
+                                businessId: biz.id,
+                                actorName: biz.bossName,
+                              );
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(report.statusMessage)),
-                          );
+                          TmgMessenger.info(context, report.statusMessage);
                           _reload();
                         },
                         icon: const Icon(Icons.cloud_sync, size: 16),
-                        label: const Text('Sync Enterprise Cloud Now', style: TextStyle(fontSize: 11.5)),
+                        label: const Text(
+                          'Sync Enterprise Cloud Now',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                       const SizedBox(height: 6),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => AuditComplianceDashboardScreen(store: widget.store),
+                            builder: (_) => AuditComplianceDashboardScreen(
+                              store: widget.store,
+                            ),
                           ),
                         ).then((_) => _reload()),
                         icon: const Icon(Icons.policy, size: 16),
-                        label: const Text('Open Full Audit & Compliance Center', style: TextStyle(fontSize: 11.5)),
+                        label: const Text(
+                          'Open Full Audit & Compliance Center',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                       const Divider(),
                       if (data.recentAuditEntries.isEmpty)
-                        const Text('No audit trail records logged yet.',
-                            style: TextStyle(fontSize: 11.5))
+                        const Text(
+                          'No audit trail records logged yet.',
+                          style: TextStyle(fontSize: 12),
+                        )
                       else
                         ...data.recentAuditEntries.map(
                           (e) => Padding(
@@ -414,7 +478,9 @@ class _ExecutiveGovernanceCenterScreenState
                             child: Text(
                               '[${DateFormat('HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) \u2022 ${e.action}: ${e.details}',
                               style: const TextStyle(
-                                  fontSize: 11, color: Colors.black87),
+                                fontSize: 11,
+                                color: TmgColors.textPrimary,
+                              ),
                             ),
                           ),
                         ),
@@ -445,43 +511,128 @@ class _ExecutiveGovernanceCenterScreenState
                             ('all', 'All Business Modules'),
                           ])
                             fl.ChoiceChip(
-                              label: fl.Text(tab.$2, style: const fl.TextStyle(fontSize: 11.5, fontWeight: fl.FontWeight.w600)),
+                              label: fl.Text(
+                                tab.$2,
+                                style: const fl.TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: fl.FontWeight.w600,
+                                ),
+                              ),
                               selected: _section == tab.$1,
-                              onSelected: (_) => setState(() => _section = tab.$1),
+                              onSelected: (_) =>
+                                  setState(() => _section = tab.$1),
                             ),
                         ],
                       ),
                       const fl.SizedBox(height: 12),
                       if (_section == 'all' || _section == 'exec') ...[
-                        Executive360CeoDashboardCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, currencyCode: widget.store.currencyCode, branches: widget.store.activeBusiness.branches),
+                        Executive360CeoDashboardCard(
+                          businessId: widget.store.activeBusiness.id,
+                          businessName:
+                              widget.store.activeBusiness.businessName,
+                          currencyCode: widget.store.currencyCode,
+                          branches: widget.store.activeBusiness.branches,
+                        ),
                         const fl.SizedBox(height: 12),
-                        MultiBranchGovernanceCommandCard(businessId: widget.store.activeBusiness.id, branches: widget.store.activeBusiness.branches),
+                        MultiBranchGovernanceCommandCard(
+                          businessId: widget.store.activeBusiness.id,
+                          branches: widget.store.activeBusiness.branches,
+                        ),
                         const fl.SizedBox(height: 12),
-                        CustomerSuccessAdoptionCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, branchCount: widget.store.activeBusiness.branches.length),
+                        CustomerSuccessAdoptionCard(
+                          businessId: widget.store.activeBusiness.id,
+                          businessName:
+                              widget.store.activeBusiness.businessName,
+                          branchCount:
+                              widget.store.activeBusiness.branches.length,
+                        ),
                         const fl.SizedBox(height: 12),
-                        BossLanguageAndScorecardConsole(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
+                        BossLanguageAndScorecardConsole(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                          currencyCode: widget.store.currencyCode,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseBlueprintEditionsCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseBlueprintEditionsCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
                       ],
                       if (_section == 'all' || _section == 'finance') ...[
-                        EnterpriseAccountingLedgerCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
+                        EnterpriseAccountingLedgerCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                          currencyCode: widget.store.currencyCode,
+                        ),
                         const fl.SizedBox(height: 12),
-                        StatutoryTaxReconciliationCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode, grossTaxableSales: widget.store.records.where((r) => r.businessId == widget.store.activeBusiness.id).fold<double>(0, (s, r) => s + r.totalSalesUGX), taxablePurchases: widget.store.records.where((r) => r.businessId == widget.store.activeBusiness.id).fold<double>(0, (s, r) => s + r.totalExpensesUGX), expectedBatchAmount: widget.store.receipts.where((r) => r.businessId == widget.store.activeBusiness.id).fold<double>(0, (s, r) => s + r.finalTotalUGX)),
+                        StatutoryTaxReconciliationCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                          currencyCode: widget.store.currencyCode,
+                          grossTaxableSales: widget.store.records
+                              .where(
+                                (r) =>
+                                    r.businessId ==
+                                    widget.store.activeBusiness.id,
+                              )
+                              .fold<double>(0, (s, r) => s + r.totalSalesUGX),
+                          taxablePurchases: widget.store.records
+                              .where(
+                                (r) =>
+                                    r.businessId ==
+                                    widget.store.activeBusiness.id,
+                              )
+                              .fold<double>(
+                                0,
+                                (s, r) => s + r.totalExpensesUGX,
+                              ),
+                          expectedBatchAmount: widget.store.receipts
+                              .where(
+                                (r) =>
+                                    r.businessId ==
+                                    widget.store.activeBusiness.id,
+                              )
+                              .fold<double>(0, (s, r) => s + r.finalTotalUGX),
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseProcurementGrnCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
+                        EnterpriseProcurementGrnCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                          currencyCode: widget.store.currencyCode,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseTasksApprovalsCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseTasksApprovalsCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseHrWorkforceCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseHrWorkforceCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseCrmPipelineCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
+                        EnterpriseCrmPipelineCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                          currencyCode: widget.store.currencyCode,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseAssetLifecycleCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode),
+                        EnterpriseAssetLifecycleCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                          currencyCode: widget.store.currencyCode,
+                        ),
                         const fl.SizedBox(height: 12),
-                        ExternalPartnerPortalCard(businessId: widget.store.activeBusiness.id, currencyCode: widget.store.currencyCode),
+                        ExternalPartnerPortalCard(
+                          businessId: widget.store.activeBusiness.id,
+                          currencyCode: widget.store.currencyCode,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseDocumentCenterCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseDocumentCenterCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
                       ],
                       if (_section == 'all' || _section == 'security') ...[
@@ -497,35 +648,69 @@ class _ExecutiveGovernanceCenterScreenState
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => EnterpriseSsoScreen(
-                                  store: widget.store,
-                                ),
+                                builder: (_) =>
+                                    EnterpriseSsoScreen(store: widget.store),
                               ),
                             ),
                           ),
                         ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseArchitectureConsoleCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, bossName: widget.store.activeBusiness.bossName, currencyCode: widget.store.currencyCode, languageCode: widget.store.activeBusiness.language),
+                        EnterpriseArchitectureConsoleCard(
+                          businessId: widget.store.activeBusiness.id,
+                          businessName:
+                              widget.store.activeBusiness.businessName,
+                          bossName: widget.store.activeBusiness.bossName,
+                          currencyCode: widget.store.currencyCode,
+                          languageCode: widget.store.activeBusiness.language,
+                        ),
                         const fl.SizedBox(height: 12),
-                        CommercialMarketplaceCard(businessId: widget.store.activeBusiness.id, businessName: widget.store.activeBusiness.businessName, bossName: widget.store.activeBusiness.bossName),
-const SizedBox(height: 12),
-P3AiGovernanceCard(store: widget.store),
-const SizedBox(height: 12),
-P4EcosystemMarketplaceCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        CommercialMarketplaceCard(
+                          businessId: widget.store.activeBusiness.id,
+                          businessName:
+                              widget.store.activeBusiness.businessName,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
+                        const SizedBox(height: 12),
+                        P3AiGovernanceCard(store: widget.store),
+                        const SizedBox(height: 12),
+                        P4EcosystemMarketplaceCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseWorkflowAutomationCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseWorkflowAutomationCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseRbacMatrixCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseRbacMatrixCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseNotificationCenterCard(businessId: widget.store.activeBusiness.id),
+                        EnterpriseNotificationCenterCard(
+                          businessId: widget.store.activeBusiness.id,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseSecurityMfaCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseSecurityMfaCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseApiIntegrationHubCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseApiIntegrationHubCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseRetentionLegalHoldCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseRetentionLegalHoldCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseDrAndFieldOpsCard(businessId: widget.store.activeBusiness.id, bossName: widget.store.activeBusiness.bossName),
+                        EnterpriseDrAndFieldOpsCard(
+                          businessId: widget.store.activeBusiness.id,
+                          bossName: widget.store.activeBusiness.bossName,
+                        ),
                       ],
                     ],
                   ),
@@ -557,21 +742,34 @@ P4EcosystemMarketplaceCard(businessId: widget.store.activeBusiness.id, bossName:
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 17, color: accent),
+                  Icon(icon, size: 16, color: accent),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text(line1,
-                  style: const TextStyle(
-                      fontSize: 11.5, fontWeight: FontWeight.w600)),
-              Text(line2,
-                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+              Text(
+                line1,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                line2,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: TmgColors.textSecondary,
+                ),
+              ),
             ],
           ),
         ),
@@ -579,8 +777,3 @@ P4EcosystemMarketplaceCard(businessId: widget.store.activeBusiness.id, bossName:
     );
   }
 }
-
-
-
-
-

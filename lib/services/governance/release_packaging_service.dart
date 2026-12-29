@@ -1,4 +1,5 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
+
 import '../offline/tmg_store.dart';
 import '../security/audit_log_service.dart';
 

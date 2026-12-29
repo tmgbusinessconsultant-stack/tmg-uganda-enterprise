@@ -1,9 +1,10 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
 import '../../models/pos_receipt_model.dart';
 import '../offline/tmg_store.dart';
 import '../persistence/enterprise_persistence_service.dart';
 import 'customer_service_hub_engine.dart';
+
 enum CrmLeadStage {
   lead('Lead'),
   prospect('Prospect'),
@@ -15,6 +16,7 @@ enum CrmLeadStage {
   final String label;
   const CrmLeadStage(this.label);
 }
+
 class CrmOpportunity {
   final String id;
   final String businessId;
@@ -45,37 +47,42 @@ class CrmOpportunity {
   bool get isWon =>
       stage == CrmLeadStage.customer || stage == CrmLeadStage.repeatCustomer;
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'contactName': contactName,
-        'phone': phone,
-        'companyOrNotes': companyOrNotes,
-        'estimatedValue': estimatedValue,
-        'stage': stage.name,
-        'nextFollowUpAt': nextFollowUpAt?.toIso8601String(),
-        'convertedCustomerId': convertedCustomerId,
-        'lostReason': lostReason,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'contactName': contactName,
+    'phone': phone,
+    'companyOrNotes': companyOrNotes,
+    'estimatedValue': estimatedValue,
+    'stage': stage.name,
+    'nextFollowUpAt': nextFollowUpAt?.toIso8601String(),
+    'convertedCustomerId': convertedCustomerId,
+    'lostReason': lostReason,
+    'createdAt': createdAt.toIso8601String(),
+  };
   factory CrmOpportunity.fromMap(Map<String, dynamic> m) => CrmOpportunity(
-        id: m['id'] as String,
-        businessId: m['businessId'] as String,
-        branchId: m['branchId'] as String,
-        contactName: (m['contactName'] as String?) ?? 'Lead',
-        phone: (m['phone'] as String?) ?? '',
-        companyOrNotes: (m['companyOrNotes'] as String?) ?? '',
-        estimatedValue: (m['estimatedValue'] as num?)?.toDouble() ?? 0,
-        stage: CrmLeadStage.values.firstWhere(
-          (e) => e.name == m['stage'],
-          orElse: () => CrmLeadStage.lead,
-        ),
-        nextFollowUpAt: m['nextFollowUpAt'] != null ? DateTime.tryParse(m['nextFollowUpAt'] as String) : null,
-        convertedCustomerId: m['convertedCustomerId'] as String?,
-        lostReason: m['lostReason'] as String?,
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
-      );
+    id: m['id'] as String,
+    businessId: m['businessId'] as String,
+    branchId: m['branchId'] as String,
+    contactName: (m['contactName'] as String?) ?? 'Lead',
+    phone: (m['phone'] as String?) ?? '',
+    companyOrNotes: (m['companyOrNotes'] as String?) ?? '',
+    estimatedValue: (m['estimatedValue'] as num?)?.toDouble() ?? 0,
+    stage: CrmLeadStage.values.firstWhere(
+      (e) => e.name == m['stage'],
+      orElse: () => CrmLeadStage.lead,
+    ),
+    nextFollowUpAt: m['nextFollowUpAt'] != null
+        ? DateTime.tryParse(m['nextFollowUpAt'] as String)
+        : null,
+    convertedCustomerId: m['convertedCustomerId'] as String?,
+    lostReason: m['lostReason'] as String?,
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+  );
 }
+
 class CrmPipelineEngine {
   static final List _opportunities = [];
   static List opportunitiesForBusiness(String businessId) =>
@@ -87,12 +94,14 @@ class CrmPipelineEngine {
       ..clear()
       ..addAll(items);
   }
+
   static double conversionRatePercent(String businessId) {
     final all = opportunitiesForBusiness(businessId);
     if (all.isEmpty) return 0;
     final won = all.where((o) => o.isWon).length;
     return (won / all.length) * 100;
   }
+
   static CrmOpportunity createLead({
     required TmgStore store,
     required String branchId,
@@ -117,6 +126,7 @@ class CrmPipelineEngine {
     EnterprisePersistenceService.saveCrmOpportunity(opp);
     return opp;
   }
+
   static String? advanceStage({
     required TmgStore store,
     required String opportunityId,
@@ -138,17 +148,24 @@ class CrmPipelineEngine {
         opp.phone,
         currencyCode: biz.currencyCode,
       );
-      final quoteVal = CurrencyService.format(opp.estimatedValue, biz.currencyCode);
+      final quoteVal = CurrencyService.format(
+        opp.estimatedValue,
+        biz.currencyCode,
+      );
       store.queueNotificationOutbox(
         channel: 'WHATSAPP',
-        recipient: normalizedPhone.isNotEmpty ? normalizedPhone : opp.contactName,
+        recipient: normalizedPhone.isNotEmpty
+            ? normalizedPhone
+            : opp.contactName,
         title: 'Quotation Sent: ${opp.contactName} ($quoteVal)',
-        body: 'Hello ${opp.contactName}, thank you for your inquiry with ${biz.bossName}. Your quotation for $quoteVal (${opp.id}) is ready.',
+        body:
+            'Hello ${opp.contactName}, thank you for your inquiry with ${biz.bossName}. Your quotation for $quoteVal (${opp.id}) is ready.',
       );
     }
     EnterprisePersistenceService.saveCrmOpportunity(opp);
     return null;
   }
+
   static CustomerModel? convertLeadToCustomer({
     required TmgStore store,
     required String opportunityId,
@@ -160,10 +177,12 @@ class CrmPipelineEngine {
     final biz = store.activeBusiness;
     opp.stage = isRepeat ? CrmLeadStage.repeatCustomer : CrmLeadStage.customer;
     final existing = store.allCustomers
-        .where((c) =>
-            c.businessId == biz.id &&
-            c.phone.trim() == opp.phone.trim() &&
-            opp.phone.trim().isNotEmpty)
+        .where(
+          (c) =>
+              c.businessId == biz.id &&
+              c.phone.trim() == opp.phone.trim() &&
+              opp.phone.trim().isNotEmpty,
+        )
         .firstOrNull;
     if (existing != null) {
       opp.convertedCustomerId = existing.id;
@@ -184,4 +203,3 @@ class CrmPipelineEngine {
     return customer;
   }
 }
-

@@ -61,7 +61,8 @@ class PartnerDispute {
   });
 
   bool get isOpen =>
-      status == PartnerDisputeStatus.open || status == PartnerDisputeStatus.investigating;
+      status == PartnerDisputeStatus.open ||
+      status == PartnerDisputeStatus.investigating;
 
   PartnerDispute copyWith({
     PartnerDisputeStatus? status,
@@ -87,23 +88,26 @@ class PartnerDispute {
   }
 
   Map<String, dynamic> toJson() => {
-        'disputeId': disputeId,
-        'jobId': jobId,
-        'partnerId': partnerId,
-        'businessId': businessId,
-        'category': category.name,
-        'description': description,
-        'evidenceUrls': evidenceUrls,
-        'status': status.name,
-        'assignedTo': assignedTo,
-        'resolutionNotes': resolutionNotes,
-        'createdAt': createdAt.toIso8601String(),
-        'resolvedAt': resolvedAt?.toIso8601String(),
-      };
+    'disputeId': disputeId,
+    'jobId': jobId,
+    'partnerId': partnerId,
+    'businessId': businessId,
+    'category': category.name,
+    'description': description,
+    'evidenceUrls': evidenceUrls,
+    'status': status.name,
+    'assignedTo': assignedTo,
+    'resolutionNotes': resolutionNotes,
+    'createdAt': createdAt.toIso8601String(),
+    'resolvedAt': resolvedAt?.toIso8601String(),
+  };
 
   factory PartnerDispute.fromJson(Map<String, dynamic> json) {
-    final catName = (json['category'] ?? PartnerDisputeCategory.serviceComplaint.name).toString();
-    final stName = (json['status'] ?? PartnerDisputeStatus.open.name).toString();
+    final catName =
+        (json['category'] ?? PartnerDisputeCategory.serviceComplaint.name)
+            .toString();
+    final stName = (json['status'] ?? PartnerDisputeStatus.open.name)
+        .toString();
     return PartnerDispute(
       disputeId: (json['disputeId'] ?? '').toString(),
       jobId: (json['jobId'] ?? '').toString(),
@@ -123,8 +127,12 @@ class PartnerDispute {
       ),
       assignedTo: json['assignedTo']?.toString(),
       resolutionNotes: json['resolutionNotes']?.toString(),
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
-      resolvedAt: json['resolvedAt'] != null ? DateTime.tryParse(json['resolvedAt'].toString()) : null,
+      createdAt:
+          DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
+      resolvedAt: json['resolvedAt'] != null
+          ? DateTime.tryParse(json['resolvedAt'].toString())
+          : null,
     );
   }
 }

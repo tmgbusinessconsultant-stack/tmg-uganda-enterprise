@@ -1,4 +1,5 @@
 import '../../services/auth/supplier_auth_service.dart';
+import '../../core/localization/language_governance_engine.dart';
 import 'supplier_orders_view.dart';
 import '../../widgets/country_phone_field.dart';
 
@@ -11,6 +12,8 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/supplier_model.dart';
 import '../../services/offline/tmg_store.dart';
+
+import '../../widgets/tmg_messenger.dart';
 
 class BusinessOperationsScreen extends StatefulWidget {
   final TmgStore store;
@@ -47,17 +50,17 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'Operations: Suppliers, Expenses & Payroll',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: Column(
         children: [
           Container(
             width: double.infinity,
-            color: Colors.white,
+            color: TmgColors.onBrand,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -79,18 +82,18 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                         selected: _tab == item.$1,
                         avatar: Icon(
                           item.$2,
-                          size: 15,
+                          size: 16,
                           color: _tab == item.$1
-                              ? Colors.white
+                              ? TmgColors.onBrand
                               : TmgColors.primaryNavy,
                         ),
                         label: Text(
                           item.$3,
                           style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                             color: _tab == item.$1
-                                ? Colors.white
+                                ? TmgColors.onBrand
                                 : TmgColors.primaryNavy,
                           ),
                         ),
@@ -111,7 +114,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 // =============================================================
                 if (_tab == 0) ...[
                   Card(
-                    color: Colors.indigo.shade50,
+                    color: TmgColors.infoSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -125,8 +128,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                   'TOTAL SUPPLIER DEBT OWED',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -135,8 +138,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     widget.store.totalSupplierDebtUGX,
                                   ),
                                   style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.statusRed,
                                   ),
                                 ),
@@ -147,10 +150,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => _showAddSupplierDialog(context),
-                            icon: const Icon(Icons.add, size: 18),
+                            icon: const Icon(Icons.add, size: 20),
                             label: const Text('Add Supplier'),
                           ),
                         ],
@@ -174,8 +177,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                           title: Text(
                             '${sup.name} \u2022 ${sup.category}',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
                             ),
                           ),
                           subtitle: Text(
@@ -183,13 +186,13 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             'Billed: ${widget.store.formatMoney(sup.totalPurchasedUGX)} \u2022 Paid: ${widget.store.formatMoney(sup.totalPaidUGX)}\n'
                             'Balance Owed: ${widget.store.formatMoney(sup.balanceOwedUGX)}',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: sup.balanceOwedUGX > 0
-                                  ? Colors.deepOrange.shade800
+                                  ? TmgColors.warning
                                   : TmgColors.statusGreen,
                               fontWeight: sup.balanceOwedUGX > 0
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
                             ),
                           ),
                           isThreeLine: true,
@@ -246,18 +249,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                       temporarySixDigitPin: newPin,
                                     );
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(
+                                      TmgMessenger.error(
                                         context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          backgroundColor: err != null
-                                              ? TmgColors.statusRed
-                                              : TmgColors.executiveGreen,
-                                          content: Text(
-                                            err ??
-                                                'PIN reset for ${sup.supplierCode}. Supplier must change PIN on next login.',
-                                          ),
-                                        ),
+                                        err ??
+                                            'PIN reset for ${sup.supplierCode}. Supplier must change PIN on next login.',
                                       );
                                     }
                                   }
@@ -272,7 +267,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                       ? Icons.block
                                       : Icons.check_circle,
                                   color: sup.status == 'Active'
-                                      ? Colors.deepOrange
+                                      ? TmgColors.warning
                                       : TmgColors.executiveGreen,
                                   size: 20,
                                 ),
@@ -284,12 +279,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     supplierId: sup.id,
                                     status: nextStatus,
                                   );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        '${sup.supplierCode} (${sup.name}) is now $nextStatus.',
-                                      ),
-                                    ),
+                                  TmgMessenger.info(
+                                    context,
+                                    '${sup.supplierCode} (${sup.name}) is now $nextStatus.',
                                   );
                                 },
                               ),
@@ -303,6 +295,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                 ),
                                 onPressed: () =>
                                     VoucherPrintService.showVoucherPreviewSheet(
+                                      initialLanguage:
+                                          SupportedLanguage.fromCode(
+                                            widget.store.preferredLanguageCode,
+                                          ),
                                       context: context,
                                       business: biz,
                                       voucherTitle:
@@ -353,7 +349,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 ],
                 if (_tab == 2) ...[
                   Card(
-                    color: Colors.amber.shade50,
+                    color: TmgColors.warningSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -367,8 +363,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                   'TOTAL LOGGED EXPENSES',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -377,8 +373,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     widget.store.totalCategorizedExpensesUGX,
                                   ),
                                   style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.primaryNavy,
                                   ),
                                 ),
@@ -389,10 +385,10 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.statusGreen,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () => _showAddExpenseDialog(context),
-                            icon: const Icon(Icons.add, size: 18),
+                            icon: const Icon(Icons.add, size: 20),
                             label: const Text('Log Expense'),
                           ),
                         ],
@@ -419,14 +415,14 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                               e.category[0],
                               style: const TextStyle(
                                 color: TmgColors.accentGold,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                           title: Text(
                             '${e.category}: ${e.description}',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -438,8 +434,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             '-${widget.store.formatMoney(e.amountUGX)}',
                             style: const TextStyle(
                               color: TmgColors.statusRed,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
                           ),
                         ),
@@ -452,7 +448,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                 // =============================================================
                 if (_tab == 3) ...[
                   Card(
-                    color: Colors.green.shade50,
+                    color: TmgColors.activeSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -466,8 +462,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                   'TOTAL PAYROLL DISBURSED',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w700,
+                                    color: TmgColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -476,8 +472,8 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     widget.store.totalPayrollPaidUGX,
                                   ),
                                   style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
                                     color: TmgColors.statusGreen,
                                   ),
                                 ),
@@ -488,11 +484,11 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: TmgColors.primaryNavy,
-                              foregroundColor: Colors.white,
+                              foregroundColor: TmgColors.onBrand,
                             ),
                             onPressed: () =>
                                 _showGeneratePayslipDialog(context),
-                            icon: const Icon(Icons.payments, size: 18),
+                            icon: const Icon(Icons.payments, size: 20),
                             label: const Text('Run Payslip'),
                           ),
                         ],
@@ -503,9 +499,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                   const Text(
                     'GENERATED PAYSLIPS',
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
-                      color: Colors.black54,
+                      color: TmgColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -525,7 +521,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                           title: Text(
                             '${p.workerName} \u2022 ${p.monthLabel}',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -537,7 +533,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                             widget.store.formatMoney(p.netPayUGX),
                             style: const TextStyle(
                               color: TmgColors.statusGreen,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -548,9 +544,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                   const Text(
                     'STAFF ATTENDANCE CLOCK-IN LOG',
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12,
-                      color: Colors.black54,
+                      color: TmgColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -575,13 +571,13 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                                     ? Icons.access_time_filled
                                     : Icons.check_circle,
                                 color: a.clockOut == null
-                                    ? Colors.orange
+                                    ? TmgColors.warning
                                     : TmgColors.statusGreen,
                               ),
                               title: Text(
                                 a.workerName,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               subtitle: Text(
@@ -706,7 +702,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
               key: const Key('save_supplier_button'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
               ),
               onPressed: () {
                 if (nameCtrl.text.trim().isEmpty) return;
@@ -738,13 +734,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
                   return;
                 }
                 final created = widget.store.suppliers.last;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: TmgColors.executiveGreen,
-                    content: Text(
-                      'Added ${created.name} (${created.supplierCode}). Supplier must change their temporary PIN on first login.',
-                    ),
-                  ),
+                TmgMessenger.info(
+                  context,
+                  'Added ${created.name} (${created.supplierCode}). Supplier must change their temporary PIN on first login.',
                 );
                 setState(() {});
                 Navigator.pop(ctx);
@@ -798,7 +790,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               widget.store.recordSupplierPurchaseOrPayment(
@@ -901,7 +893,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.statusGreen,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final amt = double.tryParse(amountCtrl.text) ?? 0;
@@ -933,10 +925,9 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
         .expand((b) => b.workers)
         .toList();
     if (workers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Add at least one worker in Branches & Team first.'),
-        ),
+      TmgMessenger.info(
+        context,
+        'Add at least one worker in Branches & Team first.',
       );
       return;
     }
@@ -1031,7 +1022,7 @@ class _BusinessOperationsScreenState extends State<BusinessOperationsScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () {
               final base = double.tryParse(baseCtrl.text) ?? 0;

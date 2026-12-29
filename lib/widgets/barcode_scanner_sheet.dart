@@ -1,6 +1,7 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+
 import '../core/theme/app_theme.dart';
 
 class BarcodeScannerSheet extends StatefulWidget {
@@ -57,7 +58,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
                 const Expanded(
                   child: Text(
                     'POS CAMERA BARCODE SCANNER',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
                 if (showLiveCamera) ...[
@@ -65,7 +66,9 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
                     tooltip: _torchOn ? 'Turn Flash Off' : 'Turn Flash On',
                     icon: Icon(
                       _torchOn ? Icons.flash_on : Icons.flash_off,
-                      color: _torchOn ? Colors.amber : TmgColors.primaryNavy,
+                      color: _torchOn
+                          ? TmgColors.executiveGold
+                          : TmgColors.primaryNavy,
                     ),
                     onPressed: () async {
                       try {
@@ -76,7 +79,10 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
                   ),
                   IconButton(
                     tooltip: 'Switch Front / Back Camera',
-                    icon: const Icon(Icons.cameraswitch, color: TmgColors.primaryNavy),
+                    icon: const Icon(
+                      Icons.cameraswitch,
+                      color: TmgColors.primaryNavy,
+                    ),
                     onPressed: () async {
                       try {
                         await _controller.switchCamera();
@@ -93,7 +99,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
             const SizedBox(height: 8),
             if (showLiveCamera)
               ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
                   height: 230,
                   width: double.infinity,
@@ -124,21 +130,30 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
                         width: 220,
                         height: 110,
                         decoration: BoxDecoration(
-                          border: Border.all(color: TmgColors.accentGold, width: 2.5),
+                          border: Border.all(
+                            color: TmgColors.accentGold,
+                            width: 2.5,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       Positioned(
                         bottom: 8,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: Colors.black54,
+                            color: TmgColors.textSecondary,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: const Text(
                             'Align barcode inside frame to scan automatically',
-                            style: TextStyle(color: Colors.white, fontSize: 11),
+                            style: TextStyle(
+                              color: TmgColors.onBrand,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ),
@@ -150,13 +165,17 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.blueGrey.shade50,
+                  color: TmgColors.bgLight,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.blueGrey.shade200),
+                  border: Border.all(color: TmgColors.bgLight),
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.qr_code_scanner, color: TmgColors.primaryNavy, size: 28),
+                    Icon(
+                      Icons.qr_code_scanner,
+                      color: TmgColors.primaryNavy,
+                      size: 28,
+                    ),
                     SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -186,8 +205,11 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.statusGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    foregroundColor: TmgColors.onBrand,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                   ),
                   onPressed: () => _completeScan(_manualCtrl.text),
                   child: const Text('Add'),

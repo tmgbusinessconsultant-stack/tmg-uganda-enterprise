@@ -1,5 +1,7 @@
 import '../../core/models/money_amount.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../core/utils/currency_service.dart';
 
 class TmgPlanQuotaSpec {
@@ -37,8 +39,8 @@ class TmgPlanQuotaSpec {
     this.retentionPolicyLevel = 'none',
     this.auditTrailLevel = 'none',
     this.legalHoldEnabled = false,
-  })  : monthlyPrice = monthlyPrice ?? monthlyPriceUsd ?? 0.0,
-        yearlyPrice = yearlyPrice ?? yearlyPriceUsd ?? 0.0;
+  }) : monthlyPrice = monthlyPrice ?? monthlyPriceUsd ?? 0.0,
+       yearlyPrice = yearlyPrice ?? yearlyPriceUsd ?? 0.0;
 
   double get monthlyPriceUsd => monthlyPrice;
   double get yearlyPriceUsd => yearlyPrice;
@@ -54,10 +56,12 @@ class TmgPlanQuotaSpec {
   bool get hasImmutableAuditLog => auditTrailLevel == 'immutable';
 
   factory TmgPlanQuotaSpec.fromMap(String key, Map<String, dynamic> m) {
-    final wf = (m['workflowApprovals'] as bool?) ??
+    final wf =
+        (m['workflowApprovals'] as bool?) ??
         (m['workflowsEnabled'] as bool?) ??
         false;
-    final esig = (m['esignatures'] as bool?) ??
+    final esig =
+        (m['esignatures'] as bool?) ??
         (m['eSignatureEnabled'] as bool?) ??
         false;
     final rawRet = m['retentionPolicies'];
@@ -98,30 +102,31 @@ class TmgPlanQuotaSpec {
       eSignatureEnabled: esig,
       retentionPolicyLevel: retLevel,
       auditTrailLevel: auditLevel,
-      legalHoldEnabled: (m['legalHold'] as bool?) ??
+      legalHoldEnabled:
+          (m['legalHold'] as bool?) ??
           (m['legalHoldEnabled'] as bool?) ??
           false,
     );
   }
 
   Map<String, dynamic> toMap() => {
-        'tierKey': tierKey,
-        'displayName': displayName,
-        'monthlyPriceUsd': monthlyPriceUsd,
-        'yearlyPriceUsd': yearlyPriceUsd,
-        'maxDocuments': maxDocuments,
-        'maxScansPerMonth': maxScansPerMonth,
-        'maxFileSizeMb': maxFileSizeMb,
-        'aiAssistantEnabled': aiAssistantEnabled,
-        'workflowApprovals': workflowsEnabled,
-        'workflowsEnabled': workflowsEnabled,
-        'retentionPolicies': retentionPolicyLevel,
-        'retentionPoliciesEnabled': retentionPoliciesEnabled,
-        'esignatures': eSignatureEnabled,
-        'eSignatureEnabled': eSignatureEnabled,
-        'auditTrail': auditTrailLevel,
-        'legalHold': legalHoldEnabled,
-      };
+    'tierKey': tierKey,
+    'displayName': displayName,
+    'monthlyPriceUsd': monthlyPriceUsd,
+    'yearlyPriceUsd': yearlyPriceUsd,
+    'maxDocuments': maxDocuments,
+    'maxScansPerMonth': maxScansPerMonth,
+    'maxFileSizeMb': maxFileSizeMb,
+    'aiAssistantEnabled': aiAssistantEnabled,
+    'workflowApprovals': workflowsEnabled,
+    'workflowsEnabled': workflowsEnabled,
+    'retentionPolicies': retentionPolicyLevel,
+    'retentionPoliciesEnabled': retentionPoliciesEnabled,
+    'esignatures': eSignatureEnabled,
+    'eSignatureEnabled': eSignatureEnabled,
+    'auditTrail': auditTrailLevel,
+    'legalHold': legalHoldEnabled,
+  };
 }
 
 class TmgQuotaCheckResult {
@@ -264,8 +269,10 @@ class TmgDynamicQuotaService {
   static Future<void> syncFromFirestore({FirebaseFirestore? firestore}) async {
     try {
       final db = firestore ?? FirebaseFirestore.instance;
-      final snap =
-          await db.collection('platform_config').doc('pricing_v2').get();
+      final snap = await db
+          .collection('platform_config')
+          .doc('pricing_v2')
+          .get();
       if (snap.exists && snap.data() != null) {
         applyPlatformPricingConfig(snap.data()!);
       }

@@ -357,8 +357,8 @@ class _BuyerAuthenticatedWorkspaceGateState
             child: Text(
               'Fail-Closed Security Gate: $backendErr',
               style: const TextStyle(
-                color: Colors.red,
-                fontWeight: FontWeight.bold,
+                color: TmgColors.negative,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -380,7 +380,7 @@ class _BuyerAuthenticatedWorkspaceGateState
           return Scaffold(
             appBar: AppBar(
               backgroundColor: TmgColors.primaryNavy,
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
               title: Text('${BuyerBackendConfig.appBrandName} — Sign In'),
             ),
             body: Center(
@@ -395,8 +395,8 @@ class _BuyerAuthenticatedWorkspaceGateState
                       const Text(
                         'Verified Buyer Authentication Required',
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -431,7 +431,7 @@ class _BuyerAuthenticatedWorkspaceGateState
                         const SizedBox(height: 10),
                         Text(
                           _authError!,
-                          style: const TextStyle(color: Colors.red),
+                          style: const TextStyle(color: TmgColors.negative),
                         ),
                       ],
                       const SizedBox(height: 14),
@@ -471,7 +471,7 @@ class _BuyerAuthenticatedWorkspaceGateState
                     children: [
                       const Text(
                         'Fail-Closed Security Gate: Verified custom actor session and trusted device claims are required.',
-                        style: TextStyle(color: Colors.red),
+                        style: TextStyle(color: TmgColors.negative),
                       ),
                       const SizedBox(height: 12),
                       ElevatedButton(
@@ -498,7 +498,7 @@ class _BuyerAuthenticatedWorkspaceGateState
             return Scaffold(
               appBar: AppBar(
                 backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: Colors.white,
+                foregroundColor: TmgColors.onBrand,
                 title: Text(session.businessName),
                 actions: [
                   IconButton(

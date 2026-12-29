@@ -1,4 +1,4 @@
-﻿class SupplierAccountStatus {
+class SupplierAccountStatus {
   static const String active = 'Active';
   static const String suspended = 'Suspended';
   static const String blocked = 'Blocked';
@@ -47,7 +47,8 @@ class SupplierModel {
     this.deviceId,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  double get balanceOwedUGX => (totalPurchasedUGX - totalPaidUGX).clamp(0, double.infinity);
+  double get balanceOwedUGX =>
+      (totalPurchasedUGX - totalPaidUGX).clamp(0, double.infinity);
 
   bool get hasPinConfigured => pinHash.isNotEmpty && pinSalt.isNotEmpty;
 
@@ -89,42 +90,46 @@ class SupplierModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'supplierCode': supplierCode,
-        'businessId': businessId,
-        'branchId': branchId,
-        'name': name,
-        'phone': phone,
-        'category': category,
-        'totalPurchasedUGX': totalPurchasedUGX,
-        'totalPaidUGX': totalPaidUGX,
-        'createdAt': createdAt.toIso8601String(),
-        'pinHash': pinHash,
-        'pinSalt': pinSalt,
-        'mustChangePin': mustChangePin,
-        'status': status,
-        'failedAttempts': failedAttempts,
-        'lockedUntil': lockedUntil?.toIso8601String(),
-        'deviceId': deviceId,
-      };
+    'id': id,
+    'supplierCode': supplierCode,
+    'businessId': businessId,
+    'branchId': branchId,
+    'name': name,
+    'phone': phone,
+    'category': category,
+    'totalPurchasedUGX': totalPurchasedUGX,
+    'totalPaidUGX': totalPaidUGX,
+    'createdAt': createdAt.toIso8601String(),
+    'pinHash': pinHash,
+    'pinSalt': pinSalt,
+    'mustChangePin': mustChangePin,
+    'status': status,
+    'failedAttempts': failedAttempts,
+    'lockedUntil': lockedUntil?.toIso8601String(),
+    'deviceId': deviceId,
+  };
 
   factory SupplierModel.fromMap(Map<String, dynamic> m) => SupplierModel(
-        id: m['id'] as String,
-        supplierCode: (m['supplierCode'] as String?) ?? 'SUP-001',
-        businessId: (m['businessId'] as String?) ?? 'biz_001',
-        branchId: (m['branchId'] as String?) ?? 'ALL',
-        name: (m['name'] as String?) ?? 'Supplier',
-        phone: (m['phone'] as String?) ?? '',
-        category: (m['category'] as String?) ?? 'General Wholesale',
-        totalPurchasedUGX: (m['totalPurchasedUGX'] as num?)?.toDouble() ?? 0,
-        totalPaidUGX: (m['totalPaidUGX'] as num?)?.toDouble() ?? 0,
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
-        pinHash: (m['pinHash'] as String?) ?? '',
-        pinSalt: (m['pinSalt'] as String?) ?? '',
-        mustChangePin: (m['mustChangePin'] as bool?) ?? true,
-        status: (m['status'] as String?) ?? SupplierAccountStatus.active,
-        failedAttempts: (m['failedAttempts'] as num?)?.toInt() ?? 0,
-        lockedUntil: m['lockedUntil'] != null ? DateTime.tryParse(m['lockedUntil'] as String) : null,
-        deviceId: m['deviceId'] as String?,
-      );
+    id: m['id'] as String,
+    supplierCode: (m['supplierCode'] as String?) ?? 'SUP-001',
+    businessId: (m['businessId'] as String?) ?? 'biz_001',
+    branchId: (m['branchId'] as String?) ?? 'ALL',
+    name: (m['name'] as String?) ?? 'Supplier',
+    phone: (m['phone'] as String?) ?? '',
+    category: (m['category'] as String?) ?? 'General Wholesale',
+    totalPurchasedUGX: (m['totalPurchasedUGX'] as num?)?.toDouble() ?? 0,
+    totalPaidUGX: (m['totalPaidUGX'] as num?)?.toDouble() ?? 0,
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+    pinHash: (m['pinHash'] as String?) ?? '',
+    pinSalt: (m['pinSalt'] as String?) ?? '',
+    mustChangePin: (m['mustChangePin'] as bool?) ?? true,
+    status: (m['status'] as String?) ?? SupplierAccountStatus.active,
+    failedAttempts: (m['failedAttempts'] as num?)?.toInt() ?? 0,
+    lockedUntil: m['lockedUntil'] != null
+        ? DateTime.tryParse(m['lockedUntil'] as String)
+        : null,
+    deviceId: m['deviceId'] as String?,
+  );
 }

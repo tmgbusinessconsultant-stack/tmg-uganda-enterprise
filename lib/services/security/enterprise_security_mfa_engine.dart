@@ -1,12 +1,20 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
+
 import 'audit_log_service.dart';
 import 'enterprise_rbac_engine.dart';
 
 enum EnterpriseRoleTier {
   platformSuperAdmin('PLATFORM_OWNER', 'SaaS Platform Owner / Super Admin'),
-  tenantExecutive('TENANT_EXECUTIVE', 'Tenant Business Owner & Department Managers'),
-  frontlineAndExternal('FRONTLINE_EXTERNAL', 'Branch Staff, Auditors & External Partners');
+  tenantExecutive(
+    'TENANT_EXECUTIVE',
+    'Tenant Business Owner & Department Managers',
+  ),
+  frontlineAndExternal(
+    'FRONTLINE_EXTERNAL',
+    'Branch Staff, Auditors & External Partners',
+  );
 
   final String code;
   final String label;
@@ -56,9 +64,11 @@ class TenantIsolationViolationException implements Exception {
 
 /// Phase 11.4 (v3.84.0): Enterprise Security, MFA, Trusted Devices & Zero-Trust Role-Tier Isolation
 class EnterpriseSecurityMfaEngine {
-  static final Map<String, SecurityPolicyConfig> _policies = <String, SecurityPolicyConfig>{};
+  static final Map<String, SecurityPolicyConfig> _policies =
+      <String, SecurityPolicyConfig>{};
   static final Map<String, String> _mfaSecretsByUser = <String, String>{};
-  static final List<TrustedDeviceRecord> _trustedDevices = <TrustedDeviceRecord>[];
+  static final List<TrustedDeviceRecord> _trustedDevices =
+      <TrustedDeviceRecord>[];
   static final Map<String, int> _failedLogins = <String, int>{};
 
   static SecurityPolicyConfig policyFor(String businessId) =>
@@ -102,7 +112,8 @@ class EnterpriseSecurityMfaEngine {
     bool isTenantLedgerMutation = false,
   }) async {
     final tier = classifyRoleTier(actorRole);
-    if (tier == EnterpriseRoleTier.platformSuperAdmin && isTenantLedgerMutation) {
+    if (tier == EnterpriseRoleTier.platformSuperAdmin &&
+        isTenantLedgerMutation) {
       await AuditLogService.record(
         businessId: targetBusinessId,
         actorName: actorName,
@@ -122,7 +133,8 @@ class EnterpriseSecurityMfaEngine {
         actorName: actorName,
         actorRole: actorRole,
         action: 'CROSS_TENANT_ACCESS_BLOCKED',
-        details: 'Blocked cross-tenant access from ${actorBusinessId.trim()} to ${targetBusinessId.trim()}',
+        details:
+            'Blocked cross-tenant access from ${actorBusinessId.trim()} to ${targetBusinessId.trim()}',
       );
       throw TenantIsolationViolationException(
         'Multi-Tenant Violation: Actor belongs to $actorBusinessId and cannot access $targetBusinessId.',
@@ -143,7 +155,13 @@ class EnterpriseSecurityMfaEngine {
     required String userId,
     required String secretCode,
   }) {
-    final hash = sha256.convert(utf8.encode('${businessId.trim()}|${userId.trim()}|${secretCode.trim()}')).toString();
+    final hash = sha256
+        .convert(
+          utf8.encode(
+            '${businessId.trim()}|${userId.trim()}|${secretCode.trim()}',
+          ),
+        )
+        .toString();
     _mfaSecretsByUser['${businessId.trim()}:${userId.trim()}'] = hash;
     return hash.substring(0, 12).toUpperCase();
   }
@@ -159,7 +177,11 @@ class EnterpriseSecurityMfaEngine {
     final stored = _mfaSecretsByUser['${businessId.trim()}:${userId.trim()}'];
     if (stored == null) return false;
     final candidateHash = sha256
-        .convert(utf8.encode('${businessId.trim()}|${userId.trim()}|${candidateCode.trim()}'))
+        .convert(
+          utf8.encode(
+            '${businessId.trim()}|${userId.trim()}|${candidateCode.trim()}',
+          ),
+        )
         .toString();
     return stored == candidateHash;
   }
@@ -171,7 +193,13 @@ class EnterpriseSecurityMfaEngine {
     required String actorName,
   }) async {
     final now = DateTime.now().toUtc();
-    final fp = sha256.convert(utf8.encode('$businessId|$userId|$deviceLabel|${now.microsecondsSinceEpoch}')).toString();
+    final fp = sha256
+        .convert(
+          utf8.encode(
+            '$businessId|$userId|$deviceLabel|${now.microsecondsSinceEpoch}',
+          ),
+        )
+        .toString();
     final rec = TrustedDeviceRecord(
       deviceId: 'DEV-${fp.substring(0, 8).toUpperCase()}',
       businessId: businessId.trim(),
@@ -186,13 +214,16 @@ class EnterpriseSecurityMfaEngine {
       actorName: actorName,
       actorRole: 'SECURITY',
       action: 'TRUSTED_DEVICE_REGISTERED',
-      details: 'Registered trusted terminal "${rec.deviceLabel}" (${rec.deviceId})',
+      details:
+          'Registered trusted terminal "${rec.deviceLabel}" (${rec.deviceId})',
     );
     return rec;
   }
 
   static List<TrustedDeviceRecord> trustedDevicesFor(String businessId) =>
-      _trustedDevices.where((d) => d.businessId == businessId.trim() && !d.revoked).toList();
+      _trustedDevices
+          .where((d) => d.businessId == businessId.trim() && !d.revoked)
+          .toList();
 
   static Future<bool> recordFailedLogin({
     required String businessId,
@@ -208,7 +239,8 @@ class EnterpriseSecurityMfaEngine {
         actorName: userId,
         actorRole: 'SECURITY',
         action: 'SUSPICIOUS_LOGIN_LOCKOUT',
-        details: 'Account $userId locked after $count consecutive failed attempts.',
+        details:
+            'Account $userId locked after $count consecutive failed attempts.',
       );
     }
     return locked;

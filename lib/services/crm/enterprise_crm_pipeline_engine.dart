@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:hive/hive.dart';
+
 import '../accounting/enterprise_accounting_engine.dart';
 import '../governance/enterprise_task_approval_engine.dart';
 import '../security/audit_log_service.dart';
@@ -55,31 +57,32 @@ class CrmDealOpportunity {
     this.lastNote = '',
     DateTime? createdAtUtc,
     DateTime? updatedAtUtc,
-  })  : createdAtUtc = (createdAtUtc ?? DateTime.now()).toUtc(),
-        updatedAtUtc = (updatedAtUtc ?? DateTime.now()).toUtc();
+  }) : createdAtUtc = (createdAtUtc ?? DateTime.now()).toUtc(),
+       updatedAtUtc = (updatedAtUtc ?? DateTime.now()).toUtc();
 
-  double get weightedForecastValue =>
-      double.parse((dealValue * stage.defaultWinProbability).toStringAsFixed(2));
+  double get weightedForecastValue => double.parse(
+    (dealValue * stage.defaultWinProbability).toStringAsFixed(2),
+  );
 
   bool get isOpen =>
       stage != CrmPipelineStage.won && stage != CrmPipelineStage.lost;
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'leadName': leadName,
-        'companyName': companyName,
-        'leadSource': leadSource,
-        'dealValue': dealValue,
-        'currencyCode': currencyCode,
-        'ownerName': ownerName,
-        'stage': stage.name,
-        'nextFollowUpUtc': nextFollowUpUtc?.toIso8601String(),
-        'lastNote': lastNote,
-        'createdAtUtc': createdAtUtc.toIso8601String(),
-        'updatedAtUtc': updatedAtUtc.toIso8601String(),
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'leadName': leadName,
+    'companyName': companyName,
+    'leadSource': leadSource,
+    'dealValue': dealValue,
+    'currencyCode': currencyCode,
+    'ownerName': ownerName,
+    'stage': stage.name,
+    'nextFollowUpUtc': nextFollowUpUtc?.toIso8601String(),
+    'lastNote': lastNote,
+    'createdAtUtc': createdAtUtc.toIso8601String(),
+    'updatedAtUtc': updatedAtUtc.toIso8601String(),
+  };
 }
 
 class CrmPipelineAnalytics {
@@ -119,8 +122,13 @@ class EnterpriseCrmPipelineEngine {
 
   static Future<void> _persist(String businessId) async {
     try {
-      final box = Hive.isBoxOpen(_boxName) ? Hive.box<String>(_boxName) : await Hive.openBox<String>(_boxName);
-      await box.put(businessId.trim(), jsonEncode(dealsForBusiness(businessId).map((d) => d.toMap()).toList()));
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
+      await box.put(
+        businessId.trim(),
+        jsonEncode(dealsForBusiness(businessId).map((d) => d.toMap()).toList()),
+      );
     } catch (e) {
       // Safe offline/test fallback
     }
@@ -175,7 +183,8 @@ class EnterpriseCrmPipelineEngine {
       actorName: ownerName,
       actorRole: 'SALES',
       action: 'CRM_LEAD_CREATED',
-      details: 'New lead ${deal.companyName} (${deal.leadSource}) • Est. ${deal.currencyCode} ${deal.dealValue.toStringAsFixed(0)}',
+      details:
+          'New lead ${deal.companyName} (${deal.leadSource}) • Est. ${deal.currencyCode} ${deal.dealValue.toStringAsFixed(0)}',
     );
     await _persist(businessId);
     return deal;
@@ -189,7 +198,9 @@ class EnterpriseCrmPipelineEngine {
     String note = '',
     bool postWonToGeneralLedger = true,
   }) async {
-    final idx = _deals.indexWhere((d) => d.businessId == businessId.trim() && d.id == dealId);
+    final idx = _deals.indexWhere(
+      (d) => d.businessId == businessId.trim() && d.id == dealId,
+    );
     if (idx < 0) return null;
     final deal = _deals[idx];
     final prevStage = deal.stage;
@@ -199,15 +210,26 @@ class EnterpriseCrmPipelineEngine {
       deal.lastNote = note.trim();
     }
 
-    if (newStage == CrmPipelineStage.won && prevStage != CrmPipelineStage.won && postWonToGeneralLedger && deal.dealValue > 0) {
+    if (newStage == CrmPipelineStage.won &&
+        prevStage != CrmPipelineStage.won &&
+        postWonToGeneralLedger &&
+        deal.dealValue > 0) {
       await EnterpriseAccountingEngine.postJournalEntry(
         businessId: businessId,
         reference: 'CRM-WON-${deal.id}',
         description: 'Closed Won Contract: ${deal.companyName}',
         postedBy: actorName,
         lines: [
-          JournalLine(accountCode: '1100', debit: deal.dealValue, memo: 'Accounts Receivable (${deal.companyName})'),
-          JournalLine(accountCode: '4000', credit: deal.dealValue, memo: 'Sales Revenue (${deal.companyName})'),
+          JournalLine(
+            accountCode: '1100',
+            debit: deal.dealValue,
+            memo: 'Accounts Receivable (${deal.companyName})',
+          ),
+          JournalLine(
+            accountCode: '4000',
+            credit: deal.dealValue,
+            memo: 'Sales Revenue (${deal.companyName})',
+          ),
         ],
       );
     }
@@ -216,7 +238,9 @@ class EnterpriseCrmPipelineEngine {
       businessId: businessId,
       actorName: actorName,
       actorRole: 'SALES',
-      action: newStage == CrmPipelineStage.won ? 'CRM_DEAL_WON' : 'CRM_STAGE_UPDATED',
+      action: newStage == CrmPipelineStage.won
+          ? 'CRM_DEAL_WON'
+          : 'CRM_STAGE_UPDATED',
       details: '${deal.companyName}: ${prevStage.label} -> ${newStage.label}',
     );
     await _persist(businessId);
@@ -249,7 +273,9 @@ class EnterpriseCrmPipelineEngine {
 
     final closedTotal = won + lost;
     final winRate = closedTotal == 0
-        ? (all.isEmpty ? 0.0 : double.parse(((won / all.length) * 100.0).toStringAsFixed(1)))
+        ? (all.isEmpty
+              ? 0.0
+              : double.parse(((won / all.length) * 100.0).toStringAsFixed(1)))
         : double.parse(((won / closedTotal) * 100.0).toStringAsFixed(1));
 
     String topSource = 'N/A';

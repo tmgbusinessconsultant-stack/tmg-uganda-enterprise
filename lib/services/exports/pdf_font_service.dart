@@ -1,4 +1,5 @@
-﻿import 'package:pdf/widgets.dart' as pw;
+import 'package:pdf/widgets.dart' as pw;
+
 import 'pdf_unicode_theme_service.dart';
 
 /// Centralized enterprise PDF font service guaranteeing Unicode NotoSans fonts

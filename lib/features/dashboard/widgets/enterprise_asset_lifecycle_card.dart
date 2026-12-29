@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../services/assets/enterprise_asset_lifecycle_engine.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class EnterpriseAssetLifecycleCard extends StatefulWidget {
   final String businessId;
@@ -18,33 +21,42 @@ class EnterpriseAssetLifecycleCard extends StatefulWidget {
       _EnterpriseAssetLifecycleCardState();
 }
 
-class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleCard> {
+class _EnterpriseAssetLifecycleCardState
+    extends State<EnterpriseAssetLifecycleCard> {
   String? _bannerMsg;
 
   @override
   Widget build(BuildContext context) {
     final summary = EnterpriseAssetLifecycleEngine.summarize(widget.businessId);
-    final assets = EnterpriseAssetLifecycleEngine.assetsForBusiness(widget.businessId);
+    final assets = EnterpriseAssetLifecycleEngine.assetsForBusiness(
+      widget.businessId,
+    );
     return Container(
       key: const Key('enterprise_asset_lifecycle_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.14)),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF0F294A).withValues(alpha: 0.14),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.precision_manufacturing_outlined, size: 18, color: Color(0xFF0F294A)),
+              const Icon(
+                Icons.precision_manufacturing_outlined,
+                size: 20,
+                color: Color(0xFF0F294A),
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'Fixed Asset Register, Depreciation & Preventive Maintenance',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F294A),
                   ),
@@ -52,7 +64,11 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
               ),
               Text(
                 'NBV: ${widget.currencyCode} ${summary.totalNetBookValue.toStringAsFixed(0)}',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.teal),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: TmgColors.positive,
+                ),
               ),
             ],
           ),
@@ -61,9 +77,21 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
             spacing: 8,
             runSpacing: 6,
             children: [
-              _chip('Assets', summary.totalAssets.toString(), const Color(0xFF0F294A)),
-              _chip('Maint. Due', summary.maintenanceDueCount.toString(), Colors.deepOrange),
-              _chip('Warranty Alerts', summary.warrantyAlertsCount.toString(), Colors.amber.shade800),
+              _chip(
+                'Assets',
+                summary.totalAssets.toString(),
+                const Color(0xFF0F294A),
+              ),
+              _chip(
+                'Maint. Due',
+                summary.maintenanceDueCount.toString(),
+                TmgColors.warning,
+              ),
+              _chip(
+                'Warranty Alerts',
+                summary.warrantyAlertsCount.toString(),
+                TmgColors.warning,
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -71,7 +99,7 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
             key: const ValueKey('register_sample_asset_btn'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF0F294A),
-              foregroundColor: Colors.white,
+              foregroundColor: TmgColors.onBrand,
             ),
             onPressed: () async {
               final ast = await EnterpriseAssetLifecycleEngine.registerAsset(
@@ -82,17 +110,25 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
                 purchaseCost: 15000,
                 salvageValue: 1500,
                 usefulLifeYears: 5,
-                warrantyExpiryUtc: DateTime.now().toUtc().add(const Duration(days: 365)),
-                nextMaintenanceUtc: DateTime.now().toUtc().add(const Duration(days: 90)),
+                warrantyExpiryUtc: DateTime.now().toUtc().add(
+                  const Duration(days: 365),
+                ),
+                nextMaintenanceUtc: DateTime.now().toUtc().add(
+                  const Duration(days: 90),
+                ),
                 registeredBy: widget.bossName,
               );
               if (!mounted) return;
               setState(() {
-                _bannerMsg = 'Registered ${ast.assetTag} (${widget.currencyCode} 15,000) & posted to GL Fixed Equipment.';
+                _bannerMsg =
+                    'Registered ${ast.assetTag} (${widget.currencyCode} 15,000) & posted to GL Fixed Equipment.';
               });
             },
-            icon: const Icon(Icons.add_business_outlined, size: 15),
-            label: const Text('Register Fixed Asset + Capitalize GL', style: TextStyle(fontSize: 11.5)),
+            icon: const Icon(Icons.add_business_outlined, size: 16),
+            label: const Text(
+              'Register Fixed Asset + Capitalize GL',
+              style: TextStyle(fontSize: 12),
+            ),
           ),
           if (assets.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -100,10 +136,13 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
               return Container(
                 key: ValueKey('asset_row_${a.id}'),
                 margin: const EdgeInsets.only(bottom: 5),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: Row(
@@ -111,23 +150,32 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
                     Expanded(
                       child: Text(
                         '${a.assetTag}: ${a.name} • NBV ${widget.currencyCode} ${a.netBookValue.toStringAsFixed(0)}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F294A),
+                        ),
                       ),
                     ),
                     TextButton(
                       key: ValueKey('depreciate_asset_btn_${a.id}'),
                       onPressed: () async {
-                        final dep = await EnterpriseAssetLifecycleEngine.runAnnualDepreciation(
-                          businessId: widget.businessId,
-                          assetId: a.id,
-                          runBy: widget.bossName,
-                        );
+                        final dep =
+                            await EnterpriseAssetLifecycleEngine.runAnnualDepreciation(
+                              businessId: widget.businessId,
+                              assetId: a.id,
+                              runBy: widget.bossName,
+                            );
                         if (!mounted) return;
                         setState(() {
-                          _bannerMsg = 'Posted ${widget.currencyCode} ${dep.toStringAsFixed(0)} depreciation for ${a.assetTag}.';
+                          _bannerMsg =
+                              'Posted ${widget.currencyCode} ${dep.toStringAsFixed(0)} depreciation for ${a.assetTag}.';
                         });
                       },
-                      child: const Text('Depreciate', style: TextStyle(fontSize: 11)),
+                      child: const Text(
+                        'Depreciate',
+                        style: TextStyle(fontSize: 11),
+                      ),
                     ),
                   ],
                 ),
@@ -141,12 +189,16 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.teal.withValues(alpha: 0.1),
+                color: TmgColors.positive.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 _bannerMsg!,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F294A)),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F294A),
+                ),
               ),
             ),
           ],
@@ -163,7 +215,14 @@ class _EnterpriseAssetLifecycleCardState extends State<EnterpriseAssetLifecycleC
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text('$label: $val', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+      child: Text(
+        '$label: $val',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
     );
   }
 }

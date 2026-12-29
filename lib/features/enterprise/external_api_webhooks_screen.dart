@@ -1,5 +1,6 @@
-﻿import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/integrations/external_api_webhook_engine.dart';
 import '../../services/offline/tmg_store.dart';
@@ -92,10 +93,10 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
-        foregroundColor: Colors.white,
+        foregroundColor: TmgColors.onBrand,
         title: const Text(
           'External API & Webhooks',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -103,25 +104,32 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
         children: [
           if (_banner != null) ...[
             Card(
-              color: Colors.amber.shade50,
+              color: TmgColors.warningSurface,
               child: ListTile(
                 dense: true,
-                leading: const Icon(Icons.info_outline, color: Colors.deepOrange),
-                title: Text(_banner!,
-                    style: const TextStyle(
-                        fontSize: 11.5, fontWeight: FontWeight.bold)),
+                leading: const Icon(
+                  Icons.info_outline,
+                  color: TmgColors.warning,
+                ),
+                title: Text(
+                  _banner!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
           ],
           Card(
-            color: Colors.amber.shade50,
+            color: TmgColors.warningSurface,
             child: const ListTile(
               dense: true,
-              leading: Icon(Icons.info_outline, color: Colors.deepOrange),
+              leading: Icon(Icons.info_outline, color: TmgColors.warning),
               title: Text(
                 'DEMO / NOT CONNECTED',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
               subtitle: Text(
                 'This screen creates local API/webhook records only. Test events are not sent to the configured URL.',
@@ -139,9 +147,10 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
                   const Text(
                     'REST API GATEWAY KEYS',
                     style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -156,12 +165,14 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: TmgColors.primaryNavy,
-                      foregroundColor: Colors.white,
+                      foregroundColor: TmgColors.onBrand,
                     ),
                     onPressed: _createKey,
-                    icon: const Icon(Icons.vpn_key, size: 15),
-                    label: const Text('Generate Scoped API Key',
-                        style: TextStyle(fontSize: 11.5)),
+                    icon: const Icon(Icons.vpn_key, size: 16),
+                    label: const Text(
+                      'Generate Scoped API Key',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                   if (keys.isNotEmpty) ...[
                     const Divider(height: 16),
@@ -169,22 +180,39 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
                       (k) => ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: Text('${k.label} • ${k.maskedKey}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 11.5)),
-                        subtitle: Text('Scope: ${k.scope}',
-                            style: const TextStyle(fontSize: 10.5)),
+                        title: Text(
+                          '${k.label} • ${k.maskedKey}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Scope: ${k.scope}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         trailing: k.isActive
                             ? TextButton(
-                                onPressed: () => setState(() =>
-                                    ExternalApiWebhookEngine.revokeApiKey(k.id)),
-                                child: const Text('Revoke',
-                                    style: TextStyle(
-                                        color: Colors.red, fontSize: 11)),
+                                onPressed: () => setState(
+                                  () => ExternalApiWebhookEngine.revokeApiKey(
+                                    k.id,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Revoke',
+                                  style: TextStyle(
+                                    color: TmgColors.negative,
+                                    fontSize: 11,
+                                  ),
+                                ),
                               )
-                            : const Text('REVOKED',
+                            : const Text(
+                                'REVOKED',
                                 style: TextStyle(
-                                    color: Colors.grey, fontSize: 10.5)),
+                                  color: TmgColors.textMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -202,9 +230,10 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
                   const Text(
                     'OUTBOUND WEBHOOK SUBSCRIPTIONS',
                     style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black54),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: TmgColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -232,18 +261,22 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: TmgColors.statusGreen,
-                          foregroundColor: Colors.white,
+                          foregroundColor: TmgColors.onBrand,
                         ),
                         onPressed: _addWebhook,
-                        icon: const Icon(Icons.webhook, size: 15),
-                        label: const Text('Register Webhook',
-                            style: TextStyle(fontSize: 11.5)),
+                        icon: const Icon(Icons.webhook, size: 16),
+                        label: const Text(
+                          'Register Webhook',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                       OutlinedButton.icon(
                         onPressed: _emitTestEvent,
-                        icon: const Icon(Icons.bolt, size: 15),
-                        label: const Text('Simulate Signed Test Event',
-                            style: TextStyle(fontSize: 11.5)),
+                        icon: const Icon(Icons.bolt, size: 16),
+                        label: const Text(
+                          'Simulate Signed Test Event',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -255,22 +288,29 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
           Text(
             'LOCAL ENDPOINT RECORDS (${endpoints.length}) & SIMULATED EVENTS (${logs.length})',
             style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black54),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: TmgColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 6),
           ...endpoints.map(
             (e) => Card(
               child: ListTile(
                 dense: true,
-                title: Text(e.targetName,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 12)),
-                subtitle: Text('${e.endpointUrl}\nTopics: ${e.subscribedTopics.length}',
-                    style: const TextStyle(fontSize: 10.5)),
+                title: Text(
+                  e.targetName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+                subtitle: Text(
+                  '${e.endpointUrl}\nTopics: ${e.subscribedTopics.length}',
+                  style: const TextStyle(fontSize: 11),
+                ),
                 trailing: const Chip(
-                  label: Text('HMAC-SHA256', style: TextStyle(fontSize: 9.5)),
+                  label: Text('HMAC-SHA256', style: TextStyle(fontSize: 11)),
                   visualDensity: VisualDensity.compact,
                 ),
               ),
@@ -280,12 +320,17 @@ class _ExternalApiWebhooksScreenState extends State<ExternalApiWebhooksScreen> {
             (d) => Card(
               child: ListTile(
                 dense: true,
-                title: Text('SIMULATED • ${d.topicKey}',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 11.5)),
+                title: Text(
+                  'SIMULATED • ${d.topicKey}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
                 subtitle: Text(
-                    'Local record ${fmt.format(d.deliveredAt)} • No HTTP request sent • Sig: ${d.signatureHex.substring(0, 14)}...',
-                    style: const TextStyle(fontSize: 10.5)),
+                  'Local record ${fmt.format(d.deliveredAt)} • No HTTP request sent • Sig: ${d.signatureHex.substring(0, 14)}...',
+                  style: const TextStyle(fontSize: 11),
+                ),
               ),
             ),
           ),

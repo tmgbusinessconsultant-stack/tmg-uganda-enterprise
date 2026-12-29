@@ -315,7 +315,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                     child: Text(
                       '3-Minute Business Setup (${_step + 1}/3)',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         fontSize: 16,
                         color: TmgColors.primaryNavy,
                       ),
@@ -326,7 +326,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
               const SizedBox(height: 12),
               LinearProgressIndicator(
                 value: (_step + 1) / 3,
-                backgroundColor: Colors.blueGrey.shade100,
+                backgroundColor: TmgColors.border,
                 color: TmgColors.statusGreen,
               ),
               const SizedBox(height: 12),
@@ -334,7 +334,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
+                    color: TmgColors.negativeSurface,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: TmgColors.statusRed),
                   ),
@@ -343,7 +343,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                     style: const TextStyle(
                       color: TmgColors.statusRed,
                       fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -423,7 +423,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                backgroundColor: const Color(0xFFF8FAFC),
+                                backgroundColor: TmgColors.background,
                               ),
                               child: Row(
                                 children: [
@@ -462,8 +462,8 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0F4FF),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.indigo.shade100),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: TmgColors.infoSurface),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,7 +481,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                         sectorCfg.subtitle,
                         style: const TextStyle(
                           fontSize: 11,
-                          color: Colors.black87,
+                          color: TmgColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -492,11 +492,11 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                             .map(
                               (kpi) => Chip(
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor: Colors.white,
+                                backgroundColor: TmgColors.surface,
                                 label: Text(
                                   kpi,
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: TmgColors.primaryNavy,
                                   ),
@@ -572,7 +572,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                               _obscureWizardPins
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                              size: 18,
+                              size: 20,
                             ),
                             tooltip: _obscureWizardPins
                                 ? 'Show PINs'
@@ -609,7 +609,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                               _obscureWizardPins
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                              size: 18,
+                              size: 20,
                             ),
                             tooltip: _obscureWizardPins
                                 ? 'Show PINs'
@@ -695,7 +695,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.green.shade50,
+                          color: TmgColors.activeSurface,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: TmgColors.statusGreen),
                         ),
@@ -717,7 +717,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                       ),
                       onPressed: _saving ? null : _verifyAndProvisionCloud,
                       icon: const Icon(Icons.verified_outlined, size: 16),
@@ -741,7 +741,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.statusGreen,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                       ),
                       onPressed: _saving
                           ? null

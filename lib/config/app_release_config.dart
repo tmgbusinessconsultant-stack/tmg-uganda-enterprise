@@ -6,8 +6,10 @@ import 'package:http/http.dart' as http;
 class AppReleaseConfig {
   static const String repoSlug =
       'tmgbusinessconsultant-stack/tmg-enterprise-releases';
-  static const String releasesBaseUrl = 'https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
-  static const String githubLatestApiUrl = 'https://api.github.com/repos/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
+  static const String releasesBaseUrl =
+      'https://github.com/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
+  static const String githubLatestApiUrl =
+      'https://api.github.com/repos/tmgbusinessconsultant-stack/tmg-enterprise-releases/releases/latest';
   static const String androidApkUrl =
       '$releasesBaseUrl/download/TMG-Enterprise-Android.apk';
   static const String windowsSetupUrl =
@@ -54,12 +56,13 @@ class AppReleaseConfig {
     if (kIsWeb) {
       final manifest = await _fetchWebManifest();
       if (manifest != null) {
-        final ver = (manifest['webVersion'] ??
-                manifest['latestVersion'] ??
-                manifest['version'] ??
-                '')
-            .toString()
-            .trim();
+        final ver =
+            (manifest['webVersion'] ??
+                    manifest['latestVersion'] ??
+                    manifest['version'] ??
+                    '')
+                .toString()
+                .trim();
         if (ver.isNotEmpty) {
           _cachedLiveWebVersion = ver;
           return ver;
@@ -91,7 +94,9 @@ class AppReleaseConfig {
         final decoded = jsonDecode(ghRes.body);
         if (decoded is Map<String, dynamic>) {
           final rawTag = (decoded['tag_name'] ?? '').toString().trim();
-          final cleanVer = rawTag.startsWith('v') ? rawTag.substring(1) : rawTag;
+          final cleanVer = rawTag.startsWith('v')
+              ? rawTag.substring(1)
+              : rawTag;
           if (cleanVer.isNotEmpty) {
             _cachedLiveInstallerVersion = cleanVer;
             return cleanVer;
@@ -103,12 +108,13 @@ class AppReleaseConfig {
     if (kIsWeb) {
       final manifest = await _fetchWebManifest();
       if (manifest != null) {
-        final ver = (manifest['latestInstallerVersion'] ??
-                manifest['windowsVersion'] ??
-                manifest['androidVersion'] ??
-                '')
-            .toString()
-            .trim();
+        final ver =
+            (manifest['latestInstallerVersion'] ??
+                    manifest['windowsVersion'] ??
+                    manifest['androidVersion'] ??
+                    '')
+                .toString()
+                .trim();
         if (ver.isNotEmpty) {
           _cachedLiveInstallerVersion = ver;
           return ver;

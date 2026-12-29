@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency_service.dart';
@@ -49,15 +49,17 @@ class MarketplaceListingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryCtaLabel = _isServiceListing ? 'Request Quote' : '+ Add to RFQ';
+    final primaryCtaLabel = _isServiceListing
+        ? 'Request Quote'
+        : '+ Add to RFQ';
     final primaryCtaIcon = _isServiceListing
         ? Icons.request_quote_rounded
         : Icons.add_shopping_cart_rounded;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
@@ -68,11 +70,11 @@ class MarketplaceListingCard extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        color: TmgColors.transparent,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onOpenStorefront,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -97,8 +99,8 @@ class MarketplaceListingCard extends StatelessWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
                                     color: TmgColors.textDark,
                                     height: 1.25,
                                   ),
@@ -130,8 +132,8 @@ class MarketplaceListingCard extends StatelessWidget {
                               Text(
                                 '${CurrencyService.format(item.price, item.currency)} / ${item.unitLabel}',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
                                   color: TmgColors.primaryNavy,
                                 ),
                               ),
@@ -142,14 +144,20 @@ class MarketplaceListingCard extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: item.isAvailable
-                                      ? TmgColors.statusGreen.withValues(alpha: 0.1)
-                                      : TmgColors.statusRed.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(6),
+                                      ? TmgColors.statusGreen.withValues(
+                                          alpha: 0.1,
+                                        )
+                                      : TmgColors.statusRed.withValues(
+                                          alpha: 0.1,
+                                        ),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  item.isAvailable ? 'In Stock' : 'Out of Stock',
+                                  item.isAvailable
+                                      ? 'In Stock'
+                                      : 'Out of Stock',
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: item.isAvailable
                                         ? TmgColors.statusGreen
@@ -180,7 +188,7 @@ class MarketplaceListingCard extends StatelessWidget {
                                   message: 'Verified TMG Seller',
                                   child: Icon(
                                     Icons.verified_rounded,
-                                    size: 15,
+                                    size: 16,
                                     color: TmgColors.statusGreen,
                                   ),
                                 ),
@@ -203,7 +211,7 @@ class MarketplaceListingCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 11.5,
+                                      fontSize: 12,
                                       color: TmgColors.textMuted,
                                     ),
                                   ),
@@ -237,14 +245,14 @@ class MarketplaceListingCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: TmgColors.primaryNavy.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     '${item.sectorLabel} • ${item.category}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: TmgColors.primaryNavy,
                     ),
@@ -260,7 +268,7 @@ class MarketplaceListingCard extends StatelessWidget {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.primaryNavy,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                         elevation: 0,
                         minimumSize: const Size(44, 38),
                         padding: const EdgeInsets.symmetric(
@@ -272,7 +280,7 @@ class MarketplaceListingCard extends StatelessWidget {
                         ),
                       ),
                       onPressed: onAddToRfq,
-                      icon: Icon(primaryCtaIcon, size: 15),
+                      icon: Icon(primaryCtaIcon, size: 16),
                       label: Text(
                         primaryCtaLabel,
                         style: const TextStyle(
@@ -284,7 +292,7 @@ class MarketplaceListingCard extends StatelessWidget {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TmgColors.statusGreen,
-                        foregroundColor: Colors.white,
+                        foregroundColor: TmgColors.onBrand,
                         elevation: 0,
                         minimumSize: const Size(44, 38),
                         padding: const EdgeInsets.symmetric(
@@ -296,7 +304,7 @@ class MarketplaceListingCard extends StatelessWidget {
                         ),
                       ),
                       onPressed: onOrderWhatsApp,
-                      icon: const Icon(Icons.chat_rounded, size: 15),
+                      icon: const Icon(Icons.chat_rounded, size: 16),
                       label: const Text(
                         'WhatsApp',
                         style: TextStyle(
@@ -319,7 +327,7 @@ class MarketplaceListingCard extends StatelessWidget {
                         ),
                       ),
                       onPressed: onShareLink,
-                      icon: const Icon(Icons.share_outlined, size: 15),
+                      icon: const Icon(Icons.share_outlined, size: 16),
                       label: const Text(
                         'Share',
                         style: TextStyle(
@@ -343,7 +351,7 @@ class MarketplaceListingCard extends StatelessWidget {
                           ),
                         ),
                         onPressed: onOpenWebsite,
-                        icon: const Icon(Icons.language_rounded, size: 15),
+                        icon: const Icon(Icons.language_rounded, size: 16),
                         label: const Text(
                           'Website',
                           style: TextStyle(

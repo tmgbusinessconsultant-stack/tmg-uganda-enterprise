@@ -106,7 +106,7 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
       builder: (ctx, scrollCtrl) => Container(
         padding: const EdgeInsets.all(16),
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: TmgColors.onBrand,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: ListView(
@@ -117,22 +117,22 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
                 const Icon(
                   Icons.business_center,
                   color: TmgColors.primaryNavy,
-                  size: 22,
+                  size: 20,
                 ),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
                     'B2B Corporate SLA & Station Licenses',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: Colors.white,
+                    foregroundColor: TmgColors.onBrand,
                   ),
                   onPressed: () => setState(() => _showForm = !_showForm),
-                  icon: Icon(_showForm ? Icons.close : Icons.add, size: 17),
+                  icon: Icon(_showForm ? Icons.close : Icons.add, size: 16),
                   label: Text(_showForm ? 'Cancel' : 'New SLA'),
                 ),
               ],
@@ -142,14 +142,14 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFA7F3D0)),
               ),
               child: Text(
                 'Active B2B Recurring Revenue (MRR): ${widget.store.formatMoney(totalMrr)}/mo - Licensed Stations: ${engine.stations.length}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   color: Color(0xFF065F46),
                 ),
               ),
@@ -157,7 +157,7 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
             if (_showForm) ...[
               const SizedBox(height: 10),
               Card(
-                color: const Color(0xFFF8FAFC),
+                color: TmgColors.background,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -217,7 +217,7 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
                                     value: t,
                                     child: Text(
                                       t,
-                                      style: TextStyle(fontSize: 12.5),
+                                      style: TextStyle(fontSize: 13),
                                     ),
                                   ),
                                 )
@@ -232,10 +232,10 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: TmgColors.statusGreen,
-                            foregroundColor: Colors.white,
+                            foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: _addContract,
-                          icon: const Icon(Icons.verified_user, size: 18),
+                          icon: const Icon(Icons.verified_user, size: 20),
                           label: const Text('Activate B2B SLA Contract'),
                         ),
                       ),
@@ -251,7 +251,7 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
                 child: Center(
                   child: Text(
                     'No B2B SLA contracts yet. Tap "New SLA" to onboard a corporate fleet or partner repair branch.',
-                    style: TextStyle(color: Colors.black54),
+                    style: TextStyle(color: TmgColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -269,19 +269,19 @@ class _B2bSlaLicensingSheetState extends State<B2bSlaLicensingSheet> {
                       '${c.clientCompany} (${c.contractId})',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
+                        fontSize: 14,
                       ),
                     ),
                     subtitle: Text(
                       '${c.slaTier} - ${c.deviceQuota} Devices - Next Billing: ${DateFormat('dd MMM yyyy').format(c.nextBillingDate)}',
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: 12),
                     ),
                     trailing: Text(
                       '${widget.store.formatMoney(c.monthlyFee)}/mo',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                         color: TmgColors.statusGreen,
-                        fontSize: 12.5,
+                        fontSize: 13,
                       ),
                     ),
                   ),

@@ -5,6 +5,8 @@ import '../../core/theme/app_theme.dart';
 import '../../models/water_billing_models.dart';
 import '../../services/offline/tmg_store.dart';
 
+import '../../widgets/tmg_messenger.dart';
+
 class WaterBillingScreen extends StatefulWidget {
   final TmgStore store;
   final String customerId;
@@ -48,8 +50,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
     super.dispose();
   }
 
-  void _snack(String msg) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  void _snack(String msg) => TmgMessenger.info(context, msg);
 
   Future<void> _payDialog(WaterBillModel bill) async {
     final amtCtrl = TextEditingController(
@@ -141,10 +142,10 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
         return Scaffold(
           appBar: AppBar(
             backgroundColor: TmgColors.primaryNavy,
-            foregroundColor: Colors.white,
+            foregroundColor: TmgColors.onBrand,
             title: Text(
               'Billing - ${c.fullName}',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
           body: ListView(
@@ -159,7 +160,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                       const Text(
                         'TARIFF',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           color: TmgColors.primaryNavy,
                         ),
                       ),
@@ -168,7 +169,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                         tariff == null
                             ? 'No active tariff - set one below'
                             : 'Active: ${tariff.pricePerUnit.toStringAsFixed(0)} ${tariff.currencyCode} / m3  (v${tariff.version})',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 8),
                       LayoutBuilder(
@@ -253,14 +254,14 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                           children: [
                             const Text(
                               'Total Outstanding',
-                              style: TextStyle(fontWeight: FontWeight.w900),
+                              style: TextStyle(fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               amountText,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 20,
                               ),
                             ),
                           ],
@@ -272,7 +273,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                           const Flexible(
                             child: Text(
                               'Total Outstanding',
-                              style: TextStyle(fontWeight: FontWeight.w900),
+                              style: TextStyle(fontWeight: FontWeight.w800),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -281,7 +282,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                               amountText,
                               textAlign: TextAlign.end,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 16,
                               ),
                             ),
@@ -302,7 +303,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                       const Text(
                         'NEW READING',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           color: TmgColors.primaryNavy,
                         ),
                       ),
@@ -398,7 +399,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
               const Text(
                 'READINGS',
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   color: TmgColors.primaryNavy,
                 ),
               ),
@@ -415,7 +416,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                   child: ListTile(
                     title: Text(
                       '${r.billingPeriod} - ${r.consumption.toStringAsFixed(2)} m3',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
                       'Prev ${r.previousReading.toStringAsFixed(2)} -> Curr ${r.currentReading.toStringAsFixed(2)}\nStatus: ${r.status.name}',
@@ -428,7 +429,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                               IconButton(
                                 icon: const Icon(
                                   Icons.check,
-                                  color: Colors.green,
+                                  color: TmgColors.positive,
                                 ),
                                 onPressed: () {
                                   final err = widget.store.approveWaterReading(
@@ -440,7 +441,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                               IconButton(
                                 icon: const Icon(
                                   Icons.close,
-                                  color: Colors.red,
+                                  color: TmgColors.negative,
                                 ),
                                 onPressed: () {
                                   final err = widget.store.rejectWaterReading(
@@ -470,7 +471,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
               const Text(
                 'BILLS',
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   color: TmgColors.primaryNavy,
                 ),
               ),
@@ -489,7 +490,7 @@ class _WaterBillingScreenState extends State<WaterBillingScreen> {
                   child: ListTile(
                     title: Text(
                       '${b.billNumber} - ${b.totalAmount.toStringAsFixed(0)} ${b.currencyCode}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
                       'Consumption ${b.consumption.toStringAsFixed(2)} m3 @ ${b.tariffPerUnit.toStringAsFixed(0)} + Arrears ${b.arrearsCarriedForward.toStringAsFixed(0)}\nPaid ${b.amountPaid.toStringAsFixed(0)} - Due ${b.balanceDue.toStringAsFixed(0)}\nStatus: ${b.status.name} - ${DateFormat('dd MMM yyyy').format(b.createdAt)}',

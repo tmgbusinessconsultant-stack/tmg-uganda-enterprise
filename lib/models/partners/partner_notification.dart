@@ -36,16 +36,16 @@ class PartnerNotification {
   }
 
   Map<String, dynamic> toJson() => {
-        'notificationId': notificationId,
-        'recipientId': recipientId,
-        'recipientRole': recipientRole,
-        'jobId': jobId,
-        'type': type,
-        'title': title,
-        'body': body,
-        'isRead': isRead,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'notificationId': notificationId,
+    'recipientId': recipientId,
+    'recipientRole': recipientRole,
+    'jobId': jobId,
+    'type': type,
+    'title': title,
+    'body': body,
+    'isRead': isRead,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory PartnerNotification.fromJson(Map<String, dynamic> json) {
     return PartnerNotification(
@@ -57,7 +57,9 @@ class PartnerNotification {
       title: (json['title'] ?? '').toString(),
       body: (json['body'] ?? '').toString(),
       isRead: (json['isRead'] as bool?) ?? false,
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 }

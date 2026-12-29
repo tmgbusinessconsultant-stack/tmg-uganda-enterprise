@@ -1,9 +1,12 @@
-﻿import '../../core/utils/id_generator.dart';
+import '../../core/utils/id_generator.dart';
 import '../offline/tmg_store.dart';
 import 'audit_log_service.dart';
 
 enum SsoIdentityProvider {
-  microsoftEntraId('Microsoft Entra ID (Azure AD)', 'OIDC / SAML 2.0 Tenant Federation'),
+  microsoftEntraId(
+    'Microsoft Entra ID (Azure AD)',
+    'OIDC / SAML 2.0 Tenant Federation',
+  ),
   googleWorkspace('Google Workspace', 'OAuth 2.0 / OIDC Cloud Identity'),
   corporateOidc('Corporate Okta / OIDC', 'Enterprise Custom Identity Provider');
 
@@ -93,7 +96,8 @@ class EnterpriseSsoEngine {
       requireMfa: requireMfa,
     );
     _policies.removeWhere(
-        (p) => p.businessId == biz.id && p.domain == cleanDomain);
+      (p) => p.businessId == biz.id && p.domain == cleanDomain,
+    );
     _policies.insert(0, policy);
 
     await AuditLogService.record(
@@ -147,11 +151,13 @@ class EnterpriseSsoEngine {
 
     final localPart = parts.first;
     final emailDomain = parts.last;
-    final bizPolicies =
-        _policies.where((p) => p.businessId == biz.id && p.isActive).toList();
+    final bizPolicies = _policies
+        .where((p) => p.businessId == biz.id && p.isActive)
+        .toList();
 
-    final matched =
-        bizPolicies.where((p) => p.domain == emailDomain).firstOrNull;
+    final matched = bizPolicies
+        .where((p) => p.domain == emailDomain)
+        .firstOrNull;
 
     if (matched == null) {
       final strictActive = bizPolicies.any((p) => p.enforceStrictDomain);
@@ -190,8 +196,10 @@ class EnterpriseSsoEngine {
       return outcome;
     }
 
-    final provisionedRole =
-        _resolveProvisionedRole(localPart, matched.defaultRole);
+    final provisionedRole = _resolveProvisionedRole(
+      localPart,
+      matched.defaultRole,
+    );
     final outcome = SsoProvisionedSession(
       allowed: true,
       email: normalized,

@@ -9,16 +9,13 @@ enum DocumentReleaseDecision {
 }
 
 class DocumentReleaseGate {
-  static const int minimumClientReadyScore = 85;
-
   static DocumentReleaseDecision evaluate(DocumentQualityScore score) {
-    if (score.hasCriticalDefect || score.overallScore < minimumClientReadyScore) {
+    if (score.hasCriticalDefect || score.overallScore < score.threshold) {
       return DocumentReleaseDecision.draftOnly;
     }
     return DocumentReleaseDecision.clientReady;
   }
 
-  static bool isClientReady(DocumentQualityScore score) {
-    return evaluate(score) == DocumentReleaseDecision.clientReady;
-  }
+  static bool isClientReady(DocumentQualityScore score) =>
+      evaluate(score) == DocumentReleaseDecision.clientReady;
 }

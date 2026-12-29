@@ -1,4 +1,4 @@
-﻿import '../../../services/offline/tmg_store.dart';
+import '../../../services/offline/tmg_store.dart';
 
 enum DocumentPermission {
   viewDocuments,
@@ -31,7 +31,8 @@ class TmgUserContext {
     required Set<DocumentPermission> permissions,
   }) : _permissions = Set<DocumentPermission>.unmodifiable(permissions);
 
-  bool hasPermission(DocumentPermission permission) => _permissions.contains(permission);
+  bool hasPermission(DocumentPermission permission) =>
+      _permissions.contains(permission);
 
   bool get isPlatformWide => roleCode == 'ADMIN';
 
@@ -45,31 +46,30 @@ class TmgUserContext {
     final Set<DocumentPermission> perms = switch (role) {
       'ADMIN' => Set<DocumentPermission>.from(DocumentPermission.values),
       'BOSS' => {
-          DocumentPermission.viewDocuments,
-          DocumentPermission.createDocuments,
-          DocumentPermission.editDocuments,
-          DocumentPermission.deleteDocuments,
-          DocumentPermission.shareDocuments,
-          DocumentPermission.exportDocuments,
-          DocumentPermission.approveDocuments,
-          DocumentPermission.manageTemplates,
-          DocumentPermission.manageVault,
-          DocumentPermission.globalSearch,
-        },
+        DocumentPermission.viewDocuments,
+        DocumentPermission.createDocuments,
+        DocumentPermission.editDocuments,
+        DocumentPermission.deleteDocuments,
+        DocumentPermission.shareDocuments,
+        DocumentPermission.exportDocuments,
+        DocumentPermission.approveDocuments,
+        DocumentPermission.manageTemplates,
+        DocumentPermission.manageVault,
+        DocumentPermission.globalSearch,
+      },
       'SUPERVISOR' => {
-          DocumentPermission.viewDocuments,
-          DocumentPermission.createDocuments,
-          DocumentPermission.editDocuments,
-          DocumentPermission.exportDocuments,
-          DocumentPermission.globalSearch,
-        },
-      _ => {
-          DocumentPermission.viewDocuments,
-        },
+        DocumentPermission.viewDocuments,
+        DocumentPermission.createDocuments,
+        DocumentPermission.editDocuments,
+        DocumentPermission.exportDocuments,
+        DocumentPermission.globalSearch,
+      },
+      _ => {DocumentPermission.viewDocuments},
     };
 
     return TmgUserContext(
-      userId: '${biz.id}_${role}_${actorName.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
+      userId:
+          '${biz.id}_${role}_${actorName.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
       userName: actorName,
       roleCode: role,
       businessId: biz.id,
@@ -78,4 +78,3 @@ class TmgUserContext {
     );
   }
 }
-

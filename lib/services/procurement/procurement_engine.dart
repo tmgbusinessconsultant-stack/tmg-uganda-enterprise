@@ -1,4 +1,4 @@
-﻿import '../../core/constants/bos_architecture.dart';
+import '../../core/constants/bos_architecture.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
@@ -56,30 +56,32 @@ class ProcurementRequisition {
     this.rejectionReason,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  double get totalAmount => items.fold<double>(0, (sum, item) => sum + item.lineTotal);
+  double get totalAmount =>
+      items.fold<double>(0, (sum, item) => sum + item.lineTotal);
   double get balanceDue => (totalAmount - amountPaid).clamp(0, double.infinity);
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'businessId': businessId,
-        'branchId': branchId,
-        'requestedBy': requestedBy,
-        'supplierId': supplierId,
-        'supplierName': supplierName,
-        'currencyCode': currencyCode,
-        'items': items.map((i) => i.toMap()).toList(),
-        'notes': notes,
-        'createdAt': createdAt.toIso8601String(),
-        'stage': stage.name,
-        'approvedBy': approvedBy,
-        'approvedAt': approvedAt?.toIso8601String(),
-        'linkedOrderId': linkedOrderId,
-        'supplierInvoiceRef': supplierInvoiceRef,
-        'amountPaid': amountPaid,
-        'rejectionReason': rejectionReason,
-      };
+    'id': id,
+    'businessId': businessId,
+    'branchId': branchId,
+    'requestedBy': requestedBy,
+    'supplierId': supplierId,
+    'supplierName': supplierName,
+    'currencyCode': currencyCode,
+    'items': items.map((i) => i.toMap()).toList(),
+    'notes': notes,
+    'createdAt': createdAt.toIso8601String(),
+    'stage': stage.name,
+    'approvedBy': approvedBy,
+    'approvedAt': approvedAt?.toIso8601String(),
+    'linkedOrderId': linkedOrderId,
+    'supplierInvoiceRef': supplierInvoiceRef,
+    'amountPaid': amountPaid,
+    'rejectionReason': rejectionReason,
+  };
 
-  factory ProcurementRequisition.fromMap(Map<String, dynamic> m) => ProcurementRequisition(
+  factory ProcurementRequisition.fromMap(Map<String, dynamic> m) =>
+      ProcurementRequisition(
         id: m['id'] as String,
         businessId: m['businessId'] as String,
         branchId: m['branchId'] as String,
@@ -91,13 +93,17 @@ class ProcurementRequisition {
             .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e as Map)))
             .toList(),
         notes: (m['notes'] as String?) ?? '',
-        createdAt: m['createdAt'] != null ? DateTime.tryParse(m['createdAt'] as String) : null,
+        createdAt: m['createdAt'] != null
+            ? DateTime.tryParse(m['createdAt'] as String)
+            : null,
         stage: ProcurementStage.values.firstWhere(
           (e) => e.name == m['stage'],
           orElse: () => ProcurementStage.pendingApproval,
         ),
         approvedBy: m['approvedBy'] as String?,
-        approvedAt: m['approvedAt'] != null ? DateTime.tryParse(m['approvedAt'] as String) : null,
+        approvedAt: m['approvedAt'] != null
+            ? DateTime.tryParse(m['approvedAt'] as String)
+            : null,
         linkedOrderId: m['linkedOrderId'] as String?,
         supplierInvoiceRef: m['supplierInvoiceRef'] as String?,
         amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
@@ -108,7 +114,9 @@ class ProcurementRequisition {
 class ProcurementEngine {
   static final List<ProcurementRequisition> _requisitions = [];
 
-  static List<ProcurementRequisition> requisitionsForBusiness(String businessId) =>
+  static List<ProcurementRequisition> requisitionsForBusiness(
+    String businessId,
+  ) =>
       _requisitions.where((r) => r.businessId == businessId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
@@ -139,13 +147,17 @@ class ProcurementEngine {
       id: IdGenerator.next('PR'),
       businessId: biz.id,
       branchId: branchId,
-      requestedBy: store.loggedInUserName.isNotEmpty ? store.loggedInUserName : biz.bossName,
+      requestedBy: store.loggedInUserName.isNotEmpty
+          ? store.loggedInUserName
+          : biz.bossName,
       supplierId: supplierId,
       supplierName: resolvedSupplierName,
       currencyCode: biz.currencyCode,
       items: List<OrderItem>.from(items),
       notes: notes.trim(),
-      stage: needsApproval ? ProcurementStage.pendingApproval : ProcurementStage.approved,
+      stage: needsApproval
+          ? ProcurementStage.pendingApproval
+          : ProcurementStage.approved,
       approvedBy: needsApproval ? null : biz.bossName,
       approvedAt: needsApproval ? null : DateTime.now(),
     );
@@ -159,7 +171,8 @@ class ProcurementEngine {
       title: needsApproval
           ? 'Approval Needed: ${req.id} (${CurrencyService.format(estTotal, biz.currencyCode)})'
           : 'Purchase Request ${req.id} Created',
-      body: 'Supplier: $resolvedSupplierName • ${items.length} line item(s) • Pillar: ${BosGovernanceGuard.pillarForRoute('procurement_engine').name}',
+      body:
+          'Supplier: $resolvedSupplierName • ${items.length} line item(s) • Pillar: ${BosGovernanceGuard.pillarForRoute('procurement_engine').name}',
     );
     return req;
   }
@@ -198,7 +211,8 @@ class ProcurementEngine {
     if (req.stage != ProcurementStage.approved) return null;
 
     final biz = store.activeBusiness;
-    final branchName = biz.branches
+    final branchName =
+        biz.branches
             .where((b) => b.id == req.branchId)
             .map((b) => b.name)
             .firstOrNull ??
@@ -217,7 +231,9 @@ class ProcurementEngine {
       currencyCode: req.currencyCode,
       currencySymbol: symbol,
       items: List<OrderItem>.from(req.items),
-      note: req.notes.isEmpty ? 'Issued from ${req.id}' : '${req.notes} (${req.id})',
+      note: req.notes.isEmpty
+          ? 'Issued from ${req.id}'
+          : '${req.notes} (${req.id})',
       neededBy: neededBy ?? now.add(const Duration(days: 2)),
       paymentMethod: paymentMethod,
       status: SupplierOrderStatus.pending,
@@ -238,9 +254,15 @@ class ProcurementEngine {
 
     store.queueNotificationOutbox(
       channel: 'WHATSAPP',
-      recipient: store.allSuppliers.where((s) => s.id == req.supplierId).map((s) => s.phone).firstOrNull ?? biz.phone,
+      recipient:
+          store.allSuppliers
+              .where((s) => s.id == req.supplierId)
+              .map((s) => s.phone)
+              .firstOrNull ??
+          biz.phone,
       title: 'Purchase Order $poId Issued',
-      body: 'PO $poId from ${biz.bossName} ($branchName): ${req.items.length} item(s), Total ${CurrencyService.format(req.totalAmount, req.currencyCode)}.',
+      body:
+          'PO $poId from ${biz.bossName} ($branchName): ${req.items.length} item(s), Total ${CurrencyService.format(req.totalAmount, req.currencyCode)}.',
     );
     return order;
   }
@@ -258,7 +280,8 @@ class ProcurementEngine {
     }
 
     final biz = store.activeBusiness;
-    final cfg = BusinessTypeConfig.configs[biz.businessType] ??
+    final cfg =
+        BusinessTypeConfig.configs[biz.businessType] ??
         BusinessTypeConfig.configs[BusinessType.retail]!;
 
     for (final line in req.items) {
@@ -288,7 +311,9 @@ class ProcurementEngine {
       }
     }
     if (req.linkedOrderId != null) {
-      final orderIdx = store.allSupplierOrders.indexWhere((o) => o.id == req.linkedOrderId);
+      final orderIdx = store.allSupplierOrders.indexWhere(
+        (o) => o.id == req.linkedOrderId,
+      );
       if (orderIdx != -1) {
         final existingOrder = store.allSupplierOrders[orderIdx];
         store.allSupplierOrders[orderIdx] = existingOrder.copyWith(
@@ -304,12 +329,16 @@ class ProcurementEngine {
     AuditLogService.record(
       businessId: biz.id,
       actorRole: store.currentUserRole ?? 'BOSS',
-      actorName: store.loggedInUserName.isEmpty ? biz.bossName : store.loggedInUserName,
+      actorName: store.loggedInUserName.isEmpty
+          ? biz.bossName
+          : store.loggedInUserName,
       action: 'PROCUREMENT_DELIVERY_RECEIVED',
-      details: 'Received ${req.items.length} line(s) for ${req.linkedOrderId} (Invoice ${req.supplierInvoiceRef}) & updated stock.',
+      details:
+          'Received ${req.items.length} line(s) for ${req.linkedOrderId} (Invoice ${req.supplierInvoiceRef}) & updated stock.',
     );
     return null;
   }
+
   static String? settleSupplierInvoice({
     required TmgStore store,
     required String requisitionId,

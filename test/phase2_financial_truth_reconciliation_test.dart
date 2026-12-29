@@ -233,10 +233,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('TOTAL SALES'), findsOneWidget);
-      expect(find.text('OPERATING PROFIT'), findsOneWidget);
+      expect(find.text('SALES \u00B7 30D'), findsOneWidget);
+      expect(find.text('PROFIT BEFORE COGS \u00B7 30D'), findsOneWidget);
+      expect(find.textContaining('No POS cost data'), findsOneWidget);
       expect(find.text(store.formatMoney(50000)), findsWidgets);
       expect(find.text(store.formatMoney(35000)), findsWidgets);
     },
   );
+  test('Demo seed receipts: COGS present and sales fully reconciled', () {
+    final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
+    final summary = store.reconciledFinancials();
+    expect(summary.netSales, 46300);
+    expect(summary.posReceiptsNetSales, 46300);
+    expect(summary.salesReconciliationDelta, closeTo(0, 0.01));
+    expect(summary.isSalesReconciled, isTrue);
+    expect(summary.hasCogsData, isTrue);
+    expect(summary.cogs, greaterThan(0));
+    expect(summary.cogs, lessThan(summary.netSales));
+    expect(
+      summary.operatingProfit,
+      closeTo(
+        summary.netSales - summary.cogs - summary.totalOperatingExpenses,
+        0.01,
+      ),
+    );
+  });
 }

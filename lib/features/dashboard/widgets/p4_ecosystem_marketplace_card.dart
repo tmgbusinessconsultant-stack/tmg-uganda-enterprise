@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../services/integrations/enterprise_api_integration_hub.dart';
 import '../../../services/platform_core/p4_ecosystem_marketplace_engine.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class P4EcosystemMarketplaceCard extends StatefulWidget {
   final String businessId;
@@ -61,7 +64,8 @@ class _P4EcosystemMarketplaceCardState
       );
       if (!mounted) return;
       setState(() {
-        _statusMessage = 'Certified & published "${app.name}" after 4-pillar evidence verification.';
+        _statusMessage =
+            'Certified & published "${app.name}" after 4-pillar evidence verification.';
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -91,28 +95,36 @@ class _P4EcosystemMarketplaceCardState
   @override
   Widget build(BuildContext context) {
     final catalog = P4EcosystemMarketplaceEngine.publishedCatalog();
-    final installed = P4EcosystemMarketplaceEngine.installationsForBusiness(widget.businessId);
+    final installed = P4EcosystemMarketplaceEngine.installationsForBusiness(
+      widget.businessId,
+    );
     final installedIds = installed.map((i) => i.appId).toSet();
     return Container(
       key: const Key('p4_ecosystem_marketplace_card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF0F294A).withValues(alpha: 0.16)),
+        color: TmgColors.onBrand,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF0F294A).withValues(alpha: 0.16),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.extension_outlined, size: 18, color: Color(0xFF0F294A)),
+              const Icon(
+                Icons.extension_outlined,
+                size: 20,
+                color: Color(0xFF0F294A),
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'P4 Partner Ecosystem Marketplace & Connector Certification',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F294A),
                   ),
@@ -131,7 +143,7 @@ class _P4EcosystemMarketplaceCardState
           const SizedBox(height: 6),
           const Text(
             'Connectors publish only after E2E integration, security, reconciliation, and operational evidence verification. Installing provisions scoped API keys and signed webhooks.',
-            style: TextStyle(fontSize: 11.5, color: Colors.black87),
+            style: TextStyle(fontSize: 12, color: TmgColors.textPrimary),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -142,7 +154,10 @@ class _P4EcosystemMarketplaceCardState
                 key: const Key('p4_certify_connector_btn'),
                 onPressed: _busy ? null : _certifySampleConnector,
                 icon: const Icon(Icons.verified_outlined, size: 16),
-                label: const Text('Certify & Publish Verified Connector', style: TextStyle(fontSize: 11.5)),
+                label: const Text(
+                  'Certify & Publish Verified Connector',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -154,8 +169,8 @@ class _P4EcosystemMarketplaceCardState
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.black12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: TmgColors.border),
                 ),
                 child: Row(
                   children: [
@@ -165,11 +180,17 @@ class _P4EcosystemMarketplaceCardState
                         children: [
                           Text(
                             '${app.name} (v${app.version})',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           Text(
                             'Category: ${app.category} \u2022 \$${app.monthlyPriceUsd.toStringAsFixed(0)}/mo \u2022 Evidence: ${app.evidence.evidenceReferenceId}',
-                            style: const TextStyle(fontSize: 11, color: Colors.black54),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: TmgColors.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -177,13 +198,22 @@ class _P4EcosystemMarketplaceCardState
                     const SizedBox(width: 8),
                     if (installedIds.contains(app.appId))
                       const Chip(
-                        label: Text('INSTALLED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                        label: Text(
+                          'INSTALLED',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       )
                     else
                       OutlinedButton(
                         key: Key('p4_install${app.appId}'),
                         onPressed: _busy ? null : () => _installApp(app),
-                        child: const Text('Install App', style: TextStyle(fontSize: 11.5)),
+                        child: const Text(
+                          'Install App',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                   ],
                 ),
@@ -193,7 +223,11 @@ class _P4EcosystemMarketplaceCardState
             const SizedBox(height: 6),
             Text(
               _statusMessage!,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF16A34A),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ],
