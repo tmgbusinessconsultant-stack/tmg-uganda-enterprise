@@ -894,3 +894,58 @@ class ServiceJobModel {
     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
   );
 }
+
+class QuotationModel {
+  final String id;
+  final String businessId;
+  final String quoteNo;
+  final String customerName;
+  final String customerPhone;
+  final String itemsText;
+  final double total;
+  double depositPaid;
+  String status;
+  final String validUntil;
+  final DateTime createdAt;
+  QuotationModel({
+    required this.id,
+    this.businessId = '',
+    this.quoteNo = '',
+    required this.customerName,
+    this.customerPhone = '',
+    this.itemsText = '',
+    this.total = 0,
+    this.depositPaid = 0,
+    this.status = 'draft',
+    this.validUntil = '',
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+  double get balance => total - depositPaid;
+  bool get isOpen => status == 'draft' || status == 'sent';
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'quoteNo': quoteNo,
+    'customerName': customerName,
+    'customerPhone': customerPhone,
+    'itemsText': itemsText,
+    'total': total,
+    'depositPaid': depositPaid,
+    'status': status,
+    'validUntil': validUntil,
+    'createdAt': createdAt.toIso8601String(),
+  };
+  factory QuotationModel.fromMap(Map<String, dynamic> m) => QuotationModel(
+    id: m['id']?.toString() ?? '',
+    businessId: m['businessId']?.toString() ?? '',
+    quoteNo: m['quoteNo']?.toString() ?? '',
+    customerName: m['customerName']?.toString() ?? '',
+    customerPhone: m['customerPhone']?.toString() ?? '',
+    itemsText: m['itemsText']?.toString() ?? '',
+    total: (m['total'] as num?)?.toDouble() ?? 0,
+    depositPaid: (m['depositPaid'] as num?)?.toDouble() ?? 0,
+    status: m['status']?.toString() ?? 'draft',
+    validUntil: m['validUntil']?.toString() ?? '',
+    createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  );
+}

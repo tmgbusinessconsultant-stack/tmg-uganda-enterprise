@@ -1926,6 +1926,7 @@ class TmgStore extends ChangeNotifier {
   final List<FleetVehicleModel> allFleetVehicles = [];
   final List<TripModel> allTrips = [];
   final List<ServiceJobModel> allServiceJobs = [];
+  final List<QuotationModel> allQuotations = [];
   int _receiptCounter = 0;
 
   List<PosReceiptModel> get receipts =>
@@ -2004,6 +2005,9 @@ class TmgStore extends ChangeNotifier {
       allSchoolStudents.where((s) => s.businessId == activeBusinessId).toList();
   List<FuelPumpModel> get fuelPumps =>
       allFuelPumps.where((e) => e.businessId == activeBusinessId).toList();
+  List<QuotationModel> get quotations =>
+      allQuotations.where((e) => e.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   List<ServiceJobModel> get serviceJobs =>
       allServiceJobs.where((e) => e.businessId == activeBusinessId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -5847,6 +5851,59 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
+  String? addQuotation({
+    required String customerName,
+    String customerPhone = '',
+    String itemsText = '',
+    double total = 0,
+    double depositPaid = 0,
+    String validUntil = '',
+  }) {
+    if (customerName.trim().isEmpty) return 'Customer required.';
+    if (total <= 0) return 'Enter quote total.';
+    final no = 'QT-${(quotations.length + 1).toString().padLeft(3, '0')}';
+    allQuotations.add(
+      QuotationModel(
+        id: 'qt_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        quoteNo: no,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        itemsText: itemsText.trim(),
+        total: total,
+        depositPaid: depositPaid > total ? total : depositPaid,
+        validUntil: validUntil.trim(),
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? updateQuotation(
+    String quoteId, {
+    String? status,
+    double? addDeposit,
+  }) {
+    final idx = allQuotations.indexWhere(
+      (e) => e.id == quoteId && e.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Quotation not found.';
+    final q = allQuotations[idx];
+    if (addDeposit != null && addDeposit > 0) {
+      if (addDeposit > q.balance + 0.01) {
+        return 'Deposit exceeds balance ${formatMoney(q.balance)}.';
+      }
+      q.depositPaid += addDeposit;
+    }
+    if (status != null) q.status = status;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
   void createRestaurantOrder({
     required String orderType,
     required String tableOrCustomer,
@@ -7870,6 +7927,16 @@ class TmgStore extends ChangeNotifier {
         ..addAll(
           rawJobs.map(
             (e) => ServiceJobModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawQuotes = _box!.get('quotations_v4') as List?;
+    if (rawQuotes != null) {
+      allQuotations
+        ..clear()
+        ..addAll(
+          rawQuotes.map(
+            (e) => QuotationModel.fromMap(Map<String, dynamic>.from(e as Map)),
           ),
         );
     }
