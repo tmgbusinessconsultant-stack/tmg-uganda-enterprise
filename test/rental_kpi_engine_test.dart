@@ -54,5 +54,10 @@ void main() {
     );
     expect(k2.collectedThisMonth, 50);
     expect(k2.economicOccupancy, 0.5);
+    expect(k2.unitsPaidThisMonth, 1);
+    expect(k2.monthCollectionOfRoll, 0.5);
+    expect(k.vacantUnits, 1);
+    expect(k.topArrearsShare, 1.0);
+    expect(k.prepaid, 0);
   });
 }

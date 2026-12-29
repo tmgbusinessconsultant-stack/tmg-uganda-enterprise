@@ -12,6 +12,8 @@ class RentalKpis {
       arrearsMonths,
       collectedThisMonth;
   final int units, occupied, unitsInArrears;
+  final int vacantUnits, unitsPaidThisMonth;
+  final double topArrearsShare, prepaid, monthCollectionOfRoll;
   const RentalKpis({
     required this.occupancy,
     required this.collectionRate,
@@ -26,6 +28,11 @@ class RentalKpis {
     this.arrearsMonths = 0,
     this.collectedThisMonth = 0,
     this.unitsInArrears = 0,
+    this.vacantUnits = 0,
+    this.unitsPaidThisMonth = 0,
+    this.topArrearsShare = 0,
+    this.prepaid = 0,
+    this.monthCollectionOfRoll = 0,
   });
 }
 
@@ -44,6 +51,10 @@ class RentalKpiEngine {
         .where((e) => e.isOccupied)
         .fold<double>(0, (s, e) => s + e.monthlyRentUGX);
     final n = now ?? DateTime.now();
+    final topArrears = u.fold<double>(
+      0,
+      (m, e) => e.arrearsUGX > m ? e.arrearsUGX : m,
+    );
     final monthPaid = payments
         .where((e) => e.paidAt.year == n.year && e.paidAt.month == n.month)
         .fold<double>(0, (s, e) => s + e.amountUGX);
@@ -66,6 +77,17 @@ class RentalKpiEngine {
       arrearsMonths: roll <= 0 ? 0 : arrears / roll,
       collectedThisMonth: monthPaid,
       unitsInArrears: u.where((e) => e.arrearsUGX > 0.01).length,
+      vacantUnits: u.length - occ,
+      unitsPaidThisMonth: payments
+          .where((e) => e.paidAt.year == n.year && e.paidAt.month == n.month)
+          .map((e) => e.unitId)
+          .toSet()
+          .length,
+      topArrearsShare: arrears <= 0 ? 0 : topArrears / arrears,
+      prepaid: u
+          .where((e) => e.totalPaidUGX > e.totalBilledUGX)
+          .fold(0, (s, e) => s + e.totalPaidUGX - e.totalBilledUGX),
+      monthCollectionOfRoll: roll <= 0 ? 0 : monthPaid / roll,
     );
   }
 }

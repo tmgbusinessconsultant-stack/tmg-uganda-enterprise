@@ -1002,7 +1002,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'OCCUPANCY RATE',
                                       value: pc(rk3.occupancy),
                                       deltaLabel:
-                                          '${rk3.occupied}/${rk3.units} units \u00B7 Collection ${pc(rk3.collectionRate)} \u00B7 Arrears ${pc(rk3.arrearsRate)} (${rk3.arrearsMonths.toStringAsFixed(1)} mo, ${rk3.unitsInArrears} units) \u00B7 Vacancy loss ${rk3.vacancyLoss.toStringAsFixed(0)}/mo',
+                                          '${rk3.occupied}/${rk3.units} units \u00B7 Collection ${pc(rk3.collectionRate)} \u00B7 Arrears ${pc(rk3.arrearsRate)} (${rk3.arrearsMonths.toStringAsFixed(1)} mo, ${rk3.unitsInArrears} units) \u00B7 Vacancy loss ${rk3.vacancyLoss.toStringAsFixed(0)}/mo \u00B7 This month ${pc(rk3.monthCollectionOfRoll)} of roll (${rk3.unitsPaidThisMonth} paid)${rk3.topArrearsShare <= 0.5 ? '' : ' \u00B7 Top arrears ${pc(rk3.topArrearsShare)}'}',
                                       deltaGood: rk3.occupancy >= 0.9,
                                       valueColor: rk3.occupancy >= 0.9
                                           ? TmgColors.positive
