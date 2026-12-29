@@ -989,6 +989,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   () {
                                     final rk3 = RentalKpiEngine.compute(
                                       widget.store.rentalUnits,
+                                      payments: widget.store.rentPayments,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -996,7 +997,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'OCCUPANCY RATE',
                                       value: pc(rk3.occupancy),
                                       deltaLabel:
-                                          '${rk3.occupied}/${rk3.units} units \u00B7 Collection ${pc(rk3.collectionRate)} \u00B7 Arrears ${pc(rk3.arrearsRate)}',
+                                          '${rk3.occupied}/${rk3.units} units \u00B7 Collection ${pc(rk3.collectionRate)} \u00B7 Arrears ${pc(rk3.arrearsRate)} (${rk3.arrearsMonths.toStringAsFixed(1)} mo, ${rk3.unitsInArrears} units) \u00B7 Vacancy loss ${rk3.vacancyLoss.toStringAsFixed(0)}/mo',
                                       deltaGood: rk3.occupancy >= 0.9,
                                       valueColor: rk3.occupancy >= 0.9
                                           ? TmgColors.positive
