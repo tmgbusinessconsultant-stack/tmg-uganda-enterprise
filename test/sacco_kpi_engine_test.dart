@@ -40,5 +40,12 @@ void main() {
     expect(k.par30, 0.1);
     expect(k.loanToDeposit, 1.0);
     expect(k.liquidity, closeTo(0.2, 1e-9));
+    expect(k.par1, 0.1);
+    expect(k.par90, 0);
+    expect(k.overdueLoans, 1);
+    expect(k.activeBorrowers, 1);
+    expect(k.topBorrowerShare, 1.0);
+    expect(k.savingsPerMember, 1000);
+    expect(k.dueCollectionRate, 0);
   });
 }
