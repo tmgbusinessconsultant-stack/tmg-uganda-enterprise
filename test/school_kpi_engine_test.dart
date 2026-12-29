@@ -36,5 +36,9 @@ void main() {
     expect(k2.collectionRate, closeTo(90 / 160, 1e-9));
     expect(k2.staleArrears, 70);
     expect(k2.defaulters, 1);
+    expect(k2.inactiveArrears, 100);
+    expect(k2.bursaryShare, closeTo(40 / 200, 1e-9));
+    expect(k2.largestClass, 2);
+    expect(k.zeroPaid, 0);
   });
 }
