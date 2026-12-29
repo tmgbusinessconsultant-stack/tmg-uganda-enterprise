@@ -34,3 +34,5 @@ checked off with date. Nothing relies on memory.
 - [ ] Industry gating audit: signup-selected industry only on dashboard/visual/modules, config-gated tools, tenant can change industry, no all-industry display; then research per-industry gaps vs production SaaS (Shopify/Square/SAP/Odoo) before building missing screens
 
 - [x] RetailKpiEngine: stockout rate, sell-through, GMROI, turnover (docs/industries/retail.md)
+
+- [ ] Water: capture produced/bulk-meter volume per zone-period so NRW computes; wire WaterKpiEngine card water-only
