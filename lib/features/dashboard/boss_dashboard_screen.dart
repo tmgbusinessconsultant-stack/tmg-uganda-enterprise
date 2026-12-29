@@ -1095,9 +1095,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
                           const SizedBox(height: 12),
-                          const SizedBox(height: 10),
                           const Text(
                             'ACTION REQUIRED TODAY',
                             style: TextStyle(
