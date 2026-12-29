@@ -1,3 +1,4 @@
+// F4 family: docs/families/F4.md
 import '../../../platform_v2/services/tmg_platform_v2_service.dart';
 import '../../../../core/localization/language_governance_engine.dart';
 import '../../../platform_v2/domain/platform_v2_models.dart';

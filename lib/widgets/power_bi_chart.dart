@@ -732,7 +732,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 720;
+        final isWide = constraints.maxWidth >= 600;
         final cards = [
           _largeExecutiveKpiCard(
             label: 'GROSS REVENUE',

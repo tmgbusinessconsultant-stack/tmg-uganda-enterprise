@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import 'package:intl/intl.dart';
 
 import '../../core/localization/language_governance_engine.dart';

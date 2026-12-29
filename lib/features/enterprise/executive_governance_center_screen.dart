@@ -1,3 +1,4 @@
+// F7 family: docs/families/F7.md
 import '../dashboard/widgets/commercial_marketplace_card.dart';
 import '../dashboard/widgets/p3_ai_governance_card.dart';
 import '../dashboard/widgets/p4_ecosystem_marketplace_card.dart';

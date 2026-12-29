@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import '../../core/constants/bos_architecture.dart';
 import 'water_meter_scanner_screen.dart';
 import 'water_collector_sheet_screen.dart';

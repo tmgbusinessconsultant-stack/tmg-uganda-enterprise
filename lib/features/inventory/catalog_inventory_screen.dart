@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import '../../core/forms/dynamic_industry_form_renderer.dart';
 import '../../core/forms/industry_form_metadata.dart';
 import '../../core/forms/industry_validation_engine.dart';

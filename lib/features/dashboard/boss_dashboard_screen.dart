@@ -1,3 +1,4 @@
+// F1 family: docs/families/F1.md
 import '../partners/post_partner_job_sheet.dart';
 import '../../core/localization/language_governance_engine.dart';
 import '../../services/analytics/dashboard_intelligence_engine.dart';

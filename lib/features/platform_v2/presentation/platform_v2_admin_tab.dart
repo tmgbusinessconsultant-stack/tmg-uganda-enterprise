@@ -1,3 +1,4 @@
+// F7 family: docs/families/F7.md
 import '../../../services/governance/platform_admin_access_service.dart';
 import '../../../services/offline/tmg_store.dart';
 import '../../developer_auth/developer_auth_gate.dart';

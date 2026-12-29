@@ -1,3 +1,4 @@
+// F8 family: docs/families/F8.md
 import 'package:flutter/material.dart';
 
 import '../../core/config/market_config.dart';
@@ -17,7 +18,7 @@ class TmgMarketGateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final isWide = width >= 860;
+    final isWide = width >= 840;
 
     return Scaffold(
       backgroundColor: const Color(0xFF071120),

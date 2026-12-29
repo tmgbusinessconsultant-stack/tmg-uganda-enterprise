@@ -1,3 +1,4 @@
+// F9 family: docs/families/F9.md
 import 'dart:io';
 
 import '../../data/services/marketing_cloud_studio_service.dart';
@@ -816,7 +817,7 @@ class _MarketingMediaStudioScreenState
       if (!groups.contains(tool.group)) groups.add(tool.group);
     }
 
-    final narrow = MediaQuery.sizeOf(context).width < 720;
+    final narrow = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       appBar: narrow ? AppBar(title: Text('Studio: ${_selected.name}')) : null,
       body: Flex(

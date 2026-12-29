@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import '../../services/auth/supplier_auth_service.dart';
 import '../../core/localization/language_governance_engine.dart';
 import 'supplier_orders_view.dart';

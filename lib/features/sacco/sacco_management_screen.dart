@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/bos_architecture.dart';

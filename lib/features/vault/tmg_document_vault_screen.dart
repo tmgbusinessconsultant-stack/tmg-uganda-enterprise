@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import 'package:flutter/material.dart';
 
 import '../../core/localization/language_governance_engine.dart';

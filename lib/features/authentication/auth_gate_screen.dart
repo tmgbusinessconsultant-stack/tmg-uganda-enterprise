@@ -1,3 +1,4 @@
+// F8 family: docs/families/F8.md
 import '../ai_center/domain/document_permissions.dart';
 import '../platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import '../../config/app_release_config.dart';
@@ -3555,7 +3556,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width >= 920;
+    final isWide = MediaQuery.of(context).size.width >= 840;
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       floatingActionButton: FloatingActionButton.extended(

@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import 'package:flutter/material.dart';
 
 import '../../domain/document_permissions.dart';

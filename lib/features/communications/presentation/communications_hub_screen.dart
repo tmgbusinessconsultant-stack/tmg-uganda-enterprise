@@ -1,3 +1,4 @@
+// F9 family: docs/families/F9.md
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -102,7 +103,7 @@ class _CommunicationsHubScreenState extends State<CommunicationsHubScreen> {
       _selectedChannel = MessageChannel.bossToWorker;
     }
 
-    final isDesktop = MediaQuery.of(context).size.width >= 960;
+    final isDesktop = MediaQuery.of(context).size.width >= 840;
     final channelTitle = _selectedChannel == MessageChannel.bossToWorker
         ? 'Team & Branch Operations Chat'
         : 'Executive & Platform Support Channel';

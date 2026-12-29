@@ -190,7 +190,7 @@ class _Executive360CeoDashboardCardState
                         .scale(1.0);
                     final isCompact =
                         constraints.maxWidth < 380 || textScale > 1.25;
-                    if (constraints.maxWidth >= 640) {
+                    if (constraints.maxWidth >= 600) {
                       return Row(
                         children: [
                           for (int i = 0; i < heroCards.length; i++) ...[

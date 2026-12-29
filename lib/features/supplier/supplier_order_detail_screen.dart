@@ -1,3 +1,4 @@
+// F3 family: docs/families/F3.md
 import 'dart:math' as math;
 
 import '../../core/localization/language_governance_engine.dart';

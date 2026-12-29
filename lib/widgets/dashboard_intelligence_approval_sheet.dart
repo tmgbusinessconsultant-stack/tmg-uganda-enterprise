@@ -1,3 +1,4 @@
+// F1 family: docs/families/F1.md
 import 'package:flutter/material.dart';
 
 import '../services/analytics/dashboard_intelligence_engine.dart';

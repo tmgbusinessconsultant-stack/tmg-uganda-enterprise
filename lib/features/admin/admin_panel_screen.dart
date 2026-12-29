@@ -1,3 +1,4 @@
+// F7 family: docs/families/F7.md
 import 'platform_admin_navigation.dart';
 import '../../services/governance/platform_admin_access_service.dart';
 import '../../services/governance/platform_revenue_metrics_service.dart';
@@ -93,7 +94,7 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
       }
     }
 
-    final isDesktop = MediaQuery.of(context).size.width >= 900;
+    final isDesktop = MediaQuery.of(context).size.width >= 840;
     Widget buildNavMenu({bool inDrawer = false}) {
       return Material(
         color: TmgColors.deepNavy,

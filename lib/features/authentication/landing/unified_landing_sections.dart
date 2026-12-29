@@ -511,7 +511,7 @@ class UnifiedHeroSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width >= 920;
+    final isWide = MediaQuery.sizeOf(context).width >= 840;
     const badges = [
       'Offline & Online',
       'Multi-Currency',
@@ -796,7 +796,7 @@ class UnifiedHeroSection extends StatelessWidget {
               const SizedBox(height: 24),
               LayoutBuilder(
                 builder: (context, c) {
-                  final cols = c.maxWidth >= 760 ? 4 : 2;
+                  final cols = c.maxWidth >= 840 ? 4 : 2;
                   const gap = 10.0;
                   final tileW = (c.maxWidth - gap * (cols - 1)) / cols;
                   return Wrap(
@@ -963,9 +963,9 @@ class UnifiedPricingSection extends StatelessWidget {
               const SizedBox(height: 22),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final cols = constraints.maxWidth >= 1020
+                  final cols = constraints.maxWidth >= 1200
                       ? 3
-                      : (constraints.maxWidth >= 620 ? 2 : 1);
+                      : (constraints.maxWidth >= 600 ? 2 : 1);
                   final cardWidth =
                       (constraints.maxWidth - ((cols - 1) * 14)) / cols;
                   return Wrap(
@@ -1281,7 +1281,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const SizedBox(height: 22),
                   LayoutBuilder(
                     builder: (context, c) {
-                      final cols = c.maxWidth >= 920
+                      final cols = c.maxWidth >= 840
                           ? 3
                           : (c.maxWidth >= 600 ? 2 : 1);
                       final w = (c.maxWidth - ((cols - 1) * 14)) / cols;
@@ -1507,7 +1507,7 @@ class UnifiedOverviewModulesSection extends StatelessWidget {
                   const SizedBox(height: 20),
                   LayoutBuilder(
                     builder: (context, c) {
-                      final cols = c.maxWidth >= 920
+                      final cols = c.maxWidth >= 840
                           ? 3
                           : (c.maxWidth >= 600 ? 2 : 1);
                       final w = (c.maxWidth - ((cols - 1) * 14)) / cols;

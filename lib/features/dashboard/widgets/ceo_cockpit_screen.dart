@@ -1,3 +1,4 @@
+// F1 family: docs/families/F1.md
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1140,7 +1141,7 @@ class _CeoCockpitScreenState extends State<CeoCockpitScreen> {
               ),
             )
             .toList();
-        if (constraints.maxWidth >= 640) {
+        if (constraints.maxWidth >= 600) {
           return Row(
             children: [
               for (int i = 0; i < cards.length; i++) ...[

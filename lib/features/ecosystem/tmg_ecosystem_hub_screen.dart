@@ -1,3 +1,4 @@
+// F9 family: docs/families/F9.md
 import '../../models/ai_history_item.dart';
 import '../../core/localization/language_governance_engine.dart';
 import '../../widgets/tmg_universal_document_editor.dart';
@@ -428,7 +429,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                   const SizedBox(height: 20),
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final cols = constraints.maxWidth >= 760 ? 2 : 1;
+                      final cols = constraints.maxWidth >= 840 ? 2 : 1;
                       final cardW = cols == 2
                           ? (constraints.maxWidth - 16) / 2
                           : constraints.maxWidth;
@@ -594,7 +595,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                       ),
                       LayoutBuilder(
                         builder: (context, constraints) {
-                          final cols = constraints.maxWidth >= 820 ? 2 : 1;
+                          final cols = constraints.maxWidth >= 840 ? 2 : 1;
                           final cardWidth = cols == 2
                               ? (constraints.maxWidth - 16) / 2
                               : constraints.maxWidth;
@@ -724,7 +725,7 @@ class _TmgEcosystemHubScreenState extends State<TmgEcosystemHubScreen> {
                                   ),
                                   LayoutBuilder(
                                     builder: (context, constraints) {
-                                      final cols = constraints.maxWidth >= 820
+                                      final cols = constraints.maxWidth >= 840
                                           ? 2
                                           : 1;
                                       final cardWidth = cols == 2

@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 

@@ -1,3 +1,4 @@
+// F2 family: docs/families/F2.md
 import 'package:share_plus/share_plus.dart';
 
 import '../../widgets/tmg_ai_copilot_sheet.dart';
