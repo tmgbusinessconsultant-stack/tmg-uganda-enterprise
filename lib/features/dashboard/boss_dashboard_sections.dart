@@ -820,8 +820,14 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => WaterCustomerListScreen(store: widget.store),
         ),
       );
-    } else if (s == BusinessType.pharmacy ||
-        s == BusinessType.school ||
+    } else if (s == BusinessType.pharmacy) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PharmacyWorkspaceScreen(store: widget.store),
+        ),
+      );
+    } else if (s == BusinessType.school ||
         s == BusinessType.restaurant ||
         s == BusinessType.custom) {
       Navigator.push(
