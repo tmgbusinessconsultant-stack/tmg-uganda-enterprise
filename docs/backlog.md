@@ -51,8 +51,16 @@ checked off with date. Nothing relies on memory.
 
 - [ ] School: capacity/attendance/retention fields
 
-- [ ] Fuel: pump meter + tank dip for wet-stock/shift variance
+- [x] Fuel: pump meter + tank dip for wet-stock/shift variance
 
-- [ ] Agriculture: acres/yield/outgrower payout fields
+- [x] Agriculture: acres/yield/outgrower payout fields
 
-- [ ] Logistics: trip model (km, empty km, fuel, OTIF, vehicle)
+- [x] Logistics: trip model (km, empty km, fuel, OTIF, vehicle)
+
+## Audit 2026-12-29 (docs vs code)
+- [x] Sector workspaces: pharmacy, restaurant, school, fuel, agriculture, logistics, service, trade
+- [x] Marketplace phases 1-4: safety, identity, order engine, seller orders
+- [ ] Marketplace phases 5-8: money, delivery, sector variants, global
+- [ ] Water/SACCO/Rentals re-audit vs SCREEN_STANDARD
+- [ ] Localization 4b-4f + EXTRA (see LOCALIZATION_MISSING.md)
+- [ ] FINAL: build+deploy, device QA admin Google login + demo no permission errors
