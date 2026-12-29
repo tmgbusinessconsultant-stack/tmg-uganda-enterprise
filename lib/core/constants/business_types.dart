@@ -117,9 +117,10 @@ class BusinessTypeConfig {
         'Personal Care',
       ],
       consultingKPIs: [
-        'Zero-Expiry Medicine Rotation',
-        'High-Demand Drug Stockout Alerts',
-        'Daily Net Margin Analysis',
+        'Stockout Rate',
+        'Expiry Exposure %',
+        'Inventory Turnover',
+        'Dead Stock %',
       ],
     ),
     BusinessType.restaurant: BusinessTypeConfig(
@@ -145,9 +146,10 @@ class BusinessTypeConfig {
         'Takeaway',
       ],
       consultingKPIs: [
-        'Food Cost vs. Sales Margin',
-        'Peak Meal & Bar Hours',
-        'Weekend vs. Weekday Revenue Spike',
+        'Prime Cost %',
+        'Food Cost %',
+        'Labour Cost %',
+        'Average Check',
       ],
     ),
     BusinessType.hardware: BusinessTypeConfig(
@@ -230,9 +232,10 @@ class BusinessTypeConfig {
         'Public Standpipe',
       ],
       consultingKPIs: [
-        'Active Metered Connections',
-        'Zone Coverage Growth',
-        'Non-Revenue Water Control',
+        'Collection Efficiency',
+        'Non-Revenue Water %',
+        'O&M Cost Coverage',
+        'Overdue Bills %',
       ],
     ),
     BusinessType.custom: BusinessTypeConfig(

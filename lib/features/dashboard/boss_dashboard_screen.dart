@@ -40,6 +40,7 @@ import '../../services/analytics/performance_inspector_engine.dart';
 import '../../services/analytics/retail_kpi_engine.dart';
 import '../../services/analytics/water_kpi_engine.dart';
 import '../../services/analytics/pharmacy_kpi_engine.dart';
+import '../../services/analytics/restaurant_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -877,6 +878,30 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)}',
                                       deltaGood: rk.stockoutRate <= 0.02,
                                       valueColor: rk.stockoutRate > 0.02
+                                          ? TmgColors.negative
+                                          : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType ==
+                                    BusinessType.restaurant)
+                                  () {
+                                    final rk2 = RestaurantKpiEngine.compute(
+                                      netSales: cur.netSales,
+                                      foodCost: cur.cogs,
+                                      labourCost:
+                                          widget.store.totalPayrollPaidUGX,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'PRIME COST \u00B7 30D',
+                                      value: cur.hasCogsData
+                                          ? pc(rk2.primeCostPct)
+                                          : 'No COGS',
+                                      deltaLabel:
+                                          'Food ${pc(rk2.foodCostPct)} (28-35%) \u00B7 Labour ${pc(rk2.labourPct)} (25-35%)',
+                                      deltaGood: rk2.primeCostPct <= 0.65,
+                                      valueColor: rk2.primeCostPct > 0.65
                                           ? TmgColors.negative
                                           : TmgColors.positive,
                                     );
