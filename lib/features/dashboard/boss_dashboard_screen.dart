@@ -1089,6 +1089,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   () {
                                     final pk = PharmacyKpiEngine.compute(
                                       branchItems,
+                                      prescriptions: widget.store.prescriptions,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -1096,7 +1097,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'EXPIRY EXPOSURE \u226490D',
                                       value: pc(pk.expiryExposure),
                                       deltaLabel:
-                                          'Stockout ${pc(pk.base.stockoutRate)} \u00B7 Turnover ${pk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead stock ${pc(pk.deadStockShare)}',
+                                          'Fill ${pk.fillRate == null ? 'no Rx yet' : pc(pk.fillRate!)} \u00B7 Stockout ${pc(pk.base.stockoutRate)} \u00B7 Turnover ${pk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead stock ${pc(pk.deadStockShare)}',
                                       deltaGood:
                                           pk.expiryExposure <= 0.05 &&
                                           pk.expiredShare == 0,

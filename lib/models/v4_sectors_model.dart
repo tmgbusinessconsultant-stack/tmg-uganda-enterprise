@@ -58,6 +58,7 @@ enum RxStatus {
   checked,
   dispensed,
   partial,
+  unfilled,
   cancelled,
 }
 

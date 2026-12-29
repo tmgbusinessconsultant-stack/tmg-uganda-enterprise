@@ -21,6 +21,7 @@ class _State extends State<PharmacyWorkspaceScreen> {
     'dispensed' => TmgColors.statusGreen,
     'partial' => TmgColors.accentGold,
     'cancelled' => TmgColors.statusRed,
+    'unfilled' => TmgColors.statusRed,
     'checked' => TmgColors.info,
     _ => TmgColors.statusGrey,
   };
@@ -40,7 +41,13 @@ class _State extends State<PharmacyWorkspaceScreen> {
     var l = store.prescriptions;
     if (_filter == 'queue') {
       l = l
-          .where((r) => !['dispensed', 'cancelled'].contains(r.rxStatus.name))
+          .where(
+            (r) => ![
+              'dispensed',
+              'unfilled',
+              'cancelled',
+            ].contains(r.rxStatus.name),
+          )
           .toList();
     } else if (_filter != 'all') {
       l = l.where((r) => r.rxStatus.name == _filter).toList();
@@ -105,7 +112,7 @@ class _State extends State<PharmacyWorkspaceScreen> {
                   children: [
                     _kpi(
                       'In queue',
-                      '${all.where((r) => !['dispensed', 'cancelled'].contains(r.rxStatus.name)).length}',
+                      '${all.where((r) => !['dispensed', 'unfilled', 'cancelled'].contains(r.rxStatus.name)).length}',
                     ),
                     _kpi('Dispensed today', '$dispToday'),
                     _kpi(
@@ -201,6 +208,7 @@ class _State extends State<PharmacyWorkspaceScreen> {
                 'checked',
                 'partial',
                 'dispensed',
+                'unfilled',
                 'cancelled',
               ])
                 Padding(
@@ -443,7 +451,30 @@ class _State extends State<PharmacyWorkspaceScreen> {
                     },
                     child: const Text('Dispense remaining + collect balance'),
                   ),
-                if (!['dispensed', 'cancelled'].contains(r.rxStatus.name))
+                if ([
+                  'received',
+                  'verified',
+                  'prepared',
+                ].contains(r.rxStatus.name))
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _msg(
+                        store.advanceRxStatus(
+                          r.id,
+                          'unfilled',
+                          reason: 'Out of stock / could not fill',
+                        ),
+                        'Rx marked unfilled',
+                      );
+                    },
+                    child: const Text('Unfilled (stockout)'),
+                  ),
+                if (![
+                  'dispensed',
+                  'unfilled',
+                  'cancelled',
+                ].contains(r.rxStatus.name))
                   TextButton(
                     onPressed: () async {
                       final c = TextEditingController();

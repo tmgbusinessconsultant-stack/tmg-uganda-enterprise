@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/models/catalog_item_model.dart';
+import 'package:tmg_app/models/v4_sectors_model.dart';
 import 'package:tmg_app/services/analytics/pharmacy_kpi_engine.dart';
 
 void main() {
@@ -31,5 +32,27 @@ void main() {
     expect(k.deadStockShare, 0.5);
     expect(k.expiredShare, 0);
     expect(k.base.stockoutRate, 0);
+  });
+
+  test('true fill rate counts unfilled', () {
+    PharmacyPrescriptionModel rx(String st) => PharmacyPrescriptionModel(
+      id: st,
+      patientName: 'P',
+      medicinesSummary: 'M',
+      totalFeeUGX: 0,
+      status: st,
+    );
+    final k = PharmacyKpiEngine.compute(
+      [],
+      prescriptions: [
+        rx('dispensed'),
+        rx('dispensed'),
+        rx('partial'),
+        rx('unfilled'),
+        rx('received'),
+      ],
+    );
+    expect(k.fillRate, closeTo(0.625, 1e-9));
+    expect(PharmacyKpiEngine.compute([]).fillRate, isNull);
   });
 }

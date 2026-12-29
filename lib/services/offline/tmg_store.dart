@@ -5306,12 +5306,13 @@ class TmgStore extends ChangeNotifier {
   }
 
   static const _rxFlow = {
-    'received': ['verified', 'cancelled'],
-    'verified': ['prepared', 'cancelled'],
-    'prepared': ['checked', 'cancelled'],
+    'received': ['verified', 'unfilled', 'cancelled'],
+    'verified': ['prepared', 'unfilled', 'cancelled'],
+    'prepared': ['checked', 'unfilled', 'cancelled'],
     'checked': ['dispensed', 'partial', 'cancelled'],
     'partial': ['dispensed', 'cancelled'],
     'dispensed': <String>[],
+    'unfilled': <String>[],
     'cancelled': <String>[],
   };
   PharmacyPrescriptionModel? _rxById(String id) {
@@ -5331,14 +5332,15 @@ class TmgStore extends ChangeNotifier {
     if (next == 'verified' && rx.rxExpired) {
       return 'Prescription is over 7 days old. Ask prescriber to re-issue.';
     }
-    if (next == 'cancelled' && reason.trim().isEmpty) {
-      return 'Cancellation reason is required for the register.';
+    if ((next == 'cancelled' || next == 'unfilled') && reason.trim().isEmpty) {
+      return 'Reason is required for the register.';
     }
     final actor = loggedInUserName.isEmpty
         ? activeBusiness.bossName
         : loggedInUserName;
     if (next == 'checked') rx.checkerName = actor;
-    if (next == 'cancelled') rx.cancelReason = reason.trim();
+    if (next == 'cancelled' || next == 'unfilled')
+      rx.cancelReason = reason.trim();
     rx.status = next;
     if (next == 'dispensed') rx.isDispensed = true;
     AuditLogService.record(
