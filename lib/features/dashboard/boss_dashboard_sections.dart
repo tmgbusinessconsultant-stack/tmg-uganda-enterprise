@@ -834,7 +834,14 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => RestaurantWorkspaceScreen(store: widget.store),
         ),
       );
-    } else if (s == BusinessType.school || s == BusinessType.custom) {
+    } else if (s == BusinessType.school) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SchoolWorkspaceScreen(store: widget.store),
+        ),
+      );
+    } else if (s == BusinessType.custom) {
       Navigator.push(
         context,
         MaterialPageRoute(
