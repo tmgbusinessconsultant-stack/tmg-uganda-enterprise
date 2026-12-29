@@ -38,6 +38,7 @@ import '../../core/constants/business_types.dart';
 import '../../core/constants/bos_architecture.dart';
 import '../../services/analytics/performance_inspector_engine.dart';
 import '../../services/analytics/retail_kpi_engine.dart';
+import '../../services/analytics/water_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -877,6 +878,25 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
                                           : TmgColors.positive,
+                                    );
+                                  }()
+                                else if (biz.businessType == BusinessType.water)
+                                  () {
+                                    final wk = WaterKpiEngine.compute(
+                                      widget.store.waterBillsForActiveCompany(),
+                                      operatingCost: cur.totalOperatingExpenses,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'COLLECTION EFFICIENCY',
+                                      value: pc(wk.collectionEfficiency),
+                                      deltaLabel:
+                                          'Overdue ${pc(wk.overdueShare)} \u00B7 Billed ${wk.billedVolumeM3.toStringAsFixed(1)} m3 \u00B7 O&M cover ${wk.omCostCoverage?.toStringAsFixed(2) ?? '-'} \u00B7 NRW no bulk reading',
+                                      deltaGood: wk.collectionEfficiency >= 0.9,
+                                      valueColor: wk.collectionEfficiency >= 0.9
+                                          ? TmgColors.positive
+                                          : TmgColors.negative,
                                     );
                                   }()
                                 else
