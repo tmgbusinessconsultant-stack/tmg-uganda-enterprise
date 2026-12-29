@@ -943,6 +943,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   () {
                                     final fk = FuelKpiEngine.compute(
                                       branchItems,
+                                      shifts: widget.store.fuelShifts,
+                                      pumps: widget.store.fuelPumps,
+                                      from: d30,
+                                      to: now30,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
@@ -952,8 +956,10 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                         0,
                                       ),
                                       deltaLabel:
-                                          '${fk.litresSold.toStringAsFixed(0)} L sold \u00B7 Cover ${fk.daysCover.toStringAsFixed(1)}d \u00B7 Non-fuel ${pc(fk.nonFuelShare)}',
-                                      deltaGood: fk.marginPerLitre > 0,
+                                          '${fk.litresSold.toStringAsFixed(0)} L sold \u00B7 Cover ${fk.daysCover.toStringAsFixed(1)}d \u00B7 Non-fuel ${pc(fk.nonFuelShare)} \u00B7 Short ${pc(fk.shortfallPct)}',
+                                      deltaGood:
+                                          fk.marginPerLitre > 0 &&
+                                          fk.shortfallPct <= 0.005,
                                       valueColor: fk.marginPerLitre > 0
                                           ? TmgColors.positive
                                           : TmgColors.negative,

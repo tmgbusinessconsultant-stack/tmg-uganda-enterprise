@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/models/catalog_item_model.dart';
 import 'package:tmg_app/services/analytics/fuel_kpi_engine.dart';
+import 'package:tmg_app/models/v4_sectors_model.dart';
 
 void main() {
   test('fuel kpis', () {
@@ -29,5 +30,13 @@ void main() {
     expect(k.marginPerLitre, 500);
     expect(k.daysCover, 30);
     expect(k.nonFuelShare, closeTo(150000 / 1500000, 1e-9));
+    final now = DateTime(2026, 1, 31);
+    final s2 = FuelKpiEngine.compute([], from: now.subtract(const Duration(days: 30)), to: now,
+      pumps: [FuelPumpModel(id: 'p', name: 'P1', tankLevelLitres: 600)],
+      shifts: [FuelShiftModel(id: 's', pumpId: 'p', openingMeter: 1000, closingMeter: 1300, pricePerLitre: 5000, cashCollected: 1400000, createdAt: now),
+               FuelShiftModel(id: 'old', pumpId: 'p', openingMeter: 0, closingMeter: 9999, pricePerLitre: 5000, createdAt: DateTime(2025))]);
+    expect(s2.litresSold, 300);
+    expect(s2.daysCover, 60);
+    expect(s2.shortfallPct, closeTo(100000 / 1500000, 1e-9));
   });
 }
