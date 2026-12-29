@@ -848,6 +848,13 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => FuelWorkspaceScreen(store: widget.store),
         ),
       );
+    } else if (s == BusinessType.agriculture) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AgricultureWorkspaceScreen(store: widget.store),
+        ),
+      );
     } else if (s == BusinessType.custom) {
       Navigator.push(
         context,
