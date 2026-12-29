@@ -47,5 +47,8 @@ void main() {
     expect(k.topBorrowerShare, 1.0);
     expect(k.savingsPerMember, 1000);
     expect(k.dueCollectionRate, 0);
+    expect(k.borrowerShare, 1.0);
+    expect(k.avgLoan, 500);
+    expect(k.zeroSavings, 0);
   });
 }

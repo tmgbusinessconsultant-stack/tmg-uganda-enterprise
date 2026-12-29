@@ -1046,7 +1046,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'PAR30',
                                       value: pc(sk.par30),
                                       deltaLabel:
-                                          'L/D ${pc(sk.loanToDeposit)} \u00B7 Liquidity ${pc(sk.liquidity)} \u00B7 Collection ${pc(sk.collectionRate)} \u00B7 Due-to-date ${pc(sk.dueCollectionRate)} \u00B7 PAR90 ${pc(sk.par90)} \u00B7 ${sk.overdueLoans} overdue \u00B7 Top borrower ${pc(sk.topBorrowerShare)}',
+                                          'L/D ${pc(sk.loanToDeposit)} \u00B7 Liquidity ${pc(sk.liquidity)} \u00B7 Collection ${pc(sk.collectionRate)} \u00B7 Due-to-date ${pc(sk.dueCollectionRate)} \u00B7 PAR90 ${pc(sk.par90)} \u00B7 ${sk.overdueLoans} overdue \u00B7 Top borrower ${pc(sk.topBorrowerShare)} \u00B7 ${sk.members} members (+${sk.newMembers30d}/30d)${sk.zeroSavings == 0 ? '' : ' \u00B7 ${sk.zeroSavings} zero savings'}',
                                       deltaGood: sk.par30 <= 0.05,
                                       valueColor: sk.par30 > 0.05
                                           ? TmgColors.negative

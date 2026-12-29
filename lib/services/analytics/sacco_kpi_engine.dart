@@ -2,6 +2,8 @@ import '../../models/sacco_model.dart';
 
 class SaccoKpis {
   final int members, activeBorrowers, overdueLoans;
+  final int newMembers30d, zeroSavings;
+  final double borrowerShare, avgLoan, interestDue;
   final double par30,
       loanToDeposit,
       liquidity,
@@ -28,6 +30,11 @@ class SaccoKpis {
     this.members = 0,
     this.activeBorrowers = 0,
     this.overdueLoans = 0,
+    this.newMembers30d = 0,
+    this.zeroSavings = 0,
+    this.borrowerShare = 0,
+    this.avgLoan = 0,
+    this.interestDue = 0,
   });
 }
 
@@ -83,6 +90,25 @@ class SaccoKpiEngine {
       savingsPerMember: members.isEmpty ? 0 : deposits / members.length,
       members: members.length,
       activeBorrowers: byMember.entries.where((e) => e.value > 0.01).length,
+      newMembers30d: members
+          .where(
+            (m) =>
+                !m.joinedAt.isBefore(n.subtract(const Duration(days: 30))) &&
+                !m.joinedAt.isAfter(n),
+          )
+          .length,
+      zeroSavings: members.where((m) => m.savingsBalanceUGX <= 0).length,
+      borrowerShare: members.isEmpty
+          ? 0
+          : byMember.entries.where((e) => e.value > 0.01).length /
+                members.length,
+      avgLoan: loans.where((l) => !l.isFullyPaid).isEmpty
+          ? 0
+          : out / loans.where((l) => !l.isFullyPaid).length,
+      interestDue: loans.fold(
+        0,
+        (s, l) => s + (l.totalPayableUGX - l.principalUGX),
+      ),
       overdueLoans: loans
           .where((l) => !l.isFullyPaid && n.isAfter(l.dueDate))
           .length,
