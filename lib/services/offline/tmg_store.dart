@@ -5342,6 +5342,10 @@ class TmgStore extends ChangeNotifier {
     String guardianPhone = '',
     required double termFeesBilledUGX,
     double initialPaidUGX = 0,
+    String guardianName = '',
+    String gender = '',
+    bool isBoarding = false,
+    String termLabel = 'Term 1',
   }) {
     final cleanName = studentName.trim();
     if (cleanName.isEmpty) return;
@@ -5360,6 +5364,21 @@ class TmgStore extends ChangeNotifier {
         guardianPhone: guardianPhone.trim(),
         termFeesBilledUGX: safeBilled,
         termFeesPaidUGX: safePaid,
+        guardianName: guardianName.trim(),
+        gender: gender,
+        isBoarding: isBoarding,
+        charges: safeBilled > 0
+            ? [
+                SchoolFeeCharge(
+                  term: termLabel,
+                  label: 'Tuition',
+                  amount: safeBilled,
+                ),
+              ]
+            : [],
+        payments: safePaid > 0
+            ? [SchoolFeePayment(amount: safePaid, receiptNo: 'RCPT-$adm')]
+            : [],
       ),
     );
     final actor = loggedInUserName.isEmpty
@@ -5395,6 +5414,13 @@ class TmgStore extends ChangeNotifier {
     if (idx == -1) return 'Student not found.';
     final student = allSchoolStudents[idx];
     student.termFeesBilledUGX += additionalTermFeesUGX;
+    student.charges.add(
+      SchoolFeeCharge(
+        term: termLabel,
+        label: 'Tuition',
+        amount: additionalTermFeesUGX,
+      ),
+    );
     final actor = loggedInUserName.isEmpty
         ? activeBusiness.bossName
         : loggedInUserName;
@@ -5415,6 +5441,8 @@ class TmgStore extends ChangeNotifier {
   String? recordSchoolFeePayment({
     required String studentId,
     required double paymentUGX,
+    String method = 'cash',
+    String reference = '',
   }) {
     if (paymentUGX <= 0) return 'Enter a valid fee payment amount.';
     final idx = allSchoolStudents.indexWhere(
@@ -5430,6 +5458,14 @@ class TmgStore extends ChangeNotifier {
       return 'Fee payment (${formatMoney(paymentUGX)}) exceeds remaining student balance (${formatMoney(remaining)}).';
     }
     student.termFeesPaidUGX += paymentUGX;
+    student.payments.add(
+      SchoolFeePayment(
+        amount: paymentUGX,
+        method: method,
+        reference: reference.trim(),
+        receiptNo: 'RCPT-${DateTime.now().millisecondsSinceEpoch % 1000000}',
+      ),
+    );
     final actor = loggedInUserName.isEmpty
         ? activeBusiness.bossName
         : loggedInUserName;
@@ -5446,6 +5482,24 @@ class TmgStore extends ChangeNotifier {
     notifyListeners();
     return null;
   }
+
+  String? setStudentStatus(String studentId, String status) {
+    final idx = allSchoolStudents.indexWhere(
+      (s) => s.id == studentId && s.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Student not found.';
+    allSchoolStudents[idx].studentStatus = status;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  List<SchoolStudentModel> get schoolDefaulters =>
+      schoolStudents
+          .where((s) => s.studentStatus == 'active' && s.feeBalanceUGX > 0)
+          .toList()
+        ..sort((a, b) => b.feeBalanceUGX.compareTo(a.feeBalanceUGX));
 
   void createRestaurantOrder({
     required String orderType,

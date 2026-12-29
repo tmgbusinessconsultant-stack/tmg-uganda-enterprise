@@ -196,6 +196,64 @@ class PharmacyPrescriptionModel {
       );
 }
 
+class SchoolFeeCharge {
+  final String term;
+  final String label;
+  final double amount;
+  final DateTime chargedAt;
+  SchoolFeeCharge({
+    required this.term,
+    required this.label,
+    required this.amount,
+    DateTime? chargedAt,
+  }) : chargedAt = chargedAt ?? DateTime.now();
+  Map<String, dynamic> toMap() => {
+    'term': term,
+    'label': label,
+    'amount': amount,
+    'chargedAt': chargedAt.toIso8601String(),
+  };
+  factory SchoolFeeCharge.fromMap(Map<String, dynamic> m) => SchoolFeeCharge(
+    term: (m['term'] as String?) ?? '',
+    label: (m['label'] as String?) ?? '',
+    amount: (m['amount'] as num?)?.toDouble() ?? 0,
+    chargedAt: m['chargedAt'] != null
+        ? DateTime.tryParse(m['chargedAt'] as String)
+        : null,
+  );
+}
+
+class SchoolFeePayment {
+  final double amount;
+  final String method;
+  final String reference;
+  final String receiptNo;
+  final DateTime paidAt;
+  SchoolFeePayment({
+    required this.amount,
+    this.method = 'cash',
+    this.reference = '',
+    this.receiptNo = '',
+    DateTime? paidAt,
+  }) : paidAt = paidAt ?? DateTime.now();
+  Map<String, dynamic> toMap() => {
+    'amount': amount,
+    'method': method,
+    'reference': reference,
+    'receiptNo': receiptNo,
+    'paidAt': paidAt.toIso8601String(),
+  };
+  factory SchoolFeePayment.fromMap(Map<String, dynamic> m) => SchoolFeePayment(
+    amount: (m['amount'] as num?)?.toDouble() ?? 0,
+    method: (m['method'] as String?) ?? 'cash',
+    reference: (m['reference'] as String?) ?? '',
+    receiptNo: (m['receiptNo'] as String?) ?? '',
+    paidAt: m['paidAt'] != null
+        ? DateTime.tryParse(m['paidAt'] as String)
+        : null,
+  );
+}
+
 class SchoolStudentModel {
   final String id;
   final String businessId;
@@ -207,6 +265,17 @@ class SchoolStudentModel {
   double termFeesPaidUGX;
   final String currencyCode;
   final DateTime enrolledAt;
+  final String guardianName;
+  final String gender;
+  final String stream;
+  final bool isBoarding;
+  String studentStatus;
+  double bursaryUGX;
+  final List<SchoolFeeCharge> charges;
+  final List<SchoolFeePayment> payments;
+  double get collectionPct => termFeesBilledUGX <= 0
+      ? 100
+      : (termFeesPaidUGX / termFeesBilledUGX * 100).clamp(0, 100);
 
   SchoolStudentModel({
     required this.id,
@@ -219,7 +288,17 @@ class SchoolStudentModel {
     this.termFeesPaidUGX = 0,
     this.currencyCode = 'USD',
     DateTime? enrolledAt,
-  }) : enrolledAt = enrolledAt ?? DateTime.now();
+    this.guardianName = '',
+    this.gender = '',
+    this.stream = '',
+    this.isBoarding = false,
+    this.studentStatus = 'active',
+    this.bursaryUGX = 0,
+    List<SchoolFeeCharge>? charges,
+    List<SchoolFeePayment>? payments,
+  }) : enrolledAt = enrolledAt ?? DateTime.now(),
+       charges = charges ?? [],
+       payments = payments ?? [];
 
   double get feeBalanceUGX =>
       (termFeesBilledUGX - termFeesPaidUGX).clamp(0, double.infinity);
@@ -235,6 +314,14 @@ class SchoolStudentModel {
     'termFeesPaidUGX': termFeesPaidUGX,
     'currencyCode': currencyCode,
     'enrolledAt': enrolledAt.toIso8601String(),
+    'guardianName': guardianName,
+    'gender': gender,
+    'stream': stream,
+    'isBoarding': isBoarding,
+    'studentStatus': studentStatus,
+    'bursaryUGX': bursaryUGX,
+    'charges': charges.map((c) => c.toMap()).toList(),
+    'payments': payments.map((c) => c.toMap()).toList(),
   };
 
   factory SchoolStudentModel.fromMap(Map<String, dynamic> m) =>
@@ -251,6 +338,24 @@ class SchoolStudentModel {
         enrolledAt: m['enrolledAt'] != null
             ? DateTime.tryParse(m['enrolledAt'] as String)
             : null,
+        guardianName: (m['guardianName'] as String?) ?? '',
+        gender: (m['gender'] as String?) ?? '',
+        stream: (m['stream'] as String?) ?? '',
+        isBoarding: (m['isBoarding'] as bool?) ?? false,
+        studentStatus: (m['studentStatus'] as String?) ?? 'active',
+        bursaryUGX: (m['bursaryUGX'] as num?)?.toDouble() ?? 0,
+        charges: ((m['charges'] as List?) ?? [])
+            .map(
+              (e) =>
+                  SchoolFeeCharge.fromMap(Map<String, dynamic>.from(e as Map)),
+            )
+            .toList(),
+        payments: ((m['payments'] as List?) ?? [])
+            .map(
+              (e) =>
+                  SchoolFeePayment.fromMap(Map<String, dynamic>.from(e as Map)),
+            )
+            .toList(),
       );
 }
 
