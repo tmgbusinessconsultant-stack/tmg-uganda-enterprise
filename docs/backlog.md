@@ -15,7 +15,7 @@ checked off with date. Nothing relies on memory.
 - [x] Verify Water Utility button hidden for retail (module guard)
 - [x] Verify ACTION REQUIRED TODAY chips: counts correct, destinations correct
 - [x] Alerts empty state + plain heading
-- [ ] boss_dashboard_screen.dart is 4137 lines: extract sections to widgets
+- [x] boss_dashboard_screen.dart extract sections (4253->2920, part file)
 - [x] agriculture config indentation broken in business_types.dart (cosmetic)
 
 ## Industries
@@ -27,7 +27,7 @@ checked off with date. Nothing relies on memory.
 - [ ] power_bi_chart.dart 2560 lines: split by chart type
 - [x] Boss: PerformanceInspectorEngine.inspect() called 3x per build; cache once
 - [x] Boss: ACTION REQUIRED chips show zero counts; hide zero or rename
-- [ ] Boss 4118 lines: split dialogs/hub/personal into files
+- [x] Boss split dialogs/hub/personal into boss_dashboard_sections.dart
 - [x] Boss: Reports card + Open Suite card + Operations hub = triple entry to same suite
 - [x] Boss: STOCK & EXPIRY section industry-gate (water/sacco/school)
 
