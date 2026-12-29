@@ -1009,92 +1009,86 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               onCurrencyChanged: () => setState(() {}),
                               showHeader: false,
                             ),
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.only(
-                                      top: 4,
-                                      bottom: 6,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  bottom: 6,
+                                ),
+                                child: const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.insights_rounded,
+                                      size: 16,
+                                      color: TmgColors.primaryNavy,
                                     ),
-                                    child: const Row(
-                                      children: [
-                                        Icon(
-                                          Icons.insights_rounded,
-                                          size: 16,
-                                          color: TmgColors.primaryNavy,
+                                    SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        'BUSINESS PERFORMANCE & ANALYTICS',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: TmgColors.deepNavy,
+                                          letterSpacing: 0.4,
                                         ),
-                                        SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            'BUSINESS PERFORMANCE & ANALYTICS',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              color: TmgColors.deepNavy,
-                                              letterSpacing: 0.4,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                  PowerBiSuite(
-                                    store: widget.store,
-                                    branchId: _selectedBranchId,
-                                    hideDuplicateKpis: true,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Container(
-                                    padding: const EdgeInsets.only(
-                                      top: 4,
-                                      bottom: 6,
-                                    ),
-                                    child: const Row(
-                                      children: [
-                                        Icon(
-                                          Icons.description_outlined,
-                                          size: 16,
-                                          color: TmgColors.accentGold,
-                                        ),
-                                        SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            'REPORTS & EXECUTIVE DOCUMENTS',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              color: TmgColors.deepNavy,
-                                              letterSpacing: 0.4,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  BossEnterpriseBiAndDocsCard(
-                                    store: widget.store,
-                                    businessId: biz.id,
-                                    businessName:
-                                        biz.businessName.trim().isNotEmpty
-                                        ? biz.businessName.trim()
-                                        : biz.bossName,
-                                    totalSales: totalSales,
-                                    totalExpenses: totalExpenses,
-                                    recordCount: filteredRecords.length,
-                                    workerCount: biz.branches.fold<int>(
-                                      0,
-                                      (s, br) => s + br.workers.length,
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
+                              PowerBiSuite(
+                                store: widget.store,
+                                branchId: _selectedBranchId,
+                                hideDuplicateKpis: true,
+                              ),
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  bottom: 6,
+                                ),
+                                child: const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.description_outlined,
+                                      size: 16,
+                                      color: TmgColors.accentGold,
+                                    ),
+                                    SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        'REPORTS & EXECUTIVE DOCUMENTS',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: TmgColors.deepNavy,
+                                          letterSpacing: 0.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              BossEnterpriseBiAndDocsCard(
+                                store: widget.store,
+                                businessId: biz.id,
+                                businessName: biz.businessName.trim().isNotEmpty
+                                    ? biz.businessName.trim()
+                                    : biz.bossName,
+                                totalSales: totalSales,
+                                totalExpenses: totalExpenses,
+                                recordCount: filteredRecords.length,
+                                workerCount: biz.branches.fold<int>(
+                                  0,
+                                  (s, br) => s + br.workers.length,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 12),
                           const Text(
