@@ -1017,14 +1017,17 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       widget.store.receiptsForBranch(
                                         _selectedBranchId,
                                       ),
+                                      from: d30,
+                                      to: now30,
                                     );
                                     String pc(double v) =>
                                         '${(v * 100).toStringAsFixed(1)}%';
                                     return TmgKpiCard(
-                                      label: 'REPEAT CLIENT RATE',
+                                      label:
+                                          'REPEAT CLIENT RATE \u00B7 30D JOBS',
                                       value: pc(vk.repeatRate),
                                       deltaLabel:
-                                          'Avg ticket ${vk.avgTicket.toStringAsFixed(0)} \u00B7 ${vk.jobsPerDay.toStringAsFixed(1)} jobs/day \u00B7 ${vk.clients} clients',
+                                          'Avg ticket ${vk.avgTicket.toStringAsFixed(0)} \u00B7 ${vk.jobsPerDay.toStringAsFixed(1)} jobs/day \u00B7 ${vk.clients} clients \u00B7 Walk-in ${pc(vk.walkInShare)}${vk.discountRate <= 0 ? '' : ' \u00B7 Discount ${pc(vk.discountRate)}'}',
                                       deltaGood: vk.repeatRate >= 0.4,
                                       valueColor: vk.repeatRate >= 0.4
                                           ? TmgColors.positive

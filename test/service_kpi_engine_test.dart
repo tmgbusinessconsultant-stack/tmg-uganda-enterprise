@@ -24,5 +24,8 @@ void main() {
     expect(k.repeatRate, 0.5);
     expect(k.revenuePerStaff, 200);
     expect(k.jobsPerDay, 0.1);
+    expect(k.topClientShare, 0.5);
+    final k2 = ServiceKpiEngine.compute([r('1','A','X',100)], from: DateTime(2026,2));
+    expect(k2.jobs, 0); expect(k2.clients, 1);
   });
 }
