@@ -827,3 +827,70 @@ class TripModel {
     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
   );
 }
+
+class ServiceJobModel {
+  final String id;
+  final String businessId;
+  final String jobNo;
+  final String customerName;
+  final String customerPhone;
+  final String serviceName;
+  final String itemDescription;
+  final String technician;
+  final double price;
+  double amountPaid;
+  String status;
+  final String dueDate;
+  final String note;
+  final DateTime createdAt;
+  ServiceJobModel({
+    required this.id,
+    this.businessId = '',
+    this.jobNo = '',
+    required this.customerName,
+    this.customerPhone = '',
+    required this.serviceName,
+    this.itemDescription = '',
+    this.technician = '',
+    this.price = 0,
+    this.amountPaid = 0,
+    this.status = 'received',
+    this.dueDate = '',
+    this.note = '',
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+  double get balance => price - amountPaid;
+  bool get isOpen => status != 'collected';
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'businessId': businessId,
+    'jobNo': jobNo,
+    'customerName': customerName,
+    'customerPhone': customerPhone,
+    'serviceName': serviceName,
+    'itemDescription': itemDescription,
+    'technician': technician,
+    'price': price,
+    'amountPaid': amountPaid,
+    'status': status,
+    'dueDate': dueDate,
+    'note': note,
+    'createdAt': createdAt.toIso8601String(),
+  };
+  factory ServiceJobModel.fromMap(Map<String, dynamic> m) => ServiceJobModel(
+    id: m['id']?.toString() ?? '',
+    businessId: m['businessId']?.toString() ?? '',
+    jobNo: m['jobNo']?.toString() ?? '',
+    customerName: m['customerName']?.toString() ?? '',
+    customerPhone: m['customerPhone']?.toString() ?? '',
+    serviceName: m['serviceName']?.toString() ?? '',
+    itemDescription: m['itemDescription']?.toString() ?? '',
+    technician: m['technician']?.toString() ?? '',
+    price: (m['price'] as num?)?.toDouble() ?? 0,
+    amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+    status: m['status']?.toString() ?? 'received',
+    dueDate: m['dueDate']?.toString() ?? '',
+    note: m['note']?.toString() ?? '',
+    createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  );
+}

@@ -1925,6 +1925,7 @@ class TmgStore extends ChangeNotifier {
   final List<FarmRecordModel> allFarmRecords = [];
   final List<FleetVehicleModel> allFleetVehicles = [];
   final List<TripModel> allTrips = [];
+  final List<ServiceJobModel> allServiceJobs = [];
   int _receiptCounter = 0;
 
   List<PosReceiptModel> get receipts =>
@@ -2003,6 +2004,9 @@ class TmgStore extends ChangeNotifier {
       allSchoolStudents.where((s) => s.businessId == activeBusinessId).toList();
   List<FuelPumpModel> get fuelPumps =>
       allFuelPumps.where((e) => e.businessId == activeBusinessId).toList();
+  List<ServiceJobModel> get serviceJobs =>
+      allServiceJobs.where((e) => e.businessId == activeBusinessId).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   List<FleetVehicleModel> get fleetVehicles =>
       allFleetVehicles.where((e) => e.businessId == activeBusinessId).toList();
   List<TripModel> get trips =>
@@ -5786,6 +5790,63 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
+  String? addServiceJob({
+    required String customerName,
+    String customerPhone = '',
+    required String serviceName,
+    String itemDescription = '',
+    String technician = '',
+    double price = 0,
+    double deposit = 0,
+    String dueDate = '',
+    String note = '',
+  }) {
+    if (customerName.trim().isEmpty || serviceName.trim().isEmpty) {
+      return 'Customer and service are required.';
+    }
+    if (price <= 0) return 'Enter price.';
+    final no = 'JOB-${(serviceJobs.length + 1).toString().padLeft(3, '0')}';
+    allServiceJobs.add(
+      ServiceJobModel(
+        id: 'job_${DateTime.now().millisecondsSinceEpoch}',
+        businessId: activeBusinessId,
+        jobNo: no,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        serviceName: serviceName.trim(),
+        itemDescription: itemDescription.trim(),
+        technician: technician.trim(),
+        price: price,
+        amountPaid: deposit > price ? price : deposit,
+        dueDate: dueDate.trim(),
+        note: note.trim(),
+      ),
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? updateServiceJob(String jobId, {String? status, double? addPayment}) {
+    final idx = allServiceJobs.indexWhere(
+      (e) => e.id == jobId && e.businessId == activeBusinessId,
+    );
+    if (idx == -1) return 'Job not found.';
+    final j = allServiceJobs[idx];
+    if (addPayment != null && addPayment > 0) {
+      if (addPayment > j.balance + 0.01) {
+        return 'Payment exceeds balance ${formatMoney(j.balance)}.';
+      }
+      j.amountPaid += addPayment;
+    }
+    if (status != null) j.status = status;
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
   void createRestaurantOrder({
     required String orderType,
     required String tableOrCustomer,
@@ -7799,6 +7860,16 @@ class TmgStore extends ChangeNotifier {
         ..addAll(
           rawTrips.map(
             (e) => TripModel.fromMap(Map<String, dynamic>.from(e as Map)),
+          ),
+        );
+    }
+    final rawJobs = _box!.get('service_jobs_v4') as List?;
+    if (rawJobs != null) {
+      allServiceJobs
+        ..clear()
+        ..addAll(
+          rawJobs.map(
+            (e) => ServiceJobModel.fromMap(Map<String, dynamic>.from(e as Map)),
           ),
         );
     }
