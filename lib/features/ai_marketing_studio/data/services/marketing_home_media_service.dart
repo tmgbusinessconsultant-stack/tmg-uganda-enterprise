@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 class MarketingHomeMediaService {
   static const mediaExtensions = {
     '.mp4',
@@ -14,6 +16,7 @@ class MarketingHomeMediaService {
   };
 
   static List<Directory> homeFolders({Map<String, String>? environment}) {
+    if (kIsWeb && environment == null) return [];
     final env = environment ?? Platform.environment;
     final home = env['USERPROFILE'] ?? env['HOME'] ?? '';
     if (home.isEmpty) return [];
