@@ -37,6 +37,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/constants/bos_architecture.dart';
 import '../../services/analytics/performance_inspector_engine.dart';
+import '../../services/analytics/retail_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
@@ -859,16 +860,36 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   ),
                                   sparkValues: dailySpark(false),
                                 ),
-                                TmgKpiCard(
-                                  label: 'LOW STOCK',
-                                  value: '$lowStock',
-                                  deltaLabel:
-                                      'of ${branchItems.length} SKUs \u00B7 $pendingMoMoCount MoMo pending',
-                                  deltaGood: lowStock == 0,
-                                  valueColor: lowStock > 0
-                                      ? TmgColors.negative
-                                      : TmgColors.positive,
-                                ),
+                                if (biz.businessType == BusinessType.retail ||
+                                    biz.businessType == BusinessType.custom)
+                                  () {
+                                    final rk = RetailKpiEngine.compute(
+                                      branchItems,
+                                    );
+                                    String pc(double v) =>
+                                        '${(v * 100).toStringAsFixed(1)}%';
+                                    return TmgKpiCard(
+                                      label: 'STOCKOUT RATE',
+                                      value: pc(rk.stockoutRate),
+                                      deltaLabel:
+                                          '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)}',
+                                      deltaGood: rk.stockoutRate <= 0.02,
+                                      valueColor: rk.stockoutRate > 0.02
+                                          ? TmgColors.negative
+                                          : TmgColors.positive,
+                                    );
+                                  }()
+                                else
+                                  TmgKpiCard(
+                                    label: 'LOW STOCK',
+                                    value: '$lowStock',
+                                    deltaLabel:
+                                        'of ${branchItems.length} SKUs \u00B7 $pendingMoMoCount MoMo pending',
+                                    deltaGood: lowStock == 0,
+                                    valueColor: lowStock > 0
+                                        ? TmgColors.negative
+                                        : TmgColors.positive,
+                                  ),
                               ];
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
