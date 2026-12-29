@@ -103,6 +103,7 @@ class _MultiBranchGovernanceCommandCardState
             height: 115,
             child: BarChart(
               BarChartData(
+                barTouchData: const BarTouchData(enabled: false),
                 minY: 0,
                 maxY: 100,
                 borderData: FlBorderData(show: false),

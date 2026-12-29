@@ -314,6 +314,7 @@ class _BossEnterpriseBiAndDocsCardState
         height: 120,
         child: BarChart(
           BarChartData(
+            barTouchData: const BarTouchData(enabled: false),
             maxY: maxY,
             borderData: FlBorderData(show: false),
             gridData: const FlGridData(show: true, drawVerticalLine: false),

@@ -1627,6 +1627,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                 )
               : BarChart(
                   BarChartData(
+                    barTouchData: const BarTouchData(enabled: false),
                     maxY: maxY,
                     borderData: FlBorderData(show: false),
                     gridData: const FlGridData(
@@ -1772,6 +1773,7 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
       height: 150,
       child: BarChart(
         BarChartData(
+          barTouchData: const BarTouchData(enabled: false),
           minY: 0,
           maxY: maxY,
           borderData: FlBorderData(show: false),

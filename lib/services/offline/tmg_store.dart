@@ -11664,6 +11664,7 @@ class TmgStore extends ChangeNotifier {
     if (_partnerLiveSubs.isNotEmpty) return;
     _partnerLiveSubs.addAll(
       FirebaseSyncService.watchPartnerEcosystem(
+        businessId: activeBusinessId,
         onDelta: (delta) => applyPartnerEcosystemSnapshot(delta),
       ),
     );
@@ -11677,7 +11678,9 @@ class TmgStore extends ChangeNotifier {
   }
 
   Future<bool> syncPartnerNetworkFromCloud() async {
-    final pulled = await FirebaseSyncService.pullPartnerEcosystem();
+    final pulled = await FirebaseSyncService.pullPartnerEcosystem(
+      businessId: activeBusinessId,
+    );
     if (pulled == null) return false;
     applyPartnerEcosystemSnapshot(pulled);
     return true;
@@ -12012,7 +12015,7 @@ class TmgStore extends ChangeNotifier {
     final cleanUid = firebaseUid.trim();
     if (cleanUid.isEmpty) return 'Invalid Firebase session.';
     if (!allPartners.any((p) => p.firebaseUid == cleanUid)) {
-      final pulled = await FirebaseSyncService.pullPartnerEcosystem();
+      final pulled = await FirebaseSyncService.pullPartnerEcosystem(businessId: activeBusinessId);
       if (pulled != null) applyPartnerEcosystemSnapshot(pulled);
     }
     return loginPartnerWithFirebaseUid(cleanUid);

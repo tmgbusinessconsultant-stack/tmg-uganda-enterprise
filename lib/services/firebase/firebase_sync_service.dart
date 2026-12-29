@@ -719,27 +719,23 @@ class FirebaseSyncService {
     }
   }
 
-  /// Pulls latest Partner Network collections from Firestore for cross-device hydration.
-  static Future<Map<String, dynamic>?> pullPartnerEcosystem() async {
-    if (!isFirebaseReady) return null;
+  /// Pulls Partner Network collections a business member may read.
+  /// Wallets/withdrawals/revenue are partner/admin-only: excluded.
+  static Future<Map<String, dynamic>?> pullPartnerEcosystem({
+    required String businessId,
+  }) async {
+    if (!isFirebaseReady || businessId.trim().isEmpty) return null;
     try {
       final db = FirebaseFirestore.instance;
       final partnersSnap = await db.collection('marketplace_partners').get();
       final jobsSnap = await db.collection('marketplace_partner_jobs').get();
-      final walletsSnap = await db
-          .collection('marketplace_partner_wallets')
-          .get();
-      final withdrawalsSnap = await db
-          .collection('marketplace_partner_withdrawals')
-          .get();
       final reviewsSnap = await db
           .collection('marketplace_partner_reviews')
           .get();
       final disputesSnap = await db
           .collection('marketplace_partner_disputes')
+          .where('businessId', isEqualTo: businessId)
           .get();
-      final revSnap = await db.collection('marketplace_partner_revenue').get();
-
       return {
         'partners': partnersSnap.docs
             .map((d) => PartnerProfile.fromJson(d.data()))
@@ -747,98 +743,100 @@ class FirebaseSyncService {
         'jobs': jobsSnap.docs
             .map((d) => PartnerJob.fromJson(d.data()))
             .toList(),
-        'wallets': {
-          for (final d in walletsSnap.docs)
-            d.id: PartnerWallet.fromJson(d.data()),
-        },
-        'withdrawals': withdrawalsSnap.docs
-            .map((d) => PartnerWithdrawalRequest.fromJson(d.data()))
-            .toList(),
         'reviews': reviewsSnap.docs
             .map((d) => PartnerReview.fromJson(d.data()))
             .toList(),
         'disputes': disputesSnap.docs
             .map((d) => PartnerDispute.fromJson(d.data()))
             .toList(),
-        'revenueLedger': revSnap.docs.map((d) => d.data()).toList(),
       };
-    } catch (_) {
+    } catch (e) {
+      debugPrint('pullPartnerEcosystem failed: $e');
       return null;
     }
   }
 
-  /// Subscribes to live Firestore updates across all Partner Network collections.
-  /// Returns a list of active [StreamSubscription]s that callers should cancel on dispose.
+  /// Live Partner Network updates scoped to what a business member may
+  /// read under firestore.rules. Wallets/withdrawals/revenue are
+  /// partner/admin-only and intentionally not listened to here.
   static List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>
   watchPartnerEcosystem({
     required void Function(Map<String, dynamic> delta) onDelta,
+    required String businessId,
   }) {
-    if (!isFirebaseReady) {
+    if (!isFirebaseReady || businessId.trim().isEmpty) {
       return <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
     }
     final db = FirebaseFirestore.instance;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>> sub(
+      String name,
+      Query<Map<String, dynamic>> q,
+      Map<String, dynamic> Function(QuerySnapshot<Map<String, dynamic>>) map,
+    ) => q.snapshots().listen(
+      (snap) => onDelta(map(snap)),
+      onError: (Object e) =>
+          debugPrint('Partner live sync [$name] denied/failed: $e'),
+    );
     return [
-      db.collection('marketplace_partners').snapshots().listen((snap) {
-        onDelta({
+      sub(
+        'partners',
+        db.collection('marketplace_partners'),
+        (snap) => {
           'partners': snap.docs
               .map((d) => PartnerProfile.fromJson(d.data()))
               .toList(),
-        });
-      }),
-      db.collection('marketplace_partner_jobs').snapshots().listen((snap) {
-        onDelta({
+        },
+      ),
+      sub(
+        'jobs',
+        db.collection('marketplace_partner_jobs'),
+        (snap) => {
           'jobs': snap.docs.map((d) => PartnerJob.fromJson(d.data())).toList(),
-        });
-      }),
-      db.collection('marketplace_partner_wallets').snapshots().listen((snap) {
-        onDelta({
-          'wallets': {
-            for (final d in snap.docs) d.id: PartnerWallet.fromJson(d.data()),
-          },
-        });
-      }),
-      db.collection('marketplace_partner_withdrawals').snapshots().listen((
-        snap,
-      ) {
-        onDelta({
-          'withdrawals': snap.docs
-              .map((d) => PartnerWithdrawalRequest.fromJson(d.data()))
-              .toList(),
-        });
-      }),
-      db.collection('marketplace_partner_reviews').snapshots().listen((snap) {
-        onDelta({
+        },
+      ),
+      sub(
+        'reviews',
+        db.collection('marketplace_partner_reviews'),
+        (snap) => {
           'reviews': snap.docs
               .map((d) => PartnerReview.fromJson(d.data()))
               .toList(),
-        });
-      }),
-      db.collection('marketplace_partner_disputes').snapshots().listen((snap) {
-        onDelta({
+        },
+      ),
+      sub(
+        'disputes',
+        db
+            .collection('marketplace_partner_disputes')
+            .where('businessId', isEqualTo: businessId),
+        (snap) => {
           'disputes': snap.docs
               .map((d) => PartnerDispute.fromJson(d.data()))
               .toList(),
-        });
-      }),
-      db.collection('marketplace_partner_revenue').snapshots().listen((snap) {
-        onDelta({'revenueLedger': snap.docs.map((d) => d.data()).toList()});
-      }),
-      db.collection('marketplace_partner_notifications').snapshots().listen((
-        snap,
-      ) {
-        onDelta({
+        },
+      ),
+      sub(
+        'notifications',
+        db
+            .collection('marketplace_partner_notifications')
+            .where('recipientRole', isEqualTo: 'BUSINESS')
+            .where('recipientId', isEqualTo: businessId),
+        (snap) => {
           'notifications': snap.docs
               .map((d) => PartnerNotification.fromJson(d.data()))
               .toList(),
-        });
-      }),
-      db.collection('marketplace_partner_messages').snapshots().listen((snap) {
-        onDelta({
+        },
+      ),
+      sub(
+        'messages',
+        db
+            .collection('marketplace_partner_messages')
+            .where('businessId', isEqualTo: businessId),
+        (snap) => {
           'messages': snap.docs
               .map((d) => PartnerJobMessage.fromJson(d.data()))
               .toList(),
-        });
-      }),
+        },
+      ),
     ];
   }
 }

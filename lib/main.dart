@@ -564,7 +564,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
-          .collection('config')
+          .collection('tmg_platform_control')
           .doc('platform_control')
           .snapshots(),
       builder: (context, snap) {
