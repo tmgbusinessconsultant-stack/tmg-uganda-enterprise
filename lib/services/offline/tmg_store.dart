@@ -5452,6 +5452,11 @@ class TmgStore extends ChangeNotifier {
     required String tableOrCustomer,
     required String itemsSummary,
     required double totalUGX,
+    int covers = 1,
+    String serverName = '',
+    String channel = 'walk-in',
+    String customerPhone = '',
+    List<RestaurantOrderLine> lines = const [],
   }) {
     final ordNum =
         'ORD-${(restaurantOrders.length + 1).toString().padLeft(3, '0')}';
@@ -5464,6 +5469,11 @@ class TmgStore extends ChangeNotifier {
         tableOrCustomer: tableOrCustomer.trim(),
         itemsSummary: itemsSummary.trim(),
         totalUGX: totalUGX,
+        covers: covers,
+        serverName: serverName,
+        channel: channel,
+        customerPhone: customerPhone,
+        lines: List.of(lines),
       ),
     );
     pendingSyncCount++;
@@ -5484,6 +5494,137 @@ class TmgStore extends ChangeNotifier {
       _saveToDisk();
       notifyListeners();
     }
+  }
+
+  RestaurantOrderModel? _orderById(String id) {
+    for (final o in allRestaurantOrders) {
+      if (o.id == id && o.businessId == activeBusinessId) return o;
+    }
+    return null;
+  }
+
+  String? addOrderLines(String id, List<RestaurantOrderLine> newLines) {
+    final o = _orderById(id);
+    if (o == null) return 'Order not found.';
+    if (!o.isOpen) {
+      return 'Order ${o.orderNumber} is ${o.status}, cannot add rounds.';
+    }
+    o.lines.addAll(newLines);
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? fireCourse(String id, String course) {
+    final o = _orderById(id);
+    if (o == null) return 'Order not found.';
+    var fired = 0;
+    for (final l in o.lines) {
+      if (l.course == course && l.lineStatus == 'held') {
+        l.lineStatus = 'fired';
+        l.firedAt = DateTime.now();
+        fired++;
+      }
+    }
+    if (fired == 0) return 'No held $course lines to fire.';
+    if (o.status == 'Pending') o.status = 'Preparing';
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? bumpLine(String id, int lineIndex, String next) {
+    final o = _orderById(id);
+    if (o == null || lineIndex < 0 || lineIndex >= o.lines.length) {
+      return 'Line not found.';
+    }
+    o.lines[lineIndex].lineStatus = next;
+    if (o.lines.every(
+      (l) => ['ready', 'served', 'void'].contains(l.lineStatus),
+    )) {
+      o.status = 'Ready';
+    }
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? settleOrder(
+    String id, {
+    required double amountPaid,
+    double tip = 0,
+    double discount = 0,
+    double serviceChargePct = 0,
+  }) {
+    final o = _orderById(id);
+    if (o == null) return 'Order not found.';
+    if (o.status == 'Settled') return 'Order already settled.';
+    if (o.status == 'Void') return 'Order is void.';
+    o.tip = tip;
+    o.discount = discount;
+    o.serviceChargePct = serviceChargePct;
+    o.amountPaid += amountPaid;
+    if (o.balance > 0.01) {
+      pendingSyncCount++;
+      _saveToDisk();
+      notifyListeners();
+      return 'Part-paid. Balance ${formatMoney(o.balance)} remains.';
+    }
+    for (final l in o.lines) {
+      if (l.lineStatus == 'void') continue;
+      final item = allCatalogItems
+          .where((i) => i.id == l.catalogItemId)
+          .firstOrNull;
+      if (item != null && item.trackStock) {
+        item.stockQty -= l.qty;
+        item.unitsSold += l.qty;
+      }
+      l.lineStatus = 'served';
+    }
+    o.status = 'Settled';
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'RESTAURANT_ORDER_SETTLED',
+      details:
+          '${o.orderNumber} ${o.tableOrCustomer} covers ${o.covers} '
+          'total ${formatMoney(o.grandTotal)} tip ${formatMoney(tip)} '
+          'discount ${formatMoney(discount)} server ${o.serverName}.',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
+  }
+
+  String? voidOrder(String id, String reason) {
+    final o = _orderById(id);
+    if (o == null) return 'Order not found.';
+    if (reason.trim().isEmpty) return 'Void reason is required.';
+    if (o.status == 'Settled') return 'Settled order cannot be voided.';
+    o.status = 'Void';
+    o.voidReason = reason.trim();
+    final actor = loggedInUserName.isEmpty
+        ? activeBusiness.bossName
+        : loggedInUserName;
+    AuditLogService.record(
+      actorRole: currentUserRole ?? 'BOSS',
+      actorName: actor,
+      businessId: activeBusinessId,
+      action: 'RESTAURANT_ORDER_VOID',
+      details: '${o.orderNumber} voided: ${reason.trim()}',
+    );
+    pendingSyncCount++;
+    _saveToDisk();
+    notifyListeners();
+    return null;
   }
 
   void setClientCustomPlanAndFee({
