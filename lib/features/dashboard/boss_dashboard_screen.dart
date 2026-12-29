@@ -891,7 +891,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'STOCKOUT RATE',
                                       value: pc(rk.stockoutRate),
                                       deltaLabel:
-                                          '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)}',
+                                          '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)} \u00B7 ${rk.lowStockSkus} low \u00B7 ${rk.deadSkus} dead (${rk.deadStockValue.toStringAsFixed(0)})${rk.belowCostSkus == 0 ? '' : ' \u00B7 ${rk.belowCostSkus} below cost'}${rk.zeroCostSkus == 0 ? '' : ' \u00B7 ${rk.zeroCostSkus} no cost set'}',
                                       deltaGood: rk.stockoutRate <= 0.02,
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
