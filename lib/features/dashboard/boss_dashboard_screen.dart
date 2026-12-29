@@ -1091,14 +1091,6 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'ACTION REQUIRED TODAY',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
                           Builder(
                             builder: (ctx) {
                               final pendingPos =
@@ -1146,123 +1138,150 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             ApprovalDecisionStatus.pending,
                                       )
                                       .length;
-                              return SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    if (pendingPos > 0)
-                                      ActionChip(
-                                        avatar: const Icon(
-                                          Icons.shopping_bag,
-                                          size: 16,
-                                          color: TmgColors.primaryNavy,
-                                        ),
-                                        label: Text(
-                                          'Pending POs: $pendingPos',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
+                              if (pendingPos +
+                                      dueAssets +
+                                      openLeads +
+                                      waitingApprovals ==
+                                  0) {
+                                return const SizedBox.shrink();
+                              }
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'ACTION REQUIRED TODAY',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: [
+                                        if (pendingPos > 0)
+                                          ActionChip(
+                                            avatar: const Icon(
+                                              Icons.shopping_bag,
+                                              size: 16,
+                                              color: TmgColors.primaryNavy,
+                                            ),
+                                            label: Text(
+                                              'Open Procurement: $pendingPos',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            onPressed: () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    BosEnterpriseWorkspaceScreen(
+                                                      store: widget.store,
+                                                      branchId:
+                                                          _selectedBranchId,
+                                                      initialTab:
+                                                          BosEnterpriseTab
+                                                              .procurement,
+                                                    ),
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                        onPressed: () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                BosEnterpriseWorkspaceScreen(
-                                                  store: widget.store,
-                                                  branchId: _selectedBranchId,
-                                                  initialTab: BosEnterpriseTab
-                                                      .procurement,
-                                                ),
+                                        const SizedBox(width: 6),
+                                        if (dueAssets > 0)
+                                          ActionChip(
+                                            avatar: const Icon(
+                                              Icons.build_circle,
+                                              size: 16,
+                                              color: TmgColors.warning,
+                                            ),
+                                            label: Text(
+                                              'Assets Due: $dueAssets',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            onPressed: () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    BosEnterpriseWorkspaceScreen(
+                                                      store: widget.store,
+                                                      branchId:
+                                                          _selectedBranchId,
+                                                      initialTab:
+                                                          BosEnterpriseTab
+                                                              .assets,
+                                                    ),
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                    const SizedBox(width: 6),
-                                    if (dueAssets > 0)
-                                      ActionChip(
-                                        avatar: const Icon(
-                                          Icons.build_circle,
-                                          size: 16,
-                                          color: TmgColors.warning,
-                                        ),
-                                        label: Text(
-                                          'Assets Due: $dueAssets',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
+                                        const SizedBox(width: 6),
+                                        if (openLeads > 0)
+                                          ActionChip(
+                                            avatar: const Icon(
+                                              Icons.filter_alt,
+                                              size: 16,
+                                              color: TmgColors.statusGreen,
+                                            ),
+                                            label: Text(
+                                              'Open Leads: $openLeads',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            onPressed: () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    BosEnterpriseWorkspaceScreen(
+                                                      store: widget.store,
+                                                      branchId:
+                                                          _selectedBranchId,
+                                                      initialTab:
+                                                          BosEnterpriseTab.crm,
+                                                    ),
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                        onPressed: () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                BosEnterpriseWorkspaceScreen(
-                                                  store: widget.store,
-                                                  branchId: _selectedBranchId,
-                                                  initialTab:
-                                                      BosEnterpriseTab.assets,
-                                                ),
+                                        const SizedBox(width: 6),
+                                        if (waitingApprovals > 0)
+                                          ActionChip(
+                                            avatar: const Icon(
+                                              Icons.verified_user,
+                                              size: 16,
+                                              color: TmgColors.info,
+                                            ),
+                                            label: Text(
+                                              'Approvals Waiting: $waitingApprovals',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            onPressed: () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    BosEnterpriseWorkspaceScreen(
+                                                      store: widget.store,
+                                                      branchId:
+                                                          _selectedBranchId,
+                                                      initialTab:
+                                                          BosEnterpriseTab
+                                                              .approvals,
+                                                    ),
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                    const SizedBox(width: 6),
-                                    if (openLeads > 0)
-                                      ActionChip(
-                                        avatar: const Icon(
-                                          Icons.filter_alt,
-                                          size: 16,
-                                          color: TmgColors.statusGreen,
-                                        ),
-                                        label: Text(
-                                          'Open Leads: $openLeads',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        onPressed: () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                BosEnterpriseWorkspaceScreen(
-                                                  store: widget.store,
-                                                  branchId: _selectedBranchId,
-                                                  initialTab:
-                                                      BosEnterpriseTab.crm,
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                    const SizedBox(width: 6),
-                                    if (waitingApprovals > 0)
-                                      ActionChip(
-                                        avatar: const Icon(
-                                          Icons.verified_user,
-                                          size: 16,
-                                          color: TmgColors.info,
-                                        ),
-                                        label: Text(
-                                          'Approvals Waiting: $waitingApprovals',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        onPressed: () => Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                BosEnterpriseWorkspaceScreen(
-                                                  store: widget.store,
-                                                  branchId: _selectedBranchId,
-                                                  initialTab: BosEnterpriseTab
-                                                      .approvals,
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               );
                             },
                           ),

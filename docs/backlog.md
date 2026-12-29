@@ -13,7 +13,7 @@ checked off with date. Nothing relies on memory.
 - [x] Profit KPI label too long: PROFIT BEFORE COGS 30D truncates on phone
 - [x] Nested cards: analytics Card inside page, docs card inside analytics card
 - [x] Verify Water Utility button hidden for retail (module guard)
-- [ ] Verify ACTION REQUIRED TODAY chips: counts correct, destinations correct
+- [x] Verify ACTION REQUIRED TODAY chips: counts correct, destinations correct
 - [x] Alerts empty state + plain heading
 - [ ] boss_dashboard_screen.dart is 4137 lines: extract sections to widgets
 - [ ] agriculture config indentation broken in business_types.dart (cosmetic)
