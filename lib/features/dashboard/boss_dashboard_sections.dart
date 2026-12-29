@@ -841,6 +841,13 @@ extension _BossSections on _BossDashboardScreenState {
           builder: (_) => SchoolWorkspaceScreen(store: widget.store),
         ),
       );
+    } else if (s == BusinessType.fuel) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FuelWorkspaceScreen(store: widget.store),
+        ),
+      );
     } else if (s == BusinessType.custom) {
       Navigator.push(
         context,
