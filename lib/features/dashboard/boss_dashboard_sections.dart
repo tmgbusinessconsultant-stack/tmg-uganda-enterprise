@@ -1381,7 +1381,6 @@ extension _BossSections on _BossDashboardScreenState {
                   setD(() => err = res);
                 } else {
                   Navigator.pop(ctx);
-                  setState(() {});
                   TmgMessenger.success(
                     context,
                     'Upgraded to Business Workspace! All your previous data was preserved.',
