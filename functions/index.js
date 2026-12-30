@@ -1219,13 +1219,23 @@ exports.tmgAiProxy = onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).send("");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   try {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return res.status(401).json({ error: "Missing Authorization Bearer token" });
+    await admin.auth().verifyIdToken(idToken, true);
     const apiKey = process.env.GEMINI_API_KEY || "";
     if (!apiKey) {
       return res.status(503).json({ error: "GEMINI_API_KEY not configured on server" });
     }
 
     const { prompt, systemInstruction = "", model = "gemini-2.5-flash" } = req.body || {};
+    const ALLOWED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"]);
+    if (!ALLOWED_MODELS.has(model)) return res.status(400).json({ error: "Model not allowed" });
+    if (String(prompt || "").length > 30000 || String(systemInstruction || "").length > 10000) {
+      return res.status(413).json({ error: "Prompt too large" });
+    }
     if (!prompt || String(prompt).trim().length === 0) {
       return res.status(400).json({ error: "Prompt is required" });
     }

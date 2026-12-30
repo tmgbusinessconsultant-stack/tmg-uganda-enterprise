@@ -667,7 +667,13 @@ class FirebaseSyncService {
       for (final p in partners) {
         await enqueue(
           db.collection('marketplace_partners').doc(p.partnerId),
-          p.toJson(),
+          p.toJson()
+            ..['accessPin'] = ''
+            ..['payoutAccount'] = ''
+            ..['nationalIdRef'] = null
+            ..['licenseOrRegRef'] = null
+            ..['lastLat'] = null
+            ..['lastLng'] = null,
         );
       }
       for (final j in jobs) {
@@ -728,7 +734,7 @@ class FirebaseSyncService {
     try {
       final db = FirebaseFirestore.instance;
       final partnersSnap = await db.collection('marketplace_partners').get();
-      final jobsSnap = await db.collection('marketplace_partner_jobs').get();
+      final jobsSnap = await db.collection('marketplace_partner_jobs').where('businessId', isEqualTo: businessId).get();
       final reviewsSnap = await db
           .collection('marketplace_partner_reviews')
           .get();
@@ -789,7 +795,7 @@ class FirebaseSyncService {
       ),
       sub(
         'jobs',
-        db.collection('marketplace_partner_jobs'),
+        db.collection('marketplace_partner_jobs').where('businessId', isEqualTo: businessId),
         (snap) => {
           'jobs': snap.docs.map((d) => PartnerJob.fromJson(d.data())).toList(),
         },

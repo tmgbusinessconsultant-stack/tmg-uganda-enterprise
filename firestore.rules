@@ -141,7 +141,7 @@ service cloud.firestore {
     }
 
     match /tmg_platform_control/{docId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isPlatformAdmin();
     }
 
@@ -197,6 +197,7 @@ service cloud.firestore {
           );
         allow create: if hasTenantPermission(businessId, 'documents.write') &&
           request.resource.data.businessId == businessId &&
+          request.resource.data.get('documentStatus', '') != 'approved' &&
           (
             request.auth.token.branchId == 'ALL' ||
             request.resource.data.branchId == request.auth.token.branchId
@@ -234,13 +235,16 @@ service cloud.firestore {
         return hasTenantPermission(businessId, 'documents.approve') &&
           request.resource.data.approvedByUid == request.auth.uid &&
           request.resource.data.approvedAtUtc is string &&
-          request.resource.data.approvedAtUtc.size() >= 10;
+          request.resource.data.approvedAtUtc.size() >= 10 &&
+          request.resource.data.approvedContentHash is string &&
+          request.resource.data.approvedContentHash.size() >= 32;
       }
 
       function hasNoApprovalMetadata() {
         return !request.resource.data.keys().hasAny([
           'approvedByUid',
-          'approvedAtUtc'
+          'approvedAtUtc',
+          'approvedContentHash'
         ]);
       }
 
@@ -311,26 +315,17 @@ service cloud.firestore {
 
     // P5.1 Tenant-isolated governance state & append-only audit trail
     match /tenants/{tenantId}/governance_state/{docId} {
-      allow read, write: if isSignedIn() && (
-        request.auth.token.tenantId == tenantId ||
-        request.auth.token.businessId == tenantId ||
-        isPlatformAdmin()
-      );
+      allow read, write: if isPlatformAdmin() ||
+        isActiveTenantMember(tenantId);
     }
     match /tenants/{tenantId}/audit_trail/{entryId} {
-      allow read: if isSignedIn() && (
-        request.auth.token.tenantId == tenantId ||
-        request.auth.token.businessId == tenantId ||
-        isPlatformAdmin()
-      );
-      allow create: if isSignedIn() && (
-        request.auth.token.tenantId == tenantId ||
-        request.auth.token.businessId == tenantId
-      );
+      allow read: if isPlatformAdmin() ||
+        hasTenantPermission(tenantId, 'audit.read');
+      allow create: if isActiveTenantMember(tenantId);
       allow update, delete: if false;
     }
     match /tmg_platform_governance/{docId} {
-      allow read: if isSignedIn();
+      allow read: if isPlatformAdmin();
       allow write: if isPlatformAdmin();
     }
 
@@ -371,19 +366,25 @@ service cloud.firestore {
     // P0 & Option A: Public Marketplace Listings & App Certification Security Rules
     match /public_marketplace_listings/{listingId} {
       allow read: if true;
-      allow create, update: if isSignedIn() &&
+      allow create: if isSignedIn() &&
         request.resource.data.businessId is string &&
-        (
-          isPlatformAdmin() ||
-          (
-            hasTenantPermission(request.resource.data.businessId, 'tenant.update') &&
-            request.resource.data.verificationStatus != 'verified' &&
-            request.resource.data.moderationStatus != 'approved' &&
-            request.resource.data.isVerifiedSeller != true &&
-            request.resource.data.verifiedBy == resource.data.verifiedBy &&
-            request.resource.data.verificationReference == resource.data.verificationReference
-          )
-        );
+        (isPlatformAdmin() || (
+          hasTenantPermission(request.resource.data.businessId, 'tenant.update') &&
+          request.resource.data.verificationStatus != 'verified' &&
+          request.resource.data.moderationStatus != 'approved' &&
+          request.resource.data.isVerifiedSeller != true &&
+          request.resource.data.get('verifiedBy', null) == null &&
+          request.resource.data.get('verificationReference', null) == null));
+      allow update: if isSignedIn() &&
+        request.resource.data.businessId is string &&
+        resource.data.businessId == request.resource.data.businessId &&
+        (isPlatformAdmin() || (
+          hasTenantPermission(request.resource.data.businessId, 'tenant.update') &&
+          request.resource.data.verificationStatus != 'verified' &&
+          request.resource.data.moderationStatus != 'approved' &&
+          request.resource.data.isVerifiedSeller != true &&
+          request.resource.data.get('verifiedBy', null) == resource.data.get('verifiedBy', null) &&
+          request.resource.data.get('verificationReference', null) == resource.data.get('verificationReference', null)));
       allow delete: if isSignedIn() && (
         isPlatformAdmin() ||
         (resource.data.businessId is string &&
@@ -393,10 +394,7 @@ service cloud.firestore {
 
     match /tmg_marketplace_apps/{appId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() &&
-        request.resource.data.reviewStatus == 'PENDING_REVIEW' &&
-        request.resource.data.certificationTier == 'uncertified';
-      allow update, delete: if isPlatformAdmin();
+      allow create, update, delete: if isPlatformAdmin();
     }
 
     match /businesses/{businessId}/app_install_requests/{requestId} {
@@ -459,7 +457,7 @@ service cloud.firestore {
         (
           // 1. Seller actor: may only issue quotation or decline a PENDING RFQ
           resource.data.sellerBusinessId is string &&
-          hasTenantPermission(resource.data.sellerBusinessId, 'tenant.read') &&
+          hasTenantPermission(resource.data.sellerBusinessId, 'sales.write') &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status',
             'sellerQuoteNote',
@@ -530,7 +528,7 @@ service cloud.firestore {
             request.resource.data.rfqId == rfqId &&
             request.resource.data.sellerBusinessId ==
               get(/databases/$(database)/documents/marketplace_rfqs/$(rfqId)).data.sellerBusinessId &&
-            hasTenantPermission(request.resource.data.sellerBusinessId, 'tenant.read') &&
+            hasTenantPermission(request.resource.data.sellerBusinessId, 'sales.write') &&
             request.resource.data.status == 'QUOTED' &&
             request.resource.data.totalAmount is number &&
             request.resource.data.totalAmount >= 0
@@ -632,7 +630,7 @@ service cloud.firestore {
     }
 
     match /marketplace_sellers/{businessId} {
-      allow read: if true;
+      allow read: if isPlatformAdmin() || isActiveTenantMember(businessId);
       allow write: if isPlatformAdmin();
     }
 
@@ -659,7 +657,9 @@ service cloud.firestore {
     }
 
     match /marketplace_partners/{partnerId} {
-      allow read: if isSignedIn();
+      allow read: if isPlatformAdmin() || isPartnerActor(partnerId) ||
+        (isSignedIn() && request.auth.token.businessId is string &&
+         isActiveTenantMember(request.auth.token.businessId));
       allow create: if isPlatformAdmin() || (
         isSignedIn() &&
         request.resource.data.partnerId == partnerId &&
@@ -681,7 +681,10 @@ service cloud.firestore {
     }
 
     match /marketplace_partner_jobs/{jobId} {
-      allow read: if isSignedIn();
+      allow read: if isPlatformAdmin() ||
+        (resource.data.businessId is string && isActiveTenantMember(resource.data.businessId)) ||
+        (resource.data.assignedPartnerId is string && isPartnerActor(resource.data.assignedPartnerId)) ||
+        (resource.data.status == 'open' && isSignedIn() && request.auth.token.role == 'PARTNER');
       allow create: if isPlatformAdmin() || (
         request.resource.data.businessId is string &&
         isActiveTenantMember(request.resource.data.businessId)
@@ -693,11 +696,14 @@ service cloud.firestore {
           request.auth.token.role == 'PARTNER' &&
           request.resource.data.jobId == resource.data.jobId &&
           request.resource.data.businessId == resource.data.businessId &&
-          request.resource.data.offeredFee == resource.data.offeredFee &&
-          request.resource.data.platformFee == resource.data.platformFee &&
+          request.resource.data.rewardAmount == resource.data.rewardAmount &&
+          request.resource.data.platformFeePercent == resource.data.platformFeePercent &&
+          request.resource.data.status in
+            ['assigned','pickedUp','inTransit','delivered','pendingApproval','disputed'] &&
           (
             (resource.data.status == 'open' && request.resource.data.assignedPartnerId == request.auth.token.partnerId) ||
-            resource.data.assignedPartnerId == request.auth.token.partnerId
+            (resource.data.assignedPartnerId == request.auth.token.partnerId &&
+             request.resource.data.assignedPartnerId == resource.data.assignedPartnerId)
           )
         );
       allow delete: if isPlatformAdmin() ||
@@ -724,7 +730,10 @@ service cloud.firestore {
     }
 
     match /marketplace_partner_reviews/{reviewId} {
-      allow read: if isSignedIn();
+      allow read: if isPlatformAdmin() ||
+        (resource.data.partnerId is string && isPartnerActor(resource.data.partnerId)) ||
+        (isSignedIn() && request.auth.token.businessId is string &&
+         isActiveTenantMember(request.auth.token.businessId));
       allow create: if isPlatformAdmin() || (
         request.resource.data.businessId is string &&
         isActiveTenantMember(request.resource.data.businessId)
@@ -827,7 +836,11 @@ service cloud.firestore {
         (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
       allow create: if isPlatformAdmin() ||
         (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
-      allow update, delete: if false;
+      allow update: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId) &&
+         request.resource.data.companyId == resource.data.companyId &&
+         request.resource.data.scanId == resource.data.scanId);
+      allow delete: if false;
     }
 
     match /device_certificates/{certId} {
@@ -835,12 +848,22 @@ service cloud.firestore {
         (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
       allow create: if isPlatformAdmin() ||
         (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
-      allow update, delete: if false;
+      allow update: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId) &&
+         request.resource.data.companyId == resource.data.companyId &&
+         request.resource.data.certificateId == resource.data.certificateId &&
+         request.resource.data.scanId == resource.data.scanId);
+      allow delete: if false;
     }
 
     match /device_assets/{assetId} {
-      allow read, create, update: if isPlatformAdmin() ||
+      allow read: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId));
+      allow create: if isPlatformAdmin() ||
         (request.resource.data.companyId is string && isActiveTenantMember(request.resource.data.companyId));
+      allow update: if isPlatformAdmin() ||
+        (resource.data.companyId is string && isActiveTenantMember(resource.data.companyId) &&
+         request.resource.data.companyId == resource.data.companyId);
       allow delete: if isPlatformAdmin();
     }
 
@@ -853,29 +876,7 @@ service cloud.firestore {
     }
 
     // AI Marketing Studio: Tenant-Isolated Brand Profiles & Human-Approved Campaigns (P0-01 / P0-03)
-    match /businesses/{businessId}/marketing_brands/{brandId} {
-      allow read: if isPlatformAdmin() || isActiveTenantMember(businessId);
-      allow create, update: if isPlatformAdmin() ||
-        (isActiveTenantMember(businessId) &&
-         request.resource.data.businessId == businessId);
-      allow delete: if isPlatformAdmin() ||
-        hasTenantPermission(businessId, 'governance.manage');
-    }
 
-    match /businesses/{businessId}/marketing_campaigns/{campaignId} {
-      allow read: if isPlatformAdmin() || isActiveTenantMember(businessId);
-      allow create, update: if isPlatformAdmin() ||
-        (isActiveTenantMember(businessId) &&
-         request.resource.data.businessId == businessId &&
-         request.resource.data.campaignId == campaignId &&
-         (request.resource.data.status != 'approved' ||
-          (hasTenantPermission(businessId, 'documents.approve') &&
-           request.resource.data.approvedByUid == request.auth.uid &&
-           request.resource.data.approvedAtUtc is string &&
-           request.resource.data.approvedContentHash is string)));
-      allow delete: if isPlatformAdmin() ||
-        hasTenantPermission(businessId, 'governance.manage');
-    }
 
     match /businesses/{businessId}/marketing_publish_jobs/{jobId} {
       allow read: if isPlatformAdmin() ||

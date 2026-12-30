@@ -11683,6 +11683,15 @@ class TmgStore extends ChangeNotifier {
                       local.verifiedAt!.isAfter(cp.verifiedAt!)));
           final winner = localAhead ? local : cp;
           partnerMap[cp.partnerId] = winner.copyWith(
+            accessPin: winner.accessPin.isNotEmpty
+                ? winner.accessPin
+                : local.accessPin,
+            payoutAccount: winner.payoutAccount.isNotEmpty
+                ? winner.payoutAccount
+                : local.payoutAccount,
+            nationalIdRef: winner.nationalIdRef ?? local.nationalIdRef,
+            licenseOrRegRef:
+                winner.licenseOrRegRef ?? local.licenseOrRegRef,
             availability: local.availability.isOnline
                 ? local.availability
                 : winner.availability,
