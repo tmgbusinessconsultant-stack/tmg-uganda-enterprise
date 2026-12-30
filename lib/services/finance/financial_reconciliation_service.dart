@@ -97,6 +97,8 @@ class FinancialReconciliationService {
         duplicateExpenseEntriesSkipped++;
         continue;
       }
+      // FIN-004: settling supplier AP is not opex; inventory cost is in COGS.
+      if (e.category.trim().toLowerCase() == 'supplier payment') continue;
       final ref = e.receiptRef.trim();
       if (ref.isNotEmpty && seenRecordIds.contains(ref)) {
         duplicateExpenseEntriesSkipped++;

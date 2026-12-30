@@ -184,8 +184,11 @@ class ProcurementEngine {
     final idx = _requisitions.indexWhere((r) => r.id == requisitionId);
     if (idx == -1) return 'Purchase request not found.';
     final req = _requisitions[idx];
-    if (req.stage == ProcurementStage.rejected) {
-      return 'Cannot approve a rejected purchase request.';
+    if (req.businessId != store.activeBusinessId) {
+      return 'Purchase request not found in active company.';
+    }
+    if (req.stage != ProcurementStage.pendingApproval) {
+      return 'Only a pending purchase request can be approved.';
     }
     if (!store.isOwnerRole && !store.isSupervisorRole) {
       return 'Only Boss or Supervisor can approve procurement requests.';
@@ -208,6 +211,8 @@ class ProcurementEngine {
     final idx = _requisitions.indexWhere((r) => r.id == requisitionId);
     if (idx == -1) return null;
     final req = _requisitions[idx];
+    if (req.businessId != store.activeBusinessId) return null;
+    if (!store.isOwnerRole && !store.isSupervisorRole) return null;
     if (req.stage != ProcurementStage.approved) return null;
 
     final biz = store.activeBusiness;
@@ -275,6 +280,12 @@ class ProcurementEngine {
     final idx = _requisitions.indexWhere((r) => r.id == requisitionId);
     if (idx == -1) return 'Purchase request not found.';
     final req = _requisitions[idx];
+    if (req.businessId != store.activeBusinessId) {
+      return 'Purchase request not found in active company.';
+    }
+    if (!store.isOwnerRole && !store.isSupervisorRole && !store.isWorkerRole) {
+      return 'Only staff can receive deliveries.';
+    }
     if (req.stage != ProcurementStage.poIssued) {
       return 'Purchase order must be issued before receiving delivery.';
     }
@@ -348,6 +359,18 @@ class ProcurementEngine {
     if (idx == -1) return 'Purchase request not found.';
     final req = _requisitions[idx];
     if (paymentAmount <= 0) return 'Payment amount must be greater than 0.';
+    if (req.businessId != store.activeBusinessId) {
+      return 'Purchase request not found in active company.';
+    }
+    if (!store.isOwnerRole && !store.isSupervisorRole) {
+      return 'Only Boss or Supervisor can settle supplier invoices.';
+    }
+    if (req.stage != ProcurementStage.delivered) {
+      return 'Invoice can only be settled after delivery is received.';
+    }
+    if (paymentAmount > req.balanceDue + 0.01) {
+      return 'Payment exceeds invoice balance due.';
+    }
     final err = store.recordSupplierPayment(
       supplierId: req.supplierId,
       amount: paymentAmount,

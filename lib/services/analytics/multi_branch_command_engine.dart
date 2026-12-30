@@ -149,7 +149,8 @@ class MultiBranchCommandEngine {
             (e) =>
                 e.branchId == br.id &&
                 (e.id.isEmpty || seenExp.add(e.id)) &&
-                !recIds.contains(e.receiptRef.trim()),
+                !recIds.contains(e.receiptRef.trim()) &&
+                e.category.trim().toLowerCase() != 'supplier payment',
           )
           .fold<double>(0, (sum, e) => sum + e.amountUGX);
       final expenses = recExpenses + catExpenses;

@@ -258,4 +258,37 @@ void main() {
       ),
     );
   });
+
+  test(
+    'FIN-004: supplier AP settlement is not opex (no COGS double-count)',
+    () {
+      final r = FinancialReconciliationService.reconcile(
+        businessId: 'b1',
+        records: const [],
+        receipts: const [],
+        items: const [],
+        expenses: [
+          ExpenseModel(
+            id: 'e1',
+            businessId: 'b1',
+            branchId: 'br',
+            category: 'Supplier Payment',
+            description: 'Paid S',
+            amountUGX: 40000,
+            recordedBy: 'Boss',
+          ),
+          ExpenseModel(
+            id: 'e2',
+            businessId: 'b1',
+            branchId: 'br',
+            category: 'Rent',
+            description: 'Rent',
+            amountUGX: 10000,
+            recordedBy: 'Boss',
+          ),
+        ],
+      );
+      expect(r.totalOperatingExpenses, 10000);
+    },
+  );
 }

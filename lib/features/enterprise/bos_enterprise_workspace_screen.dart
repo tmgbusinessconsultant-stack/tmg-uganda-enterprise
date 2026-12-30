@@ -159,7 +159,6 @@ class _BosEnterpriseWorkspaceScreenState
   }
 
   Widget _buildProcurementTab(List<ProcurementRequisition> reqs) {
-    final biz = widget.store.activeBusiness;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -210,7 +209,7 @@ class _BosEnterpriseWorkspaceScreenState
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${r.id} • ${r.supplierName}',
+                        '${r.id} â€¢ ${r.supplierName}',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -226,7 +225,7 @@ class _BosEnterpriseWorkspaceScreenState
                     ],
                   ),
                   Text(
-                    'Total: ${widget.store.formatMoney(r.totalAmount)} • ${r.items.length} item(s)${r.linkedOrderId != null ? " • PO: ${r.linkedOrderId}" : ""}',
+                    'Total: ${widget.store.formatMoney(r.totalAmount)} â€¢ ${r.items.length} item(s)${r.linkedOrderId != null ? " â€¢ PO: ${r.linkedOrderId}" : ""}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: TmgColors.textPrimary,
@@ -256,10 +255,16 @@ class _BosEnterpriseWorkspaceScreenState
                       if (r.stage == ProcurementStage.approved)
                         ElevatedButton(
                           onPressed: () {
-                            ProcurementEngine.issuePurchaseOrder(
+                            final po = ProcurementEngine.issuePurchaseOrder(
                               store: widget.store,
                               requisitionId: r.id,
                             );
+                            if (po == null && mounted) {
+                              TmgMessenger.info(
+                                context,
+                                'Could not issue PO. Only Boss or Supervisor, on an approved request.',
+                              );
+                            }
                             setState(() {});
                           },
                           child: const Text(
@@ -274,12 +279,15 @@ class _BosEnterpriseWorkspaceScreenState
                             foregroundColor: TmgColors.onBrand,
                           ),
                           onPressed: () {
-                            ProcurementEngine.receiveDeliveryAndRestock(
-                              store: widget.store,
-                              requisitionId: r.id,
-                              supplierInvoiceRef:
-                                  'INV-${biz.id.hashCode.abs() % 9999}',
-                            );
+                            final err =
+                                ProcurementEngine.receiveDeliveryAndRestock(
+                                  store: widget.store,
+                                  requisitionId: r.id,
+                                  supplierInvoiceRef: 'INV-${r.id}',
+                                );
+                            if (err != null && mounted) {
+                              TmgMessenger.info(context, err);
+                            }
                             setState(() {});
                           },
                           child: const Text(
@@ -291,11 +299,14 @@ class _BosEnterpriseWorkspaceScreenState
                           r.balanceDue > 0)
                         OutlinedButton(
                           onPressed: () {
-                            ProcurementEngine.settleSupplierInvoice(
+                            final err = ProcurementEngine.settleSupplierInvoice(
                               store: widget.store,
                               requisitionId: r.id,
                               paymentAmount: r.balanceDue,
                             );
+                            if (err != null && mounted) {
+                              TmgMessenger.info(context, err);
+                            }
                             setState(() {});
                           },
                           child: const Text(
@@ -361,14 +372,14 @@ class _BosEnterpriseWorkspaceScreenState
                 : null,
             child: ListTile(
               title: Text(
-                '${a.assetCode} • ${a.name}',
+                '${a.assetCode} â€¢ ${a.name}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
               subtitle: Text(
-                '${a.category.name} • Status: ${a.status.name} • Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
+                '${a.category.name} â€¢ Status: ${a.status.name} â€¢ Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: TextButton(
@@ -409,14 +420,14 @@ class _BosEnterpriseWorkspaceScreenState
               child: ListTile(
                 dense: true,
                 title: Text(
-                  '${t.id} • ${t.assetName} (${t.priority})',
+                  '${t.id} â€¢ ${t.assetName} (${t.priority})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
                 ),
                 subtitle: Text(
-                  '${t.issueDescription} • Status: ${t.status.name}',
+                  '${t.issueDescription} â€¢ Status: ${t.status.name}',
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: t.status == MaintenanceTicketStatus.completed
@@ -457,7 +468,7 @@ class _BosEnterpriseWorkspaceScreenState
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'CRM PIPELINE • CONVERSION: ${conv.toStringAsFixed(0)}%',
+              'CRM PIPELINE â€¢ CONVERSION: ${conv.toStringAsFixed(0)}%',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -595,14 +606,14 @@ class _BosEnterpriseWorkspaceScreenState
           (a) => Card(
             child: ListTile(
               title: Text(
-                '${a.id} • ${a.title}',
+                '${a.id} â€¢ ${a.title}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
               subtitle: Text(
-                '${a.domain.name} • ${widget.store.formatMoney(a.amount)} • Status: ${a.status.name.toUpperCase()}',
+                '${a.domain.name} â€¢ ${widget.store.formatMoney(a.amount)} â€¢ Status: ${a.status.name.toUpperCase()}',
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: a.status == ApprovalDecisionStatus.pending

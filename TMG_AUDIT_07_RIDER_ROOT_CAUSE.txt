@@ -1,0 +1,534 @@
+﻿
+========================================
+FILE: lib\features\partners\partner_onboarding_sheet.dart
+LINES: 90-165
+========================================
+90:         TmgMessenger.error(context, phoneErr);
+91:         return;
+92:       }
+93:     }
+94:     if (_step == 2) {
+95:       if (_nationalIdCtrl.text.trim().isEmpty ||
+96:           _addressProofCtrl.text.trim().isEmpty) {
+97:         TmgMessenger.info(
+98:           context,
+99:           'Enter your National ID / Passport and Proof of Address / Base Location for KYC verification.',
+100:         );
+101:         return;
+102:       }
+103:     }
+104:     if (_step < 3) {
+105:       setState(() => _step++);
+106:       return;
+107:     }
+108:     if (_payoutAccountCtrl.text.trim().isEmpty) {
+109:       TmgMessenger.info(
+110:         context,
+111:         'Enter your Mobile Money, Bank, or Wallet payout account.',
+112:       );
+113:       return;
+114:     }
+115:     if (!_acceptedPartnerTerms) {
+116:       TmgMessenger.error(
+117:         context,
+118:         'Please accept the TMG Partner Compliance & SLA Agreement to submit.',
+119:       );
+120:       return;
+121:     }
+122:     final skills = [
+123:       ..._skillsCtrl.text
+124:           .split(',')
+125:           .map((s) => s.trim())
+126:           .where((s) => s.isNotEmpty),
+127:       // FIX 2: _addressProofCtrl, not addressProofCtrl
+128:       if (_addressProofCtrl.text.trim().isNotEmpty)
+129:         'Base: ${_addressProofCtrl.text.trim()}',
+130:     ];
+131:     final baseProfile = PartnerProfile(
+132:       partnerId: 'ptn${DateTime.now().microsecondsSinceEpoch}',
+133:       type: _selectedType,
+134:       fullName: _nameCtrl.text.trim(),
+135:       phone: _phoneCtrl.text.trim(),
+136:       email: _emailCtrl.text.trim(),
+137:       countryCode: _countryCode,
+138:       city: _cityCtrl.text.trim(),
+139:       currencyCode: _currencyCode,
+140:       accessPin: _pinCtrl.text.trim(),
+141:       verificationStatus: PartnerVerificationStatus.pendingVerification,
+142:       nationalIdRef: _nationalIdCtrl.text.trim(),
+143:       licenseOrRegRef: _licenseCtrl.text.trim().isEmpty
+144:           ? null
+145:           : _licenseCtrl.text.trim(),
+146:       vehicleType: _selectedType == PartnerType.deliveryRider
+147:           ? _vehicleType
+148:           : null,
+149:       skillsOrCategories: skills,
+150:       payoutMethod: _payoutMethod,
+151:       payoutAccount: _payoutAccountCtrl.text.trim(),
+152:       createdAt: DateTime.now(),
+153:     );
+154:     final scoredProfile = baseProfile.copyWith(
+155:       trustScore: PartnerTrustService.calculateTrustScore(baseProfile),
+156:     );
+157:     widget.onSubmitted(scoredProfile);
+158:     Navigator.of(context).pop(scoredProfile);
+159:   }
+160: 
+161:   @override
+162:   Widget build(BuildContext context) {
+163:     return SafeArea(
+164:       child: Padding(
+165:         padding: EdgeInsets.only(
+
+========================================
+FILE: lib\features\partners\partner_hub_screen.dart
+LINES: 145-175
+========================================
+145:     );
+146:   }
+147: 
+148:   @override
+149:   Widget build(BuildContext context) {
+150:     return ListenableBuilder(
+151:       listenable: widget.store,
+152:       builder: (context, _) {
+153:         final p = _currentPartner;
+154:         final w = _wallet;
+155:         final openJobs = widget.store.allPartnerJobs
+156:             .where((j) => j.status == PartnerJobStatus.open)
+157:             .toList();
+158:         final myJobs = widget.store.allPartnerJobs
+159:             .where((j) => j.assignedPartnerId == p.partnerId)
+160:             .toList();
+161:         final myWithdrawals = widget.store.allPartnerWithdrawals
+162:             .where((req) => req.partnerId == p.partnerId)
+163:             .toList();
+164:         return Scaffold(
+165:           backgroundColor: const Color(0xFFF5F7FB),
+166:           appBar: AppBar(
+167:             backgroundColor: TmgColors.primaryNavy,
+168:             foregroundColor: TmgColors.onBrand,
+169:             elevation: 0,
+170:             title: Column(
+171:               crossAxisAlignment: CrossAxisAlignment.start,
+172:               children: [
+173:                 Text(
+174:                   p.fullName,
+175:                   style: const TextStyle(
+
+========================================
+FILE: lib\features\partners\partner_hub_screen.dart
+LINES: 510-700
+========================================
+510:                             ),
+511:                           ),
+512:                         ],
+513:                       ),
+514:                     ),
+515:                   ),
+516:                 if (openJobs.isEmpty)
+517:                   const Card(
+518:                     child: Padding(
+519:                       padding: EdgeInsets.all(20),
+520:                       child: Center(
+521:                         child: Text(
+522:                           'No open jobs in your area right now. Check back soon!',
+523:                         ),
+524:                       ),
+525:                     ),
+526:                   )
+527:                 else
+528:                   ...openJobs.map(
+529:                     (job) => Card(
+530:                       margin: const EdgeInsets.only(bottom: 10),
+531:                       shape: RoundedRectangleBorder(
+532:                         borderRadius: BorderRadius.circular(12),
+533:                       ),
+534:                       child: Padding(
+535:                         padding: const EdgeInsets.all(14),
+536:                         child: Column(
+537:                           crossAxisAlignment: CrossAxisAlignment.start,
+538:                           children: [
+539:                             Row(
+540:                               children: [
+541:                                 Expanded(
+542:                                   child: Text(
+543:                                     job.title,
+544:                                     style: const TextStyle(
+545:                                       fontWeight: FontWeight.w700,
+546:                                       fontSize: 14,
+547:                                     ),
+548:                                   ),
+549:                                 ),
+550:                                 Container(
+551:                                   padding: const EdgeInsets.symmetric(
+552:                                     horizontal: 10,
+553:                                     vertical: 4,
+554:                                   ),
+555:                                   decoration: BoxDecoration(
+556:                                     color: TmgColors.statusGreen.withValues(
+557:                                       alpha: 0.12,
+558:                                     ),
+559:                                     borderRadius: BorderRadius.circular(12),
+560:                                   ),
+561:                                   child: Text(
+562:                                     '${job.currencyCode} ${job.partnerPayoutAmount.toStringAsFixed(0)}',
+563:                                     style: const TextStyle(
+564:                                       color: TmgColors.statusGreen,
+565:                                       fontWeight: FontWeight.w800,
+566:                                     ),
+567:                                   ),
+568:                                 ),
+569:                               ],
+570:                             ),
+571:                             const SizedBox(height: 6),
+572:                             Text(
+573:                               'Pickup: ${job.pickupLocation}',
+574:                               style: const TextStyle(
+575:                                 fontSize: 12,
+576:                                 color: TmgColors.textSecondary,
+577:                               ),
+578:                             ),
+579:                             Text(
+580:                               'Dropoff: ${job.dropoffLocation}',
+581:                               style: const TextStyle(
+582:                                 fontSize: 12,
+583:                                 color: TmgColors.textSecondary,
+584:                               ),
+585:                             ),
+586:                             if (job.platformFeePercent > 0)
+587:                               Text(
+588:                                 'Gross ${job.currencyCode} ${job.rewardAmount.toStringAsFixed(0)} | Net Payout after ${job.platformFeePercent.toStringAsFixed(0)}% fee',
+589:                                 style: const TextStyle(
+590:                                   fontSize: 11,
+591:                                   color: TmgColors.textSecondary,
+592:                                 ),
+593:                               ),
+594:                             const SizedBox(height: 10),
+595:                             SizedBox(
+596:                               width: double.infinity,
+597:                               child: ElevatedButton(
+598:                                 style: ElevatedButton.styleFrom(
+599:                                   backgroundColor: TmgColors.primaryNavy,
+600:                                   foregroundColor: TmgColors.onBrand,
+601:                                   shape: RoundedRectangleBorder(
+602:                                     borderRadius: BorderRadius.circular(12),
+603:                                   ),
+604:                                 ),
+605:                                 onPressed: p.isVerified
+606:                                     ? () {
+607:                                         final err = widget.store
+608:                                             .acceptPartnerJob(
+609:                                               jobId: job.jobId,
+610:                                               partnerId: p.partnerId,
+611:                                             );
+612:                                         if (err != null) {
+613:                                           TmgMessenger.info(context, err);
+614:                                         } else {
+615:                                           setState(() => _tabIndex = 1);
+616:                                         }
+617:                                       }
+618:                                     : null,
+619:                                 child: const Text('Accept Job'),
+620:                               ),
+621:                             ),
+622:                           ],
+623:                         ),
+624:                       ),
+625:                     ),
+626:                   ),
+627:               ] else if (_tabIndex == 1) ...[
+628:                 if (myJobs.isEmpty)
+629:                   const Card(
+630:                     child: Padding(
+631:                       padding: EdgeInsets.all(20),
+632:                       child: Center(
+633:                         child: Text(
+634:                           'You have no active tasks yet. Accept a job from Open Jobs!',
+635:                         ),
+636:                       ),
+637:                     ),
+638:                   )
+639:                 else
+640:                   ...myJobs.map((job) {
+641:                     final usesEscrow = job.platformFeePercent > 0;
+642:                     Widget trailing;
+643:                     if (job.status == PartnerJobStatus.paid) {
+644:                       trailing = const Icon(
+645:                         Icons.check_circle,
+646:                         color: TmgColors.statusGreen,
+647:                       );
+648:                     } else if (job.status == PartnerJobStatus.pendingApproval) {
+649:                       trailing = Chip(
+650:                         backgroundColor: TmgColors.warningSurface,
+651:                         label: const Text(
+652:                           'Awaiting Escrow',
+653:                           style: TextStyle(
+654:                             fontSize: 11,
+655:                             fontWeight: FontWeight.w700,
+656:                           ),
+657:                         ),
+658:                       );
+659:                     } else if (job.status == PartnerJobStatus.disputed) {
+660:                       trailing = Chip(
+661:                         backgroundColor: TmgColors.negativeSurface,
+662:                         label: const Text(
+663:                           'Disputed',
+664:                           style: TextStyle(
+665:                             fontSize: 11,
+666:                             fontWeight: FontWeight.w700,
+667:                           ),
+668:                         ),
+669:                       );
+670:                     } else {
+671:                       trailing = ElevatedButton(
+672:                         style: ElevatedButton.styleFrom(
+673:                           backgroundColor: TmgColors.statusGreen,
+674:                           foregroundColor: TmgColors.onBrand,
+675:                         ),
+676:                         onPressed: () {
+677:                           final proof =
+678:                               'verified_pod_${DateTime.now().millisecondsSinceEpoch}';
+679:                           if (usesEscrow) {
+680:                             widget.store.submitPartnerJobForApproval(
+681:                               jobId: job.jobId,
+682:                               proofPhotoUrl: proof,
+683:                             );
+684:                           } else {
+685:                             widget.store.completeAndVerifyPartnerJob(
+686:                               jobId: job.jobId,
+687:                               proofPhotoUrl: proof,
+688:                             );
+689:                           }
+690:                         },
+691:                         child: Text(
+692:                           usesEscrow
+693:                               ? 'Submit Delivery Proof'
+694:                               : 'Complete & Get Paid',
+695:                         ),
+696:                       );
+697:                     }
+698:                     return Card(
+699:                       margin: const EdgeInsets.only(bottom: 10),
+700:                       shape: RoundedRectangleBorder(
+
+========================================
+FILE: lib\services\offline\tmg_store.dart
+LINES: 11845-11910
+========================================
+11845:       final p = allPartners[i];
+11846:       if ((p.phone.trim().toLowerCase() == q ||
+11847:               p.partnerId.trim().toLowerCase() == q) &&
+11848:           _verifyAndMigratePartnerPin(i, plainPin)) {
+11849:         return allPartners[i].verificationStatus;
+11850:       }
+11851:     }
+11852:     return null;
+11853:   }
+11854: 
+11855:   String? loginAsPartner({
+11856:     required String phoneOrId,
+11857:     required String plainPin,
+11858:   }) {
+11859:     final q = phoneOrId.trim().toLowerCase();
+11860:     int matchedIdx = -1;
+11861:     for (var i = 0; i < allPartners.length; i++) {
+11862:       final p = allPartners[i];
+11863:       if ((p.phone.trim().toLowerCase() == q ||
+11864:               p.partnerId.trim().toLowerCase() == q) &&
+11865:           _verifyAndMigratePartnerPin(i, plainPin)) {
+11866:         matchedIdx = i;
+11867:         break;
+11868:       }
+11869:     }
+11870:     if (matchedIdx == -1) {
+11871:       return 'Invalid Partner phone/ID or 4-digit PIN.';
+11872:     }
+11873:     final partner = allPartners[matchedIdx];
+11874:     if (partner.isBlacklisted) {
+11875:       return 'Partner account is blacklisted or suspended. Contact TMG Compliance.';
+11876:     }
+11877:     if (partner.verificationStatus == PartnerVerificationStatus.suspended ||
+11878:         partner.verificationStatus == PartnerVerificationStatus.rejected) {
+11879:       return 'Partner account is ${partner.verificationStatus.name}.';
+11880:     }
+11881:     if (!partner.isVerified) {
+11882:       return 'Partner account is pending KYC verification.';
+11883:     }
+11884:     activePartnerSession = partner;
+11885:     _box?.put('active_partner_id', partner.partnerId);
+11886:     AuditLogService.record(
+11887:       actorRole: 'PARTNER',
+11888:       actorName: partner.fullName,
+11889:       businessId: activeBusinessId,
+11890:       action: 'PARTNER_SIGNED_IN',
+11891:       details:
+11892:           'Partner ${partner.fullName} (${partner.partnerId}) signed in via PBKDF2-verified PIN',
+11893:     );
+11894:     notifyListeners();
+11895:     return null;
+11896:   }
+11897: 
+11898:   void _emitPartnerNotification({
+11899:     required String recipientId,
+11900:     required String recipientRole,
+11901:     String? jobId,
+11902:     required String type,
+11903:     required String title,
+11904:     required String body,
+11905:   }) {
+11906:     final now = DateTime.now();
+11907:     allPartnerNotifications.insert(
+11908:       0,
+11909:       PartnerNotification(
+11910:         notificationId:
+
+========================================
+FILE: lib\services\offline\tmg_store.dart
+LINES: 12235-12315
+========================================
+12235:       jobId: effectiveJob.jobId,
+12236:       type: 'JOB_POSTED',
+12237:       title: 'New Marketplace Job: ${effectiveJob.title}',
+12238:       body:
+12239:           '${effectiveJob.pickupLocation} -> ${effectiveJob.dropoffLocation} (${effectiveJob.currencyCode} ${effectiveJob.rewardAmount.toStringAsFixed(0)})',
+12240:     );
+12241:     _saveToDisk();
+12242:     notifyListeners();
+12243:     return effectiveJob;
+12244:   }
+12245: 
+12246:   String? acceptPartnerJob({
+12247:     required String jobId,
+12248:     required String partnerId,
+12249:     DateTime? asOf,
+12250:   }) {
+12251:     final now = asOf ?? DateTime.now();
+12252:     final pIdx = allPartners.indexWhere((p) => p.partnerId == partnerId);
+12253:     if (pIdx == -1 || !allPartners[pIdx].isVerified) {
+12254:       return 'Only verified TMG Partners can accept open jobs.';
+12255:     }
+12256:     final partner = allPartners[pIdx];
+12257:     if (partner.isBlacklisted) {
+12258:       return 'Blacklisted partners cannot accept jobs.';
+12259:     }
+12260:     if (partner.complianceStatusAt(now) == PartnerComplianceStatus.expired) {
+12261:       return 'Partner compliance documents have expired. Renew KYC/license to accept jobs.';
+12262:     }
+12263:     if (partner.isContractBlockedAt(now)) {
+12264:       return 'Active partner contract is expired or terminated.';
+12265:     }
+12266:     if (!partner.availability.isAvailableAt(now)) {
+12267:       return 'Partner is offline, outside shift hours, or at max daily job capacity.';
+12268:     }
+12269:     final jIdx = allPartnerJobs.indexWhere((j) => j.jobId == jobId);
+12270:     if (jIdx == -1 ||
+12271:         allPartnerJobs[jIdx].status != PartnerJobStatus.open ||
+12272:         (allPartnerJobs[jIdx].assignedPartnerId ?? '').isNotEmpty) {
+12273:       return 'This job is no longer available.';
+12274:     }
+12275:     if (allPartnerJobs[jIdx].requiredPartnerType != partner.type) {
+12276:       return 'This job requires a ${allPartnerJobs[jIdx].requiredPartnerType.label}.';
+12277:     }
+12278:     final acceptedJob = allPartnerJobs[jIdx].copyWith(
+12279:       status: PartnerJobStatus.assigned,
+12280:       assignedPartnerId: partnerId,
+12281:     );
+12282:     allPartnerJobs[jIdx] = acceptedJob;
+12283:     allPartners[pIdx] = partner.copyWith(
+12284:       activeJobs: partner.activeJobs + 1,
+12285:       totalAssignedJobs: partner.totalAssignedJobs + 1,
+12286:       availability: partner.availability.copyWith(
+12287:         currentActiveJobs: partner.availability.currentActiveJobs + 1,
+12288:       ),
+12289:     );
+12290:     _emitPartnerNotification(
+12291:       recipientId: acceptedJob.businessId,
+12292:       recipientRole: 'BUSINESS',
+12293:       jobId: acceptedJob.jobId,
+12294:       type: 'JOB_ACCEPTED',
+12295:       title: 'Partner Accepted: ${acceptedJob.title}',
+12296:       body: '${partner.fullName} is assigned and en route.',
+12297:     );
+12298:     final nextActive = partner.activeJobs + 1;
+12299:     allPartners[pIdx] = partner.copyWith(
+12300:       totalAssignedJobs: partner.totalAssignedJobs + 1,
+12301:       activeJobs: nextActive,
+12302:       weeklyJobs: partner.weeklyJobs + 1,
+12303:       monthlyJobs: partner.monthlyJobs + 1,
+12304:       availability: partner.availability.copyWith(
+12305:         currentActiveJobs: nextActive,
+12306:       ),
+12307:     );
+12308:     _saveToDisk();
+12309:     notifyListeners();
+12310:     return null;
+12311:   }
+12312: 
+12313:   String? submitPartnerJobForApproval({
+12314:     required String jobId,
+12315:     String? proofPhotoUrl,
+
+========================================
+FILE: lib\features\partners\partner_realtime_alert_overlay.dart
+LINES: 45-100
+========================================
+45:   }
+46: 
+47:   bool _isRelevantToCurrentActor(PartnerNotification n) {
+48:     final partner = widget.store.activePartnerSession;
+49:     if (partner != null) {
+50:       return n.recipientRole == 'PARTNER' &&
+51:           (n.recipientId == partner.partnerId ||
+52:               n.recipientId == 'ALL_VERIFIED');
+53:     }
+54:     final bizId = widget.store.activeBusinessId;
+55:     if (bizId.isNotEmpty) {
+56:       return (n.recipientRole == 'BUSINESS' && n.recipientId == bizId) ||
+57:           n.recipientRole == 'ADMIN';
+58:     }
+59:     return false;
+60:   }
+61: 
+62:   void _onStoreChanged() {
+63:     if (!mounted) return;
+64:     PartnerNotification? newest;
+65:     for (final n in widget.store.allPartnerNotifications) {
+66:       if (!_seenIds.contains(n.notificationId)) {
+67:         _seenIds.add(n.notificationId);
+68:         if (!n.isRead && _isRelevantToCurrentActor(n) && newest == null) {
+69:           newest = n;
+70:         }
+71:       }
+72:     }
+73:     if (newest != null) {
+74:       HapticFeedback.mediumImpact();
+75:       SystemSound.play(SystemSoundType.alert);
+76:       setState(() => _activeBanner = newest);
+77:       final shownId = newest.notificationId;
+78:       Future<void>.delayed(const Duration(seconds: 5), () {
+79:         if (mounted && _activeBanner?.notificationId == shownId) {
+80:           setState(() => _activeBanner = null);
+81:         }
+82:       });
+83:     }
+84:   }
+85: 
+86:   @override
+87:   Widget build(BuildContext context) {
+88:     final banner = _activeBanner;
+89:     return Stack(
+90:       children: [
+91:         widget.child,
+92:         if (banner != null)
+93:           Positioned(
+94:             top: MediaQuery.of(context).padding.top + 8,
+95:             left: 12,
+96:             right: 12,
+97:             child: Material(
+98:               elevation: 8,
+99:               borderRadius: BorderRadius.circular(12),
+100:               color: TmgColors.primaryNavy,
+
+READ-ONLY AUDIT
+NO APPLICATION SOURCE CHANGES

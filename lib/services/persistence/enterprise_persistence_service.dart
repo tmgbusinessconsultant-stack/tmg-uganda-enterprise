@@ -17,6 +17,7 @@ class EnterprisePersistenceService {
   static const String boxCrm = 'crm_pipeline';
   static const String boxApprovals = 'approval_queue';
 
+  static bool _initialized = false;
   static Box<String>? _prBox;
   static Box<String>? _assetBox;
   static Box<String>? _maintBox;
@@ -37,36 +38,47 @@ class EnterprisePersistenceService {
     _maintBox = await _ensureBox(boxMaintenance, _maintBox);
     _crmBox = await _ensureBox(boxCrm, _crmBox);
     _aprBox = await _ensureBox(boxApprovals, _aprBox);
+    _initialized = true;
     await EnterpriseCloudSyncService.initializeQueue();
     await MultiBranchCommandEngine.initializeTransfers();
 
     final prs = <ProcurementRequisition>[];
     for (final raw in _prBox!.values) {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      prs.add(ProcurementRequisition.fromMap(map));
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        prs.add(ProcurementRequisition.fromMap(map));
+      } catch (_) {}
     }
     ProcurementEngine.hydrateFromDisk(prs);
     final assets = <EnterpriseAsset>[];
     for (final raw in _assetBox!.values) {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      assets.add(EnterpriseAsset.fromMap(map));
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        assets.add(EnterpriseAsset.fromMap(map));
+      } catch (_) {}
     }
     final tickets = <MaintenanceTicket>[];
     for (final raw in _maintBox!.values) {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      tickets.add(MaintenanceTicket.fromMap(map));
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        tickets.add(MaintenanceTicket.fromMap(map));
+      } catch (_) {}
     }
     AssetMaintenanceEngine.hydrateFromDisk(assets: assets, tickets: tickets);
     final opps = <CrmOpportunity>[];
     for (final raw in _crmBox!.values) {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      opps.add(CrmOpportunity.fromMap(map));
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        opps.add(CrmOpportunity.fromMap(map));
+      } catch (_) {}
     }
     CrmPipelineEngine.hydrateFromDisk(opps);
     final aprs = <GovernanceApprovalRequest>[];
     for (final raw in _aprBox!.values) {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      aprs.add(GovernanceApprovalRequest.fromMap(map));
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        aprs.add(GovernanceApprovalRequest.fromMap(map));
+      } catch (_) {}
     }
     ApprovalWorkflowEngine.hydrateFromDisk(aprs);
   }
@@ -78,6 +90,13 @@ class EnterprisePersistenceService {
     final map = req.toMap();
     if (_prBox != null && _prBox!.isOpen) {
       _prBox!.put(req.id, jsonEncode(map));
+    } else if (_initialized) {
+      () async {
+        try {
+          _prBox = await _ensureBox(boxProcurement, _prBox);
+          await _prBox!.put(req.id, jsonEncode(map));
+        } catch (_) {}
+      }();
     }
     if (enqueueSync) {
       EnterpriseCloudSyncService.enqueueMutation(

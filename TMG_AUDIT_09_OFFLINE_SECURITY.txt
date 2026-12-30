@@ -1,0 +1,261 @@
+﻿TMG ENTERPRISE - AUDIT 09: OFFLINE AND SECURITY
+===============================================
+Date: 2026-12-30T05:18:42.7357825+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: 61a97b2
+Mode: READ ONLY
+
+=== GIT STATUS ===
+?? TMG_AUDIT_06_DELIVERY_COMPANY.txt
+?? TMG_AUDIT_06_DELIVERY_ROOT_CAUSE.txt
+?? TMG_AUDIT_07_INDEPENDENT_RIDER.txt
+?? TMG_AUDIT_07_RIDER_ROOT_CAUSE.txt
+?? TMG_AUDIT_08_CONNECTED_SYSTEMS.txt
+
+========================================
+01 OFFLINE STORAGE
+========================================
+TOTAL MATCHES: 302
+lib\models\ai_history_item.dart:1: import 'package:hive/hive.dart';
+lib\models\ai_history_item.dart:3: @HiveType(typeId: 40)
+lib\models\ai_history_item.dart:4: class AiHistoryItem extends HiveObject {
+lib\models\ai_history_item.dart:5: @HiveField(0)
+lib\models\ai_history_item.dart:8: @HiveField(1)
+lib\models\ai_history_item.dart:11: @HiveField(2)
+lib\models\ai_history_item.dart:14: @HiveField(3)
+lib\models\ai_history_item.dart:17: @HiveField(4)
+ADDITIONAL MATCHES OMITTED: 294
+
+========================================
+02 SYNC QUEUE
+========================================
+TOTAL MATCHES: 146
+lib\services\firebase\enterprise_cloud_sync_service.dart:211: static void enqueueMutation({
+lib\services\firebase\enterprise_cloud_sync_service.dart:354: enqueueSync: false,
+lib\services\firebase\enterprise_cloud_sync_service.dart:371: EnterprisePersistenceService.saveAsset(item, enqueueSync: false);
+lib\services\firebase\enterprise_cloud_sync_service.dart:385: enqueueSync: false,
+lib\services\firebase\enterprise_cloud_sync_service.dart:406: enqueueSync: false,
+lib\services\firebase\enterprise_cloud_sync_service.dart:424: enqueueSync: false,
+lib\services\firebase\firebase_sync_service.dart:654: Future<void> enqueue(
+lib\services\firebase\firebase_sync_service.dart:668: await enqueue(
+ADDITIONAL MATCHES OMITTED: 138
+
+========================================
+03 CLOUD SYNCHRONIZATION
+========================================
+TOTAL MATCHES: 43
+lib\services\firebase\enterprise_cloud_sync_service.dart:124: final db = FirebaseFirestore.instance;
+lib\services\firebase\enterprise_cloud_sync_service.dart:139: .snapshots()
+lib\services\firebase\enterprise_cloud_sync_service.dart:271: final db = FirebaseFirestore.instance;
+lib\services\firebase\firebase_sync_service.dart:95: final db = FirebaseFirestore.instance;
+lib\services\firebase\firebase_sync_service.dart:270: final db = FirebaseFirestore.instance;
+lib\services\firebase\firebase_sync_service.dart:284: bizRef.snapshots().listen((doc) {
+lib\services\firebase\firebase_sync_service.dart:326: query.snapshots().listen((snapshot) {
+lib\services\firebase\firebase_sync_service.dart:371: bizRef.collection('momo_payments').snapshots().listen((snap) {
+ADDITIONAL MATCHES OMITTED: 35
+
+========================================
+04 CONFLICT RESOLUTION
+========================================
+TOTAL MATCHES: 303
+firestore.rules:1: rules_version = '2';
+firestore.rules:227: function validMarketingRevision() {
+firestore.rules:228: return request.resource.data.revision is int &&
+firestore.rules:229: resource.data.revision is int &&
+firestore.rules:230: request.resource.data.revision >= resource.data.revision;
+firestore.rules:253: validMarketingRevision() &&
+firestore.rules:290: request.resource.data.revision is int &&
+firestore.rules:291: request.resource.data.revision >= 1 &&
+ADDITIONAL MATCHES OMITTED: 295
+
+========================================
+05 DUPLICATE TRANSACTION PROTECTION
+========================================
+TOTAL MATCHES: 128
+firestore.rules:402: match /businesses/{businessId}/app_install_requests/{requestId} {
+firestore.rules:491: 'procurementRequestId',
+firestore.rules:712: match /marketplace_partner_withdrawals/{requestId} {
+functions\index.js:405: return { duplicate: true, eventId };
+functions\index.js:475: return { duplicate: false, activated: true, planId: targetPlan, expiresAtUtc: expiresAt.toISOString() };
+functions\index.js:580: eventId: `momo_${body.transactionId || body.reference || Date.now()}`,
+functions\index.js:582: reference: body.reference || body.transactionId,
+functions\index.js:589: rawPayload: { transactionId: body.transactionId, network: body.network || "MOMO" },
+ADDITIONAL MATCHES OMITTED: 120
+
+========================================
+06 TENANT ISOLATION
+========================================
+TOTAL MATCHES: 1513
+firestore.rules:15: function membershipPath(businessId) {
+firestore.rules:16: return /databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid);
+firestore.rules:19: function hasActiveTrustedDevice(businessId) {
+firestore.rules:21: exists(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)) &&
+firestore.rules:22: get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.userId == request.auth.uid &&
+firestore.rules:23: get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.businessId == businessId &&
+firestore.rules:24: get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.branchId == request.auth.token.branchId &&
+firestore.rules:25: get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.actorRole == request.auth.token.role &&
+ADDITIONAL MATCHES OMITTED: 1505
+
+========================================
+07 BRANCH AUTHORIZATION
+========================================
+TOTAL MATCHES: 494
+firestore.rules:24: get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.branchId == request.auth.token.branchId &&
+firestore.rules:34: request.auth.token.branchId is string &&
+firestore.rules:41: get(membershipPath(businessId)).data.branchIds is list &&
+firestore.rules:43: get(membershipPath(businessId)).data.branchIds.hasAny(['ALL']) ||
+firestore.rules:44: get(membershipPath(businessId)).data.branchIds.hasAny([request.auth.token.branchId])
+firestore.rules:58: function hasTenantBranchScope(businessId, documentData, subcollection, allowSharedCatalog) {
+firestore.rules:61: request.auth.token.branchId == 'ALL' ||
+firestore.rules:63: documentData.keys().hasAny(['branchId']) &&
+ADDITIONAL MATCHES OMITTED: 486
+
+========================================
+08 FIREBASE AUTHENTICATION
+========================================
+TOTAL MATCHES: 121
+firestore.rules:31: request.auth.token.actorSession == true &&
+functions\index.js:218: return decoded?.actorSession === true &&
+functions\index.js:367: return decoded?.email_verified === true &&
+functions\index.js:699: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:802: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:875: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:929: const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1092: actorSession: true,
+ADDITIONAL MATCHES OMITTED: 113
+
+========================================
+09 SESSION REVOCATION
+========================================
+TOTAL MATCHES: 15
+functions\index.js:911: await admin.auth().revokeRefreshTokens(decoded.uid);
+lib\services\firebase\firebase_auth_guard.dart:41: static Future<void> signOutCurrent() async {
+lib\services\firebase\firebase_auth_guard.dart:43: await FirebaseAuth.instance.signOut();
+lib\services\offline\tmg_store.dart:2510: await FirebaseAuth.instance.signOut();
+lib\services\offline\tmg_store.dart:6285: int sessionGeneration = 1;
+lib\services\offline\tmg_store.dart:6300: Future<void> logoutAllDevices() async {
+lib\services\offline\tmg_store.dart:6301: sessionGeneration++;
+lib\services\offline\tmg_store.dart:6313: 'Executed Logout From All Devices (session v$sessionGeneration).',
+ADDITIONAL MATCHES OMITTED: 7
+
+========================================
+10 CREDENTIAL SECURITY
+========================================
+TOTAL MATCHES: 186
+functions\index.js:127: function deriveActorPinVerifier(pinHash, serverSalt) {
+functions\index.js:129: .pbkdf2Sync(Buffer.from(pinHash, "hex"), serverSalt, actorPinVerifierIterations, 32, "sha256")
+functions\index.js:137: .pbkdf2Sync(
+functions\index.js:155: function createActorCredentialFromClientHash({ pinHash, pinSalt, pinIterations }) {
+functions\index.js:157: typeof pinHash !== "string" ||
+functions\index.js:158: !/^[a-f0-9]{64}$/i.test(pinHash) ||
+functions\index.js:159: typeof pinSalt !== "string" ||
+functions\index.js:160: pinSalt.length < 8 ||
+ADDITIONAL MATCHES OMITTED: 178
+
+========================================
+11 FINANCIAL TRANSACTION SAFETY
+========================================
+TOTAL MATCHES: 114
+functions\index.js:1560: * Phase 4A-3: Real Background FCM Push on Partner Cash Withdrawal Settlement
+functions\index.js:1656: settledAtUtc: nowIso,
+functions\index.js:1664: settledAtUtc: nowIso,
+functions\index.js:1803: status: "SETTLED",
+functions\index.js:1804: settledAtUtc: nowIso,
+functions\index.js:1806: tx.set(sessionRef, { status: "SETTLED", settledAtUtc: nowIso }, { merge: true });
+functions\index.js:1820: return { duplicate: false, settled: true, sessionId, amount, currencyCode };
+lib\models\customer_marketplace_models.dart:8: refunded,
+ADDITIONAL MATCHES OMITTED: 106
+
+========================================
+12 DISASTER RECOVERY
+========================================
+TOTAL MATCHES: 477
+firestore.rules:2: service cloud.firestore {
+functions\index.js:4: const { onDocumentCreated, onDocumentWritten, onDocumentUpdated } = require("firebase-functions/v2/firestore");
+functions\index.js:6: const { FieldValue } = require("firebase-admin/firestore");
+functions\index.js:12: const db = admin.firestore();
+functions\index.js:120: .createHash("sha256")
+functions\index.js:129: .pbkdf2Sync(Buffer.from(pinHash, "hex"), serverSalt, actorPinVerifierIterations, 32, "sha256")
+functions\index.js:142: "sha256"
+functions\index.js:177: .createHash("sha256")
+ADDITIONAL MATCHES OMITTED: 469
+
+========================================
+13 ERROR HANDLING
+========================================
+TOTAL MATCHES: 118
+functions\index.js:522: } catch (err) {
+functions\index.js:558: } catch (err) {
+functions\index.js:595: } catch (err) {
+functions\index.js:621: } catch (_) {}
+functions\index.js:639: } catch (err) {
+functions\index.js:654: } catch (_) {}
+functions\index.js:659: } catch (_) {}
+functions\index.js:666: } catch (err) {
+ADDITIONAL MATCHES OMITTED: 110
+
+========================================
+14 CLOUD SECURITY RULES
+========================================
+TOTAL MATCHES: 354
+firestore.rules:6: return request.auth != null;
+firestore.rules:11: exists(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid)) &&
+firestore.rules:12: get(/databases/$(database)/documents/tmg_platform_admins/$(request.auth.uid)).data.status == 'active';
+firestore.rules:16: return /databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid);
+firestore.rules:20: return request.auth.token.deviceId is string &&
+firestore.rules:21: exists(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)) &&
+firestore.rules:22: get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.userId == request.auth.uid &&
+firestore.rules:23: get(/databases/$(database)/documents/businesses/$(businessId)/trusted_devices/$(request.auth.token.deviceId)).data.businessId == businessId &&
+ADDITIONAL MATCHES OMITTED: 346
+
+========================================
+15 SECURITY TEST COVERAGE
+========================================
+TOTAL MATCHES: 645
+test\ai_automated_live_and_offline_test.dart:17: test('1. Offline AI Coach answers all 12 BusinessTypes accurately for BOSS & WORKER', () async {
+test\ai_automated_live_and_offline_test.dart:40: expect(bossReply.isLiveOnline, isFalse);
+test\ai_automated_live_and_offline_test.dart:41: expect(bossReply.text.trim().length, greaterThan(50), reason: 'BOSS reply empty for $sector');
+test\ai_automated_live_and_offline_test.dart:48: expect(workerReply.text.contains('WORKER POS'), isTrue, reason: 'WORKER POS guide missing for $sector');
+test\ai_automated_live_and_offline_test.dart:49: expect(workerReply.text.contains('True Net Profit'), isFalse, reason: 'Profit leaked to WORKER in $sector');
+test\ai_automated_live_and_offline_test.dart:53: test('2. Strict RBAC Data Isolation across WORKER, SUPERVISOR, SUPPLIER & ADMIN', () async {
+test\ai_automated_live_and_offline_test.dart:63: expect(wReply.text.contains('True Net Profit'), isFalse);
+test\ai_automated_live_and_offline_test.dart:64: expect(wReply.text.contains('COGS'), isFalse);
+ADDITIONAL MATCHES OMITTED: 637
+
+=== IMPORTANT SECURITY TEST FILES ===
+test\ai_automated_live_and_offline_test.dart
+test\ai_marketing_studio_phase0_security_test.dart
+test\ai_marketing_studio_sprint4a_security_test.dart
+test\ai_marketing_studio_sprint4d_sync_test.dart
+test\ai_personal_and_multirole_online_offline_test.dart
+test\auth_cloud_persistence_test.dart
+test\client_persistence_restart_logout_test.dart
+test\enterprise_cloud_sync_test.dart
+test\enterprise_persistence_test.dart
+test\enterprise_security_backup_test.dart
+test\enterprise_stress_and_persistence_test.dart
+test\multi_branch_command_center_test.dart
+test\option_b_and_c_realtime_sync_and_rules_test.dart
+test\p5_1_identity_tenant_persistence_test.dart
+test\p5_2_security_hardening_test.dart
+test\p6_1_and_6_2_sync_and_jobs_test.dart
+test\phase114_security_mfa_multitenant_isolation_test.dart
+test\phase124_v44_v45_tenant_health_and_role_routing_test.dart
+test\phase2e_firebase_geo_analytics_test.dart
+test\phase3_credential_security_regression_test.dart
+
+=== FIREBASE CONFIGURATION FILES ===
+PRESENT: firebase.json
+PRESENT: firestore.rules
+NOT FOUND: storage.rules
+PRESENT: functions\index.js
+PRESENT: functions\package.json
+
+=== AUDIT LIMITATIONS ===
+Static matches do not prove security controls work.
+Cross-device synchronization requires runtime testing.
+Firestore rules require emulator or controlled backend tests.
+Offline conflict resolution requires two-device testing.
+Financial idempotency requires transaction-level verification.
+No application source code was changed.

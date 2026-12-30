@@ -1,6 +1,5 @@
-import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
-import '../../models/expense_model.dart';
 import '../offline/tmg_store.dart';
 import '../persistence/enterprise_persistence_service.dart';
 import '../security/audit_log_service.dart';
@@ -323,20 +322,15 @@ class AssetMaintenanceEngine {
     }
     EnterprisePersistenceService.saveMaintenanceTicket(ticket);
     if (repairCost > 0) {
-      store.allExpenses.add(
-        ExpenseModel(
-          id: IdGenerator.next('exp_mnt'),
-          businessId: biz.id,
-          branchId: ticket.branchId,
-          category: 'Asset Maintenance',
-          description:
-              '${ticket.id} - ${ticket.assetName}: ${ticket.resolutionNotes}',
-          amountUGX: repairCost,
-          recordedBy: store.loggedInUserName.isEmpty
-              ? biz.bossName
-              : store.loggedInUserName,
-          date: DateTime.now(),
-        ),
+      store.addCategorizedExpense(
+        branchId: ticket.branchId,
+        category: 'Asset Maintenance',
+        description:
+            '${ticket.id} - ${ticket.assetName}: ${ticket.resolutionNotes}',
+        amountUGX: repairCost,
+        recordedBy: store.loggedInUserName.isEmpty
+            ? biz.bossName
+            : store.loggedInUserName,
       );
     }
     AuditLogService.record(

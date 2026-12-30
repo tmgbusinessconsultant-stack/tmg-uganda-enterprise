@@ -763,6 +763,9 @@ class TmgStore extends ChangeNotifier {
     );
     if (idx == -1) return 'Supplier not found in active company.';
     final sup = allSuppliers[idx];
+    if (amount > sup.balanceOwedUGX + 0.01) {
+      return 'Payment exceeds supplier balance owed.';
+    }
     sup.totalPaidUGX += amount;
     allExpenses.add(
       ExpenseModel(
@@ -1247,7 +1250,10 @@ class TmgStore extends ChangeNotifier {
           ? DateTime.now()
           : current.resolvedAt,
     );
-    if (materialsCost > 0 && newStatus == WaterRepairStatus.resolved) {
+    if (materialsCost > 0 &&
+        newStatus == WaterRepairStatus.resolved &&
+        current.status != WaterRepairStatus.resolved &&
+        current.status != WaterRepairStatus.closed) {
       allExpenses.add(
         ExpenseModel(
           id: 'exp_wrp_${DateTime.now().microsecondsSinceEpoch}',
@@ -4393,8 +4399,15 @@ class TmgStore extends ChangeNotifier {
     double newPurchaseUGX = 0,
     double paymentMadeUGX = 0,
   }) {
-    final idx = allSuppliers.indexWhere((s) => s.id == supplierId);
+    if (newPurchaseUGX < 0 || paymentMadeUGX < 0) return;
+    final idx = allSuppliers.indexWhere(
+      (s) => s.id == supplierId && s.businessId == activeBusinessId,
+    );
     if (idx == -1) return;
+    if (paymentMadeUGX >
+        allSuppliers[idx].balanceOwedUGX + newPurchaseUGX + 0.01) {
+      return;
+    }
     allSuppliers[idx].totalPurchasedUGX += newPurchaseUGX;
     allSuppliers[idx].totalPaidUGX += paymentMadeUGX;
     pendingSyncCount++;

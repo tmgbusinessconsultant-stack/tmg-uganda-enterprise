@@ -1,0 +1,279 @@
+﻿TMG ENTERPRISE - AUDIT 08: CONNECTED SYSTEMS
+===========================================
+Date: 2026-12-30T05:16:07.8115775+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: 61a97b2
+Mode: READ ONLY
+
+
+===========================================
+01 IN-APP NOTIFICATIONS
+===========================================
+TOTAL MATCHES: 72
+lib\features\communications\presentation\communications_hub_screen.dart:229: TmgNotificationCenter(store: widget.store),
+lib\features\communications\presentation\communications_hub_screen.dart:310: child: TmgNotificationCenter(store: widget.store),
+lib\features\dashboard\widgets\enterprise_notification_center_card.dart:7: class EnterpriseNotificationCenterCard extends StatefulWidget {
+lib\features\dashboard\widgets\enterprise_notification_center_card.dart:10: const EnterpriseNotificationCenterCard({super.key, required this.businessId});
+lib\features\dashboard\widgets\enterprise_notification_center_card.dart:13: State<EnterpriseNotificationCenterCard> createState() =>
+lib\features\dashboard\widgets\enterprise_notification_center_card.dart:14: _EnterpriseNotificationCenterCardState();
+lib\features\dashboard\widgets\enterprise_notification_center_card.dart:17: class _EnterpriseNotificationCenterCardState
+lib\features\dashboard\widgets\enterprise_notification_center_card.dart:18: extends State<EnterpriseNotificationCenterCard> {
+ADDITIONAL MATCHES OMITTED: 64
+
+===========================================
+02 FIREBASE PUSH NOTIFICATIONS
+===========================================
+TOTAL MATCHES: 5
+functions\index.js:1453: const resp = await admin.messaging().sendEachForMulticast({
+functions\index.js:1832: exports.onMarketplaceNotificationSendPush = onDocumentCreated(
+functions\index.js:1866: const resp = await admin.messaging().sendEachForMulticast({
+lib\services\offline\tmg_store.dart:12954: required String fcmToken,
+lib\services\offline\tmg_store.dart:12958: token: fcmToken,
+
+===========================================
+03 NOTIFICATION SOUNDS AND ALERTS
+===========================================
+TOTAL MATCHES: 8
+lib\features\partners\partner_realtime_alert_overlay.dart:12: class PartnerRealtimeAlertOverlay extends StatefulWidget {
+lib\features\partners\partner_realtime_alert_overlay.dart:16: const PartnerRealtimeAlertOverlay({
+lib\features\partners\partner_realtime_alert_overlay.dart:23: State<PartnerRealtimeAlertOverlay> createState() =>
+lib\features\partners\partner_realtime_alert_overlay.dart:24: _PartnerRealtimeAlertOverlayState();
+lib\features\partners\partner_realtime_alert_overlay.dart:27: class _PartnerRealtimeAlertOverlayState
+lib\features\partners\partner_realtime_alert_overlay.dart:28: extends State<PartnerRealtimeAlertOverlay> {
+lib\features\partners\partner_realtime_alert_overlay.dart:74: HapticFeedback.mediumImpact();
+lib\features\partners\partner_realtime_alert_overlay.dart:75: SystemSound.play(SystemSoundType.alert);
+
+===========================================
+04 WHATSAPP INTEGRATION
+===========================================
+TOTAL MATCHES: 45
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:650: AutonomousBriefingScheduler.dispatchWhatsAppBriefing(
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:658: 'Send WhatsApp Briefing',
+lib\features\dashboard\widgets\commercial_marketplace_card.dart:65: 'Payment Gateways, Accounting & WhatsApp Integrations',
+lib\features\operations\business_operations_screen.dart:291: 'Share Supplier Voucher PDF (WhatsApp)',
+lib\features\operations\supplier_orders_view.dart:946: .shareSupplierOrderLocation(
+lib\features\operations\supplier_orders_view.dart:1018: widget.store.shareSupplierOrderLocation(
+lib\features\operations\supplier_orders_view.dart:1134: widget.store.shareSupplierOrderLocation(
+lib\features\operations\supplier_orders_view.dart:1499: await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
+ADDITIONAL MATCHES OMITTED: 37
+
+===========================================
+05 SUPPLIER ORDER NOTIFICATIONS
+===========================================
+TOTAL MATCHES: 10
+lib\features\dashboard\widgets\enterprise_procurement_grn_card.dart:4: import '../../../models/supplier_order.dart';
+lib\features\operations\business_operations_screen.dart:4: import 'supplier_orders_view.dart';
+lib\features\operations\supplier_orders_view.dart:20: import '../../models/supplier_order.dart';
+lib\features\supplier\supplier_home_screen.dart:11: import '../../models/supplier_order.dart';
+lib\features\supplier\supplier_home_screen.dart:13: import 'supplier_order_detail_screen.dart';
+lib\features\supplier\supplier_order_detail_screen.dart:14: import '../../models/supplier_order.dart';
+lib\services\analytics\ai_executive_copilot_engine.dart:13: import '../../models/supplier_order.dart';
+lib\services\offline\tmg_store.dart:50: import '../../models/supplier_order.dart';
+ADDITIONAL MATCHES OMITTED: 2
+
+===========================================
+06 RIDER JOB NOTIFICATIONS
+===========================================
+TOTAL MATCHES: 3
+lib\services\offline\tmg_store.dart:12236: type: 'JOB_POSTED',
+lib\services\offline\tmg_store.dart:12294: type: 'JOB_ACCEPTED',
+lib\services\offline\tmg_store.dart:13125: type: '3PL_JOB_CLAIMED',
+
+===========================================
+07 CUSTOMER ORDER NOTIFICATIONS
+===========================================
+TOTAL MATCHES: 2
+lib\services\offline\tmg_store.dart:100: final String eventType; // LOGIN, LOGOUT, FAILED_LOGIN, LOCKOUT, PIN_CHANGED, STATUS_CHANGE, GPS_SHARED, ORDER_CONFIRMED, UNAUTHORIZED
+lib\services\offline\tmg_store.dart:4365: eventType: 'ORDER_CONFIRMED',
+
+===========================================
+08 BUTTON CONNECTIONS
+===========================================
+TOTAL MATCHES: 217
+lib\features\communications\presentation\communications_hub_screen.dart:140: onChanged: (v) =>
+lib\features\communications\presentation\communications_hub_screen.dart:169: onTap: () =>
+lib\features\communications\presentation\communications_hub_screen.dart:179: onTap: () =>
+lib\features\communications\presentation\communications_hub_screen.dart:223: onTap: () => setState(() => _selectedBranchId = br.id),
+lib\features\communications\presentation\communications_hub_screen.dart:375: onTap: onTap,
+lib\features\dashboard\widgets\ask_business_copilot_card.dart:120: onPressed: () => _runQuery(p),
+lib\features\dashboard\widgets\ask_business_copilot_card.dart:147: onPressed: () => _runQuery(_controller.text),
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:421: onChanged: (val) {
+ADDITIONAL MATCHES OMITTED: 209
+
+===========================================
+09 DUMMY AND SIMULATED OPERATIONS
+===========================================
+TOTAL MATCHES: 183
+lib\features\dashboard\widgets\enterprise_api_integration_hub_card.dart:86: 'DEMO / NOT CONNECTED: API keys and webhook events are local records; no external API or endpoint requests are made.',
+lib\features\dashboard\widgets\enterprise_api_integration_hub_card.dart:102: 'Simulated Events',
+lib\features\dashboard\widgets\enterprise_api_integration_hub_card.dart:168: 'DEMO ONLY: Registered local record ${wh.webhookId}; logged ${sent.length} simulated HMAC-SHA256 event(s). No request was sent.';
+lib\features\dashboard\widgets\enterprise_dr_and_field_ops_card.dart:37: ? 'DEMO 95/100 (no drill run)'
+lib\features\dashboard\widgets\enterprise_dr_and_field_ops_card.dart:38: : 'SIMULATED ${drills.first.drReadinessScore}/100';
+lib\features\dashboard\widgets\enterprise_dr_and_field_ops_card.dart:129: 'SIMULATED DR RESULT - not a live restore test: ${drill.drillId} (${drill.drReadinessScore}/100, simulated RTO ${drill.simulatedRtoSeconds}s) on ${snap.snapshot [TRUNCATED]
+lib\features\dashboard\widgets\enterprise_dr_and_field_ops_card.dart:154: 'DEMO ONLY - no QR scan or GPS read occurred. Sample inspection ${insp.inspectionId} used fixed Doha coordinates (25.2854, 51.5310).';
+lib\features\dashboard\widgets\enterprise_dr_and_field_ops_card.dart:159: 'Add Demo QR/GPS Inspection',
+ADDITIONAL MATCHES OMITTED: 175
+
+===========================================
+10 FALSE SUCCESS MESSAGES
+===========================================
+TOTAL MATCHES: 19
+functions\index.js:1656: settledAtUtc: nowIso,
+functions\index.js:1664: settledAtUtc: nowIso,
+functions\index.js:1803: status: "SETTLED",
+functions\index.js:1804: settledAtUtc: nowIso,
+functions\index.js:1806: tx.set(sessionRef, { status: "SETTLED", settledAtUtc: nowIso }, { merge: true });
+functions\index.js:1820: return { duplicate: false, settled: true, sessionId, amount, currencyCode };
+lib\features\dashboard\widgets\statutory_tax_reconciliation_card.dart:184: statementSettled: widget.expectedBatchAmount,
+lib\features\partners\delivery_company_fleet_screen.dart:749: _showSnack('Delivery verified & settled to wallets!');
+ADDITIONAL MATCHES OMITTED: 11
+
+===========================================
+11 REAL-TIME FIRESTORE
+===========================================
+TOTAL MATCHES: 29
+lib\services\analytics\tmg_live_ai_service.dart:362: await FirebaseFirestore.instance.collection('ai_logs').add({
+lib\services\firebase\enterprise_cloud_sync_service.dart:124: final db = FirebaseFirestore.instance;
+lib\services\firebase\enterprise_cloud_sync_service.dart:139: .snapshots()
+lib\services\firebase\enterprise_cloud_sync_service.dart:271: final db = FirebaseFirestore.instance;
+lib\services\firebase\firebase_sync_service.dart:95: final db = FirebaseFirestore.instance;
+lib\services\firebase\firebase_sync_service.dart:270: final db = FirebaseFirestore.instance;
+lib\services\firebase\firebase_sync_service.dart:284: bizRef.snapshots().listen((doc) {
+lib\services\firebase\firebase_sync_service.dart:326: query.snapshots().listen((snapshot) {
+ADDITIONAL MATCHES OMITTED: 21
+
+===========================================
+12 OFFLINE QUEUE AND RETRY
+===========================================
+TOTAL MATCHES: 127
+functions\index.js:1631: "Idempotency-Key": `payout_${requestId}`,
+functions\index.js:1932: * Stage A2: Server-Enforced Marketing Campaign Publishing with Atomic Idempotency
+lib\features\communications\presentation\communications_hub_screen.dart:287: 'Pending Sync Queue: ${widget.store.pendingSyncCount}',
+lib\services\firebase\enterprise_cloud_sync_service.dart:268: idempotencyKey: batchIdemKey,
+lib\services\offline\tmg_store.dart:793: pendingSyncCount++;
+lib\services\offline\tmg_store.dart:830: pendingSyncCount++;
+lib\services\offline\tmg_store.dart:855: pendingSyncCount++;
+lib\services\offline\tmg_store.dart:927: pendingSyncCount++;
+ADDITIONAL MATCHES OMITTED: 119
+
+===========================================
+13 BACKEND API CONNECTIONS
+===========================================
+TOTAL MATCHES: 69
+functions\index.js:3: const { onRequest } = require("firebase-functions/v2/https");
+functions\index.js:481: exports.stripeWebhook = onRequest(async (req, res) => {
+functions\index.js:530: exports.flutterwaveWebhook = onRequest(async (req, res) => {
+functions\index.js:566: exports.mobileMoneyWebhook = onRequest(async (req, res) => {
+functions\index.js:603: exports.paypalWebhook = onRequest(async (req, res) => {
+functions\index.js:643: exports.verifyCustomDomainDns = onRequest(async (req, res) => {
+functions\index.js:671: exports.publishBusinessWebsite = onRequest(async (req, res) => {
+functions\index.js:688: exports.provisionTenantOwner = onRequest(async (req, res) => {
+ADDITIONAL MATCHES OMITTED: 61
+
+===========================================
+14 NOTIFICATION PRIVACY
+===========================================
+TOTAL MATCHES: 1305
+functions\index.js:22: function validTenantId(value) {
+functions\index.js:118: function actorUidFor(businessId, actorId) {
+functions\index.js:121: .update(`${businessId}:${actorId}`)
+functions\index.js:217: function isLocalActorToken(decoded, businessId) {
+functions\index.js:220: decoded?.businessId === businessId &&
+functions\index.js:226: async function actorPinLocked(businessId, actorId) {
+functions\index.js:229: .update(`${businessId}:${actorId}`)
+functions\index.js:233: .doc(businessId)
+ADDITIONAL MATCHES OMITTED: 1297
+
+===========================================
+15 DELIVERY PROOF INTEGRITY
+===========================================
+TOTAL MATCHES: 19
+lib\features\partners\delivery_company_fleet_screen.dart:33: static const String _sampleCapturedPodPngBase64 =
+lib\features\partners\delivery_company_fleet_screen.dart:693: 'data:image/png;base64,$_sampleCapturedPodPngBase64';
+lib\features\partners\delivery_company_fleet_screen.dart:712: if ((job.deliveryOtp ?? '').trim().isNotEmpty) ...[
+lib\features\partners\delivery_company_fleet_screen.dart:739: proofPhotoDataUri: capturedPhotoDataUri ?? '',
+lib\features\partners\partner_hub_screen.dart:678: 'verified_pod_${DateTime.now().millisecondsSinceEpoch}';
+lib\features\partners\partner_hub_screen.dart:682: proofPhotoUrl: proof,
+lib\features\partners\partner_hub_screen.dart:687: proofPhotoUrl: proof,
+lib\services\offline\tmg_store.dart:12315: String? proofPhotoUrl,
+ADDITIONAL MATCHES OMITTED: 11
+
+===========================================
+16 WEBHOOKS AND EXTERNAL INTEGRATIONS
+===========================================
+TOTAL MATCHES: 161
+functions\index.js:374: * Idempotent via payment_webhooks/{eventId}
+functions\index.js:397: const webhookRef = db.collection("payment_webhooks").doc(String(eventId));
+functions\index.js:403: const existingWebhook = await tx.get(webhookRef);
+functions\index.js:404: if (existingWebhook.exists) {
+functions\index.js:408: tx.set(webhookRef, {
+functions\index.js:464: action: "SUBSCRIPTION_ACTIVATED_VIA_WEBHOOK",
+functions\index.js:479: * 1. Stripe Webhook Verification (HMAC-SHA256 Stripe-Signature t=...,v1=...)
+functions\index.js:481: exports.stripeWebhook = onRequest(async (req, res) => {
+ADDITIONAL MATCHES OMITTED: 153
+
+===========================================
+17 AUDIT LOGGING
+===========================================
+TOTAL MATCHES: 117
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:85: await AuditLogService.record(
+lib\services\analytics\ai_executive_copilot_engine.dart:412: await AuditLogService.record(
+lib\services\analytics\ai_executive_copilot_engine.dart:440: await AuditLogService.record(
+lib\services\analytics\ai_executive_copilot_engine.dart:473: await AuditLogService.record(
+lib\services\analytics\ai_executive_copilot_engine.dart:501: await AuditLogService.record(
+lib\services\analytics\ai_executive_copilot_engine.dart:527: await AuditLogService.record(
+lib\services\analytics\dashboard_intelligence_engine.dart:838: AuditLogService.record(
+lib\services\analytics\dashboard_intelligence_engine.dart:855: AuditLogService.record(
+ADDITIONAL MATCHES OMITTED: 109
+
+===========================================
+18 NOTIFICATION TEST COVERAGE
+===========================================
+TOTAL MATCHES: 468
+test\ai_automated_live_and_offline_test.dart:17: test('1. Offline AI Coach answers all 12 BusinessTypes accurately for BOSS & WORKER', () async {
+test\ai_automated_live_and_offline_test.dart:40: expect(bossReply.isLiveOnline, isFalse);
+test\ai_automated_live_and_offline_test.dart:41: expect(bossReply.text.trim().length, greaterThan(50), reason: 'BOSS reply empty for $sector');
+test\ai_automated_live_and_offline_test.dart:48: expect(workerReply.text.contains('WORKER POS'), isTrue, reason: 'WORKER POS guide missing for $sector');
+test\ai_automated_live_and_offline_test.dart:49: expect(workerReply.text.contains('True Net Profit'), isFalse, reason: 'Profit leaked to WORKER in $sector');
+test\ai_automated_live_and_offline_test.dart:53: test('2. Strict RBAC Data Isolation across WORKER, SUPERVISOR, SUPPLIER & ADMIN', () async {
+test\ai_automated_live_and_offline_test.dart:63: expect(wReply.text.contains('True Net Profit'), isFalse);
+test\ai_automated_live_and_offline_test.dart:64: expect(wReply.text.contains('COGS'), isFalse);
+ADDITIONAL MATCHES OMITTED: 460
+
+=== RELEVANT TEST FILES ===
+test\ai_automated_live_and_offline_test.dart
+test\ai_personal_and_multirole_online_offline_test.dart
+test\audit_pricing_messaging_alerts_test.dart
+test\delivery_step_d1_test.dart
+test\delivery_step_d2_test.dart
+test\delivery_step_d3_test.dart
+test\multi_company_supplier_hub_test.dart
+test\option_b_and_c_realtime_sync_and_rules_test.dart
+test\phase110_external_partner_portal_test.dart
+test\phase112_enterprise_notification_center_test.dart
+test\phase115_api_webhook_integration_hub_test.dart
+test\phase135_excel_and_whatsapp_summary_test.dart
+test\phase2b_sprint1_partner_network_test.dart
+test\phase2b_sprint2_e2e_partner_economy_test.dart
+test\phase2e_firebase_geo_analytics_test.dart
+test\phase3a_realtime_rollover_rules_test.dart
+test\phase3b_live_gps_notifications_test.dart
+test\phase3e_ui_realtime_alerts_test.dart
+test\phase4_supplier_photo_and_snapshot_test.dart
+test\phase6_7_delivery_company_and_rider_test.dart
+
+=== IMPORTANT BACKEND FILES ===
+PRESENT: functions\index.js
+PRESENT: functions\partner_marketplace_backend.js
+PRESENT: firebase.json
+PRESENT: firestore.rules
+
+=== AUDIT LIMITATIONS ===
+Static matches do not prove a button is connected.
+Live notifications require device testing.
+WhatsApp sharing does not prove message delivery.
+Offline synchronization requires controlled testing.
+Backend authorization requires separate verification.
+Windows and Android runtime tests remain required.
+No application source code was changed.
