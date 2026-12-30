@@ -2535,6 +2535,9 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
+  Future<String?> completeVerifiedAdminSso(User user) =>
+      _completeVerifiedAdminLogin(user);
+
   Future<String?> loginWithVerifiedAdminGoogle({String? setLocalPin}) async {
     if (isLoginLockedOut) {
       return 'Too many failed attempts. Please wait before trying again.';

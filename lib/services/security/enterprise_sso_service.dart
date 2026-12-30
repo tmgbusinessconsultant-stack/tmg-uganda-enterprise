@@ -88,10 +88,11 @@ class EnterpriseSsoService {
       final isSuperAdmin =
           claims['admin'] == true ||
           claimRoles.contains('admin') ||
-          claimRoles.contains('super_admin') ||
-          email.toLowerCase() == 'info@tmgbusinessconsulting.com';
+          claimRoles.contains('super_admin');
 
-      if (isSuperAdmin && store.loginAsAdmin(store.adminMasterPin)) {
+      if (isSuperAdmin &&
+          user != null &&
+          await store.completeVerifiedAdminSso(user) == null) {
         AuditLogService.record(
           businessId: 'ADMIN_GLOBAL',
           actorName: actorLabel,
