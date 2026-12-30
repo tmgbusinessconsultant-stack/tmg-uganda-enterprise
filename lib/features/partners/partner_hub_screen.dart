@@ -1,4 +1,9 @@
 // F9 family: docs/families/F9.md
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -673,9 +678,23 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                           backgroundColor: TmgColors.statusGreen,
                           foregroundColor: TmgColors.onBrand,
                         ),
-                        onPressed: () {
+                        onPressed: () async {
+                          final picked = await FilePicker.pickFiles(
+                            type: FileType.image,
+                          );
+                          if (picked.isEmpty ||
+                              (picked.first.path ?? '').isEmpty) {
+                            return;
+                          }
+                          final bytes = await File(picked.first.path!)
+                              .readAsBytes();
+                          final ext = (picked.first.extension ?? 'png')
+                              .toLowerCase();
+                          final mime = ext == 'jpg' || ext == 'jpeg'
+                              ? 'image/jpeg'
+                              : 'image/png';
                           final proof =
-                              'verified_pod_${DateTime.now().millisecondsSinceEpoch}';
+                              'data:$mime;base64,${base64Encode(Uint8List.fromList(bytes))}';
                           if (usesEscrow) {
                             widget.store.submitPartnerJobForApproval(
                               jobId: job.jobId,
