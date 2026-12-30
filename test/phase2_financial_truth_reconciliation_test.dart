@@ -234,7 +234,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('SALES \u00B7 30D'), findsOneWidget);
-      expect(find.text('PROFIT BEFORE COGS \u00B7 30D'), findsOneWidget);
+      expect(find.text('PROFIT (NO COGS) \u00B7 30D'), findsOneWidget);
       expect(find.textContaining('No POS cost data'), findsOneWidget);
       expect(find.text(store.formatMoney(50000)), findsWidgets);
       expect(find.text(store.formatMoney(35000)), findsWidgets);

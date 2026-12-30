@@ -142,8 +142,15 @@ class MultiBranchCommandEngine {
         0,
         (sum, r) => sum + r.totalExpensesUGX,
       );
+      final recIds = brRecords.map((r) => r.id).toSet();
+      final seenExp = <String>{};
       final catExpenses = store.expenses
-          .where((e) => e.branchId == br.id)
+          .where(
+            (e) =>
+                e.branchId == br.id &&
+                (e.id.isEmpty || seenExp.add(e.id)) &&
+                !recIds.contains(e.receiptRef.trim()),
+          )
           .fold<double>(0, (sum, e) => sum + e.amountUGX);
       final expenses = recExpenses + catExpenses;
       final profit = sales - expenses;
