@@ -29,10 +29,6 @@ class _DeliveryCompanyFleetScreenState
   String? _authenticatedDriverId;
   int _tabIndex = 0;
 
-  // Minimal valid 1x1 PNG bytes for instant camera/evidence capture fallback when no file dialog is available
-  static const String _sampleCapturedPodPngBase64 =
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-
   DeliveryCompanyProfile? get _authenticatedCompany {
     final id = _authenticatedCompanyId;
     if (id == null) return null;
@@ -684,17 +680,6 @@ class _DeliveryCompanyFleetScreenState
                     },
                     icon: const Icon(Icons.upload_file, size: 16),
                     label: const Text('Upload POD Photo'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () {
-                      setDlg(() {
-                        photoFileName = 'camera_pod_${job.jobId}.png';
-                        capturedPhotoDataUri =
-                            'data:image/png;base64,$_sampleCapturedPodPngBase64';
-                      });
-                    },
-                    icon: const Icon(Icons.camera_alt_outlined, size: 16),
-                    label: const Text('Capture Snapshot'),
                   ),
                 ],
               ),
