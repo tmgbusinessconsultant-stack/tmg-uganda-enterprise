@@ -13,6 +13,7 @@ import '../../config/app_release_config.dart';
 import '../security/pin_policy_service.dart';
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import '../../firebase_options.dart';
 import '../firebase/firebase_auth_guard.dart';
@@ -13017,7 +13018,7 @@ class TmgStore extends ChangeNotifier {
         ? deliveryOtp.trim()
         : (order.handoverOtp.trim().isNotEmpty
               ? order.handoverOtp.trim()
-              : '4829');
+              : (100000 + math.Random.secure().nextInt(900000)).toString());
     final jobId = 'job_so_${order.id}_${DateTime.now().microsecondsSinceEpoch}';
     final job = PartnerJob(
       jobId: jobId,
