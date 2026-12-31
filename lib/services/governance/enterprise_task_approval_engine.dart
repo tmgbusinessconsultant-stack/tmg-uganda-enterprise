@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:hive/hive.dart';
 
@@ -20,6 +20,39 @@ enum EnterpriseTaskStatus {
       orElse: () => EnterpriseTaskStatus.open,
     );
   }
+}
+
+class EnterpriseGovernanceActor {
+  final String userId;
+  final String name;
+  final String role;
+  final String businessId;
+  final String branchId;
+
+  const EnterpriseGovernanceActor({
+    required this.userId,
+    required this.name,
+    required this.role,
+    required this.businessId,
+    this.branchId = 'MAIN',
+  });
+
+  String get normalizedRole => role.trim().toUpperCase();
+
+  bool get canAssignTasks => const {
+    'BOSS',
+    'OWNER',
+    'ADMIN',
+    'MANAGER',
+    'SUPERVISOR',
+  }.contains(normalizedRole);
+
+  bool get canApproveRequests => const {
+    'BOSS',
+    'OWNER',
+    'ADMIN',
+    'MANAGER',
+  }.contains(normalizedRole);
 }
 
 class EnterpriseTaskItem {
@@ -115,7 +148,7 @@ class TaskApprovalWorkspaceSummary {
   });
 }
 
-/// Phase 10.2 (v3.72.0): Enterprise Tasks, Due-Date SLA Escalations & Unified Manager Approvals
+/// Phase 10.2 + TMG-EP02 P0 Hardening: Enterprise Tasks, SLA Escalations & Approvals
 class EnterpriseTaskApprovalEngine {
   static const String _boxName = 'enterprise_tasks_v1';
   static final List<EnterpriseTaskItem> _tasks = <EnterpriseTaskItem>[];
@@ -147,11 +180,34 @@ class EnterpriseTaskApprovalEngine {
     String priority = 'MEDIUM',
     required DateTime dueAtUtc,
     required String assignedBy,
+    EnterpriseGovernanceActor? actor,
   }) async {
+    final cleanBiz = businessId.trim();
+    final actorName = actor?.name.trim().isNotEmpty == true
+        ? actor!.name.trim()
+        : assignedBy.trim();
+    final actorRole = actor != null ? actor.normalizedRole : 'BOSS';
+
+    if (actor != null) {
+      if (actor.userId.trim().isEmpty || actorName.isEmpty) {
+        throw StateError('Task assignment denied: Unverified actor identity.');
+      }
+      if (actor.businessId.trim() != cleanBiz) {
+        throw StateError('Task assignment denied: Cross-tenant violation.');
+      }
+      if (!actor.canAssignTasks) {
+        throw StateError(
+          'Task assignment denied: Role $actorRole cannot assign enterprise tasks.',
+        );
+      }
+    } else if (actorName.isEmpty) {
+      throw StateError('Task assignment denied: Missing assignedBy actor.');
+    }
+
     final now = DateTime.now().toUtc();
     final task = EnterpriseTaskItem(
       id: 'TSK-${now.microsecondsSinceEpoch}',
-      businessId: businessId.trim(),
+      businessId: cleanBiz,
       branchId: branchId.trim(),
       title: title.trim(),
       assigneeName: assigneeName.trim(),
@@ -162,14 +218,14 @@ class EnterpriseTaskApprovalEngine {
     );
     _tasks.insert(0, task);
     await AuditLogService.record(
-      businessId: businessId,
-      actorName: assignedBy,
-      actorRole: 'BOSS',
+      businessId: cleanBiz,
+      actorName: actorName,
+      actorRole: actorRole,
       action: 'TASK_ASSIGNED',
       details:
           'Assigned "${task.title}" to ${task.assigneeName} (${task.assigneeRole}) • Due ${task.dueAtUtc.toIso8601String()}',
     );
-    await _persist(businessId);
+    await _persist(cleanBiz);
     return task;
   }
 
@@ -177,22 +233,48 @@ class EnterpriseTaskApprovalEngine {
     required String businessId,
     required String taskId,
     required String completedBy,
+    EnterpriseGovernanceActor? actor,
   }) async {
+    final cleanBiz = businessId.trim();
     final idx = _tasks.indexWhere(
-      (t) => t.businessId == businessId.trim() && t.id == taskId,
+      (t) => t.businessId == cleanBiz && t.id == taskId,
     );
     if (idx < 0) return null;
     final task = _tasks[idx];
+
+    final actorName = actor?.name.trim().isNotEmpty == true
+        ? actor!.name.trim()
+        : completedBy.trim();
+    final actorRole = actor != null ? actor.normalizedRole : 'MANAGER';
+
+    if (actor != null) {
+      if (actor.userId.trim().isEmpty || actorName.isEmpty) {
+        throw StateError('Task completion denied: Unverified actor identity.');
+      }
+      if (actor.businessId.trim() != cleanBiz) {
+        throw StateError('Task completion denied: Cross-tenant violation.');
+      }
+      final isAssignee =
+          task.assigneeName.trim().toLowerCase() == actorName.toLowerCase();
+      if (!actor.canAssignTasks && !isAssignee) {
+        throw StateError(
+          'Task completion denied: $actorName ($actorRole) is neither assignee nor supervisor.',
+        );
+      }
+    } else if (actorName.isEmpty) {
+      throw StateError('Task completion denied: Missing completedBy actor.');
+    }
+
     task.status = EnterpriseTaskStatus.completed;
     task.completedAtUtc = DateTime.now().toUtc();
     await AuditLogService.record(
-      businessId: businessId,
-      actorName: completedBy,
-      actorRole: 'MANAGER',
+      businessId: cleanBiz,
+      actorName: actorName,
+      actorRole: actorRole,
       action: 'TASK_COMPLETED',
       details: 'Completed task "${task.title}"',
     );
-    await _persist(businessId);
+    await _persist(cleanBiz);
     return task;
   }
 
@@ -246,24 +328,62 @@ class EnterpriseTaskApprovalEngine {
     required bool approve,
     required String decidedBy,
     String note = '',
+    EnterpriseGovernanceActor? actor,
   }) async {
-    final all = ApprovalWorkflowEngine.requestsForBusiness(businessId)
+    final cleanBiz = businessId.trim();
+    final actorName = actor?.name.trim().isNotEmpty == true
+        ? actor!.name.trim()
+        : decidedBy.trim();
+    final actorRole = actor != null ? actor.normalizedRole : 'BOSS';
+
+    if (actor != null) {
+      if (actor.userId.trim().isEmpty || actorName.isEmpty) {
+        return false;
+      }
+      if (actor.businessId.trim() != cleanBiz) {
+        return false;
+      }
+      if (!actor.canApproveRequests) {
+        return false;
+      }
+    } else if (actorName.isEmpty) {
+      return false;
+    }
+
+    final all = ApprovalWorkflowEngine.requestsForBusiness(cleanBiz)
         .whereType<GovernanceApprovalRequest>();
     for (final req in all) {
       if (req.id == requestId) {
+        // Prevent duplicate decisions
+        if (req.status != ApprovalDecisionStatus.pending) {
+          return false;
+        }
+        // Prevent self-approval
+        if (req.requestedBy.trim().toLowerCase() == actorName.toLowerCase()) {
+          return false;
+        }
+        // Enforce requiredRole if specified (BOSS/OWNER/ADMIN satisfy all executive gates)
+        final reqRole = req.requiredRole.trim().toUpperCase();
+        if (actor != null &&
+            reqRole.isNotEmpty &&
+            reqRole != actorRole &&
+            !const {'BOSS', 'OWNER', 'ADMIN'}.contains(actorRole)) {
+          return false;
+        }
+
         req.status = approve
             ? ApprovalDecisionStatus.approved
             : ApprovalDecisionStatus.rejected;
-        req.decidedBy = decidedBy;
+        req.decidedBy = actorName;
         req.decisionNote = note;
         req.decidedAt = DateTime.now();
         await AuditLogService.record(
-          businessId: businessId,
-          actorName: decidedBy,
-          actorRole: 'BOSS',
+          businessId: cleanBiz,
+          actorName: actorName,
+          actorRole: actorRole,
           action: approve ? 'APPROVAL_GRANTED' : 'APPROVAL_REJECTED',
           details:
-              '${approve ? "Approved" : "Rejected"} ${req.title} (${req.domain.name})',
+              '${approve ? "Approved" : "Rejected"} ${req.title} (${req.domain.name}) by $actorName ($actorRole)',
         );
         return true;
       }

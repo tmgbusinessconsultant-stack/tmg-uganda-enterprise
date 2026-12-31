@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -170,12 +170,23 @@ class DocumentGovernanceService extends ChangeNotifier {
     required SignatureCaptureType captureType,
     String typedValue = '',
   }) {
+    if (!user.hasVerifiedIdentity) {
+      return 'Signature denied: Unverified signer identity.';
+    }
     if (document.businessId.trim().isEmpty ||
-        document.businessId != user.businessId) {
+        document.businessId.trim() != user.businessId.trim()) {
       return 'Cross-tenant document signature denied.';
+    }
+    if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+      return 'Signature denied: ${user.roleCode} lacks electronic signature authority.';
     }
     if (!TmgPlatformV2Service.instance.featureFlags.eSignatureEnabled) {
       return 'E-Signature is disabled by administrator.';
+    }
+    final existingRec = recordFor(document.id);
+    if (existingRec.lifecycleState == DocumentLifecycleState.legalHold ||
+        existingRec.lifecycleState == DocumentLifecycleState.archived) {
+      return 'Signature denied: Document is in ${existingRec.lifecycleState.name} state.';
     }
     final nowUtc = DateTime.now().toUtc();
     final sigHash = DocumentSignatureRecord.computeHash(
@@ -237,3 +248,4 @@ class DocumentGovernanceService extends ChangeNotifier {
     return null;
   }
 }
+

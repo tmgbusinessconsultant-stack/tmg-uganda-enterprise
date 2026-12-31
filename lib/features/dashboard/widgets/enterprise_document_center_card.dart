@@ -1,19 +1,24 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../ai_center/domain/document_permissions.dart';
 import '../../ai_center/services/document_governance_service.dart';
 import '../../ai_center/services/enterprise_document_center_service.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../services/offline/tmg_store.dart';
 
 class EnterpriseDocumentCenterCard extends StatefulWidget {
   final String businessId;
   final String bossName;
+  final TmgUserContext? currentUser;
+  final TmgStore? store;
 
   const EnterpriseDocumentCenterCard({
     super.key,
     required this.businessId,
     required this.bossName,
+    this.currentUser,
+    this.store,
   });
 
   @override
@@ -24,17 +29,32 @@ class EnterpriseDocumentCenterCard extends StatefulWidget {
 class _EnterpriseDocumentCenterCardState
     extends State<EnterpriseDocumentCenterCard> {
   String? _statusMessage;
+  bool _isErrorStatus = false;
 
-  TmgUserContext get _bossUser => TmgUserContext(
-    userId: '${widget.businessId}_BOSS',
-    userName: widget.bossName,
-    roleCode: 'BOSS',
-    businessId: widget.businessId,
-    permissions: Set<DocumentPermission>.from(DocumentPermission.values),
-  );
+  /// Resolves the authenticated actor strictly from an injected trusted
+  /// context or verified TmgStore session; never fabricates BOSS privileges.
+  TmgUserContext get _resolvedActor {
+    if (widget.currentUser != null) {
+      return widget.currentUser!;
+    }
+    if (widget.store != null) {
+      return TmgUserContext.fromStore(widget.store!);
+    }
+    return TmgUserContext.readOnlyViewer(
+      businessId: widget.businessId,
+      userName: 'Unverified Session (Read-Only)',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final actor = _resolvedActor;
+    final canCreate = actor.hasPermission(DocumentPermission.createDocuments);
+    final canEdit = actor.hasPermission(DocumentPermission.editDocuments);
+    final canApproveAndSign = actor.hasPermission(
+      DocumentPermission.approveDocuments,
+    );
+
     final summary = EnterpriseDocumentCenterService.summarizeBusiness(
       widget.businessId,
     );
@@ -79,6 +99,32 @@ class _EnterpriseDocumentCenterCardState
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: TmgColors.positive,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                canApproveAndSign
+                    ? Icons.verified_user_outlined
+                    : Icons.lock_outline,
+                size: 14,
+                color: canApproveAndSign
+                    ? TmgColors.positive
+                    : const Color(0xFF64748B),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Actor: ${actor.userName} (${actor.roleCode})${canApproveAndSign ? '' : ' • Read-Only Mode'}',
+                  key: const Key('document_center_actor_badge'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF475569),
+                  ),
                 ),
               ),
             ],
@@ -133,18 +179,29 @@ class _EnterpriseDocumentCenterCardState
                   '${tpl.sector}: ${tpl.documentType}',
                   style: const TextStyle(fontSize: 11),
                 ),
-                onPressed: () async {
-                  final created =
-                      await EnterpriseDocumentCenterService.createFromTemplate(
-                        user: _bossUser,
-                        template: tpl,
-                      );
-                  if (!mounted) return;
-                  setState(() {
-                    _statusMessage =
-                        'Created "${created.title}" (${created.version}) — In Review.';
-                  });
-                },
+                onPressed: canCreate
+                    ? () async {
+                        try {
+                          final created =
+                              await EnterpriseDocumentCenterService.createFromTemplate(
+                                user: actor,
+                                template: tpl,
+                              );
+                          if (!mounted) return;
+                          setState(() {
+                            _isErrorStatus = false;
+                            _statusMessage =
+                                'Created "${created.title}" (${created.version}) — In Review.';
+                          });
+                        } catch (e) {
+                          if (!mounted) return;
+                          setState(() {
+                            _isErrorStatus = true;
+                            _statusMessage = e.toString();
+                          });
+                        }
+                      }
+                    : null,
               );
             }).toList(),
           ),
@@ -205,30 +262,40 @@ class _EnterpriseDocumentCenterCardState
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      OutlinedButton.icon(
-                        key: ValueKey('revise_doc_btn_${doc.id}'),
-                        onPressed: () async {
-                          final updated =
-                              await EnterpriseDocumentCenterService.commitRevision(
-                                user: _bossUser,
-                                documentId: doc.id,
-                                updatedPlainText:
-                                    '${doc.contentPlainText}\n• Compliance review verified by ${widget.bossName}.',
-                                changeSummary: 'Executive compliance update',
-                              );
-                          if (!mounted || updated == null) return;
-                          setState(() {
-                            _statusMessage =
-                                'Committed ${updated.version} for "${updated.title}".';
-                          });
-                        },
-                        icon: const Icon(Icons.history_edu, size: 14),
-                        label: const Text(
-                          'New Revision',
-                          style: TextStyle(fontSize: 11),
+                      if (canEdit)
+                        OutlinedButton.icon(
+                          key: ValueKey('revise_doc_btn_${doc.id}'),
+                          onPressed: () async {
+                            try {
+                              final updated =
+                                  await EnterpriseDocumentCenterService.commitRevision(
+                                    user: actor,
+                                    documentId: doc.id,
+                                    updatedPlainText:
+                                        '${doc.contentPlainText}\n• Revision submitted by ${actor.userName}.',
+                                    changeSummary: 'Controlled document revision',
+                                  );
+                              if (!mounted || updated == null) return;
+                              setState(() {
+                                _isErrorStatus = false;
+                                _statusMessage =
+                                    'Committed ${updated.version} for "${updated.title}".';
+                              });
+                            } catch (e) {
+                              if (!mounted) return;
+                              setState(() {
+                                _isErrorStatus = true;
+                                _statusMessage = e.toString();
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.history_edu, size: 14),
+                          label: const Text(
+                            'New Revision',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
-                      ),
-                      if (!isSigned)
+                      if (!isSigned && canApproveAndSign)
                         ElevatedButton.icon(
                           key: ValueKey('approve_sign_doc_btn_${doc.id}'),
                           style: ElevatedButton.styleFrom(
@@ -238,11 +305,12 @@ class _EnterpriseDocumentCenterCardState
                           onPressed: () async {
                             final err =
                                 await EnterpriseDocumentCenterService.approveAndSign(
-                                  user: _bossUser,
+                                  user: actor,
                                   documentId: doc.id,
                                 );
                             if (!mounted) return;
                             setState(() {
+                              _isErrorStatus = err != null;
                               _statusMessage =
                                   err ??
                                   'Approved & Electronically Signed "${doc.title}" (${doc.version}).';
@@ -267,10 +335,14 @@ class _EnterpriseDocumentCenterCardState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: TmgColors.positive.withValues(alpha: 0.1),
+                color: (_isErrorStatus ? TmgColors.negative : TmgColors.positive)
+                    .withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: TmgColors.positive.withValues(alpha: 0.35),
+                  color: (_isErrorStatus
+                          ? TmgColors.negative
+                          : TmgColors.positive)
+                      .withValues(alpha: 0.35),
                 ),
               ),
               child: Text(

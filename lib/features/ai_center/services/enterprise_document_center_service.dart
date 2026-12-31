@@ -1,4 +1,4 @@
-import '../../platform_v2/domain/platform_v2_models.dart';
+﻿import '../../platform_v2/domain/platform_v2_models.dart';
 import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
 import 'document_approval_service.dart';
@@ -44,7 +44,7 @@ class EnterpriseDocumentSummary {
   });
 }
 
-/// Phase 10.1 (v3.71.0): Enterprise Document Center (Contracts, SOPs, Version History, Approvals & E-Signatures)
+/// Phase 10.1 + TMG-EP02 P0 Hardening: Enterprise Document Center
 class EnterpriseDocumentCenterService {
   static const List<IndustryDocumentTemplate> complianceTemplates = [
     IndustryDocumentTemplate(
@@ -116,6 +116,30 @@ class EnterpriseDocumentCenterService {
     ),
   ];
 
+  static void _assertAuthorized(
+    TmgUserContext user,
+    DocumentPermission requiredPermission, {
+    String? targetBusinessId,
+  }) {
+    if (!user.hasVerifiedIdentity) {
+      throw StateError(
+        'Authorization denied: Unverified actor identity or missing tenant scope.',
+      );
+    }
+    if (targetBusinessId != null &&
+        targetBusinessId.trim().isNotEmpty &&
+        targetBusinessId.trim() != user.businessId.trim()) {
+      throw StateError(
+        'Authorization denied: Cross-tenant document mutation blocked.',
+      );
+    }
+    if (!user.hasPermission(requiredPermission)) {
+      throw StateError(
+        'Permission denied: ${user.roleCode} lacks ${requiredPermission.name}.',
+      );
+    }
+  }
+
   static List<EnterpriseDocument> documentsForBusiness(String businessId) {
     final cleanId = businessId.trim();
     return DocumentRepository.instance.rawDocuments
@@ -158,6 +182,8 @@ class EnterpriseDocumentCenterService {
     required IndustryDocumentTemplate template,
     String? customTitle,
   }) async {
+    _assertAuthorized(user, DocumentPermission.createDocuments);
+
     final nowUtc = DateTime.now().toUtc();
     final docId = 'doc_${template.id}_${nowUtc.microsecondsSinceEpoch}';
     final title = (customTitle != null && customTitle.trim().isNotEmpty)
@@ -202,11 +228,10 @@ class EnterpriseDocumentCenterService {
       user: user,
       document: doc,
       action: 'CreatedFromTemplate',
-      details: '${user.userName} created ${doc.title} (${doc.version})',
+      details: '${user.userName} (${user.roleCode}) created ${doc.title} (${doc.version})',
     );
 
     await DocumentRepository.instance.saveAndSync(doc);
-    // Ensure document is registered in DocumentRepository list if not already present
     if (DocumentRepository.instance.findByIdForTenant(
           user.businessId,
           doc.id,
@@ -223,11 +248,21 @@ class EnterpriseDocumentCenterService {
     required String updatedPlainText,
     required String changeSummary,
   }) async {
+    _assertAuthorized(user, DocumentPermission.editDocuments);
+
     final doc = DocumentRepository.instance.findByIdForTenant(
       user.businessId,
       documentId,
     );
     if (doc == null) return null;
+
+    final gov = DocumentGovernanceService.instance.recordFor(doc.id);
+    if (gov.lifecycleState == DocumentLifecycleState.legalHold ||
+        gov.lifecycleState == DocumentLifecycleState.archived) {
+      throw StateError(
+        'Cannot revise a document in ${gov.lifecycleState.name} state.',
+      );
+    }
 
     final nowUtc = DateTime.now().toUtc();
     final nextRev = doc.revisionNumber + 1;
@@ -262,7 +297,7 @@ class EnterpriseDocumentCenterService {
       user: user,
       document: doc,
       action: 'VersionCommitted',
-      details: '${user.userName} committed $nextLabel: $changeSummary',
+      details: '${user.userName} (${user.roleCode}) committed $nextLabel: $changeSummary',
     );
 
     await DocumentRepository.instance.saveAndSync(doc);
@@ -274,6 +309,8 @@ class EnterpriseDocumentCenterService {
     required String documentId,
     required String targetVersionLabel,
   }) async {
+    _assertAuthorized(user, DocumentPermission.editDocuments);
+
     final doc = DocumentRepository.instance.findByIdForTenant(
       user.businessId,
       documentId,
@@ -301,11 +338,25 @@ class EnterpriseDocumentCenterService {
     required String documentId,
     String signatureNote = 'Executive Approval & E-Signature',
   }) async {
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified signer identity.';
+    }
+    if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+      return 'Permission denied: ${user.roleCode} is not authorized to approve or sign documents.';
+    }
+
     final doc = DocumentRepository.instance.findByIdForTenant(
       user.businessId,
       documentId,
     );
-    if (doc == null) return 'Document not found.';
+    if (doc == null) return 'Document not found or belongs to another tenant.';
+
+    final gov = DocumentGovernanceService.instance.recordFor(doc.id);
+    if (gov.lifecycleState == DocumentLifecycleState.legalHold ||
+        gov.lifecycleState == DocumentLifecycleState.archived) {
+      return 'Document cannot be signed while in ${gov.lifecycleState.name} state.';
+    }
+
     final approvalErr = DocumentApprovalService.instance.decideApproval(
       user: user,
       documentId: documentId,
@@ -313,6 +364,7 @@ class EnterpriseDocumentCenterService {
       reviewNote: signatureNote,
     );
     if (approvalErr != null) return approvalErr;
+
     final signErr = DocumentGovernanceService.instance.signDocument(
       user: user,
       document: doc,
@@ -320,6 +372,7 @@ class EnterpriseDocumentCenterService {
       typedValue: user.userName,
     );
     if (signErr != null) return signErr;
+
     await DocumentRepository.instance.saveAndSync(doc);
     return null;
   }
