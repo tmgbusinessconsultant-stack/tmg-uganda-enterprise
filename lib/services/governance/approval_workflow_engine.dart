@@ -1,7 +1,8 @@
-import '../../core/utils/currency_service.dart';
+﻿import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
 import '../offline/tmg_store.dart';
 import '../persistence/enterprise_persistence_service.dart';
+import '../../features/ai_center/domain/document_permissions.dart';
 import '../security/audit_log_service.dart';
 
 enum ApprovalDomain { expense, creditSale, purchaseOrder, discountOverride }
@@ -77,7 +78,7 @@ class GovernanceApprovalRequest {
         ),
         title: (m['title'] as String?) ?? 'Approval Request',
         amount: (m['amount'] as num?)?.toDouble() ?? 0,
-        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+        currencyCode: (m['currencyCode'] as String?) ?? 'USD',
         requestedBy: (m['requestedBy'] as String?) ?? 'Staff',
         requiredRole: (m['requiredRole'] as String?) ?? 'BOSS',
         status: ApprovalDecisionStatus.values.firstWhere(
@@ -202,7 +203,7 @@ class ApprovalWorkflowEngine {
       recipient: biz.phone,
       title: 'Approval Required (${req.id}): ${req.title}',
       body:
-          'Amount: ${CurrencyService.format(amount, biz.currencyCode)} • Required Role: $requiredRole',
+          'Amount: ${CurrencyService.format(amount, biz.currencyCode)} â€¢ Required Role: $requiredRole',
     );
     return req;
   }
@@ -213,9 +214,22 @@ class ApprovalWorkflowEngine {
     required bool approve,
     String note = '',
   }) {
-    final idx = _requests.indexWhere((r) => r.id == requestId);
+    final actor = TmgUserContext.fromStore(store);
+    if (!actor.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor session.';
+    }
+    final idx = _requests.indexWhere(
+      (r) => r.id == requestId && r.businessId == actor.businessId,
+    );
     if (idx == -1) return 'Approval request not found.';
     final req = _requests[idx];
+    if (req.status != ApprovalDecisionStatus.pending) {
+      return 'Approval request has already been decided.';
+    }
+    if (req.requestedBy.trim().toLowerCase() ==
+        actor.userName.trim().toLowerCase()) {
+      return 'Self-approval is prohibited by governance policy.';
+    }
     if (req.requiredRole == 'BOSS' && !store.isOwnerRole) {
       return 'Only the Business Owner (BOSS) can approve this request.';
     }
@@ -227,15 +241,13 @@ class ApprovalWorkflowEngine {
     req.status = approve
         ? ApprovalDecisionStatus.approved
         : ApprovalDecisionStatus.rejected;
-    req.decidedBy = store.loggedInUserName.isNotEmpty
-        ? store.loggedInUserName
-        : store.activeBusiness.bossName;
+    req.decidedBy = '${actor.userName} (${actor.userId})';
     req.decisionNote = note.trim();
     req.decidedAt = DateTime.now();
     EnterprisePersistenceService.saveApprovalRequest(req);
     AuditLogService.record(
-      businessId: store.activeBusiness.id,
-      actorRole: store.currentUserRole ?? 'BOSS',
+      businessId: actor.businessId,
+      actorRole: actor.roleCode,
       actorName: req.decidedBy!,
       action: approve ? 'GOVERNANCE_APPROVED' : 'GOVERNANCE_REJECTED',
       details:
@@ -244,3 +256,4 @@ class ApprovalWorkflowEngine {
     return null;
   }
 }
+

@@ -1,4 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
@@ -125,6 +125,42 @@ class FirebaseAuthGuard {
       return cred.user?.uid;
     } catch (e) {
       debugPrint('TMG Auth Guard offline/skipped: $e');
+      return null;
+    }
+  }
+
+  /// Resolves verified Firebase custom claims for the current signed-in actor.
+  /// Returns null when offline, anonymous, or missing required actor claims.
+  static Future<Map<String, dynamic>?> resolveVerifiedActorClaims({
+    String? expectedBusinessId,
+  }) async {
+    final user = currentUser;
+    if (user == null || user.isAnonymous) return null;
+    try {
+      final claims =
+          (await user.getIdTokenResult()).claims ?? const <String, dynamic>{};
+      if (claims['actorSession'] != true) return null;
+      final bizId = (claims['businessId'] ?? '').toString().trim();
+      final role = (claims['role'] ?? '').toString().trim().toUpperCase();
+      final branchId = (claims['branchId'] ?? '').toString().trim();
+      final deviceId = (claims['deviceId'] ?? '').toString().trim();
+      if (bizId.isEmpty || role.isEmpty || branchId.isEmpty || deviceId.isEmpty) {
+        return null;
+      }
+      if (expectedBusinessId != null &&
+          expectedBusinessId.trim().isNotEmpty &&
+          bizId != expectedBusinessId.trim()) {
+        return null;
+      }
+      return <String, dynamic>{
+        'uid': user.uid,
+        'email': user.email,
+        'businessId': bizId,
+        'role': role,
+        'branchId': branchId,
+        'deviceId': deviceId,
+      };
+    } catch (_) {
       return null;
     }
   }

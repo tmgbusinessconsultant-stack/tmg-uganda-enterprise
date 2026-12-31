@@ -2,6 +2,8 @@
 
 import 'package:hive/hive.dart';
 
+import '../../features/ai_center/domain/document_permissions.dart';
+import '../../services/offline/tmg_store.dart';
 import '../security/audit_log_service.dart';
 import 'approval_workflow_engine.dart';
 
@@ -28,6 +30,8 @@ class EnterpriseGovernanceActor {
   final String role;
   final String businessId;
   final String branchId;
+  final TmgAuthorizationLease? authorizationLease;
+  final String? authenticatedUid;
 
   const EnterpriseGovernanceActor({
     required this.userId,
@@ -35,7 +39,67 @@ class EnterpriseGovernanceActor {
     required this.role,
     required this.businessId,
     this.branchId = 'MAIN',
+    this.authorizationLease,
+    this.authenticatedUid,
   });
+
+  factory EnterpriseGovernanceActor.verified({
+    required String userId,
+    required String name,
+    required String role,
+    required String businessId,
+    String branchId = 'MAIN',
+    String? authenticatedUid,
+  }) {
+    final cleanUser = userId.trim();
+    final cleanBiz = businessId.trim();
+    final cleanRole = role.trim().toUpperCase();
+    final cleanBranch = branchId.trim().isEmpty ? 'MAIN' : branchId.trim();
+    return EnterpriseGovernanceActor(
+      userId: cleanUser,
+      name: name.trim(),
+      role: cleanRole,
+      businessId: cleanBiz,
+      branchId: cleanBranch,
+      authenticatedUid: authenticatedUid,
+      authorizationLease: (cleanUser.isNotEmpty &&
+              cleanBiz.isNotEmpty &&
+              cleanRole.isNotEmpty)
+          ? TmgAuthorizationLease.issue(
+              userId: cleanUser,
+              businessId: cleanBiz,
+              branchId: cleanBranch,
+              roleCode: cleanRole,
+            )
+          : null,
+    );
+  }
+
+  factory EnterpriseGovernanceActor.fromStore(TmgStore store) {
+    final ctx = TmgUserContext.fromStore(store);
+    return EnterpriseGovernanceActor(
+      userId: ctx.userId,
+      name: ctx.userName,
+      role: ctx.roleCode,
+      businessId: ctx.businessId,
+      branchId: ctx.branchId ?? 'MAIN',
+      authorizationLease: ctx.authorizationLease,
+      authenticatedUid: ctx.authenticatedUid,
+    );
+  }
+
+  bool get isVerified {
+    final ctx = TmgUserContext(
+      userId: userId,
+      userName: name,
+      roleCode: normalizedRole,
+      businessId: businessId,
+      branchId: branchId,
+      authenticatedUid: authenticatedUid,
+      authorizationLease: authorizationLease,
+    );
+    return ctx.hasVerifiedIdentity;
+  }
 
   String get normalizedRole => role.trim().toUpperCase();
 
@@ -183,25 +247,20 @@ class EnterpriseTaskApprovalEngine {
     EnterpriseGovernanceActor? actor,
   }) async {
     final cleanBiz = businessId.trim();
-    final actorName = actor?.name.trim().isNotEmpty == true
-        ? actor!.name.trim()
-        : assignedBy.trim();
-    final actorRole = actor != null ? actor.normalizedRole : 'BOSS';
-
-    if (actor != null) {
-      if (actor.userId.trim().isEmpty || actorName.isEmpty) {
-        throw StateError('Task assignment denied: Unverified actor identity.');
-      }
-      if (actor.businessId.trim() != cleanBiz) {
-        throw StateError('Task assignment denied: Cross-tenant violation.');
-      }
-      if (!actor.canAssignTasks) {
-        throw StateError(
-          'Task assignment denied: Role $actorRole cannot assign enterprise tasks.',
-        );
-      }
-    } else if (actorName.isEmpty) {
-      throw StateError('Task assignment denied: Missing assignedBy actor.');
+    if (actor == null || !actor.isVerified) {
+      throw StateError(
+        'Task assignment denied: Missing or unverified governance actor.',
+      );
+    }
+    final actorName = actor.name.trim();
+    final actorRole = actor.normalizedRole;
+    if (actor.businessId.trim() != cleanBiz) {
+      throw StateError('Task assignment denied: Cross-tenant violation.');
+    }
+    if (!actor.canAssignTasks) {
+      throw StateError(
+        'Task assignment denied: Role $actorRole cannot assign enterprise tasks.',
+      );
     }
 
     final now = DateTime.now().toUtc();
@@ -219,7 +278,7 @@ class EnterpriseTaskApprovalEngine {
     _tasks.insert(0, task);
     await AuditLogService.record(
       businessId: cleanBiz,
-      actorName: actorName,
+      actorName: '$actorName (${actor.userId})',
       actorRole: actorRole,
       action: 'TASK_ASSIGNED',
       details:
@@ -242,34 +301,29 @@ class EnterpriseTaskApprovalEngine {
     if (idx < 0) return null;
     final task = _tasks[idx];
 
-    final actorName = actor?.name.trim().isNotEmpty == true
-        ? actor!.name.trim()
-        : completedBy.trim();
-    final actorRole = actor != null ? actor.normalizedRole : 'MANAGER';
-
-    if (actor != null) {
-      if (actor.userId.trim().isEmpty || actorName.isEmpty) {
-        throw StateError('Task completion denied: Unverified actor identity.');
-      }
-      if (actor.businessId.trim() != cleanBiz) {
-        throw StateError('Task completion denied: Cross-tenant violation.');
-      }
-      final isAssignee =
-          task.assigneeName.trim().toLowerCase() == actorName.toLowerCase();
-      if (!actor.canAssignTasks && !isAssignee) {
-        throw StateError(
-          'Task completion denied: $actorName ($actorRole) is neither assignee nor supervisor.',
-        );
-      }
-    } else if (actorName.isEmpty) {
-      throw StateError('Task completion denied: Missing completedBy actor.');
+    if (actor == null || !actor.isVerified) {
+      throw StateError(
+        'Task completion denied: Missing or unverified governance actor.',
+      );
+    }
+    final actorName = actor.name.trim();
+    final actorRole = actor.normalizedRole;
+    if (actor.businessId.trim() != cleanBiz) {
+      throw StateError('Task completion denied: Cross-tenant violation.');
+    }
+    final isAssignee =
+        task.assigneeName.trim().toLowerCase() == actorName.toLowerCase();
+    if (!actor.canAssignTasks && !isAssignee) {
+      throw StateError(
+        'Task completion denied: $actorName ($actorRole) is neither assignee nor supervisor.',
+      );
     }
 
     task.status = EnterpriseTaskStatus.completed;
     task.completedAtUtc = DateTime.now().toUtc();
     await AuditLogService.record(
       businessId: cleanBiz,
-      actorName: actorName,
+      actorName: '$actorName (${actor.userId})',
       actorRole: actorRole,
       action: 'TASK_COMPLETED',
       details: 'Completed task "${task.title}"',
@@ -331,22 +385,15 @@ class EnterpriseTaskApprovalEngine {
     EnterpriseGovernanceActor? actor,
   }) async {
     final cleanBiz = businessId.trim();
-    final actorName = actor?.name.trim().isNotEmpty == true
-        ? actor!.name.trim()
-        : decidedBy.trim();
-    final actorRole = actor != null ? actor.normalizedRole : 'BOSS';
-
-    if (actor != null) {
-      if (actor.userId.trim().isEmpty || actorName.isEmpty) {
-        return false;
-      }
-      if (actor.businessId.trim() != cleanBiz) {
-        return false;
-      }
-      if (!actor.canApproveRequests) {
-        return false;
-      }
-    } else if (actorName.isEmpty) {
+    if (actor == null || !actor.isVerified) {
+      return false;
+    }
+    final actorName = actor.name.trim();
+    final actorRole = actor.normalizedRole;
+    if (actor.businessId.trim() != cleanBiz) {
+      return false;
+    }
+    if (!actor.canApproveRequests) {
       return false;
     }
 
@@ -364,8 +411,7 @@ class EnterpriseTaskApprovalEngine {
         }
         // Enforce requiredRole if specified (BOSS/OWNER/ADMIN satisfy all executive gates)
         final reqRole = req.requiredRole.trim().toUpperCase();
-        if (actor != null &&
-            reqRole.isNotEmpty &&
+        if (reqRole.isNotEmpty &&
             reqRole != actorRole &&
             !const {'BOSS', 'OWNER', 'ADMIN'}.contains(actorRole)) {
           return false;
@@ -419,3 +465,6 @@ class EnterpriseTaskApprovalEngine {
     _tasks.clear();
   }
 }
+
+
+

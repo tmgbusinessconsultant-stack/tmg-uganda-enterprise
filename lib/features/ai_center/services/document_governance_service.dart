@@ -218,8 +218,41 @@ class DocumentGovernanceService extends ChangeNotifier {
       details:
           'Signed ${document.title} (${captureType.label}) \u2022 Hash: ${sigHash.substring(0, 12)}...',
     );
-    DocumentRepository.instance.saveAndSync(document);
+    if (DocumentRepository.simulatePersistenceFailureForTest) {
+      rec.signatures.removeLast();
+      rec.signatureStatus = rec.signatures.isEmpty ? 'pending' : 'signed';
+      return 'Persistence failure: signature could not be durably saved.';
+    }
+    DocumentRepository.instance.saveAndSync(document, false);
     _save(rec, businessId: document.businessId);
+    return null;
+  }
+
+  Future<String?> signDocumentAsync({
+    required TmgUserContext user,
+    required EnterpriseDocument document,
+    required SignatureCaptureType captureType,
+    String typedValue = '',
+  }) async {
+    final err = signDocument(
+      user: user,
+      document: document,
+      captureType: captureType,
+      typedValue: typedValue,
+    );
+    if (err != null) return err;
+    final outcome = await DocumentRepository.instance.saveAndSync(
+      document,
+      false,
+    );
+    if (outcome == PersistenceOutcome.failed) {
+      final rec = recordFor(document.id);
+      if (rec.signatures.isNotEmpty) {
+        rec.signatures.removeLast();
+      }
+      rec.signatureStatus = rec.signatures.isEmpty ? 'pending' : 'signed';
+      return 'Persistence failure: signature could not be durably saved.';
+    }
     return null;
   }
 
@@ -248,4 +281,5 @@ class DocumentGovernanceService extends ChangeNotifier {
     return null;
   }
 }
+
 

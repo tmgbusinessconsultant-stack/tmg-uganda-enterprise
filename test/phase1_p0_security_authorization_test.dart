@@ -35,17 +35,12 @@ void main() {
     ApprovalWorkflowEngine.clearForTest();
   });
 
-  TmgUserContext actorCtx({
-    required String bizId,
-    required String role,
-    required String name,
-  }) {
-    return TmgUserContext(
-      userId: '${bizId}_${role}_001',
+  TmgUserContext actorCtx({required String bizId, required String role, required String name}) {
+    return TmgUserContext.verified(
+      userId: '${bizId}_${role}_${name.toLowerCase().replaceAll(' ', '_')}',
       userName: name,
       roleCode: role,
       businessId: bizId,
-      permissions: TmgUserContext.permissionsForRole(role),
     );
   }
 
@@ -151,19 +146,19 @@ void main() {
 
     test('TMG-011/012: Task/Approval engine denies worker escalation, self-approval, duplicate approval & completes verified task', () async {
       const bizId = 'biz_sec_approval';
-      const workerActor = EnterpriseGovernanceActor(
+      final workerActor = EnterpriseGovernanceActor.verified(
         userId: 'u_worker_1',
         name: 'Cashier Jane',
         role: 'WORKER',
         businessId: bizId,
       );
-      const managerActor = EnterpriseGovernanceActor(
+      final managerActor = EnterpriseGovernanceActor.verified(
         userId: 'u_mgr_1',
         name: 'Manager Kato',
         role: 'MANAGER',
         businessId: bizId,
       );
-      const bossActor = EnterpriseGovernanceActor(
+      final bossActor = EnterpriseGovernanceActor.verified(
         userId: 'u_boss_1',
         name: 'Director Amina',
         role: 'BOSS',
@@ -293,3 +288,6 @@ void main() {
     );
   });
 }
+
+
+

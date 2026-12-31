@@ -357,7 +357,7 @@ class EnterpriseDocumentCenterService {
       return 'Document cannot be signed while in ${gov.lifecycleState.name} state.';
     }
 
-    final approvalErr = DocumentApprovalService.instance.decideApproval(
+    final approvalErr = await DocumentApprovalService.instance.decideApprovalAsync(
       user: user,
       documentId: documentId,
       approve: true,
@@ -365,7 +365,7 @@ class EnterpriseDocumentCenterService {
     );
     if (approvalErr != null) return approvalErr;
 
-    final signErr = DocumentGovernanceService.instance.signDocument(
+    final signErr = await DocumentGovernanceService.instance.signDocumentAsync(
       user: user,
       document: doc,
       captureType: SignatureCaptureType.typed,
@@ -377,3 +377,4 @@ class EnterpriseDocumentCenterService {
     return null;
   }
 }
+

@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -27,12 +27,11 @@ tempDir.deleteSync(recursive: true);
 // Ignore temp folder lock on Windows
 }
 });
-TmgUserContext bossCtx(String bizId) => TmgUserContext(
+TmgUserContext bossCtx(String bizId) => TmgUserContext.verified(
 userId: '${bizId}_BOSS',
 userName: 'Director Amina',
 roleCode: 'BOSS',
 businessId: bizId,
-permissions: Set.from(DocumentPermission.values),
 );
 group('Phase 10.1 (v3.71.0): Enterprise Document Center', () {
 test('1. Creates industry compliance documents from templates with v1.0 version snapshot', () async {
@@ -105,3 +104,4 @@ expect(find.byKey(const ValueKey('create_doc_tpl_tpl_restaurant_food_safety')), 
 });
 });
 }
+
