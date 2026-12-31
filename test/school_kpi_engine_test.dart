@@ -7,6 +7,7 @@ void main() {
     final k = SchoolKpiEngine.compute([
       SchoolStudentModel(
         id: '1',
+        businessId: 'biz_test_sch',
         admissionNumber: 'S1',
         studentName: 'A',
         className: 'P1',
@@ -15,6 +16,7 @@ void main() {
       ),
       SchoolStudentModel(
         id: '2',
+        businessId: 'biz_test_sch',
         admissionNumber: 'S2',
         studentName: 'B',
         className: 'P1',
@@ -27,10 +29,42 @@ void main() {
     expect(k.avgClassSize, 2);
     final now = DateTime(2026, 3, 1);
     final k2 = SchoolKpiEngine.compute([
-      SchoolStudentModel(id: '3', admissionNumber: 'S3', studentName: 'C', className: 'P2', termFeesBilledUGX: 100, termFeesPaidUGX: 60, bursaryUGX: 40),
-      SchoolStudentModel(id: '4', admissionNumber: 'S4', studentName: 'D', className: 'P2', termFeesBilledUGX: 100, studentStatus: 'left'),
-      SchoolStudentModel(id: '5', admissionNumber: 'S5', studentName: 'E', className: 'P2', termFeesBilledUGX: 100, termFeesPaidUGX: 30,
-        charges: [SchoolFeeCharge(term: 'T1', label: 'Fees', amount: 100, chargedAt: DateTime(2025, 12, 1))]),
+      SchoolStudentModel(
+        id: '3',
+        businessId: 'biz_test_sch',
+        admissionNumber: 'S3',
+        studentName: 'C',
+        className: 'P2',
+        termFeesBilledUGX: 100,
+        termFeesPaidUGX: 60,
+        bursaryUGX: 40,
+      ),
+      SchoolStudentModel(
+        id: '4',
+        businessId: 'biz_test_sch',
+        admissionNumber: 'S4',
+        studentName: 'D',
+        className: 'P2',
+        termFeesBilledUGX: 100,
+        studentStatus: 'left',
+      ),
+      SchoolStudentModel(
+        id: '5',
+        businessId: 'biz_test_sch',
+        admissionNumber: 'S5',
+        studentName: 'E',
+        className: 'P2',
+        termFeesBilledUGX: 100,
+        termFeesPaidUGX: 30,
+        charges: [
+          SchoolFeeCharge(
+            term: 'T1',
+            label: 'Fees',
+            amount: 100,
+            chargedAt: DateTime(2025, 12, 1),
+          ),
+        ],
+      ),
     ], now: now);
     expect(k2.students, 2);
     expect(k2.collectionRate, closeTo(90 / 160, 1e-9));

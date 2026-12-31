@@ -5,6 +5,7 @@ void main() {
   test('rx roundtrip keeps lines, status, balance', () {
     final rx = PharmacyPrescriptionModel(
       id: 'rx1',
+      businessId: 'biz_test_rx',
       patientName: 'Amina',
       medicinesSummary: 'Amoxicillin',
       totalFeeUGX: 10000,
@@ -34,6 +35,7 @@ void main() {
   test('old saved rx defaults safely', () {
     final back = PharmacyPrescriptionModel.fromMap({
       'id': 'old',
+      'businessId': 'biz_test_rx',
       'patientName': 'Juma',
       'medicinesSummary': 'PCM',
       'totalFeeUGX': 500,
@@ -45,6 +47,7 @@ void main() {
   test('rx older than 7 days is expired', () {
     final rx = PharmacyPrescriptionModel(
       id: 'r',
+      businessId: 'biz_test_rx',
       patientName: 'P',
       medicinesSummary: 'X',
       totalFeeUGX: 0,

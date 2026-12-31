@@ -5,6 +5,7 @@ void main() {
   test('student ledger roundtrip + collection %', () {
     final st = SchoolStudentModel(
       id: 's1',
+      businessId: 'biz_test_sch',
       admissionNumber: 'STD-001',
       studentName: 'Neema',
       className: 'Std 5',
@@ -33,6 +34,7 @@ void main() {
   test('old student defaults active', () {
     final st = SchoolStudentModel.fromMap({
       'id': 'x',
+      'businessId': 'biz_test_sch',
       'admissionNumber': 'STD-9',
       'studentName': 'Juma',
       'className': 'P.1',

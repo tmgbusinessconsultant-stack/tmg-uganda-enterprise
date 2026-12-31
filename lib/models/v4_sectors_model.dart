@@ -51,6 +51,46 @@ class PharmacyRxLine {
   );
 }
 
+class SectorTenantValidator {
+  static String requireBusinessId(String businessId, String modelName) {
+    final clean = businessId.trim();
+    if (clean.isEmpty) {
+      throw ArgumentError.value(
+        businessId,
+        'businessId',
+        '$modelName requires an explicit non-empty tenant businessId.',
+      );
+    }
+    return clean;
+  }
+
+  static String resolveBusinessId(
+    dynamic rawBusinessId, {
+    String? fallbackBusinessId,
+    required String modelName,
+  }) {
+    final explicit = (rawBusinessId as String?)?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    final fallback = (fallbackBusinessId ?? '').trim();
+    if (fallback.isNotEmpty) return fallback;
+    throw FormatException(
+      '$modelName missing required tenant businessId during deserialization.',
+    );
+  }
+}
+
+class SectorCurrencyValidator {
+  static final RegExp _iso4217 = RegExp(r'^[A-Z]{3}$');
+
+  static String normalize(String? rawCurrency, {String fallback = 'USD'}) {
+    final clean = (rawCurrency ?? '').trim().toUpperCase();
+    if (_iso4217.hasMatch(clean)) return clean;
+    final cleanFallback = fallback.trim().toUpperCase();
+    if (_iso4217.hasMatch(cleanFallback)) return cleanFallback;
+    return 'USD';
+  }
+}
+
 enum RxStatus {
   received,
   verified,
@@ -95,12 +135,13 @@ class PharmacyPrescriptionModel {
   );
   bool get rxExpired =>
       rxDate != null && DateTime.now().difference(rxDate!).inDays > 7;
+  double get totalFeeAmount => totalFeeUGX;
   double get balance => totalFeeUGX - amountPaid;
   bool get hasControlled => lines.any((l) => l.isControlled);
 
   PharmacyPrescriptionModel({
     required this.id,
-    this.businessId = 'biz_001',
+    required String businessId,
     required this.patientName,
     this.patientPhone = '',
     this.allergiesOrNotes = '',
@@ -125,7 +166,11 @@ class PharmacyPrescriptionModel {
     this.counselled = false,
     this.cancelReason = '',
     List<PharmacyRxLine>? lines,
-  }) : createdAt = createdAt ?? DateTime.now(),
+  }) : businessId = SectorTenantValidator.requireBusinessId(
+         businessId,
+         'PharmacyPrescriptionModel',
+       ),
+       createdAt = createdAt ?? DateTime.now(),
        lines = lines ?? [];
 
   Map<String, dynamic> toMap() => {
@@ -157,44 +202,51 @@ class PharmacyPrescriptionModel {
     'lines': lines.map((l) => l.toMap()).toList(),
   };
 
-  factory PharmacyPrescriptionModel.fromMap(Map<String, dynamic> m) =>
-      PharmacyPrescriptionModel(
-        id: m['id'] as String,
-        businessId: (m['businessId'] as String?) ?? 'biz_001',
-        patientName: (m['patientName'] as String?) ?? 'Patient',
-        patientPhone: (m['patientPhone'] as String?) ?? '',
-        allergiesOrNotes: (m['allergiesOrNotes'] as String?) ?? '',
-        doctorName: (m['doctorName'] as String?) ?? 'Duty Clinician',
-        medicinesSummary: (m['medicinesSummary'] as String?) ?? '',
-        dosageInstructions: (m['dosageInstructions'] as String?) ?? '',
-        totalFeeUGX: (m['totalFeeUGX'] as num?)?.toDouble() ?? 0,
-        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
-        isDispensed: (m['isDispensed'] as bool?) ?? false,
-        createdAt: m['createdAt'] != null
-            ? DateTime.tryParse(m['createdAt'] as String)
-            : null,
-        status: (m['status'] as String?) ?? '',
-        prescriberRegNo: (m['prescriberRegNo'] as String?) ?? '',
-        facility: (m['facility'] as String?) ?? '',
-        patientAge: (m['patientAge'] as num?)?.toInt(),
-        patientSex: (m['patientSex'] as String?) ?? '',
-        rxDate: m['rxDate'] != null
-            ? DateTime.tryParse(m['rxDate'] as String)
-            : null,
-        payer: (m['payer'] as String?) ?? 'cash',
-        memberNo: (m['memberNo'] as String?) ?? '',
-        amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
-        dispenserName: (m['dispenserName'] as String?) ?? '',
-        checkerName: (m['checkerName'] as String?) ?? '',
-        counselled: (m['counselled'] as bool?) ?? false,
-        cancelReason: (m['cancelReason'] as String?) ?? '',
-        lines: ((m['lines'] as List?) ?? [])
-            .map(
-              (e) =>
-                  PharmacyRxLine.fromMap(Map<String, dynamic>.from(e as Map)),
-            )
-            .toList(),
-      );
+  factory PharmacyPrescriptionModel.fromMap(
+    Map<String, dynamic> m, {
+    String? fallbackBusinessId,
+    String? fallbackCurrencyCode,
+  }) => PharmacyPrescriptionModel(
+    id: m['id'] as String,
+    businessId: SectorTenantValidator.resolveBusinessId(
+      m['businessId'],
+      fallbackBusinessId: fallbackBusinessId,
+      modelName: 'PharmacyPrescriptionModel',
+    ),
+    patientName: (m['patientName'] as String?) ?? 'Patient',
+    patientPhone: (m['patientPhone'] as String?) ?? '',
+    allergiesOrNotes: (m['allergiesOrNotes'] as String?) ?? '',
+    doctorName: (m['doctorName'] as String?) ?? 'Duty Clinician',
+    medicinesSummary: (m['medicinesSummary'] as String?) ?? '',
+    dosageInstructions: (m['dosageInstructions'] as String?) ?? '',
+    totalFeeUGX: (m['totalFeeUGX'] as num?)?.toDouble() ?? 0,
+    currencyCode: SectorCurrencyValidator.normalize(
+      m['currencyCode'] as String?,
+      fallback: fallbackCurrencyCode ?? 'USD',
+    ),
+    isDispensed: (m['isDispensed'] as bool?) ?? false,
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+    status: (m['status'] as String?) ?? '',
+    prescriberRegNo: (m['prescriberRegNo'] as String?) ?? '',
+    facility: (m['facility'] as String?) ?? '',
+    patientAge: (m['patientAge'] as num?)?.toInt(),
+    patientSex: (m['patientSex'] as String?) ?? '',
+    rxDate: m['rxDate'] != null
+        ? DateTime.tryParse(m['rxDate'] as String)
+        : null,
+    payer: (m['payer'] as String?) ?? 'cash',
+    memberNo: (m['memberNo'] as String?) ?? '',
+    amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+    dispenserName: (m['dispenserName'] as String?) ?? '',
+    checkerName: (m['checkerName'] as String?) ?? '',
+    counselled: (m['counselled'] as bool?) ?? false,
+    cancelReason: (m['cancelReason'] as String?) ?? '',
+    lines: ((m['lines'] as List?) ?? [])
+        .map((e) => PharmacyRxLine.fromMap(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+  );
 }
 
 class SchoolFeeCharge {
@@ -282,7 +334,7 @@ class SchoolStudentModel {
 
   SchoolStudentModel({
     required this.id,
-    this.businessId = 'biz_001',
+    required String businessId,
     required this.admissionNumber,
     required this.studentName,
     required this.className,
@@ -299,10 +351,15 @@ class SchoolStudentModel {
     this.bursaryUGX = 0,
     List<SchoolFeeCharge>? charges,
     List<SchoolFeePayment>? payments,
-  }) : enrolledAt = enrolledAt ?? DateTime.now(),
+  }) : businessId = SectorTenantValidator.requireBusinessId(
+         businessId,
+         'SchoolStudentModel',
+       ),
+       enrolledAt = enrolledAt ?? DateTime.now(),
        charges = charges ?? [],
        payments = payments ?? [];
 
+  double get termFeesBilledAmount => termFeesBilledUGX;
   double get feeBalanceUGX =>
       (netBilledUGX - termFeesPaidUGX).clamp(0, double.infinity);
 
@@ -327,39 +384,47 @@ class SchoolStudentModel {
     'payments': payments.map((c) => c.toMap()).toList(),
   };
 
-  factory SchoolStudentModel.fromMap(Map<String, dynamic> m) =>
-      SchoolStudentModel(
-        id: m['id'] as String,
-        businessId: (m['businessId'] as String?) ?? 'biz_001',
-        admissionNumber: (m['admissionNumber'] as String?) ?? 'STD-001',
-        studentName: (m['studentName'] as String?) ?? 'Student',
-        className: (m['className'] as String?) ?? 'P.1',
-        guardianPhone: (m['guardianPhone'] as String?) ?? '',
-        termFeesBilledUGX: (m['termFeesBilledUGX'] as num?)?.toDouble() ?? 0,
-        termFeesPaidUGX: (m['termFeesPaidUGX'] as num?)?.toDouble() ?? 0,
-        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
-        enrolledAt: m['enrolledAt'] != null
-            ? DateTime.tryParse(m['enrolledAt'] as String)
-            : null,
-        guardianName: (m['guardianName'] as String?) ?? '',
-        gender: (m['gender'] as String?) ?? '',
-        stream: (m['stream'] as String?) ?? '',
-        isBoarding: (m['isBoarding'] as bool?) ?? false,
-        studentStatus: (m['studentStatus'] as String?) ?? 'active',
-        bursaryUGX: (m['bursaryUGX'] as num?)?.toDouble() ?? 0,
-        charges: ((m['charges'] as List?) ?? [])
-            .map(
-              (e) =>
-                  SchoolFeeCharge.fromMap(Map<String, dynamic>.from(e as Map)),
-            )
-            .toList(),
-        payments: ((m['payments'] as List?) ?? [])
-            .map(
-              (e) =>
-                  SchoolFeePayment.fromMap(Map<String, dynamic>.from(e as Map)),
-            )
-            .toList(),
-      );
+  factory SchoolStudentModel.fromMap(
+    Map<String, dynamic> m, {
+    String? fallbackBusinessId,
+    String? fallbackCurrencyCode,
+  }) => SchoolStudentModel(
+    id: m['id'] as String,
+    businessId: SectorTenantValidator.resolveBusinessId(
+      m['businessId'],
+      fallbackBusinessId: fallbackBusinessId,
+      modelName: 'SchoolStudentModel',
+    ),
+    admissionNumber: (m['admissionNumber'] as String?) ?? 'STD-001',
+    studentName: (m['studentName'] as String?) ?? 'Student',
+    className: (m['className'] as String?) ?? 'P.1',
+    guardianPhone: (m['guardianPhone'] as String?) ?? '',
+    termFeesBilledUGX: (m['termFeesBilledUGX'] as num?)?.toDouble() ?? 0,
+    termFeesPaidUGX: (m['termFeesPaidUGX'] as num?)?.toDouble() ?? 0,
+    currencyCode: SectorCurrencyValidator.normalize(
+      m['currencyCode'] as String?,
+      fallback: fallbackCurrencyCode ?? 'USD',
+    ),
+    enrolledAt: m['enrolledAt'] != null
+        ? DateTime.tryParse(m['enrolledAt'] as String)
+        : null,
+    guardianName: (m['guardianName'] as String?) ?? '',
+    gender: (m['gender'] as String?) ?? '',
+    stream: (m['stream'] as String?) ?? '',
+    isBoarding: (m['isBoarding'] as bool?) ?? false,
+    studentStatus: (m['studentStatus'] as String?) ?? 'active',
+    bursaryUGX: (m['bursaryUGX'] as num?)?.toDouble() ?? 0,
+    charges: ((m['charges'] as List?) ?? [])
+        .map(
+          (e) => SchoolFeeCharge.fromMap(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(),
+    payments: ((m['payments'] as List?) ?? [])
+        .map(
+          (e) => SchoolFeePayment.fromMap(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(),
+  );
 }
 
 class RestaurantOrderLine {
@@ -440,6 +505,7 @@ class RestaurantOrderModel {
   double tip;
   String voidReason;
   final List<RestaurantOrderLine> lines;
+  double get orderBaseAmount => totalUGX;
   double get linesTotal => lines
       .where((l) => l.lineStatus != 'void')
       .fold(0.0, (a, l) => a + l.lineTotal);
@@ -453,7 +519,7 @@ class RestaurantOrderModel {
 
   RestaurantOrderModel({
     required this.id,
-    this.businessId = 'biz_001',
+    required String businessId,
     required this.orderNumber,
     this.orderType = 'Dine In',
     required this.tableOrCustomer,
@@ -472,7 +538,11 @@ class RestaurantOrderModel {
     this.tip = 0,
     this.voidReason = '',
     List<RestaurantOrderLine>? lines,
-  }) : createdAt = createdAt ?? DateTime.now(),
+  }) : businessId = SectorTenantValidator.requireBusinessId(
+         businessId,
+         'PharmacyPrescriptionModel',
+       ),
+       createdAt = createdAt ?? DateTime.now(),
        lines = lines ?? [];
 
   Map<String, dynamic> toMap() => {
@@ -498,37 +568,46 @@ class RestaurantOrderModel {
     'lines': lines.map((l) => l.toMap()).toList(),
   };
 
-  factory RestaurantOrderModel.fromMap(Map<String, dynamic> m) =>
-      RestaurantOrderModel(
-        id: m['id'] as String,
-        businessId: (m['businessId'] as String?) ?? 'biz_001',
-        orderNumber: (m['orderNumber'] as String?) ?? 'ORD-001',
-        orderType: (m['orderType'] as String?) ?? 'Dine In',
-        tableOrCustomer: (m['tableOrCustomer'] as String?) ?? 'Table 1',
-        itemsSummary: (m['itemsSummary'] as String?) ?? '',
-        totalUGX: (m['totalUGX'] as num?)?.toDouble() ?? 0,
-        currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
-        status: (m['status'] as String?) ?? 'Pending',
-        createdAt: m['createdAt'] != null
-            ? DateTime.tryParse(m['createdAt'] as String)
-            : null,
-        covers: (m['covers'] as num?)?.toInt() ?? 1,
-        serverName: (m['serverName'] as String?) ?? '',
-        channel: (m['channel'] as String?) ?? 'walk-in',
-        customerPhone: (m['customerPhone'] as String?) ?? '',
-        amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
-        discount: (m['discount'] as num?)?.toDouble() ?? 0,
-        serviceChargePct: (m['serviceChargePct'] as num?)?.toDouble() ?? 0,
-        tip: (m['tip'] as num?)?.toDouble() ?? 0,
-        voidReason: (m['voidReason'] as String?) ?? '',
-        lines: ((m['lines'] as List?) ?? [])
-            .map(
-              (e) => RestaurantOrderLine.fromMap(
-                Map<String, dynamic>.from(e as Map),
-              ),
-            )
-            .toList(),
-      );
+  factory RestaurantOrderModel.fromMap(
+    Map<String, dynamic> m, {
+    String? fallbackBusinessId,
+    String? fallbackCurrencyCode,
+  }) => RestaurantOrderModel(
+    id: m['id'] as String,
+    businessId: SectorTenantValidator.resolveBusinessId(
+      m['businessId'],
+      fallbackBusinessId: fallbackBusinessId,
+      modelName: 'RestaurantOrderModel',
+    ),
+    orderNumber: (m['orderNumber'] as String?) ?? 'ORD-001',
+    orderType: (m['orderType'] as String?) ?? 'Dine In',
+    tableOrCustomer: (m['tableOrCustomer'] as String?) ?? 'Table 1',
+    itemsSummary: (m['itemsSummary'] as String?) ?? '',
+    totalUGX: (m['totalUGX'] as num?)?.toDouble() ?? 0,
+    currencyCode: SectorCurrencyValidator.normalize(
+      m['currencyCode'] as String?,
+      fallback: fallbackCurrencyCode ?? 'USD',
+    ),
+    status: (m['status'] as String?) ?? 'Pending',
+    createdAt: m['createdAt'] != null
+        ? DateTime.tryParse(m['createdAt'] as String)
+        : null,
+    covers: (m['covers'] as num?)?.toInt() ?? 1,
+    serverName: (m['serverName'] as String?) ?? '',
+    channel: (m['channel'] as String?) ?? 'walk-in',
+    customerPhone: (m['customerPhone'] as String?) ?? '',
+    amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+    discount: (m['discount'] as num?)?.toDouble() ?? 0,
+    serviceChargePct: (m['serviceChargePct'] as num?)?.toDouble() ?? 0,
+    tip: (m['tip'] as num?)?.toDouble() ?? 0,
+    voidReason: (m['voidReason'] as String?) ?? '',
+    lines: ((m['lines'] as List?) ?? [])
+        .map(
+          (e) =>
+              RestaurantOrderLine.fromMap(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(),
+  );
 }
 
 class FuelPumpModel {

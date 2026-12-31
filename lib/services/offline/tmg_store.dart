@@ -5194,6 +5194,7 @@ class TmgStore extends ChangeNotifier {
         medicinesSummary: cleanMeds,
         dosageInstructions: dosageInstructions.trim(),
         totalFeeUGX: totalFeeUGX,
+        currencyCode: activeBusiness.currencyCode,
         status: 'received',
         prescriberRegNo: prescriberRegNo.trim(),
         facility: facility.trim(),
@@ -5404,6 +5405,7 @@ class TmgStore extends ChangeNotifier {
         guardianPhone: guardianPhone.trim(),
         termFeesBilledUGX: safeBilled,
         termFeesPaidUGX: safePaid,
+        currencyCode: activeBusiness.currencyCode,
         guardianName: guardianName.trim(),
         gender: gender,
         isBoarding: isBoarding,
@@ -5925,6 +5927,7 @@ class TmgStore extends ChangeNotifier {
         tableOrCustomer: tableOrCustomer.trim(),
         itemsSummary: itemsSummary.trim(),
         totalUGX: totalUGX,
+        currencyCode: activeBusiness.currencyCode,
         covers: covers,
         serverName: serverName,
         channel: channel,
@@ -7880,6 +7883,8 @@ class TmgStore extends ChangeNotifier {
           rawPrescriptions.map(
             (e) => PharmacyPrescriptionModel.fromMap(
               Map<String, dynamic>.from(e as Map),
+              fallbackBusinessId: activeBusinessId.trim().isNotEmpty ? activeBusinessId.trim() : null,
+              fallbackCurrencyCode: activeBusiness.currencyCode,
             ),
           ),
         );
@@ -7890,8 +7895,11 @@ class TmgStore extends ChangeNotifier {
         ..clear()
         ..addAll(
           rawSchoolStudents.map(
-            (e) =>
-                SchoolStudentModel.fromMap(Map<String, dynamic>.from(e as Map)),
+            (e) => SchoolStudentModel.fromMap(
+              Map<String, dynamic>.from(e as Map),
+              fallbackBusinessId: activeBusinessId.trim().isNotEmpty ? activeBusinessId.trim() : null,
+              fallbackCurrencyCode: activeBusiness.currencyCode,
+            ),
           ),
         );
     }
@@ -7903,6 +7911,8 @@ class TmgStore extends ChangeNotifier {
           rawRestaurantOrders.map(
             (e) => RestaurantOrderModel.fromMap(
               Map<String, dynamic>.from(e as Map),
+              fallbackBusinessId: activeBusinessId.trim().isNotEmpty ? activeBusinessId.trim() : null,
+              fallbackCurrencyCode: activeBusiness.currencyCode,
             ),
           ),
         );
