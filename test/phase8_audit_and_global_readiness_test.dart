@@ -55,6 +55,7 @@ void main() {
               action: 'BATCH_EVENT_$i',
               details: 'Audit entry $i for pagination check',
             );
+            await Future<void>.delayed(const Duration(milliseconds: 2));
           }
         });
 
@@ -67,9 +68,11 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pumpAndSettle();
 
+        await tester.drag(find.byType(ListView), const Offset(0, -300));
+        await tester.pumpAndSettle();
         expect(find.textContaining('Showing 1-25 of'), findsOneWidget);
         final nextBtn = find.byKey(const Key('audit_next_page_btn'));
-        await tester.ensureVisible(nextBtn);
+        await tester.scrollUntilVisible(nextBtn, 400, scrollable: find.byType(Scrollable).first);
         await tester.pumpAndSettle();
         await tester.tap(nextBtn);
         await tester.pumpAndSettle();
@@ -104,4 +107,7 @@ void main() {
     );
   });
 }
+
+
+
 
