@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/country_phone_field.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/partners/partner_job.dart';
