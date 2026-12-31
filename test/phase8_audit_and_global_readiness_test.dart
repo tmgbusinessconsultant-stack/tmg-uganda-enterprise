@@ -67,7 +67,7 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('Showing 1–25 of'), findsOneWidget);
+        expect(find.textContaining('Showing 1-25 of'), findsOneWidget);
         final nextBtn = find.byKey(const Key('audit_next_page_btn'));
         await tester.ensureVisible(nextBtn);
         await tester.pumpAndSettle();
@@ -104,3 +104,4 @@ void main() {
     );
   });
 }
+

@@ -453,7 +453,7 @@ class _AuditComplianceDashboardScreenState
                   ),
                   if (filtered.length > _pageSize)
                     Text(
-                      'Showing ${startIdx + 1}–$endIdx of ${filtered.length}',
+                      'Showing ${startIdx + 1}-$endIdx of ${filtered.length}',
                       style: TmgType.caption,
                     ),
                 ],
@@ -519,3 +519,4 @@ class _AuditComplianceDashboardScreenState
     );
   }
 }
+
