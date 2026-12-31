@@ -8,6 +8,7 @@ import 'package:tmg_app/services/customers/crm_pipeline_engine.dart';
 import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/procurement/procurement_engine.dart';
+import 'package:tmg_app/widgets/country_phone_field.dart';
 
 void main() {
   setUpAll(() {
@@ -22,9 +23,9 @@ void main() {
     ApprovalWorkflowEngine.clearForTest();
   });
 
-  group('TMG-EP03 Phase 2: BOS Business Workflow Correctness (TMG-014 to TMG-021)', () {
+  group('TMG-EP03 & EP05: BOS Workflow Correctness & Modernized Workspace', () {
     testWidgets(
-      'TMG-015/016: PR dialog rejects invalid inputs, requires explicit supplier, and does not auto-fabricate default supplier',
+      'TMG-015/016/033: PR dialog rejects invalid inputs, requires explicit supplier & filters records',
       (tester) async {
         final store = TmgStore();
         store.enterDemoWorkspace(role: 'BOSS');
@@ -45,31 +46,33 @@ void main() {
         await tester.tap(find.byKey(const Key('new_purchase_request_btn')));
         await tester.pumpAndSettle();
 
-        // Attempt submit with empty fields -> blocked with error
         await tester.enterText(
           find.byKey(const Key('pr_item_name_field')),
           'Industrial Thermal Paper',
         );
         await tester.enterText(find.byKey(const Key('pr_qty_field')), '-5');
         await tester.enterText(find.byKey(const Key('pr_unit_cost_field')), '0');
-        await tester.tap(find.byKey(const Key('submit_pr_btn')));
+        final submitFinder = find.byKey(const Key('submit_pr_btn'));
+        await tester.ensureVisible(submitFinder);
+        await tester.tap(submitFinder);
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('pr_validation_error_text')), findsOneWidget);
         expect(ProcurementEngine.requisitionsForBusiness(biz.id), isEmpty);
 
-        // Fix numeric inputs + register explicit supplier -> succeeds
         await tester.enterText(find.byKey(const Key('pr_qty_field')), '20');
         await tester.enterText(find.byKey(const Key('pr_unit_cost_field')), '4500');
         await tester.enterText(
           find.byKey(const Key('pr_new_supplier_name_field')),
           'Doha Office Supplies',
         );
-        await tester.enterText(
-          find.byType(TextField).at(1),
-          '55123456',
+        final phoneField = find.descendant(
+          of: find.byType(CountryPhoneField),
+          matching: find.byType(TextField),
         );
-        await tester.tap(find.byKey(const Key('submit_pr_btn')));
+        await tester.enterText(phoneField, '55123456');
+        await tester.ensureVisible(submitFinder);
+        await tester.tap(submitFinder);
         await tester.pumpAndSettle();
 
         final reqs = ProcurementEngine.requisitionsForBusiness(biz.id);
@@ -80,7 +83,7 @@ void main() {
     );
 
     testWidgets(
-      'TMG-017/018: Asset registration & work order completion validate and record actual entered costs',
+      'TMG-017/018/034: Asset registration & work order completion validate and record actual entered costs',
       (tester) async {
         final store = TmgStore();
         store.enterDemoWorkspace(role: 'BOSS');
@@ -122,12 +125,18 @@ void main() {
         final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id);
         expect(assets.length, 1);
 
-        // Log service and complete with actual entered repair cost (not hardcoded 50000)
-        await tester.tap(find.text('Log Service'));
+        final logBtn = find.text('Log Service');
+        await tester.ensureVisible(logBtn);
+        await tester.tap(logBtn);
         await tester.pumpAndSettle();
 
         final ticket = AssetMaintenanceEngine.ticketsForBusiness(biz.id).first;
-        await tester.tap(find.byKey(ValueKey('complete_ticket_btn_${ticket.id}')));
+        ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first)).clearSnackBars();
+        await tester.pumpAndSettle();
+        final completeBtn = find.byKey(ValueKey('complete_ticket_btn_${ticket.id}'));
+        await tester.ensureVisible(completeBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(completeBtn);
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -145,7 +154,7 @@ void main() {
     );
 
     testWidgets(
-      'TMG-019/020: CRM dialog validates phone & deal value, and stage action displays accurate label',
+      'TMG-019/020/035: CRM dialog validates phone & deal value, and stage action displays accurate label',
       (tester) async {
         final store = TmgStore();
         store.enterDemoWorkspace(role: 'BOSS');
@@ -173,14 +182,16 @@ void main() {
           find.byKey(const Key('crm_deal_value_field')),
           '25000',
         );
-        // Short invalid phone -> rejected
-        await tester.enterText(find.byType(TextField).at(1), '123');
+        final phoneField = find.descendant(
+          of: find.byType(CountryPhoneField),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(phoneField, '123');
         await tester.tap(find.byKey(const Key('confirm_save_lead_btn')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('crm_validation_error_text')), findsOneWidget);
 
-        // Valid phone -> succeeds
-        await tester.enterText(find.byType(TextField).at(1), '55998877');
+        await tester.enterText(phoneField, '55998877');
         await tester.tap(find.byKey(const Key('confirm_save_lead_btn')));
         await tester.pumpAndSettle();
 
@@ -188,7 +199,9 @@ void main() {
         expect(find.text('Mark Quote Sent'), findsOneWidget);
         expect(find.text('Send WhatsApp Quote'), findsNothing);
 
-        await tester.tap(find.byKey(ValueKey('mark_quote_sent_btn_${lead.id}')));
+        final quoteBtn = find.byKey(ValueKey('mark_quote_sent_btn_${lead.id}'));
+        await tester.ensureVisible(quoteBtn);
+        await tester.tap(quoteBtn);
         await tester.pumpAndSettle();
         expect(
           CrmPipelineEngine.opportunitiesForBusiness(biz.id).first.stage,
@@ -196,6 +209,35 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'TMG-031/032/037: BOS Workspace renders Operations Overview & Desktop Record Inspector on 1366dp',
+      (tester) async {
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = const Size(1366, 900);
+
+        final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: BosEnterpriseWorkspaceScreen(
+              store: store,
+              branchId: 'ALL',
+              openOnOverview: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Operations Command Overview'), findsOneWidget);
+        expect(find.text('Attention & Exceptions'), findsOneWidget);
+        expect(find.text('RECORD INSPECTOR'), findsOneWidget);
+      },
+    );
   });
 }
+
 

@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import '../../widgets/country_phone_field.dart';
 
-import '../../core/constants/bos_architecture.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/tmg_components.dart';
 import '../../models/supplier_model.dart';
 import '../../models/supplier_order.dart';
 import '../../services/assets/asset_maintenance_engine.dart';
@@ -11,8 +11,9 @@ import '../../services/customers/crm_pipeline_engine.dart';
 import '../../services/governance/approval_workflow_engine.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/procurement/procurement_engine.dart';
-
 import '../../widgets/tmg_messenger.dart';
+import 'widgets/bos_module_views.dart';
+import 'widgets/bos_workspace_sections.dart';
 
 enum BosEnterpriseTab { procurement, assets, crm, approvals }
 
@@ -20,6 +21,7 @@ class BosEnterpriseWorkspaceScreen extends StatefulWidget {
   final TmgStore store;
   final String branchId;
   final BosEnterpriseTab initialTab;
+  final bool openOnOverview;
   final String? prefillItemName;
   final int? prefillQty;
   final double? prefillUnitCost;
@@ -31,6 +33,7 @@ class BosEnterpriseWorkspaceScreen extends StatefulWidget {
     required this.store,
     required this.branchId,
     this.initialTab = BosEnterpriseTab.procurement,
+    this.openOnOverview = false,
     this.prefillItemName,
     this.prefillQty,
     this.prefillUnitCost,
@@ -45,13 +48,25 @@ class BosEnterpriseWorkspaceScreen extends StatefulWidget {
 
 class _BosEnterpriseWorkspaceScreenState
     extends State<BosEnterpriseWorkspaceScreen> {
-  late BosEnterpriseTab _tab = widget.initialTab;
-  bool _handledPrefill = false;
+  // Navigation indices: 0=Overview, 1=Procurement, 2=Assets, 3=CRM, 4=Approvals
+  late int _navIndex = widget.openOnOverview
+      ? 0
+      : switch (widget.initialTab) {
+          BosEnterpriseTab.procurement => 1,
+          BosEnterpriseTab.assets => 2,
+          BosEnterpriseTab.crm => 3,
+          BosEnterpriseTab.approvals => 4,
+        };
 
-  /// TMG-014: Explicit branch resolution without fabricating 'br_001'.
+  bool _handledPrefill = false;
+  late String _activeBranchOverride = widget.branchId;
+  String _searchQuery = '';
+  String _prStageFilter = 'ALL';
+  String? _selectedRecordId;
+
   String get _resolvedBranchId {
     final biz = widget.store.activeBusiness;
-    final requested = widget.branchId.trim();
+    final requested = _activeBranchOverride.trim();
     if (requested.isNotEmpty &&
         requested != 'ALL' &&
         biz.branches.any((b) => b.id == requested)) {
@@ -77,7 +92,7 @@ class _BosEnterpriseWorkspaceScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_handledPrefill || !mounted) return;
       _handledPrefill = true;
-      if (_tab == BosEnterpriseTab.procurement &&
+      if (_navIndex == 1 &&
           widget.prefillItemName != null &&
           widget.prefillItemName!.trim().isNotEmpty) {
         _showCreatePrDialog(
@@ -121,31 +136,170 @@ class _BosEnterpriseWorkspaceScreenState
     return confirmed == true;
   }
 
+  Widget _buildDetailPanel({
+    required List<ProcurementRequisition> reqs,
+    required List<EnterpriseAsset> assets,
+    required List<CrmOpportunity> leads,
+    required List<GovernanceApprovalRequest> approvals,
+  }) {
+    if (_navIndex == 1 && reqs.isNotEmpty) {
+      final r = reqs.firstWhere(
+        (x) => x.id == _selectedRecordId,
+        orElse: () => reqs.first,
+      );
+      return BosContextualInspectorPanel(
+        title: r.id,
+        category: 'Procurement Requisition • ${r.supplierName}',
+        statusLabel: r.stage.toString().split('.').last,
+        statusTone: TmgBadgeTone.info,
+        details: {
+          'Supplier': r.supplierName,
+          'Total Amount': widget.store.formatMoney(r.totalAmount),
+          'Balance Due': widget.store.formatMoney(r.balanceDue),
+          'Items': r.items.map((i) => '${i.name} (x${i.qty})').join(', '),
+          if (r.linkedOrderId != null) 'Linked PO': r.linkedOrderId!,
+        },
+      );
+    }
+    if (_navIndex == 2 && assets.isNotEmpty) {
+      final a = assets.firstWhere(
+        (x) => x.id == _selectedRecordId,
+        orElse: () => assets.first,
+      );
+      return BosContextualInspectorPanel(
+        title: '${a.assetCode} • ${a.name}',
+        category: 'Operational Asset',
+        statusLabel: a.status.toString().split('.').last,
+        statusTone: TmgBadgeTone.positive,
+        details: {
+          'Category': a.category.toString().split('.').last.toUpperCase(),
+          'Branch ID': a.branchId,
+          'Purchase Cost': widget.store.formatMoney(a.purchaseCost),
+          'Cumulative Maintenance': widget.store.formatMoney(
+            a.totalMaintenanceCost,
+          ),
+        },
+      );
+    }
+    if (_navIndex == 3 && leads.isNotEmpty) {
+      final l = leads.firstWhere(
+        (x) => x.id == _selectedRecordId,
+        orElse: () => leads.first,
+      );
+      return BosContextualInspectorPanel(
+        title: l.contactName,
+        category: 'CRM Sales Opportunity',
+        statusLabel: l.stage.label,
+        statusTone: l.isWon ? TmgBadgeTone.positive : TmgBadgeTone.info,
+        details: {
+          'Phone': l.phone,
+          'Estimated Deal Value': widget.store.formatMoney(l.estimatedValue),
+          'Branch ID': l.branchId,
+        },
+      );
+    }
+    if (_navIndex == 4 && approvals.isNotEmpty) {
+      final a = approvals.firstWhere(
+        (x) => x.id == _selectedRecordId,
+        orElse: () => approvals.first,
+      );
+      return BosContextualInspectorPanel(
+        title: '${a.id} • ${a.title}',
+        category: 'Governance Approval',
+        statusLabel: a.status.toString().split('.').last,
+        statusTone: a.status == ApprovalDecisionStatus.pending
+            ? TmgBadgeTone.warning
+            : TmgBadgeTone.positive,
+        details: {
+          'Domain': a.domain.toString().split('.').last.toUpperCase(),
+          'Amount': widget.store.formatMoney(a.amount),
+          'Requested By': a.requestedBy,
+          'Required Role': a.requiredRole,
+        },
+      );
+    }
+
+    return BosContextualInspectorPanel(
+      title: widget.store.activeBusiness.businessName,
+      category: 'BOS Enterprise Workspace',
+      statusLabel: 'Active',
+      statusTone: TmgBadgeTone.positive,
+      details: {
+        'Active Branch': _hasValidBranch ? _resolvedBranchId : 'Unassigned',
+        'Currency': widget.store.activeBusiness.currencyCode,
+        'Open POs': '${reqs.length}',
+        'Registered Assets': '${assets.length}',
+        'CRM Opportunities': '${leads.length}',
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     final reqs = ProcurementEngine.requisitionsForBusiness(biz.id);
-    final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id);
-    final tickets = AssetMaintenanceEngine.ticketsForBusiness(biz.id);
-    final leads = CrmPipelineEngine.opportunitiesForBusiness(biz.id);
-    final approvals = ApprovalWorkflowEngine.requestsForBusiness(biz.id);
+    final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id).cast<EnterpriseAsset>();
+    final tickets = AssetMaintenanceEngine.ticketsForBusiness(biz.id).cast<MaintenanceTicket>();
+    final leads = CrmPipelineEngine.opportunitiesForBusiness(biz.id).cast<CrmOpportunity>();
+    final approvals = ApprovalWorkflowEngine.requestsForBusiness(biz.id).cast<GovernanceApprovalRequest>();
     final pendingApprovals = approvals
         .where((a) => a.status == ApprovalDecisionStatus.pending)
         .length;
 
-    return Scaffold(
+    return TmgAdaptiveShell(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: TmgColors.onBrand,
-        title: const Text(
-          'BOS Enterprise Workspace',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        title: Row(
+          children: [
+            const Flexible(
+              child: Text(
+                'BOS Enterprise Workspace',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (biz.branches.isNotEmpty) ...[
+              const SizedBox(width: TmgSpacing.smd),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(TmgRadius.sm),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    key: const Key('bos_branch_selector'),
+                    value: _resolvedBranchId,
+                    dropdownColor: TmgColors.primaryNavy,
+                    iconEnabledColor: TmgColors.onBrand,
+                    style: const TextStyle(
+                      color: TmgColors.onBrand,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    items: biz.branches
+                        .map(
+                          (b) => DropdownMenuItem<String>(
+                            value: b.id,
+                            child: Text(b.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _activeBranchOverride = val);
+                      }
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
-      body: Column(
-        children: [
-          if (!_hasValidBranch)
-            Container(
+      banner: !_hasValidBranch
+          ? Container(
               key: const Key('missing_branch_warning_banner'),
               width: double.infinity,
               color: TmgColors.warningSurface,
@@ -158,403 +312,285 @@ class _BosEnterpriseWorkspaceScreenState
                   color: TmgColors.textPrimary,
                 ),
               ),
+            )
+          : null,
+      destinations: [
+        const TmgNavDestination(
+          label: 'Overview',
+          icon: Icons.dashboard_outlined,
+          selectedIcon: Icons.dashboard,
+        ),
+        TmgNavDestination(
+          label: 'POs (${reqs.length})',
+          icon: Icons.shopping_cart_outlined,
+          selectedIcon: Icons.shopping_cart,
+        ),
+        TmgNavDestination(
+          label: 'Assets (${assets.length})',
+          icon: Icons.precision_manufacturing_outlined,
+          selectedIcon: Icons.precision_manufacturing,
+        ),
+        TmgNavDestination(
+          label: 'CRM (${leads.length})',
+          icon: Icons.people_outline,
+          selectedIcon: Icons.people,
+        ),
+        TmgNavDestination(
+          label: 'Approvals ($pendingApprovals)',
+          icon: Icons.verified_user_outlined,
+          selectedIcon: Icons.verified_user,
+          badgeCount: pendingApprovals,
+        ),
+      ],
+      selectedIndex: _navIndex,
+      onDestinationSelected: (idx) => setState(() {
+        _navIndex = idx;
+        _searchQuery = '';
+        _selectedRecordId = null;
+      }),
+      detailPanel: _buildDetailPanel(
+        reqs: reqs,
+        assets: assets,
+        leads: leads,
+        approvals: approvals,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(TmgSpacing.md),
+        children: [
+          if (_navIndex == 0)
+            BosOperationsOverviewView(
+              store: widget.store,
+              reqs: reqs,
+              assets: assets,
+              tickets: tickets,
+              leads: leads,
+              approvals: approvals,
+              onNavigateSection: (idx) => setState(() => _navIndex = idx),
+              onNewPr: () {
+                setState(() => _navIndex = 1);
+                _showCreatePrDialog();
+              },
+              onRegisterAsset: () {
+                setState(() => _navIndex = 2);
+                _showRegisterAssetDialog();
+              },
+              onAddLead: () {
+                setState(() => _navIndex = 3);
+                _showAddLeadDialog();
+              },
             ),
-          Container(
-            color: TmgColors.onBrand,
-            padding: const EdgeInsets.all(10),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SegmentedButton<BosEnterpriseTab>(
-                segments: [
-                  ButtonSegment(
-                    value: BosEnterpriseTab.procurement,
-                    label: Text(
-                      'POs (${reqs.length})',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: BosEnterpriseTab.assets,
-                    label: Text(
-                      'Assets (${assets.length})',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: BosEnterpriseTab.crm,
-                    label: Text(
-                      'CRM (${leads.length})',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: BosEnterpriseTab.approvals,
-                    icon: const Icon(Icons.verified_user, size: 16),
-                    label: Text(
-                      'Approvals ($pendingApprovals)',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (s) => setState(() => _tab = s.first),
-              ),
+          if (_navIndex == 1)
+            BosProcurementModuleView(
+              store: widget.store,
+              reqs: reqs,
+              searchQuery: _searchQuery,
+              onSearchChanged: (v) => setState(() => _searchQuery = v),
+              stageFilter: _prStageFilter,
+              onStageFilterChanged: (f) => setState(() => _prStageFilter = f),
+              selectedId: _selectedRecordId,
+              onSelect: (id) => setState(() => _selectedRecordId = id),
+              hasValidBranch: _hasValidBranch,
+              onCreatePr: () => _showCreatePrDialog(),
+              onApprovePr: (r) async {
+                final ok = await _confirmFinancialAction(
+                  title: 'Approve Purchase Request',
+                  message:
+                      'Approve ${r.id} for ${widget.store.formatMoney(r.totalAmount)}?',
+                  confirmLabel: 'Approve',
+                );
+                if (!ok || !context.mounted) return;
+                final err = ProcurementEngine.approveRequisition(
+                  store: widget.store,
+                  requisitionId: r.id,
+                );
+                if (mounted) {
+                  TmgMessenger.info(
+                    context,
+                    err ?? 'Purchase request ${r.id} approved.',
+                  );
+                }
+                setState(() {});
+              },
+              onIssuePo: (r) async {
+                final ok = await _confirmFinancialAction(
+                  title: 'Issue Purchase Order',
+                  message:
+                      'Issue official PO to ${r.supplierName} for ${widget.store.formatMoney(r.totalAmount)}?',
+                  confirmLabel: 'Issue PO',
+                );
+                if (!ok || !context.mounted) return;
+                final po = ProcurementEngine.issuePurchaseOrder(
+                  store: widget.store,
+                  requisitionId: r.id,
+                );
+                if (mounted) {
+                  TmgMessenger.info(
+                    context,
+                    po == null
+                        ? 'Could not issue PO. Only Boss or Supervisor, on an approved request.'
+                        : 'Purchase Order ${po.id} issued.',
+                  );
+                }
+                setState(() {});
+              },
+              onReceiveDelivery: (r) {
+                final err = ProcurementEngine.receiveDeliveryAndRestock(
+                  store: widget.store,
+                  requisitionId: r.id,
+                  supplierInvoiceRef: 'INV-${r.id}',
+                );
+                if (mounted) {
+                  TmgMessenger.info(
+                    context,
+                    err ??
+                        'Delivery received and stock updated for ${r.id}.',
+                  );
+                }
+                setState(() {});
+              },
+              onSettleInvoice: (r) async {
+                final ok = await _confirmFinancialAction(
+                  title: 'Settle Supplier Invoice',
+                  message:
+                      'Record payment of ${widget.store.formatMoney(r.balanceDue)} to ${r.supplierName}?',
+                  confirmLabel: 'Confirm Payment',
+                );
+                if (!ok || !context.mounted) return;
+                final err = ProcurementEngine.settleSupplierInvoice(
+                  store: widget.store,
+                  requisitionId: r.id,
+                  paymentAmount: r.balanceDue,
+                );
+                if (mounted) {
+                  TmgMessenger.info(
+                    context,
+                    err ?? 'Supplier invoice settled for ${r.id}.',
+                  );
+                }
+                setState(() {});
+              },
             ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(14),
-              children: [
-                if (_tab == BosEnterpriseTab.procurement)
-                  _buildProcurementTab(reqs),
-                if (_tab == BosEnterpriseTab.assets)
-                  _buildAssetsTab(assets, tickets),
-                if (_tab == BosEnterpriseTab.crm) _buildCrmTab(leads),
-                if (_tab == BosEnterpriseTab.approvals)
-                  _buildApprovalsTab(approvals),
-              ],
+          if (_navIndex == 2)
+            BosAssetsModuleView(
+              store: widget.store,
+              assets: assets,
+              tickets: tickets,
+              searchQuery: _searchQuery,
+              onSearchChanged: (v) => setState(() => _searchQuery = v),
+              selectedId: _selectedRecordId,
+              onSelect: (id) => setState(() => _selectedRecordId = id),
+              prefillAssetId: widget.prefillAssetId,
+              hasValidBranch: _hasValidBranch,
+              onRegisterAsset: _showRegisterAssetDialog,
+              onLogService: (a) {
+                AssetMaintenanceEngine.openMaintenanceTicket(
+                  store: widget.store,
+                  assetId: a.id,
+                  issueDescription: 'Scheduled inspection & service check',
+                  isPreventive: true,
+                  priority: 'MEDIUM',
+                );
+                TmgMessenger.info(
+                  context,
+                  'Maintenance work order opened for ${a.name}.',
+                );
+                setState(() {});
+              },
+              onCompleteTicket: _showCompleteWorkOrderDialog,
             ),
-          ),
+          if (_navIndex == 3)
+            BosCrmModuleView(
+              store: widget.store,
+              leads: leads,
+              searchQuery: _searchQuery,
+              onSearchChanged: (v) => setState(() => _searchQuery = v),
+              selectedId: _selectedRecordId,
+              onSelect: (id) => setState(() => _selectedRecordId = id),
+              prefillLeadId: widget.prefillLeadId,
+              hasValidBranch: _hasValidBranch,
+              onAddLead: _showAddLeadDialog,
+              onMarkQuoteSent: (l) {
+                CrmPipelineEngine.advanceStage(
+                  store: widget.store,
+                  opportunityId: l.id,
+                  nextStage: CrmLeadStage.quoteSent,
+                );
+                TmgMessenger.info(
+                  context,
+                  'Lead "${l.contactName}" updated to Quote Sent.',
+                );
+                setState(() {});
+              },
+              onConvertCustomer: (l) {
+                CrmPipelineEngine.convertLeadToCustomer(
+                  store: widget.store,
+                  opportunityId: l.id,
+                );
+                TmgMessenger.info(
+                  context,
+                  'Converted "${l.contactName}" to Customer Directory.',
+                );
+                setState(() {});
+              },
+            ),
+          if (_navIndex == 4)
+            BosApprovalsModuleView(
+              store: widget.store,
+              approvals: approvals,
+              searchQuery: _searchQuery,
+              onSearchChanged: (v) => setState(() => _searchQuery = v),
+              selectedId: _selectedRecordId,
+              onSelect: (id) => setState(() => _selectedRecordId = id),
+              onApprove: (a) async {
+                final ok = await _confirmFinancialAction(
+                  title: 'Confirm Executive Approval',
+                  message:
+                      'Approve "${a.title}" (${widget.store.formatMoney(a.amount)})?',
+                  confirmLabel: 'Approve',
+                );
+                if (!ok || !context.mounted) return;
+                final err = ApprovalWorkflowEngine.decideRequest(
+                  store: widget.store,
+                  requestId: a.id,
+                  approve: true,
+                );
+                if (mounted) {
+                  TmgMessenger.info(
+                    context,
+                    err ?? 'Approved ${a.id}: ${a.title}.',
+                  );
+                }
+                setState(() {});
+              },
+              onReject: (a) async {
+                final ok = await _confirmFinancialAction(
+                  title: 'Confirm Rejection',
+                  message:
+                      'Reject "${a.title}" (${widget.store.formatMoney(a.amount)})?',
+                  confirmLabel: 'Reject',
+                  isDestructive: true,
+                );
+                if (!ok || !context.mounted) return;
+                final err = ApprovalWorkflowEngine.decideRequest(
+                  store: widget.store,
+                  requestId: a.id,
+                  approve: false,
+                );
+                if (mounted) {
+                  TmgMessenger.info(
+                    context,
+                    err ?? 'Rejected ${a.id}: ${a.title}.',
+                  );
+                }
+                setState(() {});
+              },
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildProcurementTab(List<ProcurementRequisition> reqs) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'BOS PILLAR: ${BosModuleMeta.shell.firstWhere((m) => m.module == BosGovernanceGuard.pillarForRoute('procurement_engine')).defaultTitle.toUpperCase()}',
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: TmgColors.textSecondary,
-              ),
-            ),
-            ElevatedButton.icon(
-              key: const Key('new_purchase_request_btn'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: TmgColors.onBrand,
-              ),
-              onPressed: _hasValidBranch ? () => _showCreatePrDialog() : null,
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text(
-                'New Purchase Request',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (reqs.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'No purchase requests yet. Create a Purchase Request to run Approval -> Supplier PO -> Delivery & Auto-Restock -> Invoice Payment.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-          ),
-        ...reqs.map(
-          (r) => Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${r.id} • ${r.supplierName}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      Chip(
-                        label: Text(
-                          r.stage.toString().split('.').last.toUpperCase(),
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                  Text(
-                    'Total: ${widget.store.formatMoney(r.totalAmount)} • ${r.items.length} item(s)${r.linkedOrderId != null ? " • PO: ${r.linkedOrderId}" : ""}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: TmgColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      if (r.stage == ProcurementStage.pendingApproval)
-                        ElevatedButton(
-                          onPressed: () async {
-                            final ok = await _confirmFinancialAction(
-                              title: 'Approve Purchase Request',
-                              message:
-                                  'Approve ${r.id} for ${widget.store.formatMoney(r.totalAmount)}?',
-                              confirmLabel: 'Approve',
-                            );
-                            if (!ok || !mounted) return;
-                            final err = ProcurementEngine.approveRequisition(
-                              store: widget.store,
-                              requisitionId: r.id,
-                            );
-                            if (mounted) {
-                              TmgMessenger.info(
-                                context,
-                                err ?? 'Purchase request ${r.id} approved.',
-                              );
-                            }
-                            setState(() {});
-                          },
-                          child: const Text(
-                            'Approve PR',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      if (r.stage == ProcurementStage.approved)
-                        ElevatedButton(
-                          onPressed: () async {
-                            final ok = await _confirmFinancialAction(
-                              title: 'Issue Purchase Order',
-                              message:
-                                  'Issue official PO to ${r.supplierName} for ${widget.store.formatMoney(r.totalAmount)}?',
-                              confirmLabel: 'Issue PO',
-                            );
-                            if (!ok || !mounted) return;
-                            final po = ProcurementEngine.issuePurchaseOrder(
-                              store: widget.store,
-                              requisitionId: r.id,
-                            );
-                            if (mounted) {
-                              TmgMessenger.info(
-                                context,
-                                po == null
-                                    ? 'Could not issue PO. Only Boss or Supervisor, on an approved request.'
-                                    : 'Purchase Order ${po.id} issued.',
-                              );
-                            }
-                            setState(() {});
-                          },
-                          child: const Text(
-                            'Issue PO',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      if (r.stage == ProcurementStage.poIssued)
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: TmgColors.statusGreen,
-                            foregroundColor: TmgColors.onBrand,
-                          ),
-                          onPressed: () {
-                            final err =
-                                ProcurementEngine.receiveDeliveryAndRestock(
-                                  store: widget.store,
-                                  requisitionId: r.id,
-                                  supplierInvoiceRef: 'INV-${r.id}',
-                                );
-                            if (mounted) {
-                              TmgMessenger.info(
-                                context,
-                                err ??
-                                    'Delivery received and stock updated for ${r.id}.',
-                              );
-                            }
-                            setState(() {});
-                          },
-                          child: const Text(
-                            'Receive & Restock',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      if (r.stage == ProcurementStage.delivered &&
-                          r.balanceDue > 0)
-                        OutlinedButton(
-                          onPressed: () async {
-                            final ok = await _confirmFinancialAction(
-                              title: 'Settle Supplier Invoice',
-                              message:
-                                  'Record payment of ${widget.store.formatMoney(r.balanceDue)} to ${r.supplierName}?',
-                              confirmLabel: 'Confirm Payment',
-                            );
-                            if (!ok || !mounted) return;
-                            final err = ProcurementEngine.settleSupplierInvoice(
-                              store: widget.store,
-                              requisitionId: r.id,
-                              paymentAmount: r.balanceDue,
-                            );
-                            if (mounted) {
-                              TmgMessenger.info(
-                                context,
-                                err ??
-                                    'Supplier invoice settled for ${r.id}.',
-                              );
-                            }
-                            setState(() {});
-                          },
-                          child: const Text(
-                            'Pay Supplier Invoice',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAssetsTab(List assets, List tickets) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'OPERATIONAL ASSETS & MAINTENANCE',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: TmgColors.textSecondary,
-              ),
-            ),
-            ElevatedButton.icon(
-              key: const Key('register_asset_btn'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: TmgColors.onBrand,
-              ),
-              onPressed: _hasValidBranch ? _showRegisterAssetDialog : null,
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text(
-                'Register Asset',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (assets.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'No operational assets registered yet. Register vehicles, generators, pumps, meters, printers, or machinery to track maintenance & repair costs.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-          ),
-        ...assets.map(
-          (a) => Card(
-            color: widget.prefillAssetId == a.id
-                ? TmgColors.warningSurface
-                : null,
-            child: ListTile(
-              title: Text(
-                '${a.assetCode} • ${a.name}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              subtitle: Text(
-                '${a.category.toString().split('.').last} • Status: ${a.status.toString().split('.').last} • Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
-                style: const TextStyle(fontSize: 12),
-              ),
-              trailing: TextButton(
-                onPressed: () {
-                  AssetMaintenanceEngine.openMaintenanceTicket(
-                    store: widget.store,
-                    assetId: a.id,
-                    issueDescription: 'Scheduled inspection & service check',
-                    isPreventive: true,
-                    priority: 'MEDIUM',
-                  );
-                  TmgMessenger.info(
-                    context,
-                    'Maintenance work order opened for ${a.name}.',
-                  );
-                  setState(() {});
-                },
-                child: const Text(
-                  'Log Service',
-                  style: TextStyle(fontSize: 11),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (tickets.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          const Text(
-            'MAINTENANCE WORK ORDERS',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: TmgColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          ...tickets.map(
-            (t) => Card(
-              color: t.status == MaintenanceTicketStatus.completed
-                  ? TmgColors.activeSurface
-                  : TmgColors.warningSurface,
-              child: ListTile(
-                dense: true,
-                title: Text(
-                  '${t.id} • ${t.assetName} (${t.priority})',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                subtitle: Text(
-                  '${t.issueDescription} • Status: ${t.status.toString().split('.').last}',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                trailing: t.status == MaintenanceTicketStatus.completed
-                    ? const Icon(
-                        Icons.check_circle,
-                        color: TmgColors.statusGreen,
-                      )
-                    : ElevatedButton(
-                        key: ValueKey('complete_ticket_btn_${t.id}'),
-                        onPressed: () => _showCompleteWorkOrderDialog(t),
-                        child: const Text(
-                          'Complete',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                      ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// TMG-017: Actual validated maintenance cost & resolution entry.
-  void _showCompleteWorkOrderDialog(dynamic ticket) {
+  void _showCompleteWorkOrderDialog(MaintenanceTicket ticket) {
     final costCtrl = TextEditingController();
     final notesCtrl = TextEditingController(
       text: 'Service completed & verified.',
@@ -645,249 +681,6 @@ class _BosEnterpriseWorkspaceScreenState
     );
   }
 
-  Widget _buildCrmTab(List leads) {
-    final biz = widget.store.activeBusiness;
-    final conv = CrmPipelineEngine.conversionRatePercent(biz.id);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'CRM PIPELINE • CONVERSION: ${conv.toStringAsFixed(0)}%',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: TmgColors.textSecondary,
-              ),
-            ),
-            ElevatedButton.icon(
-              key: const Key('add_crm_lead_btn'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: TmgColors.primaryNavy,
-                foregroundColor: TmgColors.onBrand,
-              ),
-              onPressed: _hasValidBranch ? _showAddLeadDialog : null,
-              icon: const Icon(Icons.person_add, size: 16),
-              label: const Text('Add Lead', style: TextStyle(fontSize: 12)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (leads.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'No CRM leads yet. Capture prospects, track quotations, and convert won deals straight into your Customer Directory.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-          ),
-        ...leads.map(
-          (l) => Card(
-            color: widget.prefillLeadId == l.id
-                ? TmgColors.warningSurface
-                : null,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${l.contactName} (${l.phone})',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      Chip(
-                        label: Text(
-                          l.stage.label.toUpperCase(),
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                  Text(
-                    'Est. Deal Value: ${widget.store.formatMoney(l.estimatedValue)}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      if (l.stage == CrmLeadStage.lead ||
-                          l.stage == CrmLeadStage.prospect)
-                        OutlinedButton(
-                          key: ValueKey('mark_quote_sent_btn_${l.id}'),
-                          onPressed: () {
-                            // TMG-020: Accurate label matching stage transition behavior
-                            CrmPipelineEngine.advanceStage(
-                              store: widget.store,
-                              opportunityId: l.id,
-                              nextStage: CrmLeadStage.quoteSent,
-                            );
-                            TmgMessenger.info(
-                              context,
-                              'Lead "${l.contactName}" updated to Quote Sent.',
-                            );
-                            setState(() {});
-                          },
-                          child: const Text(
-                            'Mark Quote Sent',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      if (!l.isWon && l.stage != CrmLeadStage.lost)
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: TmgColors.statusGreen,
-                            foregroundColor: TmgColors.onBrand,
-                          ),
-                          onPressed: () {
-                            CrmPipelineEngine.convertLeadToCustomer(
-                              store: widget.store,
-                              opportunityId: l.id,
-                            );
-                            TmgMessenger.info(
-                              context,
-                              'Converted "${l.contactName}" to Customer Directory.',
-                            );
-                            setState(() {});
-                          },
-                          child: const Text(
-                            'Convert to Customer',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildApprovalsTab(List approvals) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'GOVERNANCE APPROVAL QUEUE (RBAC ENFORCED)',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: TmgColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (approvals.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Zero pending approvals. High-value expenses, credit overrides, purchase orders, and large discounts appear here for Owner/Supervisor sign-off.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-          ),
-        ...approvals.map(
-          (a) => Card(
-            child: ListTile(
-              title: Text(
-                '${a.id} • ${a.title}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              subtitle: Text(
-                '${a.domain.name} • ${widget.store.formatMoney(a.amount)} • Status: ${a.status.name.toUpperCase()}',
-                style: const TextStyle(fontSize: 12),
-              ),
-              trailing: a.status == ApprovalDecisionStatus.pending
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          key: ValueKey('bos_approve_btn_${a.id}'),
-                          tooltip: 'Approve Request',
-                          icon: const Icon(
-                            Icons.check_circle,
-                            color: TmgColors.statusGreen,
-                          ),
-                          onPressed: () async {
-                            final ok = await _confirmFinancialAction(
-                              title: 'Confirm Executive Approval',
-                              message:
-                                  'Approve "${a.title}" (${widget.store.formatMoney(a.amount)})?',
-                              confirmLabel: 'Approve',
-                            );
-                            if (!ok || !mounted) return;
-                            final err = ApprovalWorkflowEngine.decideRequest(
-                              store: widget.store,
-                              requestId: a.id,
-                              approve: true,
-                            );
-                            if (mounted) {
-                              TmgMessenger.info(
-                                context,
-                                err ?? 'Approved ${a.id}: ${a.title}.',
-                              );
-                            }
-                            setState(() {});
-                          },
-                        ),
-                        IconButton(
-                          key: ValueKey('bos_reject_btn_${a.id}'),
-                          tooltip: 'Reject Request',
-                          icon: const Icon(
-                            Icons.cancel,
-                            color: TmgColors.statusRed,
-                          ),
-                          onPressed: () async {
-                            final ok = await _confirmFinancialAction(
-                              title: 'Confirm Rejection',
-                              message:
-                                  'Reject "${a.title}" (${widget.store.formatMoney(a.amount)})?',
-                              confirmLabel: 'Reject',
-                              isDestructive: true,
-                            );
-                            if (!ok || !mounted) return;
-                            final err = ApprovalWorkflowEngine.decideRequest(
-                              store: widget.store,
-                              requestId: a.id,
-                              approve: false,
-                            );
-                            if (mounted) {
-                              TmgMessenger.info(
-                                context,
-                                err ?? 'Rejected ${a.id}: ${a.title}.',
-                              );
-                            }
-                            setState(() {});
-                          },
-                        ),
-                      ],
-                    )
-                  : null,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// TMG-015 & TMG-016: Validated Purchase Request dialog with explicit supplier selection.
   void _showCreatePrDialog({
     String initialItemName = '',
     int? initialQty,
@@ -1114,7 +907,6 @@ class _BosEnterpriseWorkspaceScreenState
     );
   }
 
-  /// TMG-018: Validated asset registration with explicit category selection.
   void _showRegisterAssetDialog() {
     final nameCtrl = TextEditingController();
     final costCtrl = TextEditingController();
@@ -1225,7 +1017,6 @@ class _BosEnterpriseWorkspaceScreenState
     );
   }
 
-  /// TMG-019: Validated CRM lead dialog with international phone validation.
   void _showAddLeadDialog() {
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
