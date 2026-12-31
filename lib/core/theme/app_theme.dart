@@ -197,3 +197,80 @@ class TmgFormat {
     return buf.toString();
   }
 }
+
+/// TMG-EP04 Semantic Dark Tokens, Control Heights & Material 3 Themes
+class TmgDarkColors {
+  static const Color background = Color(0xFF09131F);
+  static const Color surface = Color(0xFF0F2137);
+  static const Color surfaceElevated = Color(0xFF162D4A);
+  static const Color border = Color(0xFF233E63);
+  static const Color textPrimary = Color(0xFFF8FAFC);
+  static const Color textSecondary = Color(0xFF94A3B8);
+}
+
+class TmgControlTokens {
+  static const double controlHeightSm = 36;
+  static const double controlHeightMd = 44;
+  static const double controlHeightLg = 48;
+  static const Color focusRing = Color(0xFF0F62FE);
+}
+
+abstract final class TmgTheme {
+  static ThemeData light() {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: TmgColors.primaryNavy,
+        primary: TmgColors.primaryNavy,
+        secondary: TmgColors.accentGold,
+        surface: TmgColors.surface,
+        error: TmgColors.negative,
+      ),
+      scaffoldBackgroundColor: TmgColors.background,
+      focusColor: TmgControlTokens.focusRing.withValues(alpha: 0.24),
+      dividerColor: TmgColors.border,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: TmgColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: TmgSpacing.smd,
+          vertical: TmgSpacing.smd,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TmgRadius.sm),
+          borderSide: const BorderSide(color: TmgColors.borderControl),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TmgRadius.sm),
+          borderSide: const BorderSide(color: TmgColors.borderControl),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TmgRadius.sm),
+          borderSide: const BorderSide(
+            color: TmgControlTokens.focusRing,
+            width: 2,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static ThemeData dark() {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(
+        brightness: Brightness.dark,
+        seedColor: TmgColors.primaryNavy,
+        primary: const Color(0xFF60A5FA),
+        secondary: TmgColors.executiveGold,
+        surface: TmgDarkColors.surface,
+        error: const Color(0xFFF87171),
+      ),
+      scaffoldBackgroundColor: TmgDarkColors.background,
+      focusColor: TmgControlTokens.focusRing.withValues(alpha: 0.35),
+      dividerColor: TmgDarkColors.border,
+    );
+  }
+}

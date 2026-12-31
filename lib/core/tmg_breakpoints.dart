@@ -1,22 +1,36 @@
-import 'package:flutter/widgets.dart';
+﻿import 'package:flutter/widgets.dart';
 
-/// M3 window size classes.
+/// M3 window & container size classes (TMG-EP04).
 abstract final class TmgBreakpoints {
-  static bool isCompact(BuildContext c) => MediaQuery.sizeOf(c).width < 600;
-  static bool isMedium(BuildContext c) {
-    final w = MediaQuery.sizeOf(c).width;
-    return w >= 600 && w < 840;
-  }
+  static const double compactMax = 600;
+  static const double mediumMax = 840;
+  static const double expandedMax = 1200;
 
-  static bool isExpanded(BuildContext c) => MediaQuery.sizeOf(c).width >= 840;
+  // Container-width helpers for LayoutBuilder
+  static bool isCompactWidth(double width) => width < compactMax;
+  static bool isMediumWidth(double width) =>
+      width >= compactMax && width < mediumMax;
+  static bool isExpandedWidth(double width) => width >= mediumMax;
+  static bool isDesktopWideWidth(double width) => width >= expandedMax;
+
+  // Viewport helpers (preserved for backward compatibility)
+  static bool isCompact(BuildContext c) =>
+      isCompactWidth(MediaQuery.sizeOf(c).width);
+  static bool isMedium(BuildContext c) =>
+      isMediumWidth(MediaQuery.sizeOf(c).width);
+  static bool isExpanded(BuildContext c) =>
+      isExpandedWidth(MediaQuery.sizeOf(c).width);
+  static bool isDesktopWide(BuildContext c) =>
+      isDesktopWideWidth(MediaQuery.sizeOf(c).width);
+
   static double pageMargin(BuildContext c) => isCompact(c) ? 16 : 24;
   static int gridColumns(BuildContext c) {
     final w = MediaQuery.sizeOf(c).width;
-    return w < 600
+    return w < compactMax
         ? 2
-        : w < 840
+        : w < mediumMax
         ? 3
-        : w < 1200
+        : w < expandedMax
         ? 4
         : 5;
   }
