@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../services/backup/enterprise_disaster_recovery_engine.dart';
 import '../../../services/field_ops/mobile_field_workforce_engine.dart';
@@ -67,12 +67,15 @@ class _EnterpriseDrAndFieldOpsCardState
                   ),
                 ),
               ),
-              Text(
-                'DR Readiness: $latestDrScore',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: TmgColors.positive,
+              Flexible(
+                child: Text(
+                  'DR Readiness: $latestDrScore',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: TmgColors.positive,
+                  ),
                 ),
               ),
             ],
@@ -144,7 +147,7 @@ class _EnterpriseDrAndFieldOpsCardState
                         assetTag: 'EQ-COLD-1',
                         inspectorName: 'Field Engineer Omar',
                         passedChecklist: true,
-                        notes: 'Doha site QR scan verified — compressor & temp normal',
+                        notes: 'Doha site QR scan verified â€” compressor & temp normal',
                         latitude: 25.2854,
                         longitude: 51.5310,
                       );
@@ -206,3 +209,4 @@ class _EnterpriseDrAndFieldOpsCardState
     );
   }
 }
+
