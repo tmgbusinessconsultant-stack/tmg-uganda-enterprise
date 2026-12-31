@@ -12,13 +12,39 @@ import 'tmg_capability_registry.dart';
 
 enum CapabilityAccessDecision { allowed, denied, unsupported }
 
+enum CapabilityAccessReason {
+  allowed,
+  unknownCapability,
+  businessMismatch,
+  industryDenied,
+  sectorDenied,
+  actorUnverified,
+  offlineActorMutationDenied,
+  permissionDenied,
+  permissionUnsupported,
+  entitlementDenied,
+  subscriptionDenied,
+  businessCapabilityDisabled,
+  connectivityDenied,
+  dependencyDenied,
+  dependencyMissing,
+  dependencyCycle,
+  implementationUnverified,
+}
+
 class CapabilityAccessResult {
   final CapabilityAccessDecision decision;
   final String explanation;
+  final CapabilityAccessReason reason;
+  final String? failedCapabilityId;
+  final String? failedDependencyId;
 
   const CapabilityAccessResult({
     required this.decision,
     required this.explanation,
+    this.reason = CapabilityAccessReason.permissionDenied,
+    this.failedCapabilityId,
+    this.failedDependencyId,
   });
 
   bool get allowed => decision == CapabilityAccessDecision.allowed;
@@ -46,24 +72,33 @@ abstract final class CapabilityAccessCoordinator {
     bool requireVerifiedImplementation = false,
     bool enableConnectionLoans = false,
   }) {
-    const denied = CapabilityAccessResult(
-      decision: CapabilityAccessDecision.denied,
-      explanation: 'Capability access denied.',
-    );
+    CapabilityAccessResult deny(
+      CapabilityAccessReason reason, {
+      String? failedCapabilityId,
+      String? failedDependencyId,
+    }) {
+      return CapabilityAccessResult(
+        decision: CapabilityAccessDecision.denied,
+        explanation: 'Capability access denied.',
+        reason: reason,
+        failedCapabilityId: failedCapabilityId,
+        failedDependencyId: failedDependencyId,
+      );
+    }
 
     final cleanBusinessId = businessId.trim();
 
     if (cleanBusinessId.isEmpty ||
         actor.businessId.trim() != cleanBusinessId ||
         actorEvidence.expectedBusinessId.trim() != cleanBusinessId) {
-      return denied;
+      return deny(CapabilityAccessReason.businessMismatch);
     }
 
     // 1. Resolve authoritative capability metadata from the registry.
     final registered = TmgCapabilityRegistry.byId(capability.id);
 
     if (registered == null) {
-      return denied;
+      return deny(CapabilityAccessReason.unknownCapability);
     }
 
     // Never authorize using caller-supplied capability metadata.
@@ -71,7 +106,7 @@ abstract final class CapabilityAccessCoordinator {
 
     // 2. Industry applicability.
     if (!authoritativeCapability.industries.contains(industry)) {
-      return denied;
+      return deny(CapabilityAccessReason.industryDenied);
     }
 
     // 3. Sector isolation.
@@ -86,14 +121,14 @@ abstract final class CapabilityAccessCoordinator {
         module == 'services' ? 'service' : module,
         enableConnectionLoans: enableConnectionLoans,
       )) {
-        return denied;
+        return deny(CapabilityAccessReason.sectorDenied);
       }
     }
 
     // 4. Explicit business capability restrictions.
     if (enabledCapabilities != null &&
         !enabledCapabilities.contains(authoritativeCapability.id)) {
-      return denied;
+      return deny(CapabilityAccessReason.businessCapabilityDisabled);
     }
 
     // 5. Subscription feature requirements.
@@ -102,7 +137,7 @@ abstract final class CapabilityAccessCoordinator {
           !authoritativeCapability.requiredPlanFeatures.every(
             activePlanFeatures.contains,
           )) {
-        return denied;
+        return deny(CapabilityAccessReason.subscriptionDenied);
       }
     }
 
@@ -110,7 +145,7 @@ abstract final class CapabilityAccessCoordinator {
     if (!isOnline &&
         authoritativeCapability.requiresOnline &&
         !authoritativeCapability.supportsOfflineQueue) {
-      return denied;
+      return deny(CapabilityAccessReason.connectivityDenied);
     }
 
     // 7. Actor trust.
@@ -120,13 +155,13 @@ abstract final class CapabilityAccessCoordinator {
     );
 
     if (trust.isUnverified) {
-      return denied;
+      return deny(CapabilityAccessReason.actorUnverified);
     }
 
     // Restricted offline actors are not eligible for mutations.
     if (trust.isOfflineRestricted &&
         action == CapabilityEntitlementAction.executeMutation) {
-      return denied;
+      return deny(CapabilityAccessReason.offlineActorMutationDenied);
     }
 
     // 8. Exact RBAC permissions.
@@ -137,11 +172,17 @@ abstract final class CapabilityAccessCoordinator {
     );
 
     if (!rbac.allowed) {
+      final unsupported = rbac.decision.name == 'unsupported';
+
       return CapabilityAccessResult(
-        decision: rbac.decision.name == 'unsupported'
+        decision: unsupported
             ? CapabilityAccessDecision.unsupported
             : CapabilityAccessDecision.denied,
         explanation: rbac.explanation,
+        reason: unsupported
+            ? CapabilityAccessReason.permissionUnsupported
+            : CapabilityAccessReason.permissionDenied,
+        failedCapabilityId: authoritativeCapability.id,
       );
     }
 
@@ -156,6 +197,8 @@ abstract final class CapabilityAccessCoordinator {
       return CapabilityAccessResult(
         decision: CapabilityAccessDecision.denied,
         explanation: entitlement.explanation,
+        reason: CapabilityAccessReason.entitlementDenied,
+        failedCapabilityId: authoritativeCapability.id,
       );
     }
 
@@ -163,9 +206,18 @@ abstract final class CapabilityAccessCoordinator {
     final dependencyResult = CapabilityDependencyPolicy.evaluate(
       capabilityId: authoritativeCapability.id,
       lookup: TmgCapabilityRegistry.byId,
-      authorize: (dependency) {
+      authorizeDetailed: (dependency) {
+        CapabilityDependencyAuthorizationResult reject(
+          CapabilityAccessReason reason,
+        ) {
+          return CapabilityDependencyAuthorizationResult(
+            allowed: false,
+            reasonCode: reason.name,
+          );
+        }
+
         if (!dependency.industries.contains(industry)) {
-          return false;
+          return reject(CapabilityAccessReason.industryDenied);
         }
 
         if (dependency.id.startsWith('operations.industry.')) {
@@ -176,13 +228,13 @@ abstract final class CapabilityAccessCoordinator {
             module == 'services' ? 'service' : module,
             enableConnectionLoans: enableConnectionLoans,
           )) {
-            return false;
+            return reject(CapabilityAccessReason.sectorDenied);
           }
         }
 
         if (enabledCapabilities != null &&
             !enabledCapabilities.contains(dependency.id)) {
-          return false;
+          return reject(CapabilityAccessReason.businessCapabilityDisabled);
         }
 
         if (dependency.requiredPlanFeatures.isNotEmpty &&
@@ -190,13 +242,18 @@ abstract final class CapabilityAccessCoordinator {
                 !dependency.requiredPlanFeatures.every(
                   activePlanFeatures.contains,
                 ))) {
-          return false;
+          return reject(CapabilityAccessReason.subscriptionDenied);
         }
 
         if (!isOnline &&
             dependency.requiresOnline &&
             !dependency.supportsOfflineQueue) {
-          return false;
+          return reject(CapabilityAccessReason.connectivityDenied);
+        }
+
+        if (trust.isOfflineRestricted &&
+            action == CapabilityEntitlementAction.executeMutation) {
+          return reject(CapabilityAccessReason.offlineActorMutationDenied);
         }
 
         final permissionResult = CapabilityRbacAdapter.evaluateAll(
@@ -206,7 +263,11 @@ abstract final class CapabilityAccessCoordinator {
         );
 
         if (!permissionResult.allowed) {
-          return false;
+          return reject(
+            permissionResult.decision.name == 'unsupported'
+                ? CapabilityAccessReason.permissionUnsupported
+                : CapabilityAccessReason.permissionDenied,
+          );
         }
 
         final entitlementResult = CapabilityEntitlementAdapter.evaluate(
@@ -216,7 +277,7 @@ abstract final class CapabilityAccessCoordinator {
         );
 
         if (!entitlementResult.allowed) {
-          return false;
+          return reject(CapabilityAccessReason.entitlementDenied);
         }
 
         if (requireVerifiedImplementation) {
@@ -227,18 +288,50 @@ abstract final class CapabilityAccessCoordinator {
           };
 
           if (!verifiedStatuses.contains(dependency.verificationStatus)) {
-            return false;
+            return reject(CapabilityAccessReason.implementationUnverified);
           }
         }
 
-        return true;
+        return const CapabilityDependencyAuthorizationResult(allowed: true);
       },
     );
 
     if (!dependencyResult.allowed) {
+      CapabilityAccessReason resolveDeniedDependencyReason(String? code) {
+        if (code == null || code.trim().isEmpty) {
+          return CapabilityAccessReason.dependencyDenied;
+        }
+        for (final value in CapabilityAccessReason.values) {
+          if (value.name == code.trim()) {
+            return value;
+          }
+        }
+        return CapabilityAccessReason.dependencyDenied;
+      }
+
+      final dependencyReason = switch (dependencyResult.decision) {
+        CapabilityDependencyDecision.missing =>
+          CapabilityAccessReason.dependencyMissing,
+        CapabilityDependencyDecision.cyclic =>
+          CapabilityAccessReason.dependencyCycle,
+        CapabilityDependencyDecision.denied => resolveDeniedDependencyReason(
+          dependencyResult.authorizationReasonCode,
+        ),
+        CapabilityDependencyDecision.allowed =>
+          CapabilityAccessReason.dependencyDenied,
+      };
+
+      final isUnsupported =
+          dependencyReason == CapabilityAccessReason.permissionUnsupported;
+
       return CapabilityAccessResult(
-        decision: CapabilityAccessDecision.denied,
+        decision: isUnsupported
+            ? CapabilityAccessDecision.unsupported
+            : CapabilityAccessDecision.denied,
         explanation: dependencyResult.explanation,
+        reason: dependencyReason,
+        failedCapabilityId: authoritativeCapability.id,
+        failedDependencyId: dependencyResult.failedCapabilityId,
       );
     }
 
@@ -253,13 +346,14 @@ abstract final class CapabilityAccessCoordinator {
       if (!verifiedStatuses.contains(
         authoritativeCapability.verificationStatus,
       )) {
-        return denied;
+        return deny(CapabilityAccessReason.implementationUnverified);
       }
     }
 
     return const CapabilityAccessResult(
       decision: CapabilityAccessDecision.allowed,
       explanation: 'All configured capability access checks passed.',
+      reason: CapabilityAccessReason.allowed,
     );
   }
 }
