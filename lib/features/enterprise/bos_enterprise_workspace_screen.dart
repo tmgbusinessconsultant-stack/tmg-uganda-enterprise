@@ -1,4 +1,4 @@
-// F3 family: docs/families/F3.md
+﻿// F3 family: docs/families/F3.md
 import 'package:flutter/material.dart';
 import '../../widgets/country_phone_field.dart';
 
@@ -48,14 +48,28 @@ class _BosEnterpriseWorkspaceScreenState
   late BosEnterpriseTab _tab = widget.initialTab;
   bool _handledPrefill = false;
 
+  /// TMG-014: Explicit branch resolution without fabricating 'br_001'.
   String get _resolvedBranchId {
     final biz = widget.store.activeBusiness;
-    if (widget.branchId != 'ALL' &&
-        biz.branches.any((b) => b.id == widget.branchId)) {
-      return widget.branchId;
+    final requested = widget.branchId.trim();
+    if (requested.isNotEmpty &&
+        requested != 'ALL' &&
+        biz.branches.any((b) => b.id == requested)) {
+      return requested;
     }
-    return biz.branches.isNotEmpty ? biz.branches.first.id : 'br_001';
+    final sessionBranch = (widget.store.loggedInBranchId ?? '').trim();
+    if (sessionBranch.isNotEmpty &&
+        sessionBranch != 'ALL' &&
+        biz.branches.any((b) => b.id == sessionBranch)) {
+      return sessionBranch;
+    }
+    if (biz.branches.isNotEmpty) {
+      return biz.branches.first.id;
+    }
+    return '';
   }
+
+  bool get _hasValidBranch => _resolvedBranchId.isNotEmpty;
 
   @override
   void initState() {
@@ -68,11 +82,43 @@ class _BosEnterpriseWorkspaceScreenState
           widget.prefillItemName!.trim().isNotEmpty) {
         _showCreatePrDialog(
           initialItemName: widget.prefillItemName!,
-          initialQty: widget.prefillQty ?? 15,
-          initialUnitCost: widget.prefillUnitCost ?? 25000,
+          initialQty: widget.prefillQty,
+          initialUnitCost: widget.prefillUnitCost,
         );
       }
     });
+  }
+
+  Future<bool> _confirmFinancialAction({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    bool isDestructive = false,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isDestructive
+                  ? TmgColors.statusRed
+                  : TmgColors.primaryNavy,
+              foregroundColor: TmgColors.onBrand,
+            ),
+            onPressed: () => Navigator.pop(dCtx, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
   }
 
   @override
@@ -98,6 +144,21 @@ class _BosEnterpriseWorkspaceScreenState
       ),
       body: Column(
         children: [
+          if (!_hasValidBranch)
+            Container(
+              key: const Key('missing_branch_warning_banner'),
+              width: double.infinity,
+              color: TmgColors.warningSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: const Text(
+                'No active branch configured for this business. Configure a branch before creating operational records.',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: TmgColors.textPrimary,
+                ),
+              ),
+            ),
           Container(
             color: TmgColors.onBrand,
             padding: const EdgeInsets.all(10),
@@ -175,11 +236,12 @@ class _BosEnterpriseWorkspaceScreenState
               ),
             ),
             ElevatedButton.icon(
+              key: const Key('new_purchase_request_btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
                 foregroundColor: TmgColors.onBrand,
               ),
-              onPressed: () => _showCreatePrDialog(),
+              onPressed: _hasValidBranch ? () => _showCreatePrDialog() : null,
               icon: const Icon(Icons.add, size: 16),
               label: const Text(
                 'New Purchase Request',
@@ -218,7 +280,7 @@ class _BosEnterpriseWorkspaceScreenState
                       ),
                       Chip(
                         label: Text(
-                          r.stage.name.toUpperCase(),
+                          r.stage.toString().split('.').last.toUpperCase(),
                           style: const TextStyle(fontSize: 11),
                         ),
                         visualDensity: VisualDensity.compact,
@@ -238,13 +300,23 @@ class _BosEnterpriseWorkspaceScreenState
                     children: [
                       if (r.stage == ProcurementStage.pendingApproval)
                         ElevatedButton(
-                          onPressed: () {
+                          onPressed: () async {
+                            final ok = await _confirmFinancialAction(
+                              title: 'Approve Purchase Request',
+                              message:
+                                  'Approve ${r.id} for ${widget.store.formatMoney(r.totalAmount)}?',
+                              confirmLabel: 'Approve',
+                            );
+                            if (!ok || !mounted) return;
                             final err = ProcurementEngine.approveRequisition(
                               store: widget.store,
                               requisitionId: r.id,
                             );
-                            if (err != null && mounted) {
-                              TmgMessenger.info(context, err);
+                            if (mounted) {
+                              TmgMessenger.info(
+                                context,
+                                err ?? 'Purchase request ${r.id} approved.',
+                              );
                             }
                             setState(() {});
                           },
@@ -255,15 +327,24 @@ class _BosEnterpriseWorkspaceScreenState
                         ),
                       if (r.stage == ProcurementStage.approved)
                         ElevatedButton(
-                          onPressed: () {
+                          onPressed: () async {
+                            final ok = await _confirmFinancialAction(
+                              title: 'Issue Purchase Order',
+                              message:
+                                  'Issue official PO to ${r.supplierName} for ${widget.store.formatMoney(r.totalAmount)}?',
+                              confirmLabel: 'Issue PO',
+                            );
+                            if (!ok || !mounted) return;
                             final po = ProcurementEngine.issuePurchaseOrder(
                               store: widget.store,
                               requisitionId: r.id,
                             );
-                            if (po == null && mounted) {
+                            if (mounted) {
                               TmgMessenger.info(
                                 context,
-                                'Could not issue PO. Only Boss or Supervisor, on an approved request.',
+                                po == null
+                                    ? 'Could not issue PO. Only Boss or Supervisor, on an approved request.'
+                                    : 'Purchase Order ${po.id} issued.',
                               );
                             }
                             setState(() {});
@@ -286,8 +367,12 @@ class _BosEnterpriseWorkspaceScreenState
                                   requisitionId: r.id,
                                   supplierInvoiceRef: 'INV-${r.id}',
                                 );
-                            if (err != null && mounted) {
-                              TmgMessenger.info(context, err);
+                            if (mounted) {
+                              TmgMessenger.info(
+                                context,
+                                err ??
+                                    'Delivery received and stock updated for ${r.id}.',
+                              );
                             }
                             setState(() {});
                           },
@@ -299,14 +384,25 @@ class _BosEnterpriseWorkspaceScreenState
                       if (r.stage == ProcurementStage.delivered &&
                           r.balanceDue > 0)
                         OutlinedButton(
-                          onPressed: () {
+                          onPressed: () async {
+                            final ok = await _confirmFinancialAction(
+                              title: 'Settle Supplier Invoice',
+                              message:
+                                  'Record payment of ${widget.store.formatMoney(r.balanceDue)} to ${r.supplierName}?',
+                              confirmLabel: 'Confirm Payment',
+                            );
+                            if (!ok || !mounted) return;
                             final err = ProcurementEngine.settleSupplierInvoice(
                               store: widget.store,
                               requisitionId: r.id,
                               paymentAmount: r.balanceDue,
                             );
-                            if (err != null && mounted) {
-                              TmgMessenger.info(context, err);
+                            if (mounted) {
+                              TmgMessenger.info(
+                                context,
+                                err ??
+                                    'Supplier invoice settled for ${r.id}.',
+                              );
                             }
                             setState(() {});
                           },
@@ -342,11 +438,12 @@ class _BosEnterpriseWorkspaceScreenState
               ),
             ),
             ElevatedButton.icon(
+              key: const Key('register_asset_btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
                 foregroundColor: TmgColors.onBrand,
               ),
-              onPressed: _showRegisterAssetDialog,
+              onPressed: _hasValidBranch ? _showRegisterAssetDialog : null,
               icon: const Icon(Icons.add, size: 16),
               label: const Text(
                 'Register Asset',
@@ -380,7 +477,7 @@ class _BosEnterpriseWorkspaceScreenState
                 ),
               ),
               subtitle: Text(
-                '${a.category.name} • Status: ${a.status.name} • Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
+                '${a.category.toString().split('.').last} • Status: ${a.status.toString().split('.').last} • Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: TextButton(
@@ -391,6 +488,10 @@ class _BosEnterpriseWorkspaceScreenState
                     issueDescription: 'Scheduled inspection & service check',
                     isPreventive: true,
                     priority: 'MEDIUM',
+                  );
+                  TmgMessenger.info(
+                    context,
+                    'Maintenance work order opened for ${a.name}.',
                   );
                   setState(() {});
                 },
@@ -428,7 +529,7 @@ class _BosEnterpriseWorkspaceScreenState
                   ),
                 ),
                 subtitle: Text(
-                  '${t.issueDescription} • Status: ${t.status.name}',
+                  '${t.issueDescription} • Status: ${t.status.toString().split('.').last}',
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: t.status == MaintenanceTicketStatus.completed
@@ -437,15 +538,8 @@ class _BosEnterpriseWorkspaceScreenState
                         color: TmgColors.statusGreen,
                       )
                     : ElevatedButton(
-                        onPressed: () {
-                          AssetMaintenanceEngine.completeWorkOrder(
-                            store: widget.store,
-                            ticketId: t.id,
-                            repairCost: 50000,
-                            resolutionNotes: 'Service completed & tested.',
-                          );
-                          setState(() {});
-                        },
+                        key: ValueKey('complete_ticket_btn_${t.id}'),
+                        onPressed: () => _showCompleteWorkOrderDialog(t),
                         child: const Text(
                           'Complete',
                           style: TextStyle(fontSize: 11),
@@ -456,6 +550,98 @@ class _BosEnterpriseWorkspaceScreenState
           ),
         ],
       ],
+    );
+  }
+
+  /// TMG-017: Actual validated maintenance cost & resolution entry.
+  void _showCompleteWorkOrderDialog(dynamic ticket) {
+    final costCtrl = TextEditingController();
+    final notesCtrl = TextEditingController(
+      text: 'Service completed & verified.',
+    );
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      builder: (dCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Complete Work Order (${ticket.id})'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('maintenance_actual_cost_field'),
+                controller: costCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText:
+                      'Actual Service / Repair Cost (${widget.store.activeBusiness.currencyCode}) *',
+                  hintText: 'Enter 0 if covered under warranty',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('maintenance_resolution_notes_field'),
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Resolution Notes *',
+                ),
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  errorMsg!,
+                  style: const TextStyle(
+                    color: TmgColors.statusRed,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              key: const Key('confirm_complete_work_order_btn'),
+              onPressed: () {
+                final parsedCost = double.tryParse(costCtrl.text.trim());
+                if (parsedCost == null || parsedCost < 0) {
+                  setDialogState(() {
+                    errorMsg = 'Enter a valid non-negative repair cost.';
+                  });
+                  return;
+                }
+                final notes = notesCtrl.text.trim();
+                if (notes.isEmpty) {
+                  setDialogState(() {
+                    errorMsg = 'Resolution notes are required.';
+                  });
+                  return;
+                }
+                AssetMaintenanceEngine.completeWorkOrder(
+                  store: widget.store,
+                  ticketId: ticket.id,
+                  repairCost: parsedCost,
+                  resolutionNotes: notes,
+                );
+                Navigator.pop(dCtx);
+                TmgMessenger.info(
+                  context,
+                  'Work order ${ticket.id} completed (${widget.store.formatMoney(parsedCost)}).',
+                );
+                setState(() {});
+              },
+              child: const Text('Complete Work Order'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -477,11 +663,12 @@ class _BosEnterpriseWorkspaceScreenState
               ),
             ),
             ElevatedButton.icon(
+              key: const Key('add_crm_lead_btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: TmgColors.primaryNavy,
                 foregroundColor: TmgColors.onBrand,
               ),
-              onPressed: _showAddLeadDialog,
+              onPressed: _hasValidBranch ? _showAddLeadDialog : null,
               icon: const Icon(Icons.person_add, size: 16),
               label: const Text('Add Lead', style: TextStyle(fontSize: 12)),
             ),
@@ -493,7 +680,7 @@ class _BosEnterpriseWorkspaceScreenState
             child: Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'No CRM leads yet. Capture prospects, send WhatsApp quotations, and convert won deals straight into your Customer Directory.',
+                'No CRM leads yet. Capture prospects, track quotations, and convert won deals straight into your Customer Directory.',
                 style: TextStyle(fontSize: 12),
               ),
             ),
@@ -520,7 +707,7 @@ class _BosEnterpriseWorkspaceScreenState
                       ),
                       Chip(
                         label: Text(
-                          l.stage.name.toUpperCase(),
+                          l.stage.label.toUpperCase(),
                           style: const TextStyle(fontSize: 11),
                         ),
                         visualDensity: VisualDensity.compact,
@@ -538,16 +725,22 @@ class _BosEnterpriseWorkspaceScreenState
                       if (l.stage == CrmLeadStage.lead ||
                           l.stage == CrmLeadStage.prospect)
                         OutlinedButton(
+                          key: ValueKey('mark_quote_sent_btn_${l.id}'),
                           onPressed: () {
+                            // TMG-020: Accurate label matching stage transition behavior
                             CrmPipelineEngine.advanceStage(
                               store: widget.store,
                               opportunityId: l.id,
                               nextStage: CrmLeadStage.quoteSent,
                             );
+                            TmgMessenger.info(
+                              context,
+                              'Lead "${l.contactName}" updated to Quote Sent.',
+                            );
                             setState(() {});
                           },
                           child: const Text(
-                            'Send WhatsApp Quote',
+                            'Mark Quote Sent',
                             style: TextStyle(fontSize: 11),
                           ),
                         ),
@@ -561,6 +754,10 @@ class _BosEnterpriseWorkspaceScreenState
                             CrmPipelineEngine.convertLeadToCustomer(
                               store: widget.store,
                               opportunityId: l.id,
+                            );
+                            TmgMessenger.info(
+                              context,
+                              'Converted "${l.contactName}" to Customer Directory.',
                             );
                             setState(() {});
                           },
@@ -622,33 +819,61 @@ class _BosEnterpriseWorkspaceScreenState
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
+                          key: ValueKey('bos_approve_btn_${a.id}'),
+                          tooltip: 'Approve Request',
                           icon: const Icon(
                             Icons.check_circle,
                             color: TmgColors.statusGreen,
                           ),
-                          onPressed: () {
+                          onPressed: () async {
+                            final ok = await _confirmFinancialAction(
+                              title: 'Confirm Executive Approval',
+                              message:
+                                  'Approve "${a.title}" (${widget.store.formatMoney(a.amount)})?',
+                              confirmLabel: 'Approve',
+                            );
+                            if (!ok || !mounted) return;
                             final err = ApprovalWorkflowEngine.decideRequest(
                               store: widget.store,
                               requestId: a.id,
                               approve: true,
                             );
-                            if (err != null && mounted) {
-                              TmgMessenger.info(context, err);
+                            if (mounted) {
+                              TmgMessenger.info(
+                                context,
+                                err ?? 'Approved ${a.id}: ${a.title}.',
+                              );
                             }
                             setState(() {});
                           },
                         ),
                         IconButton(
+                          key: ValueKey('bos_reject_btn_${a.id}'),
+                          tooltip: 'Reject Request',
                           icon: const Icon(
                             Icons.cancel,
                             color: TmgColors.statusRed,
                           ),
-                          onPressed: () {
-                            ApprovalWorkflowEngine.decideRequest(
+                          onPressed: () async {
+                            final ok = await _confirmFinancialAction(
+                              title: 'Confirm Rejection',
+                              message:
+                                  'Reject "${a.title}" (${widget.store.formatMoney(a.amount)})?',
+                              confirmLabel: 'Reject',
+                              isDestructive: true,
+                            );
+                            if (!ok || !mounted) return;
+                            final err = ApprovalWorkflowEngine.decideRequest(
                               store: widget.store,
                               requestId: a.id,
                               approve: false,
                             );
+                            if (mounted) {
+                              TmgMessenger.info(
+                                context,
+                                err ?? 'Rejected ${a.id}: ${a.title}.',
+                              );
+                            }
                             setState(() {});
                           },
                         ),
@@ -662,188 +887,449 @@ class _BosEnterpriseWorkspaceScreenState
     );
   }
 
+  /// TMG-015 & TMG-016: Validated Purchase Request dialog with explicit supplier selection.
   void _showCreatePrDialog({
     String initialItemName = '',
-    int initialQty = 10,
-    double initialUnitCost = 25000,
+    int? initialQty,
+    double? initialUnitCost,
   }) {
+    final biz = widget.store.activeBusiness;
     final itemCtrl = TextEditingController(text: initialItemName);
-    final qtyCtrl = TextEditingController(text: '$initialQty');
+    final qtyCtrl = TextEditingController(
+      text: initialQty != null ? '$initialQty' : '',
+    );
     final priceCtrl = TextEditingController(
-      text: initialUnitCost.toStringAsFixed(0),
+      text: initialUnitCost != null ? initialUnitCost.toStringAsFixed(0) : '',
     );
-    showDialog(
-      context: context,
-      builder: (dCtx) => AlertDialog(
-        title: const Text('New Purchase Request'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: itemCtrl,
-              decoration: const InputDecoration(labelText: 'Item Name *'),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: qtyCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Quantity'),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: priceCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Unit Cost'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dCtx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final name = itemCtrl.text.trim();
-              if (name.isEmpty) return;
-              final biz = widget.store.activeBusiness;
-              if (widget.store.allSuppliers
-                  .where((s) => s.businessId == biz.id)
-                  .isEmpty) {
-                widget.store.allSuppliers.add(
-                  SupplierModel(
-                    id: 'sup_default${biz.id}',
-                    businessId: biz.id,
-                    name: 'Primary Verified Supplier',
-                    phone: biz.phone,
-                  ),
-                );
-              }
-              final sup = widget.store.allSuppliers.firstWhere(
-                (s) => s.businessId == biz.id,
-              );
-              ProcurementEngine.createPurchaseRequest(
-                store: widget.store,
-                branchId: _resolvedBranchId,
-                supplierId: sup.id,
-                items: [
-                  OrderItem(
-                    name: name,
-                    qty: int.tryParse(qtyCtrl.text) ?? 10,
-                    expectedPrice: double.tryParse(priceCtrl.text) ?? 25000,
-                  ),
-                ],
-              );
-              Navigator.pop(dCtx);
-              setState(() {});
-            },
-            child: const Text('Submit PR'),
-          ),
-        ],
-      ),
-    );
-  }
+    final newSupNameCtrl = TextEditingController();
+    final newSupPhoneCtrl = TextEditingController();
 
-  void _showRegisterAssetDialog() {
-    final nameCtrl = TextEditingController();
-    final costCtrl = TextEditingController(text: '1500000');
+    List<SupplierModel> suppliersForBiz() => widget.store.allSuppliers
+        .where((s) => s.businessId == biz.id)
+        .toList();
+
+    String? selectedSupplierId = suppliersForBiz().isNotEmpty
+        ? suppliersForBiz().first.id
+        : null;
+    bool creatingSupplier = suppliersForBiz().isEmpty;
+    String? errorMsg;
+
     showDialog(
       context: context,
-      builder: (dCtx) => AlertDialog(
-        title: const Text('Register Operational Asset'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Asset Name (e.g. Generator / Pump) *',
+      builder: (dCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final currentSuppliers = suppliersForBiz();
+          return AlertDialog(
+            title: const Text('New Purchase Request'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (currentSuppliers.isNotEmpty && !creatingSupplier) ...[
+                    DropdownButtonFormField<String>(
+                      key: const Key('pr_supplier_dropdown'),
+                      initialValue: selectedSupplierId,
+                      decoration: const InputDecoration(
+                        labelText: 'Verified Supplier *',
+                      ),
+                      items: currentSuppliers
+                          .map(
+                            (s) => DropdownMenuItem<String>(
+                              value: s.id,
+                              child: Text(s.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) =>
+                          setDialogState(() => selectedSupplierId = val),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        key: const Key('toggle_new_supplier_btn'),
+                        onPressed: () =>
+                            setDialogState(() => creatingSupplier = true),
+                        icon: const Icon(Icons.add_business, size: 16),
+                        label: const Text('Register New Supplier'),
+                      ),
+                    ),
+                  ] else ...[
+                    const Text(
+                      'Register Supplier for Purchase Request',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      key: const Key('pr_new_supplier_name_field'),
+                      controller: newSupNameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Supplier Name *',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    CountryPhoneField(
+                      controller: newSupPhoneCtrl,
+                      labelText: 'Supplier Phone *',
+                    ),
+                    if (currentSuppliers.isNotEmpty)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () =>
+                              setDialogState(() => creatingSupplier = false),
+                          child: const Text('Select Existing Supplier'),
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const Key('pr_item_name_field'),
+                    controller: itemCtrl,
+                    decoration: const InputDecoration(labelText: 'Item Name *'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const Key('pr_qty_field'),
+                    controller: qtyCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Quantity *'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const Key('pr_unit_cost_field'),
+                    controller: priceCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Unit Cost (${biz.currencyCode}) *',
+                    ),
+                  ),
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      errorMsg!,
+                      key: const Key('pr_validation_error_text'),
+                      style: const TextStyle(
+                        color: TmgColors.statusRed,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: costCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Purchase Cost'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dCtx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (nameCtrl.text.trim().isEmpty) return;
-              AssetMaintenanceEngine.registerAsset(
-                store: widget.store,
-                branchId: _resolvedBranchId,
-                name: nameCtrl.text.trim(),
-                category: AssetCategory.machinery,
-                purchaseCost: double.tryParse(costCtrl.text) ?? 1500000,
-              );
-              Navigator.pop(dCtx);
-              setState(() {});
-            },
-            child: const Text('Register'),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dCtx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                key: const Key('submit_pr_btn'),
+                onPressed: () {
+                  final name = itemCtrl.text.trim();
+                  if (name.isEmpty) {
+                    setDialogState(() => errorMsg = 'Item name is required.');
+                    return;
+                  }
+                  final qty = int.tryParse(qtyCtrl.text.trim());
+                  if (qty == null || qty <= 0) {
+                    setDialogState(
+                      () => errorMsg = 'Quantity must be a positive integer.',
+                    );
+                    return;
+                  }
+                  final unitCost = double.tryParse(priceCtrl.text.trim());
+                  if (unitCost == null || unitCost <= 0) {
+                    setDialogState(
+                      () => errorMsg = 'Unit cost must be greater than 0.',
+                    );
+                    return;
+                  }
+
+                  String? finalSupplierId = selectedSupplierId;
+                  if (creatingSupplier) {
+                    final supName = newSupNameCtrl.text.trim();
+                    final supPhone = newSupPhoneCtrl.text.trim();
+                    if (supName.isEmpty) {
+                      setDialogState(
+                        () => errorMsg = 'Supplier name is required.',
+                      );
+                      return;
+                    }
+                    if (supPhone.replaceAll(RegExp(r'\D'), '').length < 7) {
+                      setDialogState(
+                        () => errorMsg =
+                            'Enter a valid international supplier phone number.',
+                      );
+                      return;
+                    }
+                    final createdSup = SupplierModel(
+                      id: 'sup_${biz.id}_${DateTime.now().microsecondsSinceEpoch}',
+                      businessId: biz.id,
+                      name: supName,
+                      phone: supPhone,
+                    );
+                    widget.store.allSuppliers.add(createdSup);
+                    finalSupplierId = createdSup.id;
+                  }
+
+                  if (finalSupplierId == null || finalSupplierId.isEmpty) {
+                    setDialogState(
+                      () => errorMsg = 'Select or register a supplier.',
+                    );
+                    return;
+                  }
+
+                  ProcurementEngine.createPurchaseRequest(
+                    store: widget.store,
+                    branchId: _resolvedBranchId,
+                    supplierId: finalSupplierId,
+                    items: [
+                      OrderItem(
+                        name: name,
+                        qty: qty,
+                        expectedPrice: unitCost,
+                      ),
+                    ],
+                  );
+                  Navigator.pop(dCtx);
+                  TmgMessenger.info(
+                    context,
+                    'Purchase request submitted for $name ($qty units).',
+                  );
+                  setState(() {});
+                },
+                child: const Text('Submit PR'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
+  /// TMG-018: Validated asset registration with explicit category selection.
+  void _showRegisterAssetDialog() {
+    final nameCtrl = TextEditingController();
+    final costCtrl = TextEditingController();
+    AssetCategory selectedCategory = AssetCategory.machinery;
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      builder: (dCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Register Operational Asset'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('asset_name_field'),
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Asset Name (e.g. Generator / Pump) *',
+                ),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<AssetCategory>(
+                key: const Key('asset_category_dropdown'),
+                initialValue: selectedCategory,
+                decoration: const InputDecoration(
+                  labelText: 'Asset Category *',
+                ),
+                items: AssetCategory.values
+                    .map(
+                      (c) => DropdownMenuItem<AssetCategory>(
+                        value: c,
+                        child: Text(c.toString().split('.').last.toUpperCase()),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    setDialogState(() => selectedCategory = val);
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('asset_purchase_cost_field'),
+                controller: costCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText:
+                      'Purchase Cost (${widget.store.activeBusiness.currencyCode}) *',
+                ),
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  errorMsg!,
+                  key: const Key('asset_validation_error_text'),
+                  style: const TextStyle(
+                    color: TmgColors.statusRed,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              key: const Key('confirm_register_asset_btn'),
+              onPressed: () {
+                final assetName = nameCtrl.text.trim();
+                if (assetName.isEmpty) {
+                  setDialogState(() => errorMsg = 'Asset name is required.');
+                  return;
+                }
+                final parsedCost = double.tryParse(costCtrl.text.trim());
+                if (parsedCost == null || parsedCost < 0) {
+                  setDialogState(
+                    () => errorMsg = 'Enter a valid non-negative purchase cost.',
+                  );
+                  return;
+                }
+                AssetMaintenanceEngine.registerAsset(
+                  store: widget.store,
+                  branchId: _resolvedBranchId,
+                  name: assetName,
+                  category: selectedCategory,
+                  purchaseCost: parsedCost,
+                );
+                Navigator.pop(dCtx);
+                TmgMessenger.info(
+                  context,
+                  'Asset "$assetName" registered.',
+                );
+                setState(() {});
+              },
+              child: const Text('Register'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// TMG-019: Validated CRM lead dialog with international phone validation.
   void _showAddLeadDialog() {
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
-    final valCtrl = TextEditingController(text: '1000000');
+    final valCtrl = TextEditingController();
+    String? errorMsg;
+
     showDialog(
       context: context,
-      builder: (dCtx) => AlertDialog(
-        title: const Text('Add CRM Sales Lead'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Prospect / Company Name *',
+      builder: (dCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add CRM Sales Lead'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('crm_lead_name_field'),
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Prospect / Company Name *',
+                ),
               ),
+              const SizedBox(height: 8),
+              CountryPhoneField(controller: phoneCtrl, labelText: 'Phone *'),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('crm_deal_value_field'),
+                controller: valCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText:
+                      'Estimated Deal Value (${widget.store.activeBusiness.currencyCode}) *',
+                ),
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  errorMsg!,
+                  key: const Key('crm_validation_error_text'),
+                  style: const TextStyle(
+                    color: TmgColors.statusRed,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 8),
-            CountryPhoneField(controller: phoneCtrl, labelText: 'Phone *'),
-            const SizedBox(height: 8),
-            TextField(
-              controller: valCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Estimated Deal Value',
-              ),
+            ElevatedButton(
+              key: const Key('confirm_save_lead_btn'),
+              onPressed: () {
+                final leadName = nameCtrl.text.trim();
+                if (leadName.isEmpty) {
+                  setDialogState(
+                    () => errorMsg = 'Prospect or company name is required.',
+                  );
+                  return;
+                }
+                final phoneDigits = phoneCtrl.text.replaceAll(
+                  RegExp(r'\D'),
+                  '',
+                );
+                if (phoneDigits.length < 7) {
+                  setDialogState(
+                    () => errorMsg =
+                        'Enter a valid international phone number (at least 7 digits).',
+                  );
+                  return;
+                }
+                final dealVal = double.tryParse(valCtrl.text.trim());
+                if (dealVal == null || dealVal < 0) {
+                  setDialogState(
+                    () => errorMsg =
+                        'Enter a valid non-negative estimated deal value.',
+                  );
+                  return;
+                }
+                CrmPipelineEngine.createLead(
+                  store: widget.store,
+                  branchId: _resolvedBranchId,
+                  contactName: leadName,
+                  phone: phoneCtrl.text.trim(),
+                  estimatedValue: dealVal,
+                );
+                Navigator.pop(dCtx);
+                TmgMessenger.info(
+                  context,
+                  'CRM lead "$leadName" added to pipeline.',
+                );
+                setState(() {});
+              },
+              child: const Text('Save Lead'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dCtx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (nameCtrl.text.trim().isEmpty) return;
-              CrmPipelineEngine.createLead(
-                store: widget.store,
-                branchId: _resolvedBranchId,
-                contactName: nameCtrl.text.trim(),
-                phone: phoneCtrl.text.trim(),
-                estimatedValue: double.tryParse(valCtrl.text) ?? 1000000,
-              );
-              Navigator.pop(dCtx);
-              setState(() {});
-            },
-            child: const Text('Save Lead'),
-          ),
-        ],
       ),
     );
   }
 }
+
+
