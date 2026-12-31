@@ -16,8 +16,44 @@ abstract final class TmgFormat {
     return decimals == 0 ? _group(parts[0]) : '${_group(parts[0])}.${parts[1]}';
   }
 
+  static const _zeroDecimal = {
+    'UGX',
+    'JPY',
+    'KRW',
+    'VND',
+    'CLP',
+    'ISK',
+    'HUF',
+    'TWD',
+    'RWF',
+    'BIF',
+    'DJF',
+    'GNF',
+    'KMF',
+    'MGA',
+    'PYG',
+    'VUV',
+    'XAF',
+    'XOF',
+    'XPF',
+  };
+  static const _threeDecimal = {
+    'KWD',
+    'BHD',
+    'OMR',
+    'JOD',
+    'LYD',
+    'TND',
+    'IQD',
+  };
+  static int decimalsFor(String currency) =>
+      _zeroDecimal.contains(currency.toUpperCase())
+      ? 0
+      : _threeDecimal.contains(currency.toUpperCase())
+      ? 3
+      : 2;
   static String money(num v, String currency) =>
-      '$currency ${number(v, decimals: 2)}';
+      '$currency ${number(v, decimals: decimalsFor(currency))}';
 
   static String compact(num v) {
     final a = v.abs();

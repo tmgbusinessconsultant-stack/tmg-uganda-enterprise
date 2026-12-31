@@ -11,6 +11,7 @@ Hive.init(dir.path);
 });
 test('Phase W4-A: Water Repair Ticket creation, technician dispatch, resolution expense sync & isolation', () {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 final branch = store.activeBusiness.branches.first;
 expect(
 store.registerWaterCustomer(

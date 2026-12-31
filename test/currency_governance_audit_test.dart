@@ -15,6 +15,8 @@ void main() {
   group('Enterprise Currency Policy, BusinessAuditLog, Migration & Mixed-Currency Reporting', () {
     test('1. Pre-sale currency change vs post-sale historical immutability & mixed-currency totals', () async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      store.enterDemoWorkspace(role: 'BOSS');
       store.allReceipts.clear();
       store.allRecords.clear();
 
@@ -86,6 +88,8 @@ void main() {
       expect(resolveCurrency(legacyReceiptJson, 'UGX'), 'UGX');
 
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      store.enterDemoWorkspace(role: 'BOSS');
       final countBefore = store.businessAuditLogsForActiveCompany().length;
       await store.updateBusinessProfile(store.activeBusiness);
       expect(store.businessAuditLogsForActiveCompany().length, countBefore);

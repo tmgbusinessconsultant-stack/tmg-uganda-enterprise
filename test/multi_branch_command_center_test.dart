@@ -35,6 +35,7 @@ void main() {
       expect(BosGovernanceGuard.pillarForRoute('multi_branch_command'), equals(BosModule.staff));
 
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.currentUserRole = 'BOSS';
       final biz = store.activeBusiness;
       final br1 = biz.branches.first;
@@ -102,6 +103,7 @@ void main() {
 
     testWidgets('2. MultiBranchCommandCenterScreen renders Leaderboard, Health Scores & Stock Transfer button', (tester) async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.enterDemoWorkspace(role: 'BOSS');
 
       await tester.pumpWidget(

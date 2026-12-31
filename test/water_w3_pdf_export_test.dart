@@ -13,6 +13,7 @@ void main() {
 
   test('Phase W3-B: Offline PDF Water Bill & Receipt generates valid non-empty PDF bytes with tariff snapshot', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     await store.updateBusinessProfile(
       store.activeBusiness.copyWith(
         bossName: 'Kampala Metro Water Ltd',

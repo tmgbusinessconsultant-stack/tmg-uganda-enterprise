@@ -15,6 +15,7 @@ void main() {
 
   test('AI Co-Pilot answers sector-specific questions accurately across all BusinessTypes and isolates Supplier from Owner financials', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
 
     // Verify every BusinessType receives a tailored sector guide without errors
     for (final sector in BusinessType.values) {
@@ -67,6 +68,7 @@ void main() {
 
   test('Supervisor AI Co-Pilot reports goods movement rates & stock alerts while hiding Owner net profit and wholesale costs', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.currentUserRole = 'SUPERVISOR';
     store.loggedInUserName = 'Grace Supervisor';
 

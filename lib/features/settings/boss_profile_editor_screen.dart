@@ -1,5 +1,6 @@
 // F7 family: docs/families/F7.md
 import 'package:flutter/material.dart';
+import '../../widgets/country_phone_field.dart';
 
 import '../../core/forms/responsive_form_framework.dart';
 import '../../core/theme/app_theme.dart';
@@ -147,15 +148,7 @@ class _BossProfileEditorScreenState extends State<BossProfileEditorScreen> {
                         isDense: true,
                       ),
                     ),
-                    TextField(
-                      controller: _phoneCtrl,
-                      keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Business Phone Number *',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
+                    CountryPhoneField(controller: _phoneCtrl, labelText: 'Business Phone Number *'),
                     TextField(
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,

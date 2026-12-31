@@ -32,6 +32,7 @@ void main() {
     testWidgets('Zero Overflow on ${entry.key} across Entry Gate, POS, Dashboard, Stock, Supplier & AI Hub', (tester) async {
       await tester.binding.setSurfaceSize(entry.value);
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
 
       // 1. Installed App Entry Gate (Sign In & Create Workspace tabs)
       await tester.pumpWidget(
@@ -45,7 +46,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Overflow on Entry Sign-In for ${entry.key}');
 
-      await tester.tap(find.text('Create Workspace'));
+      await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Overflow on Entry Register for ${entry.key}');
 

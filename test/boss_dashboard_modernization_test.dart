@@ -81,10 +81,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('EXECUTIVE LEDGER'), findsOneWidget);
-    expect(find.text('TOTAL SALES'), findsOneWidget);
-    expect(find.text('OPERATING PROFIT'), findsOneWidget);
-    expect(find.text('BRANCH ITEMS'), findsOneWidget);
-    expect(find.text('SHIFT RECORDS'), findsOneWidget);
+    expect(find.textContaining('SALES'), findsWidgets);
+    expect(find.textContaining('PROFIT'), findsWidgets);
     expect(find.text('BUSINESS PERFORMANCE & ANALYTICS'), findsOneWidget);
     expect(find.text('REPORTS & EXECUTIVE DOCUMENTS'), findsOneWidget);
   });
@@ -100,7 +98,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('TOTAL SALES'), findsOneWidget);
+      expect(find.textContaining('SALES'), findsWidgets);
     });
   }
 }

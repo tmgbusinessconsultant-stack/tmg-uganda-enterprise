@@ -29,6 +29,7 @@ void main() {
 
     test('2. End-to-End Lifecycle + Confirm Received Idempotency + Offline PO PDF & WhatsApp Text', () async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       await store.updateCompanyCurrency('QAR');
 
       store.addSupplier(name: 'Doha Wholesale Foods', phone: '+97470454450', category: 'Groceries');
@@ -94,6 +95,7 @@ void main() {
       expect(km, closeTo(1.11, 0.08));
 
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.addSupplier(name: 'Test Express Supplier');
       final sup = store.suppliers.first;
       final branch = store.activeBusiness.branches.first;

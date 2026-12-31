@@ -1,5 +1,7 @@
 // F8 family: docs/families/F8.md
 import 'package:flutter/material.dart';
+import '../../widgets/country_phone_field.dart';
+import '../../widgets/tmg_pin_field.dart';
 
 import '../../core/forms/responsive_form_framework.dart';
 import '../../core/theme/app_theme.dart';
@@ -288,15 +290,7 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                           isDense: true,
                         ),
                       ),
-                      TextField(
-                        controller: _phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Phone Number *',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
+                      CountryPhoneField(controller: _phoneCtrl, labelText: 'Phone Number *'),
                       TextField(
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
@@ -415,18 +409,7 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                           isDense: true,
                         ),
                       ),
-                      TextField(
-                        controller: _pinCtrl,
-                        keyboardType: TextInputType.number,
-                        maxLength: 4,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Create 4-Digit Login PIN *',
-                          counterText: '',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
+                      TmgPinField(controller: _pinCtrl, label: 'Create 4-Digit Login PIN *', maxLength: 4),
                     ],
                   ),
                 ),
@@ -517,15 +500,7 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                               if (v != null) setState(() => _payoutMethod = v);
                             },
                           ),
-                          TextField(
-                            controller: _payoutAccountCtrl,
-                            decoration: const InputDecoration(
-                              labelText:
-                                  'Mobile Money Number / IBAN / Wallet ID *',
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                          ),
+                          TextField(controller: _payoutAccountCtrl, decoration: const InputDecoration(labelText: 'Mobile Money Number / IBAN / Wallet ID *', border: OutlineInputBorder())),
                         ],
                       ),
                       const SizedBox(height: 8),

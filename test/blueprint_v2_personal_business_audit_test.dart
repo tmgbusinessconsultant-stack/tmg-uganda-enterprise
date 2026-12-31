@@ -33,7 +33,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Create Workspace'));
+    await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('PERSONAL'));
@@ -83,7 +83,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Create Workspace'));
+    await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
 
     expect(find.text('Free'), findsOneWidget);

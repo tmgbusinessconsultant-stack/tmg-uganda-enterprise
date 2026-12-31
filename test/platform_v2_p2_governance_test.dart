@@ -20,6 +20,7 @@ void main() {
   test('TMG Global Platform v2.0 + Updated P2: 4 Plans (Zero STARTER), Personal Account & 15-Min Lockout, Plan PDF Watermarks, Typed/Drawn Signatures + SHA-256 Hash, Image Quota & Legal Hold', () async {
     final v2 = TmgPlatformV2Service.instance;
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     final biz = store.activeBusiness;
 
     // 1. 4 Plans Only (FREE, PERSONAL, BUSINESS, ENTERPRISE - STARTER maps cleanly to Business)

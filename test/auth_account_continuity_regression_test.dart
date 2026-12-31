@@ -303,19 +303,21 @@ testWidgets('Phase 11 & 12: Compact Login uses single Account Type selector & co
 
       // Compact default view: single Account Type selector, collapsed More Sign-In Options
       expect(find.byKey(const Key('login_account_type_dropdown')), findsOneWidget);
-      expect(find.byKey(const Key('more_sign_in_options_toggle')), findsOneWidget);
-      expect(find.text('Google SSO'), findsNothing);
+      expect(find.text('Get Help'), findsOneWidget);
+      expect(find.text('Google'), findsOneWidget); // premium login: SSO visible, not hidden in More
       expect(find.text('Join TMG Partner Network'), findsNothing);
 
-      // Expand More Sign-In Options reveals Google SSO, Microsoft SSO, Partner Network & Cloud Account & Recovery
-      await tester.ensureVisible(find.byKey(const Key('more_sign_in_options_toggle')));
-      await tester.tap(find.byKey(const Key('more_sign_in_options_toggle')));
+      // Expand More Sign-In Options reveals Partner Network & Cloud Account Recovery (SSO already visible)
+      await tester.ensureVisible(find.text('Get Help'));
+      await tester.tap(find.text('Get Help'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Google SSO'), findsOneWidget);
-      expect(find.text('Microsoft SSO'), findsOneWidget);
+      expect(find.text('Google'), findsOneWidget);
+      expect(find.text('Microsoft'), findsOneWidget);
       expect(find.text('Join TMG Partner Network'), findsOneWidget);
       expect(find.text('Cloud Account & Recovery'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
 
       // Compact Account Type dropdown switches roles cleanly
       await tester.ensureVisible(find.byKey(const Key('login_account_type_dropdown')));

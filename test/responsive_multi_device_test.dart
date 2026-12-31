@@ -30,10 +30,10 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: TmgAuthGateScreen(store: store)));
       await tester.pumpAndSettle();
 
-      if (find.text('Create Workspace').evaluate().isNotEmpty) {
-        await tester.ensureVisible(find.text('Create Workspace').first);
+      if (find.text('Create Account').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.text('Create Account').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create Workspace').first);
+    await tester.tap(find.text('Create Account').first);
         await tester.pumpAndSettle();
       }
 

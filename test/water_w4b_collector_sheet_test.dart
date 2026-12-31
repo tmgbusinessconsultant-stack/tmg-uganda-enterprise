@@ -13,6 +13,7 @@ Hive.init(dir.path);
 });
 testWidgets('Phase W4-B: WaterCollectorSheetScreen displays open route bills & updates reconciliation totals', (tester) async {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 final branch = store.activeBusiness.branches.first;
 expect(
 store.registerWaterCustomer(

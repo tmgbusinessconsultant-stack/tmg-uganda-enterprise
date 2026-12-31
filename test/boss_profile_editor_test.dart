@@ -12,6 +12,7 @@ Hive.init(dir.path);
 });
 testWidgets('BossProfileEditorScreen saves Group A/B/C fields and records BusinessAuditLog entries', (tester) async {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 await tester.pumpWidget(
 MaterialApp(
 home: BossProfileEditorScreen(store: store),
@@ -37,6 +38,7 @@ expect(logs.any((l) => l.fieldName == 'vatNumber' && l.newValue == 'VAT-990022')
 });
 testWidgets('BossProfileEditorScreen rejects an invalid optional business email', (tester) async {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 await tester.pumpWidget(MaterialApp(home: BossProfileEditorScreen(store: store)));
 await tester.pumpAndSettle();
 await tester.enterText(find.widgetWithText(TextField, 'Business Email'), 'not-an-email');

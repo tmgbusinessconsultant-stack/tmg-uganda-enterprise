@@ -112,6 +112,7 @@ void main() {
     String workerPin = '7391',
   }) async {
     final s = TmgStore();
+    s.enterDemoWorkspace(role: 'BOSS');
     final err = s.tryRegisterAndLoginBoss(
       bossName: bossName,
       phone: phone,
@@ -223,6 +224,7 @@ void main() {
 
     test('Test 10: Registered business & workers persist across Hive restart', () async {
       final store1 = TmgStore();
+      store1.enterDemoWorkspace(role: 'BOSS');
       await store1.initOfflineStorage();
       store1.tryRegisterAndLoginBoss(
         bossName: 'Persisted Retail HQ',
@@ -239,6 +241,7 @@ void main() {
       );
 
       final store2 = TmgStore();
+      store2.enterDemoWorkspace(role: 'BOSS');
       await store2.initOfflineStorage();
       store2.loginAsBoss(phoneOrName: '+256772333444', pin: '2468');
       expect(
@@ -587,6 +590,7 @@ void main() {
   group('8. Offline Sync (36-40)', () {
     test('Test 36-40: Offline Hive save, cold restart restore, sync queue & safe cloud sync', () async {
       final store1 = TmgStore();
+      store1.enterDemoWorkspace(role: 'BOSS');
       await store1.initOfflineStorage();
       store1.tryRegisterAndLoginBoss(
         bossName: 'Offline Sync Biz',
@@ -618,6 +622,7 @@ void main() {
       );
       expect(store1.pendingSyncCount, greaterThan(0));
       final store2 = TmgStore();
+      store2.enterDemoWorkspace(role: 'BOSS');
       await store2.initOfflineStorage();
       store2.loginAsBoss(phoneOrName: '+256772333444', pin: '2468');
       expect(store2.businesses.any((b) => b.bossName == 'Offline Sync Biz'), isTrue);
@@ -662,11 +667,13 @@ HTML & Tags Removed
     });
     test('Test 48: Null/empty inputs handled safely without unhandled exceptions', () async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       expect(store.itemsForBranch('non_existent_branch_id'), isEmpty);
     });
     test('Test 49: Repeated store initialization leaves no leaked state', () async {
       for (int i = 0; i < 5; i++) {
         final s = TmgStore();
+        s.enterDemoWorkspace(role: 'BOSS');
         await s.initOfflineStorage();
         expect(s.businesses, isNotEmpty);
       }
@@ -674,6 +681,7 @@ HTML & Tags Removed
     test('Test 50: Cold-start Hive initialization completes under 2000ms threshold', () async {
       final sw = Stopwatch()..start();
       final s = TmgStore();
+      s.enterDemoWorkspace(role: 'BOSS');
       await s.initOfflineStorage();
       sw.stop();
       expect(s.businesses, isNotEmpty);

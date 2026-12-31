@@ -13,6 +13,7 @@ Hive.init(dir.path);
 group('Phase W3-A: Water Customer Document Vault & Overdue Aging Engine', () {
 test('1. Document Vault adds, blocks duplicates, removes attachments & logs audit trail', () async {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 final branch = store.activeBusiness.branches.first;
 expect(
 store.registerWaterCustomer(
@@ -40,6 +41,7 @@ expect(actions.contains('WATER_CUSTOMER_DOC_REMOVED'), isTrue);
 });
 test('2. Overdue Aging buckets (notYetDue, 1-30d, 31-60d, 60+d) & markOverdueWaterBills work cleanly', () {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 store.allWaterBills.clear();
 final asOf = DateTime(2026, 11, 24);
 // Bill 1: Not yet due (due in 5 days) -> 10,000

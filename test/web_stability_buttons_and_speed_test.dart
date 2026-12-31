@@ -18,6 +18,7 @@ void main() {
 
   testWidgets('Web Stability & Zero Overflow across Mobile (375x812), Tablet (768x1024) & Desktop (1440x900)', (tester) async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     final viewports = <Size>[
       const Size(375, 812),
       const Size(768, 1024),
@@ -75,6 +76,7 @@ void main() {
   testWidgets('Boss Dashboard & Super Admin Panel render cleanly with interactive tabs & zero exceptions', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1440, 900));
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.currentUserRole = 'BOSS';
 
     await tester.pumpWidget(

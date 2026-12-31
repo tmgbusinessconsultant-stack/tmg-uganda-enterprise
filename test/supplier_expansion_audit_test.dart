@@ -14,6 +14,7 @@ Hive.init(dir.path);
 group('Phase 4: Expansion Ready - Multi-Branch, Multi-Currency, Multi-Supplier & Audit Export', () {
 test('1. Multi-branch coordinates, multi-currency (QAR/UGX/KES), multi-supplier & Boss PIN reset work cleanly', () async {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 store.activeBusiness.branches.add(
 BranchModel(
 id: 'br_westlands',
@@ -48,6 +49,7 @@ expect(refreshed.mustChangePin, isTrue);
 });
 test('2. Boss Audit Log filters by Supplier, Event Type & Date and exports valid CSV', () {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 store.addSupplier(name: 'Mombasa Port Traders', phone: '+254711000999', initialPin: '739164');
 final sup = store.suppliers.first;
 store.loginAsSupplier(phoneOrCode: sup.supplierCode, plainPin: '739164');

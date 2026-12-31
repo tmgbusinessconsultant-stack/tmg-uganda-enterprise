@@ -33,6 +33,9 @@ class TmgColors {
   static const Color textPrimary = textDark;
   static const Color textSecondary = textMuted;
   static const Color border = borderSubtle;
+  static const Color borderControl = Color(
+    0xFF94A3B8,
+  ); // control boundaries, WCAG 3:1
   static const Color info = Color(0xFF0F62FE);
   static const Color onBrand = Colors.white;
   static const Color onBrandMuted = Colors.white70;

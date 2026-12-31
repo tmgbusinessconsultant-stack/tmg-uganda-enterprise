@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../widgets/country_phone_field.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -417,15 +418,7 @@ class _RepairJobTicketSheetState extends State<RepairJobTicketSheet> {
                                 isDense: true,
                               ),
                             ),
-                            TextField(
-                              controller: _custPhoneCtrl,
-                              keyboardType: TextInputType.phone,
-                              decoration: const InputDecoration(
-                                labelText: 'WhatsApp Phone',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
+                            CountryPhoneField(controller: _custPhoneCtrl, labelText: 'WhatsApp Phone'),
                             TextField(
                               controller: _deviceCtrl,
                               decoration: const InputDecoration(

@@ -26,6 +26,8 @@ void main() {
 
   testWidgets('TMG Global Document Platform P0 + P1: Zero-Loss Migration, Quill Delta, Autosave Draft Recovery, Document Locking, 10 Global Templates, Direct Delta->PDF & RBAC', (tester) async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
+      store.enterDemoWorkspace(role: 'BOSS');
     final biz = store.activeBusiness;
     final repo = DocumentRepository.instance;
 

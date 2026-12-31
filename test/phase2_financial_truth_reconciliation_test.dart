@@ -32,7 +32,7 @@ void main() {
     final rec1 = DailyRecordModel(
       id: 'rec_shift_1',
       businessId: bizId,
-      branchId: 'br_1',
+      branchId: 'br_demo_1',
       date: DateTime(2026, 12, 26),
       totalSalesUGX: 100000,
       totalExpensesUGX: 15000,
@@ -53,7 +53,7 @@ void main() {
     final expLegit = ExpenseModel(
       id: 'exp_rent_1',
       businessId: bizId,
-      branchId: 'br_1',
+      branchId: 'br_demo_1',
       category: 'Utilities',
       description: 'Power token',
       amountUGX: 10000,
@@ -62,7 +62,7 @@ void main() {
     final expDupId = ExpenseModel(
       id: 'exp_rent_1',
       businessId: bizId,
-      branchId: 'br_1',
+      branchId: 'br_demo_1',
       category: 'Utilities',
       description: 'Duplicate sync retry',
       amountUGX: 10000,
@@ -71,7 +71,7 @@ void main() {
     final expLinkedShift = ExpenseModel(
       id: 'exp_shift_mirror',
       businessId: bizId,
-      branchId: 'br_1',
+      branchId: 'br_demo_1',
       category: 'Shift',
       description: 'Already counted in rec_shift_1',
       receiptRef: 'rec_shift_1',
@@ -94,6 +94,7 @@ void main() {
 
   test('FIN-002 & FIN-003 USD 70 Scenario: POS sale USD 70 (COGS USD 40) + Expense USD 10 + Refund USD 10 reconciles identically across Store, AI Analyst & Power BI', () {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     final biz = store.activeBusiness;
     final branchId = biz.branches.first.id;
 
@@ -186,6 +187,7 @@ void main() {
     'FIN-001/002 Widget: BossDashboardScreen displays reconciled Net Sales & Operating Profit without double-counting expenses',
     (tester) async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       final biz = store.activeBusiness;
       final branchId = biz.branches.first.id;
 
@@ -236,15 +238,15 @@ void main() {
       expect(find.text('SALES \u00B7 30D'), findsOneWidget);
       expect(find.text('PROFIT (NO COGS) \u00B7 30D'), findsOneWidget);
       expect(find.textContaining('No POS cost data'), findsOneWidget);
-      expect(find.text(store.formatMoney(50000)), findsWidgets);
-      expect(find.text(store.formatMoney(35000)), findsWidgets);
+      expect(find.text('UGX 50,000'), findsWidgets);
+      expect(find.text('UGX 35,000'), findsWidgets);
     },
   );
   test('Demo seed receipts: COGS present and sales fully reconciled', () {
     final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
     final summary = store.reconciledFinancials();
-    expect(summary.netSales, 46300);
-    expect(summary.posReceiptsNetSales, 46300);
+    expect(summary.netSales, 4630000);
+    expect(summary.posReceiptsNetSales, 4630000);
     expect(summary.salesReconciliationDelta, closeTo(0, 0.01));
     expect(summary.isSalesReconciled, isTrue);
     expect(summary.hasCogsData, isTrue);

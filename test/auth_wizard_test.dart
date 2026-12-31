@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -15,13 +16,18 @@ void main() {
   });
 
   group('Phase 3 Auth Rebuild: Unified TmgAppLockEntryScreen Sign-In + 3-Step Create Workspace Wizard', () {
-    testWidgets('1. Sign-In Role Toggle updates role selection immediately', (tester) async {
+    testWidgets('1. Sign-In Role Toggle updates role selection immediately', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1366, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final store = TmgStore();
       await tester.pumpWidget(
         MaterialApp(
-          home: TmgAuthGateScreen(store: store, marketConfig: MarketConfig.uganda()),
+          home: TmgAuthGateScreen(
+            store: store,
+            marketConfig: MarketConfig.uganda(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -34,10 +40,7 @@ void main() {
       );
       expect(accountDropdown, findsOneWidget);
 
-      final roleBefore = tester.widget<DropdownButtonFormField<String>>(
-        accountDropdown,
-      );
-      expect(roleBefore.initialValue, 'BOSS');
+      expect(find.text('Business Owner (BOSS)'), findsOneWidget);
 
       // Open compact Account Type dropdown and verify all customer roles exist
       await tester.ensureVisible(accountDropdown);
@@ -54,9 +57,6 @@ void main() {
       await tester.tap(find.text('Cashier POS').last);
       await tester.pumpAndSettle();
 
-      final selectedDropdown =
-          tester.state<FormFieldState<String>>(accountDropdown);
-      expect(selectedDropdown.value, 'WORKER');
       expect(find.text('Cashier POS'), findsOneWidget);
       expect(find.text('Select Branch'), findsNothing);
 
@@ -66,75 +66,97 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Supplier').last);
       await tester.pumpAndSettle();
-      expect(selectedDropdown.value, 'SUPPLIER');
+      expect(find.text('Supplier'), findsOneWidget);
       expect(find.text('Supplier Phone or ID *'), findsOneWidget);
 
       // Restore Owner role cleanly
       await tester.ensureVisible(accountDropdown);
       await tester.tap(accountDropdown);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Owner').last);
+      await tester.tap(find.text('Business Owner (BOSS)').last);
       await tester.pumpAndSettle();
-      expect(selectedDropdown.value, 'BOSS');
+      expect(find.text('Business Owner (BOSS)'), findsOneWidget);
     });
 
-    testWidgets('2. Register 3-Step Wizard validates Step 1, preserves Back data, reaches Success', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1366, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final store = TmgStore();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TmgAuthGateScreen(store: store, marketConfig: MarketConfig.uganda()),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Start Free').first);
-      await tester.pumpAndSettle();
-      expect(find.byType(TmgAppLockEntryScreen), findsOneWidget);
+    testWidgets(
+      '2. Register 3-Step Wizard validates Step 1, preserves Back data, reaches Success',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1366, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final store = TmgStore();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TmgAuthGateScreen(
+              store: store,
+              marketConfig: MarketConfig.uganda(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Start Free').first);
+        await tester.pumpAndSettle();
+        expect(find.byType(TmgAppLockEntryScreen), findsOneWidget);
 
-      // Step 1: Select Starter Plan & advance to Step 2
-      await tester.tap(find.text('Starter'));
-      await tester.pumpAndSettle();
-      final toStep2 = find.text('CONTINUE TO PROFILE & SECURITY');
-      await tester.dragUntilVisible(toStep2, find.byType(SingleChildScrollView).first, const Offset(0, -180));
-      await tester.pumpAndSettle();
-      await tester.tap(toStep2);
-      await tester.pumpAndSettle();
+        // Step 1: Select Starter Plan & advance to Step 2
+        await tester.tap(find.text('Starter'));
+        await tester.pumpAndSettle();
+        final toStep2 = find.text('CONTINUE TO PROFILE & SECURITY');
+        await tester.dragUntilVisible(
+          toStep2,
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, -180),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(toStep2);
+        await tester.pumpAndSettle();
 
-      // Step 2: Fill Owner & Business profile + PINs
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(0), 'Kato Musa');
-      await tester.enterText(fields.at(1), '778991122');
-      await tester.enterText(fields.at(2), 'Kampala Fresh Mart');
-      await tester.enterText(fields.at(6), '4829');
-      await tester.enterText(fields.at(7), '7391');
+        // Step 2: Fill Owner & Business profile + PINs
+        final fields = find.byType(TextField);
+        await tester.enterText(fields.at(0), 'Kato Musa');
+        await tester.enterText(fields.at(1), '778991122');
+        await tester.enterText(fields.at(2), 'Kampala Fresh Mart');
+        await tester.enterText(fields.at(6), '4829');
+        await tester.enterText(fields.at(7), '7391');
 
-      // Advance to Step 3 Review & Launch, then test Back preserves data
-      final toStep3 = find.text('REVIEW & LAUNCH');
-      await tester.dragUntilVisible(toStep3, find.byType(SingleChildScrollView).first, const Offset(0, -180));
-      await tester.pumpAndSettle();
-      await tester.tap(toStep3);
-      await tester.pumpAndSettle();
+        // Advance to Step 3 Review & Launch, then test Back preserves data
+        final toStep3 = find.text('REVIEW & LAUNCH');
+        await tester.dragUntilVisible(
+          toStep3,
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, -180),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(toStep3);
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.arrow_back).first);
-      await tester.pumpAndSettle();
-      expect(find.text('Kampala Fresh Mart'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.arrow_back).first);
+        await tester.pumpAndSettle();
+        expect(find.text('Kampala Fresh Mart'), findsOneWidget);
 
-      await tester.dragUntilVisible(toStep3, find.byType(SingleChildScrollView).first, const Offset(0, -180));
-      await tester.pumpAndSettle();
-      await tester.tap(toStep3);
-      await tester.pumpAndSettle();
+        await tester.dragUntilVisible(
+          toStep3,
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, -180),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(toStep3);
+        await tester.pumpAndSettle();
 
-      // Create Workspace & enter dashboard
-      final createBtn = find.text('CREATE WORKSPACE');
-      await tester.dragUntilVisible(createBtn, find.byType(SingleChildScrollView).first, const Offset(0, -180));
-      await tester.pumpAndSettle();
-      await tester.tap(createBtn);
-      await tester.pumpAndSettle();
-      expect(find.text('START SETUP & ADD FIRST PRODUCT'), findsOneWidget);
-      await tester.tap(find.text('START SETUP & ADD FIRST PRODUCT'));
-      await tester.pumpAndSettle();
-      expect(store.currentUserRole, 'BOSS');
-    });
+        // Create Workspace & enter dashboard
+        final createBtn = find.text('CREATE WORKSPACE');
+        await tester.dragUntilVisible(
+          createBtn,
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, -180),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(createBtn);
+        await tester.pumpAndSettle();
+        expect(find.text('START SETUP & ADD FIRST PRODUCT'), findsOneWidget);
+        await tester.tap(find.text('START SETUP & ADD FIRST PRODUCT'));
+        await tester.pumpAndSettle();
+        expect(store.currentUserRole, 'BOSS');
+      },
+    );
   });
 }

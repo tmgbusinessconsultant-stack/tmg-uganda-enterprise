@@ -53,6 +53,7 @@ import '../../models/company_settings.dart';
 import '../../core/utils/currency_service.dart';
 import '../security/audit_log_service.dart';
 import '../../core/config/market_config.dart';
+import '../../core/config/country_profile.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -323,17 +324,31 @@ class ShiftReconciliationEntry {
 }
 
 class TmgStore extends ChangeNotifier {
-  TmgMarket activeMarket = TmgMarket.uganda;
+  CountryProfile get activeCountry =>
+      CountryRegistry.byIso(defaultAdminCountryCode);
+  bool get isUgandaCountry => activeCountry.iso == 'UG';
+  TmgMarket get activeMarket =>
+      isUgandaCountry ? TmgMarket.uganda : TmgMarket.global;
+  set activeMarket(TmgMarket market) {
+    defaultAdminCountryCode = market == TmgMarket.uganda ? 'UG' : 'QA';
+    defaultAdminCurrencyCode = market == TmgMarket.uganda ? 'UGX' : 'USD';
+  }
+
   bool get isGlobalMarket =>
-      activeMarket == TmgMarket.global ||
+      !isUgandaCountry ||
       (businesses.isNotEmpty && activeBusiness.currencyCode == 'USD');
-  MarketConfig get marketConfig =>
-      isGlobalMarket ? MarketConfig.globalConfig : MarketConfig.ugandaConfig;
+  MarketConfig get marketConfig => MarketConfig.forCountry(
+    activeCountry.iso,
+    currencyCode:
+        (businesses.isNotEmpty && activeBusiness.currencyCode.isNotEmpty)
+        ? activeBusiness.currencyCode
+        : defaultAdminCurrencyCode,
+  );
   String get currencyCode {
     final code =
         (businesses.isNotEmpty && activeBusiness.currencyCode.isNotEmpty)
         ? activeBusiness.currencyCode.toUpperCase()
-        : (isGlobalMarket ? 'USD' : 'UGX');
+        : defaultAdminCurrencyCode;
     CurrencyService.setActiveCompanyCurrency(code);
     return code;
   }
@@ -353,6 +368,8 @@ class TmgStore extends ChangeNotifier {
     final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
     if (idx >= 0) {
       businesses[idx] = businesses[idx].copyWith(currencyCode: clean);
+    } else {
+      defaultAdminCurrencyCode = clean;
     }
     CurrencyService.setActiveCompanyCurrency(clean);
     _saveToDisk();
@@ -366,20 +383,25 @@ class TmgStore extends ChangeNotifier {
     }
   }
 
+  void setCountry(String isoCode) {
+    final profile = CountryRegistry.byIso(isoCode);
+    defaultAdminCountryCode = profile.iso;
+    defaultAdminCurrencyCode = profile.currencyCode;
+    platformLocaleChosen = true;
+    _saveToDisk();
+    notifyListeners();
+  }
+
   String formatMoneyForCurrency(double amount, String code) =>
       CurrencyService.format(amount, code);
 
   // --- FREEMIUM PRICING - JOINED ---
   // Free: 3 AI generations / day. Paid: Uganda UGX 10k MoMo, Global USD 9.99 PayPal
   double get freeAiLimitPerDay => 3;
-  double get ugandaPlanPriceUGX => 10000;
-  double get globalPlanPriceUSD => 9.99;
-  String get planPriceLabel => isGlobalMarket
-      ? 'USD 9.99/mo - PayPal / Card'
-      : 'UGX 10,000/mo - MTN MoMo / Airtel Money';
-  String get freePlanLabel => isGlobalMarket
-      ? 'Free Plan - USD 0/mo (1 Business, 100 Products, 3 AI/day)'
-      : 'Free Plan - 0 UGX/mo (1 Business, 100 Products, 3 AI/day)';
+  String get planPriceLabel =>
+      '${CurrencyService.format(CurrencyService.planFeeForCurrency('starter', defaultAdminCurrencyCode), defaultAdminCurrencyCode)}/mo - ${activeCountry.paymentRails.take(2).join(' / ')}';
+  String get freePlanLabel =>
+      'Free Plan - ${CurrencyService.format(0, defaultAdminCurrencyCode)}/mo (1 Business, 100 Products, 3 AI/day)';
 
   String money(num value) => formatMoney(value.toDouble());
 
@@ -396,7 +418,7 @@ class TmgStore extends ChangeNotifier {
   List<StreamSubscription<dynamic>> _cloudSubs = [];
   Timer? _autoPushDebounce;
   bool _applyingCloudSnapshot = false;
-  String activeBusinessId = 'biz_001';
+  String activeBusinessId = '';
   String?
   inspectedClientBusinessId; // null = Platform Governance Mode for ADMIN
   String? currentUserRole; // 'ADMIN', 'BOSS', 'WORKER', or null (logged out)
@@ -556,28 +578,20 @@ class TmgStore extends ChangeNotifier {
   String landingHeadline = 'TMG ENTERPRISE';
   String landingSubheadline =
       'AI Business Consulting \u2022 Power BI Analytics \u2022 Multi-Sector POS';
-  String get landingPromoBanner => isGlobalMarket
-      ? 'Launch Offer: Upgrade instantly via PayPal or Card'
-      : 'Launch Offer: Upgrade instantly via MTN MoMo or Airtel Money';
+  String get landingPromoBanner =>
+      'Launch Offer: Upgrade instantly via ${activeCountry.paymentRails.take(2).join(' or ')}';
   set landingPromoBanner(String _) {}
   String clientBroadcastAd = '';
   DateTime? clientBroadcastAdExpiresAt;
   int broadcastAdDurationDays = 7;
   final Set<String> dismissedAdForBusinessIds = {};
-  static const String installedAppVersion = AppReleaseConfig.installedVersion;
+  static String get installedAppVersion => AppReleaseConfig.installedVersion;
   String latestCloudAppVersion = AppReleaseConfig.installedVersion;
 
-  bool get isAppUpdateAvailable {
-    int parseVer(String v) {
-      final parts = v.trim().replaceAll(RegExp(r'[^0-9.]'), '').split('.');
-      final major = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 1) : 1;
-      final minor = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-      final patch = parts.length > 2 ? (int.tryParse(parts[2]) ?? 0) : 0;
-      return (major * 10000) + (minor * 100) + patch;
-    }
-
-    return parseVer(latestCloudAppVersion) > parseVer(installedAppVersion);
-  }
+  bool get isAppUpdateAvailable => AppReleaseConfig.isNewerVersion(
+    latestCloudAppVersion,
+    installedAppVersion,
+  );
 
   void setLatestCloudAppVersion(String version) {
     final clean = version.trim();
@@ -596,158 +610,41 @@ class TmgStore extends ChangeNotifier {
       CurrencyService.planFeeForCurrency('enterprise', 'UGX');
   double get enterpriseFeeUGX =>
       CurrencyService.planFeeForCurrency('enterprise', 'UGX');
-  final List<BusinessModel> businesses = [
-    BusinessModel(
-      id: 'biz_001',
-      isDemo: true,
-      bossName: 'Kato Musa',
-      bossPin: '1234',
-      phone: '+256 772 123456',
+  // No seeded business: demo data exists only inside the Master Demo
+  // workspace (enterDemoWorkspace), never on a normal account.
+  final List<BusinessModel> businesses = [];
+  BusinessModel get activeBusiness {
+    for (final b in businesses) {
+      if (b.id == activeBusinessId) return b;
+    }
+    if (businesses.isNotEmpty) return businesses.first;
+    return BusinessModel(
+      id: '',
+      bossName: '',
+      phone: '',
       businessType: BusinessType.retail,
-      planName: 'Enterprise Demo',
-      monthlyFeeUGX: 50000,
-      amountPaidUGX: 50000,
-      isBlocked: false,
-      graceDaysRemaining: 3,
+      planName: 'Free Plan',
+      monthlyFeeUGX: 0,
+      amountPaidUGX: 0,
+      isDemo: true,
+      currencyCode: defaultAdminCurrencyCode,
+      countryCode: activeCountry.iso,
+      dialCode: activeCountry.dialCode,
       branches: [
         BranchModel(
-          id: 'br_1',
-          name: 'Nansana Supermarket',
-          openTime: '07:00',
-          closeTime: '23:00',
-          workers: [
-            WorkerModel(id: 'w1', name: 'Amina', branchId: 'br_1', pin: ''),
-          ],
-        ),
-        BranchModel(
-          id: 'br_2',
-          name: 'Kawempe Supermarket',
-          openTime: '07:30',
-          closeTime: '00:00',
-          workers: [
-            WorkerModel(id: 'w2', name: 'John', branchId: 'br_2', pin: ''),
-          ],
-        ),
-        BranchModel(
-          id: 'br_3',
-          name: 'Wandegeya Supermarket',
+          id: '',
+          name: '',
           openTime: '08:00',
-          closeTime: '22:00',
-          workers: [
-            WorkerModel(id: 'w3', name: 'Sarah', branchId: 'br_3', pin: ''),
-          ],
+          closeTime: '20:00',
+          workers: const [],
         ),
       ],
-    ),
-  ];
-  BusinessModel get activeBusiness => businesses.firstWhere(
-    (b) => b.id == activeBusinessId,
-    orElse: () => businesses.first,
-  );
-  final List<DailyRecordModel> allRecords = [
-    DailyRecordModel(
-      id: 'rec_1',
-      businessId: 'biz_001',
-      branchId: 'br_1',
-      date: DateTime.now(),
-      totalSalesUGX: 900000,
-      totalExpensesUGX: 120000,
-      recordedByWorkerName: 'Amina',
-    ),
-    DailyRecordModel(
-      id: 'rec_2',
-      businessId: 'biz_001',
-      branchId: 'br_2',
-      date: DateTime.now(),
-      totalSalesUGX: 800000,
-      totalExpensesUGX: 95000,
-      recordedByWorkerName: 'John',
-    ),
-    DailyRecordModel(
-      id: 'rec_3',
-      businessId: 'biz_001',
-      branchId: 'br_3',
-      date: DateTime.now(),
-      totalSalesUGX: 0,
-      totalExpensesUGX: 0,
-      isClosedDay: true,
-      closedReason: 'Sunday Rest & Stock Count',
-      closedPressedAt: DateTime.now().subtract(const Duration(hours: 2)),
-      recordedByWorkerName: 'Sarah',
-    ),
-  ];
-  final List<ChatMessageModel> allMessages = [
-    ChatMessageModel(
-      id: 'm1',
-      businessId: 'biz_001',
-      channel: MessageChannel.bossToWorker,
-      branchId: 'br_1',
-      senderRole: 'BOSS',
-      senderName: 'Kato Musa (Boss)',
-      text: 'Amina, please push the Fresh Milk expiring in 6 days first.',
-      sentAt: DateTime.now().subtract(const Duration(minutes: 45)),
-    ),
-    ChatMessageModel(
-      id: 'm2',
-      businessId: 'biz_001',
-      channel: MessageChannel.bossToWorker,
-      branchId: 'br_1',
-      senderRole: 'WORKER',
-      senderName: 'Amina (Nansana)',
-      text: 'Copy Boss! Placed them at the front counter.',
-      sentAt: DateTime.now().subtract(const Duration(minutes: 30)),
-    ),
-    ChatMessageModel(
-      id: 'm3',
-      businessId: 'biz_001',
-      channel: MessageChannel.adminToBoss,
-      branchId: 'ALL',
-      senderRole: 'TMG_ADMIN',
-      senderName: 'TMG Admin (Kampala)',
-      text: 'Hello Kato, your Saturday sales rose 18%! Remember 100k UGX balance is due in 3 days.',
-      sentAt: DateTime.now().subtract(const Duration(hours: 2)),
-    ),
-  ];
-  final List<CatalogItemModel> allCatalogItems = [
-    CatalogItemModel(
-      id: 'itm_1',
-      businessId: 'biz_001',
-      branchId: 'br_1',
-      name: 'Fresh Milk 500ml',
-      category: 'Dairy & Fresh',
-      barcode: '6001234500011',
-      costPriceUGX: 1800,
-      sellingPriceUGX: 2500,
-      stockQty: 12,
-      reorderLevel: 5,
-      expiryDate: DateTime.now().add(const Duration(days: 6)),
-    ),
-    CatalogItemModel(
-      id: 'itm_2',
-      businessId: 'biz_001',
-      branchId: 'br_1',
-      name: 'Sugar 1kg Pack',
-      category: 'Groceries',
-      barcode: '6001234500028',
-      costPriceUGX: 3800,
-      sellingPriceUGX: 4500,
-      stockQty: 45,
-      reorderLevel: 10,
-      expiryDate: DateTime.now().add(const Duration(days: 180)),
-    ),
-    CatalogItemModel(
-      id: 'itm_3',
-      businessId: 'biz_001',
-      branchId: 'br_2',
-      name: 'Cooking Oil 1L',
-      category: 'Groceries',
-      barcode: '6001234500035',
-      costPriceUGX: 6500,
-      sellingPriceUGX: 8000,
-      stockQty: 8,
-      reorderLevel: 10,
-    ),
-  ];
+    );
+  }
+
+  final List<DailyRecordModel> allRecords = [];
+  final List<ChatMessageModel> allMessages = [];
+  final List<CatalogItemModel> allCatalogItems = [];
   final List<PosReceiptModel> allReceipts = [];
   final List<CustomerModel> allCustomers = [];
   final List<SupplierModel> allSuppliers = [];
@@ -1568,9 +1465,6 @@ class TmgStore extends ChangeNotifier {
   }
 
   String? deleteClientBusiness(String businessId) {
-    if (businesses.length <= 1) {
-      return 'Cannot delete the last remaining workspace in the system.';
-    }
     final idx = businesses.indexWhere((b) => b.id == businessId);
     if (idx == -1) return 'Client workspace not found.';
     final removed = businesses.removeAt(idx);
@@ -1590,7 +1484,7 @@ class TmgStore extends ChangeNotifier {
       (e) => (e['businessId'] ?? '') == businessId,
     );
     if (activeBusinessId == businessId) {
-      activeBusinessId = businesses.first.id;
+      activeBusinessId = businesses.isNotEmpty ? businesses.first.id : '';
     }
     healthAuditTrail.add(
       '[${DateTime.now().toIso8601String()}] ADMIN_DELETE_CLIENT: removed=${removed.id} (${removed.bossName})',
@@ -1603,6 +1497,19 @@ class TmgStore extends ChangeNotifier {
 
   String defaultAdminCurrencyCode = 'UGX';
   String defaultAdminCountryCode = 'UG';
+  bool platformLocaleChosen = false;
+
+  /// First-run only: adopt the detected country. Never overrides a locale
+  /// the user picked or an existing business. A fallback guess is applied
+  /// for this session but not locked in.
+  void seedDetectedLocale(CountryProfile profile, {required bool lock}) {
+    if (platformLocaleChosen || liveBusinesses.isNotEmpty) return;
+    defaultAdminCountryCode = profile.iso;
+    defaultAdminCurrencyCode = profile.currencyCode;
+    platformLocaleChosen = lock;
+    if (lock) _saveToDisk();
+    notifyListeners();
+  }
 
   void setDefaultPlatformLocale({
     required String countryCode,
@@ -1610,9 +1517,7 @@ class TmgStore extends ChangeNotifier {
   }) {
     defaultAdminCountryCode = countryCode.trim().toUpperCase();
     defaultAdminCurrencyCode = currencyCode.trim().toUpperCase();
-    activeMarket = defaultAdminCurrencyCode == 'UGX'
-        ? TmgMarket.uganda
-        : TmgMarket.global;
+    platformLocaleChosen = true;
     _saveToDisk();
     notifyListeners();
   }
@@ -3078,9 +2983,9 @@ class TmgStore extends ChangeNotifier {
       id: newBizId,
       accountType: accountType,
       bossName: bossName.trim(),
-      currencyCode: currencyCode ?? (isGlobalMarket ? 'USD' : 'UGX'),
-      countryCode: countryCode ?? (isGlobalMarket ? 'US' : 'UG'),
-      dialCode: dialCode ?? (isGlobalMarket ? '+1' : '+256'),
+      currencyCode: currencyCode ?? (defaultAdminCurrencyCode),
+      countryCode: countryCode ?? (activeCountry.iso),
+      dialCode: dialCode ?? (activeCountry.dialCode),
       phone: phone.trim(),
       bossPinHash: bossCred.hash,
       bossPinSalt: bossCred.salt,
@@ -3390,15 +3295,20 @@ class TmgStore extends ChangeNotifier {
     supplierAuth.logout();
     loggedInUserName = '';
     loggedInBranchId = null;
-    if (businesses.isNotEmpty) {
-      activeBusinessId = businesses.first.id;
-    }
+    activeBusinessId = businesses.isNotEmpty ? businesses.first.id : '';
     notifyListeners();
   }
 
   void enterDemoWorkspace({required String role, TmgMarket? market}) {
     if (market != null) activeMarket = market;
-    final demoIsGlobal = activeMarket == TmgMarket.global;
+    // Demo data is country data: Uganda keeps its curated local catalogue,
+    // every other country converts the USD base into its own currency.
+    double demoAmt(double usd, double ugx) => isUgandaCountry
+        ? ugx
+        : CurrencyService.convert(usd, 'USD', defaultAdminCurrencyCode);
+    String demoName(String intl, String ug) => isUgandaCountry ? ug : intl;
+    String demoPhone(String ug, String intl) =>
+        isUgandaCountry ? ug : '${activeCountry.dialCode}$intl';
     const demoId = 'biz_demo_sandbox';
     _purgeDemoData();
     demoStartedAt = DateTime.now();
@@ -3408,24 +3318,31 @@ class TmgStore extends ChangeNotifier {
       BusinessModel(
         id: demoId,
         bossName: 'TMG Demo Supermarket',
-        phone: isGlobalMarket ? '+97470000999' : '+256700000999',
+        phone: demoPhone('+256700000999', '70000999'),
         bossPin: '0000',
         businessType: BusinessType.retail,
         isDemo: true,
         planName: 'Enterprise Demo',
-        currencyCode: demoIsGlobal ? 'USD' : 'UGX',
-        countryCode: demoIsGlobal ? 'QA' : 'UG',
-        dialCode: demoIsGlobal ? '+974' : '+256',
+        currencyCode: defaultAdminCurrencyCode,
+        countryCode: activeCountry.iso,
+        dialCode: activeCountry.dialCode,
 
-        monthlyFeeUGX: isGlobalMarket ? 19.0 : 50000,
-        amountPaidUGX: isGlobalMarket ? 19.0 : 50000,
+        monthlyFeeUGX: CurrencyService.planFeeForCurrency(
+          'business',
+          defaultAdminCurrencyCode,
+        ),
+        amountPaidUGX: CurrencyService.planFeeForCurrency(
+          'business',
+          defaultAdminCurrencyCode,
+        ),
         graceDaysRemaining: 30,
         branches: [
           BranchModel(
             id: 'br_demo_1',
-            name: isGlobalMarket
-                ? 'Global Flagship Store (Demo)'
-                : 'Kampala Central Branch (Demo)',
+            name: demoName(
+              '${activeCountry.name} Flagship Store (Demo)',
+              'Kampala Central Branch (Demo)',
+            ),
             openTime: '08:00',
             closeTime: '21:00',
             workers: [
@@ -3453,12 +3370,10 @@ class TmgStore extends ChangeNotifier {
         id: 'demo_i1',
         businessId: demoId,
         branchId: 'br_demo_1',
-        name: isGlobalMarket
-            ? 'Organic Arabica Coffee 500g'
-            : 'Kinyara Sugar 1kg',
+        name: demoName('Organic Arabica Coffee 500g', 'Kinyara Sugar 1kg'),
         category: 'Groceries',
-        costPriceUGX: isGlobalMarket ? 8.50 : 3500,
-        sellingPriceUGX: isGlobalMarket ? 14.50 : 4800,
+        costPriceUGX: demoAmt(8.50, 3500),
+        sellingPriceUGX: demoAmt(14.50, 4800),
         stockQty: 95,
         unitsSold: 140,
         barcode: '6001001',
@@ -3467,12 +3382,10 @@ class TmgStore extends ChangeNotifier {
         id: 'demo_i2',
         businessId: demoId,
         branchId: 'br_demo_1',
-        name: isGlobalMarket
-            ? 'Thermal Receipt Roll Pack'
-            : 'White Star Bar Soap 1kg',
+        name: demoName('Thermal Receipt Roll Pack', 'White Star Bar Soap 1kg'),
         category: 'Household',
-        costPriceUGX: isGlobalMarket ? 2.00 : 4200,
-        sellingPriceUGX: isGlobalMarket ? 4.99 : 5500,
+        costPriceUGX: demoAmt(2.00, 4200),
+        sellingPriceUGX: demoAmt(4.99, 5500),
         stockQty: 64,
         unitsSold: 98,
         barcode: '6001002',
@@ -3481,12 +3394,10 @@ class TmgStore extends ChangeNotifier {
         id: 'demo_i3',
         businessId: demoId,
         branchId: 'br_demo_1',
-        name: isGlobalMarket
-            ? 'Premium Basmati Rice 5kg'
-            : 'Super Basmati Rice 5kg',
+        name: demoName('Premium Basmati Rice 5kg', 'Super Basmati Rice 5kg'),
         category: 'Groceries',
-        costPriceUGX: isGlobalMarket ? 11.00 : 18500,
-        sellingPriceUGX: isGlobalMarket ? 16.50 : 24000,
+        costPriceUGX: demoAmt(11.00, 18500),
+        sellingPriceUGX: demoAmt(16.50, 24000),
         stockQty: 42,
         unitsSold: 65,
         barcode: '6001003',
@@ -3495,12 +3406,10 @@ class TmgStore extends ChangeNotifier {
         id: 'demo_i4',
         businessId: demoId,
         branchId: 'br_demo_1',
-        name: isGlobalMarket
-            ? 'Organic Whole Milk 1L'
-            : 'Lato Fresh Milk 500ml',
+        name: demoName('Organic Whole Milk 1L', 'Lato Fresh Milk 500ml'),
         category: 'Dairy & Bakery',
-        costPriceUGX: isGlobalMarket ? 1.80 : 1600,
-        sellingPriceUGX: isGlobalMarket ? 2.95 : 2200,
+        costPriceUGX: demoAmt(1.80, 1600),
+        sellingPriceUGX: demoAmt(2.95, 2200),
         stockQty: 8,
         reorderLevel: 15,
         unitsSold: 112,
@@ -3510,12 +3419,10 @@ class TmgStore extends ChangeNotifier {
         id: 'demo_i5',
         businessId: demoId,
         branchId: 'br_demo_1',
-        name: isGlobalMarket
-            ? 'Sparkling Mineral Water 1.5L'
-            : 'Rwenzori Water 1.5L',
+        name: demoName('Sparkling Mineral Water 1.5L', 'Rwenzori Water 1.5L'),
         category: 'Beverages',
-        costPriceUGX: isGlobalMarket ? 1.10 : 1300,
-        sellingPriceUGX: isGlobalMarket ? 1.99 : 2000,
+        costPriceUGX: demoAmt(1.10, 1300),
+        sellingPriceUGX: demoAmt(1.99, 2000),
         stockQty: 110,
         unitsSold: 180,
         barcode: '6001005',
@@ -3524,12 +3431,10 @@ class TmgStore extends ChangeNotifier {
         id: 'demo_i6',
         businessId: demoId,
         branchId: 'br_demo_1',
-        name: isGlobalMarket
-            ? 'Artisan Sourdough Loaf'
-            : 'Supa Loaf Sliced Bread',
+        name: demoName('Artisan Sourdough Loaf', 'Supa Loaf Sliced Bread'),
         category: 'Dairy & Bakery',
-        costPriceUGX: isGlobalMarket ? 2.50 : 4300,
-        sellingPriceUGX: isGlobalMarket ? 4.50 : 5500,
+        costPriceUGX: demoAmt(2.50, 4300),
+        sellingPriceUGX: demoAmt(4.50, 5500),
         stockQty: 5,
         reorderLevel: 12,
         unitsSold: 88,
@@ -3546,8 +3451,8 @@ class TmgStore extends ChangeNotifier {
           branchId: 'br_demo_1',
           name: 'Demo Fast-Moving Item #$k',
           category: 'General Retail',
-          costPriceUGX: isGlobalMarket ? 6.50 : 5000,
-          sellingPriceUGX: isGlobalMarket ? 9.99 : 7000,
+          costPriceUGX: demoAmt(6.50, 5000),
+          sellingPriceUGX: demoAmt(9.99, 7000),
           stockQty: 3,
           reorderLevel: 10,
           unitsSold: 15,
@@ -3563,8 +3468,8 @@ class TmgStore extends ChangeNotifier {
         businessId: demoId,
         branchId: 'br_demo_1',
         date: DateTime.now().subtract(const Duration(days: 1)),
-        totalSalesUGX: isGlobalMarket ? 21800 : 2180000,
-        totalExpensesUGX: isGlobalMarket ? 1900 : 190000,
+        totalSalesUGX: demoAmt(21800, 2180000),
+        totalExpensesUGX: demoAmt(1900, 190000),
         recordedByWorkerName: 'David (Shift Supervisor)',
       ),
       DailyRecordModel(
@@ -3572,8 +3477,8 @@ class TmgStore extends ChangeNotifier {
         businessId: demoId,
         branchId: 'br_demo_1',
         date: DateTime.now(),
-        totalSalesUGX: isGlobalMarket ? 24500 : 2450000,
-        totalExpensesUGX: isGlobalMarket ? 2100 : 210000,
+        totalSalesUGX: demoAmt(24500, 2450000),
+        totalExpensesUGX: demoAmt(2100, 210000),
         recordedByWorkerName: 'Sarah (Demo Cashier)',
       ),
     ]);
@@ -3639,7 +3544,7 @@ class TmgStore extends ChangeNotifier {
         items: lines,
         subtotal: target,
         finalTotal: target,
-        currencyCode: isGlobalMarket ? 'USD' : 'UGX',
+        currencyCode: defaultAdminCurrencyCode,
         createdAt: date,
       );
     }
@@ -3650,39 +3555,41 @@ class TmgStore extends ChangeNotifier {
         number: 'DEMO-0001',
         date: DateTime.now().subtract(const Duration(days: 1)),
         cashier: 'David (Shift Supervisor)',
-        target: isGlobalMarket ? 21800 : 2180000,
+        target: demoAmt(21800, 2180000),
       ),
       demoReceipt(
         id: 'demo_rcpt_today',
         number: 'DEMO-0002',
         date: DateTime.now(),
         cashier: 'Sarah (Demo Cashier)',
-        target: isGlobalMarket ? 24500 : 2450000,
+        target: demoAmt(24500, 2450000),
       ),
     ]);
     allCustomers.addAll([
       CustomerModel(
         id: 'demo_c1',
         businessId: demoId,
-        name: isGlobalMarket
-            ? 'Al-Doha Gourmet Market'
-            : 'Nakato General Traders',
-        phone: isGlobalMarket ? '+97455123401' : '+256772300101',
+        name: demoName(
+          '${activeCountry.name} Gourmet Market',
+          'Nakato General Traders',
+        ),
+        phone: demoPhone('+256772300101', '55123401'),
         visitCount: 14,
-        totalSpentUGX: isGlobalMarket ? 3400 : 3400000,
-        creditBalanceUGX: isGlobalMarket ? 750 : 750000,
+        totalSpentUGX: demoAmt(3400, 3400000),
+        creditBalanceUGX: demoAmt(750, 750000),
         lastVisitAt: DateTime.now().subtract(const Duration(days: 1)),
       ),
       CustomerModel(
         id: 'demo_c2',
         businessId: demoId,
-        name: isGlobalMarket
-            ? 'Gulf Hospitality Group'
-            : 'Kigozi Catering Services',
-        phone: isGlobalMarket ? '+97455987602' : '+256701400202',
+        name: demoName(
+          '${activeCountry.name} Hospitality Group',
+          'Kigozi Catering Services',
+        ),
+        phone: demoPhone('+256701400202', '55987602'),
         visitCount: 9,
-        totalSpentUGX: isGlobalMarket ? 2150 : 2150000,
-        creditBalanceUGX: isGlobalMarket ? 450 : 450000,
+        totalSpentUGX: demoAmt(2150, 2150000),
+        creditBalanceUGX: demoAmt(450, 450000),
         lastVisitAt: DateTime.now().subtract(const Duration(days: 2)),
       ),
     ]);
@@ -4576,9 +4483,7 @@ class TmgStore extends ChangeNotifier {
         category: 'Salaries',
         description: 'Payroll ($cleanMonth): $cleanWorker',
         amountUGX: slip.netPayUGX,
-        paymentMethod: isGlobalMarket
-            ? 'Bank Transfer / Card'
-            : 'MTN MoMo / Cash',
+        paymentMethod: '${activeCountry.paymentRails.first} / Cash',
         recordedBy: actor,
       );
     } else {
@@ -5232,9 +5137,7 @@ class TmgStore extends ChangeNotifier {
           tenantName: unit.tenantName.isEmpty ? 'Tenant' : unit.tenantName,
           periodLabel: periodLabel.trim(),
           amountUGX: amountUGX,
-          paymentMethod:
-              paymentMethod ??
-              (isGlobalMarket ? 'Card / Bank Transfer' : 'MTN MoMo'),
+          paymentMethod: paymentMethod ?? activeCountry.paymentRails.first,
         ),
       );
       AuditLogService.record(
@@ -6704,9 +6607,9 @@ class TmgStore extends ChangeNotifier {
   BusinessModel _businessFromMap(Map<String, dynamic> map) =>
       BusinessModel.fromJson(
         map,
-        fallbackCurrency: isGlobalMarket ? 'USD' : 'UGX',
-        fallbackCountry: isGlobalMarket ? 'US' : 'UG',
-        fallbackDial: isGlobalMarket ? '+1' : '+256',
+        fallbackCurrency: defaultAdminCurrencyCode,
+        fallbackCountry: activeCountry.iso,
+        fallbackDial: activeCountry.dialCode,
       );
   Map<String, dynamic> _businessToMap(BusinessModel b) => b.toJson();
 
@@ -7518,6 +7421,8 @@ class TmgStore extends ChangeNotifier {
           );
       }
     }
+    // Purge the legacy seeded Master Demo business from normal accounts.
+    businesses.removeWhere((b) => b.id == 'biz_001');
     final savedActiveId = _box!.get('active_business_id');
     if (savedActiveId is String &&
         businesses.any((b) => b.id == savedActiveId)) {
@@ -7629,6 +7534,20 @@ class TmgStore extends ChangeNotifier {
           }),
         );
     }
+    allRecords.removeWhere(
+      (r) =>
+          r.businessId == 'biz_001' &&
+          const {'rec_1', 'rec_2', 'rec_3'}.contains(r.id),
+    );
+    allCatalogItems.removeWhere(
+      (i) =>
+          i.businessId == 'biz_001' &&
+          const {'itm_1', 'itm_2', 'itm_3'}.contains(i.id),
+    );
+    allMessages.removeWhere(
+      (m) =>
+          m.businessId == 'biz_001' && const {'m1', 'm2', 'm3'}.contains(m.id),
+    );
     final savedReceipts = _box!.get('receipts_json');
     if (savedReceipts is String) {
       final list = jsonDecode(savedReceipts) as List;
@@ -7819,6 +7738,8 @@ class TmgStore extends ChangeNotifier {
           s['defaultAdminCurrencyCode'] as String? ?? defaultAdminCurrencyCode;
       defaultAdminCountryCode =
           s['defaultAdminCountryCode'] as String? ?? defaultAdminCountryCode;
+      platformLocaleChosen =
+          s['platformLocaleChosen'] as bool? ?? platformLocaleChosen;
       catalogIsGridView = s['catalogIsGridView'] as bool? ?? catalogIsGridView;
       creditApprovalLimit =
           (s['creditApprovalLimit'] as num?)?.toDouble() ?? creditApprovalLimit;
@@ -8403,6 +8324,7 @@ class TmgStore extends ChangeNotifier {
             'dismissedAdForBusinessIds': dismissedAdForBusinessIds.toList(),
             'defaultAdminCurrencyCode': defaultAdminCurrencyCode,
             'defaultAdminCountryCode': defaultAdminCountryCode,
+            'platformLocaleChosen': platformLocaleChosen,
             'catalogIsGridView': catalogIsGridView,
             'creditApprovalLimit': creditApprovalLimit,
             'shiftVarianceTolerance': shiftVarianceTolerance,
@@ -9401,7 +9323,6 @@ class TmgStore extends ChangeNotifier {
 
   String? addCatalogItem(CatalogItemModel item) {
     guardBusinessOnly('Inventory & Product Catalog');
-    assertValidLiveTenantId(item.businessId, operation: 'addCatalogItem');
     final cleanBarcode = (item.barcode ?? '').trim();
     if (cleanBarcode.isNotEmpty) {
       final dup = allCatalogItems.where(
@@ -9415,9 +9336,7 @@ class TmgStore extends ChangeNotifier {
       }
     }
     if (catalogItems.length >= activeBusiness.maxProductsAllowed) {
-      return isGlobalMarket
-          ? 'Free Plan allows up to 100 products. Upgrade to Starter Plan (USD 9/mo) for unlimited products!'
-          : 'Free Plan allows up to 100 products. Upgrade to Starter Plan (20,000 UGX/mo) for unlimited products!';
+      return 'Free Plan allows up to 100 products. Upgrade to Starter Plan (${CurrencyService.format(CurrencyService.planFeeForCurrency('starter', defaultAdminCurrencyCode), defaultAdminCurrencyCode)}/mo) for unlimited products!';
     }
     final cleanImg = ProductPhotoHelper.sanitizeImageSource(item.imageUrl);
     final scopedItem = CatalogItemModel(
@@ -9482,7 +9401,7 @@ class TmgStore extends ChangeNotifier {
     final resolvedCurr =
         (currencyCode != null && currencyCode.trim().isNotEmpty)
         ? currencyCode.trim().toUpperCase()
-        : (isGlobalMarket ? 'USD' : 'UGX');
+        : (defaultAdminCurrencyCode);
     final resolvedCountry =
         (countryCode != null && countryCode.trim().isNotEmpty)
         ? countryCode.trim().toUpperCase()
@@ -11690,8 +11609,7 @@ class TmgStore extends ChangeNotifier {
                 ? winner.payoutAccount
                 : local.payoutAccount,
             nationalIdRef: winner.nationalIdRef ?? local.nationalIdRef,
-            licenseOrRegRef:
-                winner.licenseOrRegRef ?? local.licenseOrRegRef,
+            licenseOrRegRef: winner.licenseOrRegRef ?? local.licenseOrRegRef,
             availability: local.availability.isOnline
                 ? local.availability
                 : winner.availability,

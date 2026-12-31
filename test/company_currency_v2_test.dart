@@ -13,6 +13,7 @@ void main() {
 
   test('CompanySettings & CurrencyService act as single source of truth across all branches', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
 
     await store.updateCompanyCurrency('QAR');
     expect(store.companySettings.currencyCode, 'QAR');

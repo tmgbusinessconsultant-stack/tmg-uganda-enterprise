@@ -1,7 +1,3 @@
-import 'dart:ui' as ui;
-
-import '../config/market_config.dart';
-
 class CountryDialInfo {
   final String isoCode;
   final String name;
@@ -53,6 +49,11 @@ class CountryDialInfo {
 }
 
 class CountryDialService {
+  /// All countries in strict A-Z order for pickers/dropdowns.
+  static List<CountryDialInfo> get sortedCountries =>
+      [...countries]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
   static const List<CountryDialInfo> countries = [
     // Priority & Tested Markets (Exact rules preserved)
     CountryDialInfo(
@@ -1727,16 +1728,6 @@ class CountryDialService {
     );
   }
 
-  static CountryDialInfo fromMarket(
-    TmgMarket market, {
-    String? preferredCurrency,
-  }) {
-    if (preferredCurrency != null && preferredCurrency.trim().isNotEmpty) {
-      return byCurrency(preferredCurrency);
-    }
-    return market == TmgMarket.uganda ? byIso('UG') : byIso('US');
-  }
-
   static CountryDialInfo byIso(String isoCode) {
     final clean = isoCode.trim().toUpperCase();
     return countries.firstWhere(
@@ -1778,23 +1769,6 @@ class CountryDialService {
       (c) => c.currencyCode == clean,
       orElse: () => countries.first,
     );
-  }
-
-  static CountryDialInfo detectDefaultCountry(MarketConfig market) {
-    final deviceIso = (ui.PlatformDispatcher.instance.locale.countryCode ?? '')
-        .toUpperCase();
-    if (deviceIso.isNotEmpty) {
-      final matched = countries.where((c) => c.isoCode == deviceIso);
-      if (matched.isNotEmpty) {
-        if (market.isUganda && deviceIso == 'UG') return matched.first;
-        if (market.isGlobal && deviceIso != 'UG') return matched.first;
-      }
-    }
-    final tz = DateTime.now().timeZoneName.toUpperCase();
-    if (tz.contains('QATAR') || tz.contains('AST')) return byIso('QA');
-    if (tz.contains('EAT') || tz.contains('KAMPALA')) return byIso('UG');
-    if (tz.contains('DUBAI') || tz.contains('GST')) return byIso('AE');
-    return market.isGlobal ? byIso('QA') : byIso('UG');
   }
 
   static String formatFullPhone(String dialCode, String rawLocal) {

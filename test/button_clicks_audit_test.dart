@@ -27,7 +27,7 @@ void main() {
     await tester.tap(find.text('Sign In').first);
     await tester.pumpAndSettle();
     expect(find.byType(TmgAppLockEntryScreen), findsOneWidget);
-    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Business Owner (BOSS)'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
     await tester.pumpAndSettle();
@@ -35,7 +35,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cashier POS'), findsOneWidget);
 
-    await tester.tap(find.text('Create Workspace'));
+    await tester.tap(find.text('Create Account'));
     await tester.pumpAndSettle();
     expect(find.text('Starter'), findsOneWidget);
 

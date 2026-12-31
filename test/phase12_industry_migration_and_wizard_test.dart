@@ -14,6 +14,7 @@ void main() {
     'Phase 12 Gate 1: Industry Migration Dialog blocks on Cancel and migrates + audits on Approve',
     (tester) async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.registerNewClient(
         bossName: 'Doha Retail Hub',
         phone: '+97470454450',
@@ -98,6 +99,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
@@ -173,6 +175,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       final branchId = store.activeBusiness.branches.first.id;
       await tester.pumpWidget(
         MaterialApp(

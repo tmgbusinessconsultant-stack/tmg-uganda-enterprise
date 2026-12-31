@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/country_phone_field.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/partners/partner_job.dart';
@@ -104,14 +105,7 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                 },
               ),
               const SizedBox(height: 10),
-              TextField(
-                controller: accountCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Payout Phone / Account / IBAN',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
+              TextField(controller: accountCtrl, decoration: const InputDecoration(labelText: 'Payout Phone / Account / IBAN', border: OutlineInputBorder())),
             ],
           ),
           actions: [

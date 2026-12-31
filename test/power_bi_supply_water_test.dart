@@ -14,6 +14,7 @@ void main() {
 
   testWidgets('PowerBiSuite renders 8th Supply & Water BI tab with live Delivery & Water metrics', (tester) async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.seedWaterDemoSample(forceRefresh: true);
 
     await tester.pumpWidget(

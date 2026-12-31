@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/tmg_pin_field.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -360,15 +361,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: passCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Create Cloud Password (min 6 chars) *',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
+                TmgPinField(controller: passCtrl, label: 'Create Cloud Password (min 6 chars) *', digitsOnly: false),
                 if (statusMsg != null) ...[
                   const SizedBox(height: 10),
                   Text(
@@ -466,15 +459,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
                   style: TextStyle(fontSize: 13, color: TmgColors.textPrimary),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: currentPassCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Current Cloud Password *',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
+                TmgPinField(controller: currentPassCtrl, label: 'Current Cloud Password *', digitsOnly: false),
                 const SizedBox(height: 10),
                 TextField(
                   controller: newEmailCtrl,

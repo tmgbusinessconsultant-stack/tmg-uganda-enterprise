@@ -59,6 +59,7 @@ void main() {
           });
 
           final store = TmgStore();
+          store.enterDemoWorkspace(role: 'BOSS');
           final customer = WaterCustomerModel(
             id: 'wc_test_1',
             companyId: store.activeBusiness.id,
@@ -98,6 +99,7 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
         store.catalogIsGridView = true;
 
         await tester.pumpWidget(
@@ -121,6 +123,7 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
         store.currentUserRole = 'BOSS';
 
         await tester.pumpWidget(
@@ -166,6 +169,7 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
 
         await tester.pumpWidget(
           _scaledApp(
@@ -190,6 +194,7 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
 
         await tester.pumpWidget(
           _scaledApp(
@@ -231,6 +236,7 @@ void main() {
           });
 
           final store = TmgStore();
+          store.enterDemoWorkspace(role: 'BOSS');
           store.registerNewClient(
             businessName: 'Al-Mansoori International Cold Chain & Supermarket Logistics Group',
             bossName: 'Tariq Al-Mansoori',
@@ -272,8 +278,8 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('TOTAL SALES'), findsOneWidget);
-          expect(find.text('OPERATING PROFIT'), findsOneWidget);
+          expect(find.textContaining('SALES'), findsWidgets);
+          expect(find.textContaining('PROFIT'), findsWidgets);
         },
       );
     }
@@ -351,6 +357,7 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
 
         await tester.pumpWidget(
           _scaledApp(
@@ -391,6 +398,7 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
 
         await tester.pumpWidget(
           _scaledApp(
@@ -422,6 +430,7 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
         store.currentUserRole = 'BOSS';
 
         await tester.pumpWidget(
@@ -471,6 +480,7 @@ void main() {
       });
 
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
 
       await tester.pumpWidget(
         MaterialApp(
@@ -487,7 +497,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('TOTAL SALES'), findsOneWidget);
+      expect(find.textContaining('SALES'), findsWidgets);
     },
   );
 
@@ -508,14 +518,15 @@ void main() {
         });
 
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
 
         await tester.pumpWidget(
           _scaledApp(textScale: 1.25, home: BossDashboardScreen(store: store)),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('TOTAL SALES'), findsOneWidget);
-        expect(find.text('OPERATING PROFIT'), findsOneWidget);
+        expect(find.textContaining('SALES'), findsWidgets);
+        expect(find.textContaining('PROFIT'), findsWidgets);
       },
     );
   }

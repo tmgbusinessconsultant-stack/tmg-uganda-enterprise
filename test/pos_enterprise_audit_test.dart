@@ -18,6 +18,7 @@ void main() {
 
   TmgStore createSeededStore() {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     final biz = store.activeBusiness;
     final branch = biz.branches.first;
     final w0 = branch.workers.first;

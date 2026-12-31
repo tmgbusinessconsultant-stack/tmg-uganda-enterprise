@@ -15,6 +15,7 @@ void main() {
   group('Phase W1: Water Customer Registration, Meter Uniqueness & Company Isolation', () {
     test('1. Registers Water Customer, validates required fields, blocks duplicate Meter', () {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       final branch = store.activeBusiness.branches.first;
       final zones = store.waterZonesForActiveCompany();
       expect(zones.isNotEmpty, isTrue);
@@ -33,6 +34,7 @@ void main() {
 
     test('2. Strict Company Isolation: Company A customers never visible to Company B', () {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       final bizA = store.activeBusiness;
       final branchA = bizA.branches.first;
       expect(store.registerWaterCustomer(branchId: branchA.id, fullName: 'Kampala Water Client', phone: '+256772555666', meterNumber: 'MTR-UG-900'), isNull);

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/tmg_pin_field.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/developer/developer_identity_model.dart';
@@ -325,16 +326,7 @@ class _DeveloperAuthGateState extends State<DeveloperAuthGate> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          TextField(
-                            key: const Key('dev_auth_password_input'),
-                            controller: _passwordCtrl,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Password',
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                          ),
+                          TmgPinField(key: const Key('dev_auth_password_input'), controller: _passwordCtrl, label: 'Password', digitsOnly: false),
                           if (_isRegisterMode) ...[
                             const SizedBox(height: 10),
                             TextField(

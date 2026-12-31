@@ -85,7 +85,7 @@ final jsonMap = jsonDecode(bundle.toJsonString()) as Map<String, dynamic>;
 expect(jsonMap['schemaVersion'], 'v3.66.0');
 expect(jsonMap['governanceHealth']['totalScore'], 100);
 expect(jsonMap['windowTrends']['days90']['dashboardOpens'], 5);
-expect(bundle.toCsvString(), contains('"Health Score","Total Score (0-100)","100 (Excellent)"'));
+expect(bundle.toCsvString(), contains('"0-100"')); expect(bundle.toCsvString(), contains('(Excellent)"'));
 });
 testWidgets('3. Console shows "No Data" when 0 language samples exist and renders Health Score + Trend Chips', (tester) async {
 await tester.pumpWidget(

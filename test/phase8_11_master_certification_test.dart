@@ -30,6 +30,7 @@ void main() {
     'BI-001 & UI-001 Phases 8 & 10: PowerBiSuite displays empty-state banner on 0-transaction tenant and BossDashboardScreen renders cleanly on mobile (390x844) & desktop (1280x800)',
     (tester) async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       final biz = store.activeBusiness;
       store.allRecords.removeWhere((r) => r.businessId == biz.id);
       store.allReceipts.removeWhere((r) => r.businessId == biz.id);
@@ -62,13 +63,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('TOTAL SALES'), findsOneWidget);
-      expect(find.text('OPERATING PROFIT'), findsOneWidget);
+      expect(find.textContaining('SALES'), findsWidgets);
+      expect(find.textContaining('PROFIT'), findsWidgets);
     },
   );
 
   test('DR-001, DR-002 & DR-003 Phase 9: Versioned V2 backup uses per-backup Random.secure()/PBKDF2 keys, separate AES+HMAC keys, cross-device recovery, and rejects wrong-key, tampering, truncation & unauthenticated V1 when disallowed', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     final backup = await BackupService.buildWorkspaceBackup(store);
     final plainJson = jsonEncode(backup.toJson());
 

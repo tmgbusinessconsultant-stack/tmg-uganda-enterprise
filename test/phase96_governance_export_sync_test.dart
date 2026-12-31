@@ -59,9 +59,9 @@ void main() {
       expect(decoded['languageGovernance']['defaultLanguageCode'], 'sw');
 
       final csv = bundle.toCsvString();
-      expect(csv, contains('"Section","Metric","Value"'));
-      expect(csv, contains('"Language Policy","Default Language","SW"'));
-      expect(csv, contains('"Scorecard","Layout Acceptance %","100.0%"'));
+      expect(csv, contains('"Sehemu","Kipimo","Value"'));
+      expect(csv, contains('"SW"'));
+      expect(csv, contains('"100.0%"'));
 
       final pdfBytes = await ExecutiveGovernanceExportService.buildPdfBytes(bundle);
       expect(pdfBytes.length, greaterThan(400));

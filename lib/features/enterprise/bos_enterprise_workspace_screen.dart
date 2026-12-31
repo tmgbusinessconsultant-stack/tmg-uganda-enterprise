@@ -1,5 +1,6 @@
 // F3 family: docs/families/F3.md
 import 'package:flutter/material.dart';
+import '../../widgets/country_phone_field.dart';
 
 import '../../core/constants/bos_architecture.dart';
 import '../../core/theme/app_theme.dart';
@@ -209,7 +210,7 @@ class _BosEnterpriseWorkspaceScreenState
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${r.id} â€¢ ${r.supplierName}',
+                        '${r.id} • ${r.supplierName}',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -225,7 +226,7 @@ class _BosEnterpriseWorkspaceScreenState
                     ],
                   ),
                   Text(
-                    'Total: ${widget.store.formatMoney(r.totalAmount)} â€¢ ${r.items.length} item(s)${r.linkedOrderId != null ? " â€¢ PO: ${r.linkedOrderId}" : ""}',
+                    'Total: ${widget.store.formatMoney(r.totalAmount)} • ${r.items.length} item(s)${r.linkedOrderId != null ? " • PO: ${r.linkedOrderId}" : ""}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: TmgColors.textPrimary,
@@ -372,14 +373,14 @@ class _BosEnterpriseWorkspaceScreenState
                 : null,
             child: ListTile(
               title: Text(
-                '${a.assetCode} â€¢ ${a.name}',
+                '${a.assetCode} • ${a.name}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
               subtitle: Text(
-                '${a.category.name} â€¢ Status: ${a.status.name} â€¢ Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
+                '${a.category.name} • Status: ${a.status.name} • Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: TextButton(
@@ -420,14 +421,14 @@ class _BosEnterpriseWorkspaceScreenState
               child: ListTile(
                 dense: true,
                 title: Text(
-                  '${t.id} â€¢ ${t.assetName} (${t.priority})',
+                  '${t.id} • ${t.assetName} (${t.priority})',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
                 ),
                 subtitle: Text(
-                  '${t.issueDescription} â€¢ Status: ${t.status.name}',
+                  '${t.issueDescription} • Status: ${t.status.name}',
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: t.status == MaintenanceTicketStatus.completed
@@ -468,7 +469,7 @@ class _BosEnterpriseWorkspaceScreenState
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'CRM PIPELINE â€¢ CONVERSION: ${conv.toStringAsFixed(0)}%',
+              'CRM PIPELINE • CONVERSION: ${conv.toStringAsFixed(0)}%',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -606,14 +607,14 @@ class _BosEnterpriseWorkspaceScreenState
           (a) => Card(
             child: ListTile(
               title: Text(
-                '${a.id} â€¢ ${a.title}',
+                '${a.id} • ${a.title}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
               subtitle: Text(
-                '${a.domain.name} â€¢ ${widget.store.formatMoney(a.amount)} â€¢ Status: ${a.status.name.toUpperCase()}',
+                '${a.domain.name} • ${widget.store.formatMoney(a.amount)} • Status: ${a.status.name.toUpperCase()}',
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: a.status == ApprovalDecisionStatus.pending
@@ -810,11 +811,7 @@ class _BosEnterpriseWorkspaceScreenState
               ),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Phone *'),
-            ),
+            CountryPhoneField(controller: phoneCtrl, labelText: 'Phone *'),
             const SizedBox(height: 8),
             TextField(
               controller: valCtrl,

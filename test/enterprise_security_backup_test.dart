@@ -55,6 +55,7 @@ void main() {
 
     test('3. EncryptedBackupService + SHA-256 detects tampering and restores workspace cleanly', () async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.clearWorkspace();
       store.currentUserRole = 'BOSS';
       store.loggedInUserName = store.activeBusiness.bossName;

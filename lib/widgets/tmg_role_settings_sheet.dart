@@ -16,6 +16,7 @@ import '../core/theme/app_theme.dart';
 import '../services/offline/tmg_store.dart';
 
 import 'tmg_messenger.dart';
+import 'tmg_legal_sheet.dart';
 
 class TmgRoleSettingsSheet extends StatefulWidget {
   final TmgStore store;
@@ -1193,6 +1194,24 @@ class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            const Divider(),
+            ListTile(
+              leading: const Icon(
+                Icons.info_outline,
+                color: TmgColors.primaryNavy,
+              ),
+              title: const Text(
+                'About & Legal',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                '${TmgBrand.appName} v${AppReleaseConfig.versionLabel}\n${TmgBrand.companyName} - ${TmgBrand.domain}',
+              ),
+              isThreeLine: true,
+            ),
+            const TmgLegalLinks(),
+            const SizedBox(height: 8),
           ],
         ),
       ),

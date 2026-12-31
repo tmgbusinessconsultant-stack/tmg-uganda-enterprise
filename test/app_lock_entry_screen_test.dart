@@ -5,9 +5,9 @@ import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/features/authentication/app_lock_entry_screen.dart';
+import 'package:tmg_app/features/authentication/presentation/tmg_premium_login_widgets.dart';
 import 'package:tmg_app/models/business_model.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
-import 'package:tmg_app/widgets/tmg_brand_logo.dart';
 
 void main() {
   setUpAll(() async {
@@ -21,6 +21,7 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       await tester.pumpWidget(
         MaterialApp(
           home: TmgAppLockEntryScreen(
@@ -31,10 +32,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('One System. Two Worlds.'), findsNothing);
-      expect(find.text('Sign In'), findsOneWidget);
-      expect(find.text('Create Workspace'), findsOneWidget);
-      expect(find.byKey(const Key('login_account_type_dropdown')), findsOneWidget);
-      expect(find.text('Owner'), findsOneWidget);
+      expect(find.text('Sign In'), findsNWidgets(2));
+      expect(find.text('Create Account'), findsOneWidget);
+      expect(
+        find.byKey(const Key('login_account_type_dropdown')),
+        findsOneWidget,
+      );
+      expect(find.text('Business Owner (BOSS)'), findsOneWidget);
       expect(find.text('Super Admin'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.binding.setSurfaceSize(null);
@@ -46,6 +50,7 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       await tester.pumpWidget(
         MaterialApp(
           home: TmgAppLockEntryScreen(
@@ -70,6 +75,7 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       await tester.pumpWidget(
         MaterialApp(
           home: TmgAppLockEntryScreen(
@@ -79,7 +85,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Create Workspace'));
+      await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Starter'));
       await tester.pumpAndSettle();
@@ -128,6 +134,7 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.adminMasterPin = '994821';
       store.currentUserRole = null;
       await tester.pumpWidget(
@@ -149,7 +156,9 @@ void main() {
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), biz.phone);
       await tester.enterText(fields.at(1), '5913');
-      await tester.tap(find.text('SIGN IN TO EXECUTIVE DASHBOARD'));
+      await tester.ensureVisible(find.text('Sign In').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign In').last);
       await tester.pumpAndSettle();
       expect(store.currentUserRole, 'BOSS');
       await tester.binding.setSurfaceSize(null);
@@ -161,6 +170,7 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.adminMasterPin = '994821';
       store.currentUserRole = null;
       final biz = store.activeBusiness;
@@ -187,7 +197,9 @@ void main() {
       await tester.tap(find.text('Cashier POS').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, workerPin);
-      await tester.tap(find.text('SIGN IN TO EXECUTIVE DASHBOARD'));
+      await tester.ensureVisible(find.text('Sign In').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign In').last);
       await tester.pumpAndSettle();
       expect(store.currentUserRole, 'WORKER');
       await tester.binding.setSurfaceSize(null);
@@ -195,10 +207,11 @@ void main() {
   );
 
   testWidgets(
-    '6. Super Admin hidden behind logo long-press and unlocks ADMIN role without lockout',
+    '6. Super Admin hidden behind header long-press and unlocks ADMIN role without lockout',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.adminMasterPin = '994821';
       store.currentUserRole = null;
       await tester.pumpWidget(
@@ -211,14 +224,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Super Admin'), findsNothing);
-      await tester.longPress(find.byType(TmgBrandLogo));
+      await tester.longPress(find.byType(TmgAuthHeader));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Super Admin').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, store.adminMasterPin);
-      await tester.tap(find.text('SIGN IN TO EXECUTIVE DASHBOARD'));
+      await tester.ensureVisible(find.text('Sign In').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign In').last);
       await tester.pumpAndSettle();
       expect(store.currentUserRole, 'ADMIN');
       await tester.binding.setSurfaceSize(null);
@@ -230,6 +245,7 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.adminMasterPin = '994821';
     store.currentUserRole = null;
     await tester.pumpWidget(
@@ -240,6 +256,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Get Help'));
+    await tester.tap(find.text('Get Help'));
     await tester.pumpAndSettle();
     final demoBtn = find.text('Try Guest Demo Sandbox (No Real Data)');
     await tester.ensureVisible(demoBtn);
@@ -254,6 +273,7 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(412, 915));
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.businesses.clear();
       await tester.pumpWidget(
         MaterialApp(

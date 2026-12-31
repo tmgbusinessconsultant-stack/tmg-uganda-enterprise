@@ -11,6 +11,7 @@ Hive.init(dir.path);
 });
 test('Phase W5: Meter QR Scan lookup, Express Submit & Auto-Bill, Spike Anomaly Guard & QR Sticker PDF', () async {
 final store = TmgStore();
+store.enterDemoWorkspace(role: 'BOSS');
 final branch = store.activeBusiness.branches.first;
 expect(
 store.registerWaterCustomer(

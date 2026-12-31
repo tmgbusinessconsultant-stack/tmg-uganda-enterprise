@@ -28,6 +28,7 @@ void main() {
   group('Phase 4 AI Security Gateway & Zero Client Secret Suite', () {
     test('Client never stores or syncs provider geminiApiKey in TmgStore or FirebaseSyncService', () async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.updateGeminiApiKey('AIzaSy_SECRET_SHOULD_BE_PURGED');
       expect(store.geminiApiKey, isEmpty);
 
@@ -38,6 +39,7 @@ void main() {
 
     test('TmgLiveAiService falls back cleanly offline when no authenticated cloud session exists', () async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       TmgAiGatewayClient.idTokenProviderOverride = () async => null;
 
       final reply = await TmgLiveAiService.askCoPilot(

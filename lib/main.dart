@@ -44,8 +44,12 @@ import 'models/ai_history_item.dart';
 
 import 'package:flutter/material.dart';
 
+import 'config/app_release_config.dart';
+
 import 'firebase_options.dart';
 import 'core/config/market_config.dart';
+import 'core/config/country_profile.dart';
+import 'core/config/device_context.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/tmg_breakpoints.dart';
 import 'services/firebase/firebase_auth_guard.dart';
@@ -77,6 +81,7 @@ Future<void> _tmgFirebaseMessagingBackgroundHandler(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppReleaseConfig.init();
   MediaKit.ensureInitialized();
   AppTelemetryService.installGlobalHandlers();
   TmgAiGatewayClient.policyEvaluatorOverride =
@@ -109,6 +114,20 @@ Future<void> main() async {
     ),
   );
   await store.initOfflineStorage();
+  // Country is detected, not chosen from a Uganda/Global toggle. An explicit
+  // web route wins; otherwise timezone/locale decides, once.
+  final detected = DeviceDetector.detect();
+  final routeMarket = MarketConfig.initialWebMarket;
+  if (routeMarket == TmgMarket.uganda) {
+    store.seedDetectedLocale(CountryRegistry.byIso('UG'), lock: true);
+  } else if (routeMarket == TmgMarket.global && detected.country.iso == 'UG') {
+    store.seedDetectedLocale(CountryRegistry.byIso('US'), lock: true);
+  } else {
+    store.seedDetectedLocale(
+      detected.country,
+      lock: detected.source != 'fallback',
+    );
+  }
   final platform = TmgPlatformV2Service.instance;
   await platform.ensureHydrated();
   unawaited(platform.syncPlansFromCloud());
@@ -136,9 +155,6 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
   late final Listenable _appState = Listenable.merge([_store, _platform]);
   int _selectedIndex = 0;
   final TmgMarket? _selectedMarket = MarketConfig.initialWebMarket;
-  late final TmgMarket _detectedMarket =
-      MarketConfig.initialWebMarket ??
-      MarketConfig.detectMarketFromDeviceLocale();
   String? _activeEcosystemSection = MarketConfig.initialWebSection;
   @override
   Widget build(BuildContext context) {
@@ -150,9 +166,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             v2.isPersonalWorkspace ||
             (_store.currentUserRole != null && _store.isPersonalWorkspace);
         final role = _store.currentUserRole;
-        final activeCfg = MarketConfig.forMarket(
-          _selectedMarket ?? _detectedMarket,
-        );
+        final activeCfg = _store.marketConfig;
         return MaterialApp(
           title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
           debugShowCheckedModeBanner: false,
@@ -664,9 +678,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     final marketTab = P3MarketplaceGrowthTab(
       store: _store,
       user: TmgUserContext.fromStore(_store),
-      market: _store.isGlobalMarket
-          ? MarketConfig.globalConfig
-          : MarketConfig.ugandaConfig,
+      market: _store.marketConfig,
       onDocumentCloned: () {},
     );
     final pages = isWorker
@@ -803,7 +815,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         ? 'POS TERMINAL \u2022 ${_store.loggedInUserName.toUpperCase()}'
         : isAccountant
         ? 'FINANCE & LEDGER'
-        : (_store.isGlobalMarket ? 'TMG GLOBAL ENTERPRISE' : 'TMG ENTERPRISE');
+        : 'TMG ${_store.activeCountry.name.toUpperCase()} ENTERPRISE';
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactToolbar = screenWidth < TmgBreakpoints.expanded;
     final minimalToolbar = screenWidth < TmgBreakpoints.medium;
@@ -814,9 +826,7 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
         ? 'POS'
         : isAccountant
         ? 'FINANCE'
-        : _store.isGlobalMarket
-        ? 'TMG GLOBAL'
-        : 'TMG ENTERPRISE';
+        : 'TMG ${_store.activeCountry.iso}';
     final paymentStatus = _store.activeBusiness.paymentStatusBadge;
 
     Future<void> syncWorkspace() async {

@@ -1,6 +1,7 @@
 // F9 family: docs/families/F9.md
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/country_phone_field.dart';
 
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
@@ -630,15 +631,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: 'Patient Phone (...)',
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
+            CountryPhoneField(controller: phoneCtrl, labelText: 'Patient Phone (...)'),
             const SizedBox(height: 8),
             TextField(
               controller: medsCtrl,
@@ -753,15 +746,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: 'Guardian Phone (...)',
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
+            CountryPhoneField(controller: phoneCtrl, labelText: 'Guardian Phone (...)'),
             const SizedBox(height: 8),
             TextField(
               controller: billCtrl,

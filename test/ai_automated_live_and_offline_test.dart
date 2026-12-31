@@ -16,6 +16,7 @@ void main() {
 
   test('1. Offline AI Coach answers all 12 BusinessTypes accurately for BOSS & WORKER', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.geminiApiKey = '';
 
     for (final sector in BusinessType.values) {
@@ -52,6 +53,7 @@ void main() {
 
   test('2. Strict RBAC Data Isolation across WORKER, SUPERVISOR, SUPPLIER & ADMIN', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.geminiApiKey = '';
 
     // WORKER cannot see net profit or COGS
@@ -92,6 +94,7 @@ void main() {
 
   test('3. Invalid API Key gracefully falls back to Offline Sector Coach with diagnostic note', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.currentUserRole = 'BOSS';
     store.geminiApiKey = 'AIzaSy_INVALID_TEST_KEY_00000';
 
@@ -113,6 +116,7 @@ void main() {
     }
 
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.currentUserRole = 'BOSS';
     store.geminiApiKey = liveKey;
 
