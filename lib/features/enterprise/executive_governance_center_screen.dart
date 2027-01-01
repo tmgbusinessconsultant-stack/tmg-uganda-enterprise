@@ -10,6 +10,7 @@ import '../ai_center/domain/document_permissions.dart';
 import '../dashboard/widgets/boss_language_and_scorecard_console.dart';
 import '../dashboard/widgets/commercial_marketplace_card.dart';
 import '../dashboard/widgets/customer_success_adoption_card.dart';
+import '../dashboard/widgets/enterprise_account_treasury_card.dart';
 import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
 import '../dashboard/widgets/enterprise_api_integration_hub_card.dart';
 import '../dashboard/widgets/enterprise_architecture_console_card.dart';
@@ -279,6 +280,12 @@ class _ExecutiveGovernanceCenterScreenState
                           subtitle: 'Ledger, statutory tax, procurement, HR & controlled documents',
                         ),
                         const fl.SizedBox(height: 8),
+                        EnterpriseAccountTreasuryCard(
+                          tenantId: biz.id,
+                          accountId: 'EA-${biz.id}',
+                          currencyCode: widget.store.currencyCode,
+                        ),
+                        const fl.SizedBox(height: 12),
                         EnterpriseAccountingLedgerCard(
                           businessId: biz.id,
                           bossName: biz.bossName,
