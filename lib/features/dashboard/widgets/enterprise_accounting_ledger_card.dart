@@ -12,11 +12,15 @@ class EnterpriseAccountingLedgerCard extends StatefulWidget {
   final String businessId;
   final String bossName;
   final String currencyCode;
+  final bool isDemo;
+  final bool canManageAccounting;
   const EnterpriseAccountingLedgerCard({
     super.key,
     required this.businessId,
     required this.bossName,
     this.currencyCode = 'QAR',
+    this.isDemo = true,
+    this.canManageAccounting = true,
   });
   @override
   State<EnterpriseAccountingLedgerCard> createState() =>
@@ -253,65 +257,68 @@ class _EnterpriseAccountingLedgerCardState
             spacing: 8,
             runSpacing: 6,
             children: [
-              ElevatedButton.icon(
-                key: const ValueKey('post_sample_gl_sale_btn'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: TmgColors.brand,
-                  foregroundColor: TmgColors.onBrand,
+              if (widget.isDemo)
+                ElevatedButton.icon(
+                  key: const ValueKey('post_sample_gl_sale_btn'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.brand,
+                    foregroundColor: TmgColors.onBrand,
+                  ),
+                  onPressed: () async {
+                    final je =
+                        await EnterpriseAccountingEngine.postJournalEntry(
+                          businessId: widget.businessId,
+                          reference: 'POS-GL-${entries.length + 1}',
+                          description: 'Daily POS Cash Sales Summary',
+                          postedBy: widget.bossName,
+                          lines: const [
+                            JournalLine(
+                              accountCode: '1000',
+                              debit: 1500,
+                              memo: 'Cash receipts',
+                            ),
+                            JournalLine(
+                              accountCode: '4000',
+                              credit: 1500,
+                              memo: 'Retail sales revenue',
+                            ),
+                          ],
+                        );
+                    if (!mounted) return;
+                    setState(() {
+                      _statusBanner =
+                          'Posted balanced journal ${je.reference} (${widget.currencyCode} 1,500).';
+                    });
+                  },
+                  icon: const Icon(Icons.post_add, size: 16),
+                  label: const Text(
+                    'Post Balanced Sales Journal',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
-                onPressed: () async {
-                  final je = await EnterpriseAccountingEngine.postJournalEntry(
-                    businessId: widget.businessId,
-                    reference: 'POS-GL-${entries.length + 1}',
-                    description: 'Daily POS Cash Sales Summary',
-                    postedBy: widget.bossName,
-                    lines: const [
-                      JournalLine(
-                        accountCode: '1000',
-                        debit: 1500,
-                        memo: 'Cash receipts',
-                      ),
-                      JournalLine(
-                        accountCode: '4000',
-                        credit: 1500,
-                        memo: 'Retail sales revenue',
-                      ),
-                    ],
-                  );
-                  if (!mounted) return;
-                  setState(() {
-                    _statusBanner =
-                        'Posted balanced journal ${je.reference} (${widget.currencyCode} 1,500).';
-                  });
-                },
-                icon: const Icon(Icons.post_add, size: 16),
-                label: const Text(
-                  'Post Balanced Sales Journal',
-                  style: TextStyle(fontSize: 12),
+              if (widget.canManageAccounting)
+                OutlinedButton.icon(
+                  key: const ValueKey('close_fiscal_period_btn'),
+                  onPressed: () async {
+                    final closed =
+                        await EnterpriseAccountingEngine.closeFiscalPeriod(
+                          businessId: widget.businessId,
+                          fiscalLabel: 'FY2026',
+                          closedBy: widget.bossName,
+                        );
+                    if (!mounted) return;
+                    setState(() {
+                      _statusBanner = closed == null
+                          ? 'No open revenue/expense balances to close.'
+                          : 'Closed FY2026 to Retained Earnings (${closed.reference}).';
+                    });
+                  },
+                  icon: const Icon(Icons.lock_clock_outlined, size: 16),
+                  label: const Text(
+                    'Close Fiscal Period',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
-              ),
-              OutlinedButton.icon(
-                key: const ValueKey('close_fiscal_period_btn'),
-                onPressed: () async {
-                  final closed =
-                      await EnterpriseAccountingEngine.closeFiscalPeriod(
-                        businessId: widget.businessId,
-                        fiscalLabel: 'FY2026',
-                        closedBy: widget.bossName,
-                      );
-                  if (!mounted) return;
-                  setState(() {
-                    _statusBanner = closed == null
-                        ? 'No open revenue/expense balances to close.'
-                        : 'Closed FY2026 to Retained Earnings (${closed.reference}).';
-                  });
-                },
-                icon: const Icon(Icons.lock_clock_outlined, size: 16),
-                label: const Text(
-                  'Close Fiscal Period',
-                  style: TextStyle(fontSize: 12),
-                ),
-              ),
               OutlinedButton.icon(
                 key: const ValueKey('view_financial_statements_btn'),
                 onPressed: () {

@@ -1,4 +1,4 @@
-﻿// F7 family: docs/families/F7.md
+// F7 family: docs/families/F7.md
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart' as fl;
 
@@ -54,7 +54,12 @@ class ExecutiveGovernanceCenterScreen extends StatefulWidget {
 
 class _ExecutiveGovernanceCenterScreenState
     extends State<ExecutiveGovernanceCenterScreen> {
-  static const List<String> _sectionKeys = ['exec', 'finance', 'security', 'all'];
+  static const List<String> _sectionKeys = [
+    'exec',
+    'finance',
+    'security',
+    'all',
+  ];
 
   late String _section = _sectionKeys.contains(widget.initialSection)
       ? widget.initialSection
@@ -269,7 +274,8 @@ class _ExecutiveGovernanceCenterScreenState
                       ],
                       if (_section == 'all' || _section == 'finance') ...[
                         const TmgSectionHeader(
-                          title: 'Financial Performance, Workforce & Operations',
+                          title:
+                              'Financial Performance, Workforce & Operations',
                           subtitle: 'Ledger, statutory tax, procurement, HR & controlled documents',
                         ),
                         const fl.SizedBox(height: 8),
@@ -277,6 +283,10 @@ class _ExecutiveGovernanceCenterScreenState
                           businessId: biz.id,
                           bossName: biz.bossName,
                           currencyCode: widget.store.currencyCode,
+                          isDemo: biz.isDemo,
+                          canManageAccounting:
+                              widget.store.isOwnerRole ||
+                              widget.store.isSupervisorRole,
                         ),
                         const fl.SizedBox(height: 12),
                         StatutoryTaxReconciliationCard(
@@ -394,9 +404,7 @@ class _ExecutiveGovernanceCenterScreenState
                           bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseNotificationCenterCard(
-                          businessId: biz.id,
-                        ),
+                        EnterpriseNotificationCenterCard(businessId: biz.id),
                         const fl.SizedBox(height: 12),
                         EnterpriseSecurityMfaCard(
                           businessId: biz.id,

@@ -1,4 +1,4 @@
-﻿// F3 family: docs/families/F3.md
+// F3 family: docs/families/F3.md
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -44,7 +44,9 @@ class _RoleTailoredWorkspaceScreenState
   String get _resolvedCurrency {
     final explicit = (widget.currencyCode ?? '').trim().toUpperCase();
     if (explicit.isNotEmpty) return explicit;
-    final storeCurrency = (widget.store?.currencyCode ?? '').trim().toUpperCase();
+    final storeCurrency = (widget.store?.currencyCode ?? '')
+        .trim()
+        .toUpperCase();
     if (storeCurrency.isNotEmpty) return storeCurrency;
     return 'USD';
   }
@@ -59,7 +61,8 @@ class _RoleTailoredWorkspaceScreenState
     }
     final normalizedRole = widget.roleCode.trim().toUpperCase();
     return TmgUserContext(
-      userId: '${widget.businessId}_${normalizedRole}_${widget.actorName.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
+      userId:
+          '${widget.businessId}_${normalizedRole}_${widget.actorName.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
       userName: widget.actorName.trim().isEmpty
           ? 'Authenticated User'
           : widget.actorName.trim(),
@@ -85,8 +88,7 @@ class _RoleTailoredWorkspaceScreenState
           child: Padding(
             padding: EdgeInsets.all(TmgSpacing.lg),
             child: TmgErrorState(
-              message:
-                  'Access Denied: Actor tenant scope does not match the requested workspace.',
+              message: 'Access Denied: Actor tenant scope does not match the requested workspace.',
             ),
           ),
         ),
@@ -106,40 +108,43 @@ class _RoleTailoredWorkspaceScreenState
 
     final primaryRoleModule = switch (dest.destinationRoute) {
       RoleWorkspaceRoute.financialController => EnterpriseAccountingLedgerCard(
-          businessId: cleanBizId,
-          bossName: actor.userName,
-          currencyCode: currency,
-        ),
+        businessId: cleanBizId,
+        bossName: actor.userName,
+        currencyCode: currency,
+        isDemo: widget.store?.activeBusiness.isDemo ?? false,
+        canManageAccounting:
+            (widget.store?.isOwnerRole ?? false) ||
+            (widget.store?.isSupervisorRole ?? false),
+      ),
       RoleWorkspaceRoute.hrWorkforce => EnterpriseHrWorkforceCard(
-          businessId: cleanBizId,
-          bossName: actor.userName,
-        ),
+        businessId: cleanBizId,
+        bossName: actor.userName,
+      ),
       RoleWorkspaceRoute.procurementHub => EnterpriseProcurementGrnCard(
-          businessId: cleanBizId,
-          bossName: actor.userName,
-          currencyCode: currency,
-        ),
+        businessId: cleanBizId,
+        bossName: actor.userName,
+        currencyCode: currency,
+      ),
       RoleWorkspaceRoute.complianceGovernance ||
-      RoleWorkspaceRoute.auditorEvidence =>
-        Column(
-          children: [
-            EnterpriseDocumentCenterCard(
-              businessId: cleanBizId,
-              bossName: actor.userName,
-              currentUser: actor,
-              store: widget.store,
-            ),
-            const SizedBox(height: TmgSpacing.smd),
-            EnterpriseRetentionLegalHoldCard(
-              businessId: cleanBizId,
-              bossName: actor.userName,
-            ),
-          ],
-        ),
+      RoleWorkspaceRoute.auditorEvidence => Column(
+        children: [
+          EnterpriseDocumentCenterCard(
+            businessId: cleanBizId,
+            bossName: actor.userName,
+            currentUser: actor,
+            store: widget.store,
+          ),
+          const SizedBox(height: TmgSpacing.smd),
+          EnterpriseRetentionLegalHoldCard(
+            businessId: cleanBizId,
+            bossName: actor.userName,
+          ),
+        ],
+      ),
       _ => EnterpriseDrAndFieldOpsCard(
-          businessId: cleanBizId,
-          bossName: actor.userName,
-        ),
+        businessId: cleanBizId,
+        bossName: actor.userName,
+      ),
     };
 
     return TmgAdaptiveShell(
@@ -204,8 +209,8 @@ class _RoleTailoredWorkspaceScreenState
                     final cols = constraints.maxWidth >= 900
                         ? 3
                         : constraints.maxWidth >= 520
-                            ? 2
-                            : 1;
+                        ? 2
+                        : 1;
                     const gap = TmgSpacing.smd;
                     final cardW =
                         (constraints.maxWidth - (cols - 1) * gap) / cols;

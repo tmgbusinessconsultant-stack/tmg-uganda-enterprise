@@ -2325,12 +2325,61 @@ class TmgStore extends ChangeNotifier {
     );
     if (!ev.isDoubleEntryBalanced) return;
     allDomainEvents.insert(0, ev);
-    if (allDomainEvents.length > 500) {
-      allDomainEvents.removeRange(500, allDomainEvents.length);
-    }
+    retainDurableDomainEvents(allDomainEvents);
     pendingSyncCount++;
     await _saveToDisk();
     notifyListeners();
+  }
+
+  /// Phase 2 (P0-008): Never drop unsynchronized financial events when capping
+  /// in-memory synced history at 500 entries.
+  static void retainDurableDomainEvents(
+    List<DomainEvent> events, {
+    int maxSyncedHistory = 500,
+  }) {
+    final unsynced = events.where((e) => !e.syncedToCloud).toList();
+    final synced = events
+        .where((e) => e.syncedToCloud)
+        .take(maxSyncedHistory)
+        .toList();
+    events
+      ..clear()
+      ..addAll(unsynced)
+      ..addAll(synced);
+  }
+
+  /// Phase 2 (P0-007): Marks only explicitly acknowledged event IDs as synced.
+  static int applyAcknowledgedDomainEvents({
+    required List<DomainEvent> events,
+    required String businessId,
+    required Set<String> acknowledgedIds,
+  }) {
+    if (acknowledgedIds.isEmpty) return 0;
+    int updated = 0;
+    for (int i = 0; i < events.length; i++) {
+      final ev = events[i];
+      if (ev.businessId == businessId &&
+          !ev.syncedToCloud &&
+          acknowledgedIds.contains(ev.eventId)) {
+        events[i] = DomainEvent(
+          eventId: ev.eventId,
+          businessId: ev.businessId,
+          branchId: ev.branchId,
+          actorUid: ev.actorUid,
+          actorRole: ev.actorRole,
+          deviceId: ev.deviceId,
+          eventType: ev.eventType,
+          currencyCode: ev.currencyCode,
+          totalAmountMinor: ev.totalAmountMinor,
+          journalLines: ev.journalLines,
+          payload: ev.payload,
+          occurredAtUtc: ev.occurredAtUtc,
+          syncedToCloud: true,
+        );
+        updated++;
+      }
+    }
+    return updated;
   }
 
   final List<CartItemModel> cart = [];
@@ -7883,7 +7932,9 @@ class TmgStore extends ChangeNotifier {
           rawPrescriptions.map(
             (e) => PharmacyPrescriptionModel.fromMap(
               Map<String, dynamic>.from(e as Map),
-              fallbackBusinessId: activeBusinessId.trim().isNotEmpty ? activeBusinessId.trim() : null,
+              fallbackBusinessId: activeBusinessId.trim().isNotEmpty
+                  ? activeBusinessId.trim()
+                  : null,
               fallbackCurrencyCode: activeBusiness.currencyCode,
             ),
           ),
@@ -7897,7 +7948,9 @@ class TmgStore extends ChangeNotifier {
           rawSchoolStudents.map(
             (e) => SchoolStudentModel.fromMap(
               Map<String, dynamic>.from(e as Map),
-              fallbackBusinessId: activeBusinessId.trim().isNotEmpty ? activeBusinessId.trim() : null,
+              fallbackBusinessId: activeBusinessId.trim().isNotEmpty
+                  ? activeBusinessId.trim()
+                  : null,
               fallbackCurrencyCode: activeBusiness.currencyCode,
             ),
           ),
@@ -7911,7 +7964,9 @@ class TmgStore extends ChangeNotifier {
           rawRestaurantOrders.map(
             (e) => RestaurantOrderModel.fromMap(
               Map<String, dynamic>.from(e as Map),
-              fallbackBusinessId: activeBusinessId.trim().isNotEmpty ? activeBusinessId.trim() : null,
+              fallbackBusinessId: activeBusinessId.trim().isNotEmpty
+                  ? activeBusinessId.trim()
+                  : null,
               fallbackCurrencyCode: activeBusiness.currencyCode,
             ),
           ),
@@ -10359,32 +10414,15 @@ class TmgStore extends ChangeNotifier {
           .where((e) => e.businessId == biz.id && !e.syncedToCloud)
           .toList();
       if (unsyncedBizEvents.isNotEmpty) {
-        final flushed = await FirebaseSyncService.pushDomainEvents(
+        final syncResult = await FirebaseSyncService.pushDomainEventsDetailed(
           businessId: biz.id,
           unsyncedEvents: unsyncedBizEvents,
         );
-        if (flushed > 0) {
-          for (int i = 0; i < allDomainEvents.length; i++) {
-            final ev = allDomainEvents[i];
-            if (ev.businessId == biz.id && !ev.syncedToCloud) {
-              allDomainEvents[i] = DomainEvent(
-                eventId: ev.eventId,
-                businessId: ev.businessId,
-                branchId: ev.branchId,
-                actorUid: ev.actorUid,
-                actorRole: ev.actorRole,
-                deviceId: ev.deviceId,
-                eventType: ev.eventType,
-                currencyCode: ev.currencyCode,
-                totalAmountMinor: ev.totalAmountMinor,
-                journalLines: ev.journalLines,
-                payload: ev.payload,
-                occurredAtUtc: ev.occurredAtUtc,
-                syncedToCloud: true,
-              );
-            }
-          }
-        }
+        applyAcknowledgedDomainEvents(
+          events: allDomainEvents,
+          businessId: biz.id,
+          acknowledgedIds: syncResult.acknowledgedEventIds,
+        );
       }
       final res = await FirebaseSyncService.pushBusinessAndRecords(
         business: biz,
