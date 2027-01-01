@@ -90,3 +90,6 @@ tools/FFMPEG_LICENSE.txt
 
 TMG_AUDIT_*.txt
 test_run.txt
+
+!docs/audit/
+!docs/audit/**
