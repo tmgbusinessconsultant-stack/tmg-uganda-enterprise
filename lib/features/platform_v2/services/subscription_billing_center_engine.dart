@@ -246,6 +246,18 @@ class SubscriptionBillingCenterEngine {
     String paymentProvider = 'TMG Enterprise Billing',
     String referenceNumber = '',
   }) async {
+    final cleanRef = referenceNumber.trim();
+    if (type == BillingDocumentType.receipt && cleanRef.isEmpty) {
+      throw ArgumentError(
+        'Verified provider payment referenceNumber is required before issuing a billing receipt.',
+      );
+    }
+    final box = await _openBox();
+    if (box == null) {
+      throw StateError(
+        'Billing document storage is unavailable; cannot issue durable financial document.',
+      );
+    }
     final now = DateTime.now().toUtc();
     final cur = (customCurrency ?? biz.currencyCode).trim().toUpperCase();
     final rate = type == BillingDocumentType.payoutStatement
@@ -284,11 +296,8 @@ class SubscriptionBillingCenterEngine {
       issuedAtUtc: now,
     );
 
+    await box.put(doc.documentId, jsonEncode(doc.toMap()));
     _memoryDocs.insert(0, doc);
-    final box = await _openBox();
-    if (box != null) {
-      await box.put(doc.documentId, jsonEncode(doc.toMap()));
-    }
     try {
       FirebaseFirestore.instance
           .collection('billing_documents')

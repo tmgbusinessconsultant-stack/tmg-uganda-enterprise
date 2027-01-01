@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const crypto = require("crypto");
 const dns = require("dns").promises;
 const admin = require("firebase-admin");
@@ -33,29 +33,113 @@ function safeCompare(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-async function activateVerifiedSubscription({ eventId, provider, reference, uid, businessId, planId, billingCycle = "monthly", amount, currency, rawPayload }) {
-  const cleanPlan = String(planId || "business").toLowerCase();
-  const validPlans = ["free", "personal", "business", "enterprise"];
-  const targetPlan = validPlans.includes(cleanPlan) ? cleanPlan : "business";
+const CANONICAL_PLAN_PRICING_USD = {
+  personal: { monthly: 9, yearly: 90 },
+  business: { monthly: 29, yearly: 290 },
+  enterprise: { monthly: 79, yearly: 790 },
+};
+
+const SUPPORTED_BILLING_FX_PER_USD = {
+  USD: 1.0,
+  UGX: 3700.0,
+  KES: 129.0,
+  TZS: 2650.0,
+  RWF: 1380.0,
+  ZAR: 18.2,
+  EUR: 0.92,
+  GBP: 0.79,
+  AED: 3.6725,
+  QAR: 3.64,
+  SAR: 3.75,
+};
+
+function validateCanonicalSubscriptionPayment({ planId, billingCycle = "monthly", amount, currency }) {
+  const cleanPlan = String(planId || "").trim().toLowerCase();
+  const planPricing = CANONICAL_PLAN_PRICING_USD[cleanPlan];
+  if (!planPricing) {
+    return { valid: false, reason: `Unknown or unbillable planId: ${cleanPlan || "(empty)"}` };
+  }
+  const cleanCycle = String(billingCycle || "monthly").trim().toLowerCase();
+  if (cleanCycle !== "monthly" && cleanCycle !== "yearly") {
+    return { valid: false, reason: `Unsupported billingCycle: ${cleanCycle}` };
+  }
+  const cleanCurrency = String(currency || "").trim().toUpperCase();
+  const fxRate = SUPPORTED_BILLING_FX_PER_USD[cleanCurrency];
+  if (!fxRate) {
+    return { valid: false, reason: `Unsupported billing currency: ${cleanCurrency || "(empty)"}` };
+  }
+  const numericAmount = Number(amount);
+  const canonicalPriceUsd = planPricing[cleanCycle];
+  const requiredCanonicalAmount = Number((canonicalPriceUsd * fxRate).toFixed(2));
+  if (!Number.isFinite(numericAmount) || numericAmount + 0.01 < requiredCanonicalAmount) {
+    return {
+      valid: false,
+      reason: `Underpaid subscription (${numericAmount} ${cleanCurrency} < required ${requiredCanonicalAmount} ${cleanCurrency})`,
+      requiredCanonicalAmount,
+    };
+  }
+  return {
+    valid: true,
+    planId: cleanPlan,
+    billingCycle: cleanCycle,
+    currency: cleanCurrency,
+    amount: numericAmount,
+    requiredCanonicalAmount,
+  };
+}
+
+function verifyStripeWebhookTimestamp(timestampHeader, toleranceSeconds = 300, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const ts = Number(timestampHeader);
+  if (!Number.isFinite(ts) || ts <= 0) return false;
+  return Math.abs(nowSeconds - ts) <= toleranceSeconds;
+}
+
+async function activateVerifiedSubscription({ eventId, provider, reference, uid, businessId, planId, billingCycle = "monthly", amount, currency, rawPayload, firestoreDb = db }) {
+  const cleanProvider = String(provider || "").trim().toLowerCase();
+  const cleanRef = String(reference || "").trim();
+  const cleanEventId = String(eventId || "").trim();
+  const cleanUid = String(uid || "").trim();
+  const cleanBusinessId = String(businessId || "").trim();
+  if (!cleanProvider || !cleanRef || !cleanEventId) {
+    return { duplicate: false, activated: false, error: "Missing provider, reference, or eventId" };
+  }
+  if (!cleanUid && !cleanBusinessId) {
+    return { duplicate: false, activated: false, error: "Missing tenant or user ownership (uid/businessId)" };
+  }
+  const validation = validateCanonicalSubscriptionPayment({ planId, billingCycle, amount, currency });
+  if (!validation.valid) {
+    return { duplicate: false, activated: false, error: validation.reason };
+  }
+
+  const targetPlan = validation.planId;
   const now = new Date();
-  const days = billingCycle === "yearly" ? 365 : 30;
+  const days = validation.billingCycle === "yearly" ? 365 : 30;
   const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-  const webhookRef = db.collection("payment_webhooks").doc(String(eventId));
-  const paymentRef = db.collection("payments").doc(`${provider}_${reference}`);
-  const subRef = db.collection("subscriptions").doc(String(uid || reference));
-  const auditRef = db.collection("audit_logs").doc();
-  return db.runTransaction(async (tx) => {
+  const webhookRef = firestoreDb.collection("payment_webhooks").doc(cleanEventId);
+  const paymentRef = firestoreDb.collection("payments").doc(`${cleanProvider}_${cleanRef}`);
+  const subRef = firestoreDb.collection("subscriptions").doc(cleanUid || cleanBusinessId || cleanRef);
+  const auditRef = firestoreDb.collection("audit_logs").doc();
+
+  return firestoreDb.runTransaction(async (tx) => {
     const existingWebhook = await tx.get(webhookRef);
-    if (existingWebhook.exists) return { duplicate: true, eventId };
-    tx.set(webhookRef, { eventId: String(eventId), provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, processedAtUtc: now.toISOString(), rawPayload: rawPayload || {} });
-    tx.set(paymentRef, { paymentId: `${provider}_${reference}`, provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), status: "VERIFIED", verifiedAtUtc: now.toISOString() }, { merge: true });
-    if (uid) tx.set(db.collection("users").doc(String(uid)), { subscriptionPlanId: targetPlan, status: "ACTIVE", subscriptionUpdatedAtUtc: now.toISOString(), subscriptionExpiresAtUtc: expiresAt.toISOString() }, { merge: true });
-    if (businessId) tx.set(firestoreDb.collection("businesses").doc(String(businessId)), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.toISOString(), isBlocked: false }, { merge: true });
-    tx.set(subRef, { uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, provider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expiresAtUtc: expiresAt.toISOString() }, { merge: true });
-    tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_RENDER_WEBHOOK", provider, eventId: String(eventId), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), timestampUtc: now.toISOString() });
+    if (existingWebhook.exists) return { duplicate: true, eventId: cleanEventId };
+    const existingPayment = await tx.get(paymentRef);
+    if (existingPayment.exists && String((existingPayment.data() || {}).status || "").toUpperCase() === "VERIFIED") {
+      return { duplicate: true, reference: cleanRef, reason: "Payment reference already consumed" };
+    }
+    tx.set(webhookRef, { eventId: cleanEventId, provider: cleanProvider, reference: cleanRef, uid: cleanUid, businessId: cleanBusinessId, planId: targetPlan, status: "VERIFIED", amount: validation.amount, currency: validation.currency, consumedByPaymentId: `${cleanProvider}_${cleanRef}`, processedAtUtc: now.toISOString(), rawPayload: rawPayload || {} });
+    tx.set(paymentRef, { paymentId: `${cleanProvider}_${cleanRef}`, provider: cleanProvider, reference: cleanRef, uid: cleanUid, businessId: cleanBusinessId, planId: targetPlan, billingCycle: validation.billingCycle, amount: validation.amount, currency: validation.currency, status: "VERIFIED", verifiedAtUtc: now.toISOString() }, { merge: true });
+    if (cleanUid) tx.set(firestoreDb.collection("users").doc(cleanUid), { subscriptionPlanId: targetPlan, status: "ACTIVE", subscriptionUpdatedAtUtc: now.toISOString(), subscriptionExpiresAtUtc: expiresAt.toISOString() }, { merge: true });
+    if (cleanBusinessId) tx.set(firestoreDb.collection("businesses").doc(cleanBusinessId), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.toISOString(), isBlocked: false }, { merge: true });
+    tx.set(subRef, { uid: cleanUid, businessId: cleanBusinessId, planId: targetPlan, billingCycle: validation.billingCycle, provider: cleanProvider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expiresAtUtc: expiresAt.toISOString() }, { merge: true });
+    tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_UNIFIED_AUTHORITY", provider: cleanProvider, eventId: cleanEventId, reference: cleanRef, uid: cleanUid, businessId: cleanBusinessId, planId: targetPlan, amount: validation.amount, currency: validation.currency, timestampUtc: now.toISOString() });
     return { duplicate: false, activated: true, planId: targetPlan, expiresAtUtc: expiresAt.toISOString() };
   });
 }
+
+app.locals.activateVerifiedSubscription = activateVerifiedSubscription;
+app.locals.validateCanonicalSubscriptionPayment = validateCanonicalSubscriptionPayment;
+app.locals.verifyStripeWebhookTimestamp = verifyStripeWebhookTimestamp;
 
 app.get("/health", (_req, res) => { res.status(200).json({ status: "ok", service: "tmg-render-backend", timestampUtc: new Date().toISOString() }); });
 
@@ -99,7 +183,7 @@ app.post("/webhooks/stripe", async (req, res) => {
     const parts = Object.fromEntries(String(sigHeader).split(",").map((kv) => kv.split("=")));
     const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
     const expectedSig = crypto.createHmac("sha256", secret).update(`${parts.t}.${rawBody}`, "utf8").digest("hex");
-    if (!parts.t || !parts.v1 || !safeCompare(parts.v1, expectedSig)) return res.status(401).json({ error: "Invalid Stripe signature" });
+    if (!parts.t || !verifyStripeWebhookTimestamp(parts.t) || !parts.v1 || !safeCompare(parts.v1, expectedSig)) return res.status(401).json({ error: "Invalid or expired Stripe signature" });
     const event = req.body || {};
     if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
       const obj = (event.data && event.data.object) || {};
@@ -907,25 +991,6 @@ function createAdminAuditHandler({ authClient = admin.auth(), firestoreDb = db, 
 app.post("/api/admin/ai-system-audit", createAdminAuditHandler());
 
 // === SUPER ADMIN PROVIDER-VERIFIED SUBSCRIPTION PAYMENT ACTIVATION ===
-const CANONICAL_PLAN_PRICING_USD = {
-  personal: { monthly: 9, yearly: 90 },
-  business: { monthly: 29, yearly: 290 },
-  enterprise: { monthly: 79, yearly: 790 },
-};
-
-const SUPPORTED_BILLING_FX_PER_USD = {
-  USD: 1.0,
-  UGX: 3700.0,
-  KES: 129.0,
-  TZS: 2650.0,
-  RWF: 1380.0,
-  ZAR: 18.2,
-  EUR: 0.92,
-  GBP: 0.79,
-  AED: 3.6725,
-  QAR: 3.64,
-  SAR: 3.75,
-};
 
 async function defaultVerifyProviderEvidence({ firestoreDb, provider, providerReference, paymentId }) {
   const cleanProvider = String(provider || "").trim().toLowerCase();
@@ -2496,5 +2561,4 @@ const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, "0.0.0.0", () => { console.log(`TMG Render Backend listening on 0.0.0.0:${PORT}`); });
 }
-module.exports = { app, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, createEstablishActorSessionHandler, ALLOWED_AI_MODELS };
-
+module.exports = { app, activateVerifiedSubscription, validateCanonicalSubscriptionPayment, verifyStripeWebhookTimestamp, createAiProxyHandler, createAdminAuditHandler, createAdminPaymentVerifyHandler, createLicenseIssueHandler, createEstablishActorSessionHandler, ALLOWED_AI_MODELS };
