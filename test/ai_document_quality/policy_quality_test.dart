@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/services/analytics/tmg_ai_tools_engine.dart';
 import 'package:tmg_app/services/document_standards/document_quality_scorer.dart';
@@ -7,7 +7,8 @@ void main() {
   test('Company Policy meets >= 90/100 standard with governance metadata & change history', () async {
     final res = await TmgAiToolsEngine.generate(
       slug: 'company-policies',
-      userInput: 'Enterprise cash handling, discounting, and access control policy',
+      userInput:
+          'Enterprise cash handling, discounting, and access control policy',
       marketConfig: MarketConfig.globalConfig,
     );
     final doc = res.output;
@@ -24,7 +25,10 @@ void main() {
     expect(doc.contains('Recommendations'), isTrue);
     expect(doc.contains('Implementation Plan'), isTrue);
 
-    final score = DocumentQualityScorer.evaluate(slug: 'company-policies', content: doc);
+    final score = DocumentQualityScorer.evaluate(
+      slug: 'company-policies',
+      content: doc,
+    );
     expect(score.overallScore, greaterThanOrEqualTo(90));
   });
 }

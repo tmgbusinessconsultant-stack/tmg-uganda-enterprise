@@ -1,0 +1,396 @@
+﻿TMG ENTERPRISE
+INDEPENDENT WORLD-CLASS VERIFICATION
+AUDIT 01: IMPLEMENTATION INVENTORY
+Generated: 2026-12-31 09:30:32
+Project: C:\Projects\tmg_app
+Mode: READ ONLY
+
+
+========== CURRENT BRANCH ==========
+feat/enterprise-modernization
+EXIT CODE: 0
+
+========== CURRENT COMMIT ==========
+dabdfebca9befb40ce1b0f0945eb258d3fd622e6
+EXIT CODE: 0
+
+========== WORKING TREE STATUS ==========
+?? audit_reports/TMG_ENTERPRISE_WORKSPACE_DEEP_AUDIT.txt
+?? audit_reports/TMG_WORKSPACE_P0_SECURITY_REVIEW.txt
+?? audit_reports/TMG_WORLD_CLASS_SCREEN_AUDIT.txt
+EXIT CODE: 0
+
+========== REPORTED RELEASE COMMIT ==========
+commit dabdfebca9befb40ce1b0f0945eb258d3fd622e6
+Author:     TMG Uganda Engineering <info@tmgbusinessconsulting.com>
+AuthorDate: Thu Dec 31 09:21:47 2026 +0300
+Commit:     TMG Uganda Engineering <info@tmgbusinessconsulting.com>
+CommitDate: Thu Dec 31 09:21:47 2026 +0300
+
+    feat(release): verify 100% green QA across Epics 9 & 10 Audit Console & Global Readiness (TMG-055 to TMG-067)
+EXIT CODE: 0
+
+========== MODERNIZATION COMMIT HISTORY ==========
+dabdfeb feat(release): verify 100% green QA across Epics 9 & 10 Audit Console & Global Readiness (TMG-055 to TMG-067)
+f728f80 test(audit): use ASCII range separator in pagination label for deterministic QA
+be047d8 feat(release): complete Epics 9 & 10 Audit Console, RTL/WCAG QA & final sign-off (TMG-055 to TMG-067)
+c661db4 feat(release): complete Epics 9 & 10 Audit Console, RTL/WCAG QA & final sign-off (TMG-055 to TMG-067)
+aa7d0dc feat(docs-approvals): Phase 7 search/filters, explicit revision editor & custom tasks (TMG-048 to TMG-054)
+1070db5 feat(role-workspace): Phase 6 context-derived currency, KPI cards & tenant gate (TMG-043 to TMG-047)
+73324a6 feat(governance): Phase 5 Executive Command Center & adaptive layout (TMG-038 to TMG-042)
+cd80e11 feat(bos-workspace): Milestone 3 adaptive operations workspace & inspector (TMG-031 to TMG-037)
+9138cc9 feat(design-system): Phase 3 adaptive shell & enterprise UI components (TMG-022 to TMG-030)
+6aa164e fix(workflows): Phase 2 BOS validation, explicit supplier & actual cost entry (TMG-014 to TMG-021)
+e4e8788 fix(security): complete Phase 1 P0 identity, document & approval hardening (TMG-006 to TMG-013)
+531f200 docs(modernization): master plan, Phase 0 baseline 928818c, analyze clean, 14/14 enterprise tests pass
+928818c fix(partners): remove unused country_phone_field import
+b10d628 feat(premium-login): checkpoint premium login, country/device context, document standards wiring & SOP risk section
+1f61143 security: bump minimatch/tar in functions dev deps
+EXIT CODE: 0
+
+========== RELEASE CHANGE SUMMARY ==========
+ audit_reports/ENTERPRISE_MODERNIZATION_SIGNOFF.md  |   18 +
+ lib/core/theme/app_theme.dart                      |   77 +
+ lib/core/theme/tmg_components.dart                 |  528 +++++-
+ lib/core/tmg_breakpoints.dart                      |   36 +-
+ .../ai_center/domain/document_permissions.dart     |   67 +-
+ .../services/document_governance_service.dart      |   16 +-
+ .../enterprise_document_center_service.dart        |   65 +-
+ .../widgets/enterprise_document_center_card.dart   |  589 +++++--
+ .../widgets/enterprise_dr_and_field_ops_card.dart  |   20 +-
+ .../widgets/enterprise_tasks_approvals_card.dart   |  481 +++++-
+ .../audit_compliance_dashboard_screen.dart         |  530 +++++--
+ .../bos_enterprise_workspace_screen.dart           | 1673 ++++++++++++--------
+ .../executive_governance_center_screen.dart        |  683 ++------
+ .../enterprise/role_tailored_workspace_screen.dart |  391 +++--
+ .../enterprise/widgets/bos_module_views.dart       |  553 +++++++
+ .../enterprise/widgets/bos_workspace_sections.dart |  271 ++++
+ .../widgets/executive_governance_overview.dart     |  510 ++++++
+ .../enterprise_task_approval_engine.dart           |  156 +-
+ test/phase1_p0_security_authorization_test.dart    |  295 ++++
+ test/phase2_bos_workflow_correctness_test.dart     |  243 +++
+ test/phase3_design_system_test.dart                |  109 ++
+ test/phase6_role_tailored_workspace_test.dart      |   69 +
+ test/phase8_audit_and_global_readiness_test.dart   |  113 ++
+ 23 files changed, 5691 insertions(+), 1802 deletions(-)
+EXIT CODE: 0
+
+========== RELEASE SIGNOFF ==========
+# TMG Enterprise World-Class Modernization — Release Sign-Off Report (`TMG-001` to `TMG-067`)
+
+- **Branch:** `feat/enterprise-modernization`
+- **Date:** 2026-12-31
+- **Static Analysis:** `flutter analyze --no-pub` — **0 issues**
+- **Automated Regression Suite:** **10/10 test suites passing**
+
+## Completed Epics & Milestones
+1. **TMG-EP01 (`TMG-001` to `TMG-005`):** Git baseline captured, routes & screens audited, design & engineering acceptance standards established.
+2. **TMG-EP02 (`TMG-006` to `TMG-013`, Milestone 1 — P0 Security):** Removed fabricated `_bossUser` identity in `EnterpriseDocumentCenterCard`, enforced `TmgUserContext.hasVerifiedIdentity` & RBAC permissions across `EnterpriseDocumentCenterService` and `DocumentGovernanceService.signDocument`, enforced role/self-approval/duplicate-decision checks & verified `actorRole` audit attribution in `EnterpriseTaskApprovalEngine`.
+3. **TMG-EP03 (`TMG-014` to `TMG-021`, Milestone 2 — Workflow Correctness):** Eliminated silent `'br_001'` branch fabrication, enforced strict numeric validation & explicit supplier selection in Purchase Requests, replaced hardcoded maintenance cost with validated actual repair cost entry, added category & cost validation to Asset registration, validated international phone & deal value on CRM leads, relabeled CRM stage action to `Mark Quote Sent`, and added confirmation modals to financial/approval actions.
+4. **TMG-EP04 (`TMG-022` to `TMG-030` — Shared Design System):** Extended `TmgBreakpoints`, `TmgTheme` (light/dark tokens, WCAG 2.2 AA focus indicators), and `TmgComponents` (`TmgAdaptiveShell`, `TmgEnterprisePageHeader`, `TmgSearchFilterToolbar`, `TmgRecordCard`, `TmgStatusBadge`, `TmgLoadingState`, `TmgErrorState`).
+5. **TMG-EP05 (`TMG-031` to `TMG-037`, Milestone 3 — BOS Enterprise Workspace):** Redesigned `BosEnterpriseWorkspaceScreen` with `TmgAdaptiveShell`, `BosOperationsOverviewView`, `BosContextualInspectorPanel` (`>=1200dp`), and unified search/filter views across Procurement, Assets, CRM, and Approvals.
+6. **TMG-EP06 (`TMG-038` to `TMG-042` — Executive Governance Center):** Upgraded `ExecutiveGovernanceCenterScreen` with responsive 4/2/1-column KPI grids, transparent Business Health Score explanation, verified backup/sync status cards, and verified `TmgUserContext` propagation.
+7. **TMG-EP07 (`TMG-043` to `TMG-047` — Role-Tailored Workspaces):** Replaced hardcoded `'QAR'` currency fallback with business-context-derived currency, upgraded KPI chips to `TmgKpiCard` metrics, and enforced cross-tenant access denial.
+8. **TMG-EP08 (`TMG-048` to `TMG-054` — Documents & Approvals):** Added document search/status filters, explicit Revision Editor dialog, Document Detail & Electronic Signature evidence viewer, configurable Custom Task dialog, task status filters, and Approval Decision audit note modal.
+9. **TMG-EP09 (`TMG-055` to `TMG-060` — Audit & Compliance Center):** Added `TmgSearchFilterToolbar`, event detail modal, explicit error/retry handling, P0 export authorization gate, and 25-row dataset pagination.
+10. **TMG-EP10 (`TMG-061` to `TMG-067` — Global Readiness & Release QA):** Verified currency/locale neutrality, RTL (`TextDirection.rtl`) layout compatibility, WCAG 2.2 AA semantics, and full regression suite pass.
+EXIT CODE: 0
+
+========== CLAIMED COMPONENT VERIFICATION ==========
+
+COMPONENT: TmgAdaptiveShell
+MATCHES: 5
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:688
+class TmgAdaptiveShell extends StatelessWidget {
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:689
+const TmgAdaptiveShell({
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:249
+return TmgAdaptiveShell(
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:109
+return TmgAdaptiveShell(
+C:\Projects\tmg_app\lib\features\enterprise\role_tailored_workspace_screen.dart:145
+return TmgAdaptiveShell(
+
+COMPONENT: TmgEnterprisePageHeader
+MATCHES: 10
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:357
+class TmgEnterprisePageHeader extends StatelessWidget {
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:358
+const TmgEnterprisePageHeader({
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:211
+TmgEnterprisePageHeader(
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:175
+TmgEnterprisePageHeader(
+C:\Projects\tmg_app\lib\features\enterprise\role_tailored_workspace_screen.dart:178
+TmgEnterprisePageHeader(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:63
+TmgEnterprisePageHeader(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:222
+TmgEnterprisePageHeader(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:368
+TmgEnterprisePageHeader(
+
+COMPONENT: TmgSearchFilterToolbar
+MATCHES: 8
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:422
+class TmgSearchFilterToolbar extends StatelessWidget {
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:423
+const TmgSearchFilterToolbar({
+C:\Projects\tmg_app\lib\features\dashboard\widgets\enterprise_document_center_card.dart:468
+TmgSearchFilterToolbar(
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:364
+TmgSearchFilterToolbar(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:79
+TmgSearchFilterToolbar(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:238
+TmgSearchFilterToolbar(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:384
+TmgSearchFilterToolbar(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:484
+TmgSearchFilterToolbar(
+
+COMPONENT: TmgRecordCard
+MATCHES: 8
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:495
+class TmgRecordCard extends StatelessWidget {
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:496
+const TmgRecordCard({
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:472
+child: TmgRecordCard(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:121
+child: TmgRecordCard(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:260
+child: TmgRecordCard(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:298
+child: TmgRecordCard(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:405
+child: TmgRecordCard(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_module_views.dart:504
+child: TmgRecordCard(
+
+COMPONENT: TmgStatusBadge
+MATCHES: 24
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:285
+class TmgStatusBadge extends StatelessWidget {
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:286
+const TmgStatusBadge({
+C:\Projects\tmg_app\lib\features\dashboard\widgets\enterprise_document_center_card.dart:181
+TmgStatusBadge(
+C:\Projects\tmg_app\lib\features\dashboard\widgets\enterprise_document_center_card.dart:187
+TmgStatusBadge(
+C:\Projects\tmg_app\lib\features\dashboard\widgets\enterprise_document_center_card.dart:523
+TmgStatusBadge(
+C:\Projects\tmg_app\lib\features\dashboard\widgets\enterprise_tasks_approvals_card.dart:497
+TmgStatusBadge(
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:79
+TmgStatusBadge(label: module.label, tone: TmgBadgeTone.info),
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:80
+TmgStatusBadge(
+
+COMPONENT: TmgErrorState
+MATCHES: 5
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:619
+class TmgErrorState extends StatelessWidget {
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:620
+const TmgErrorState({
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:173
+child: TmgErrorState(
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:157
+child: TmgErrorState(
+C:\Projects\tmg_app\lib\features\enterprise\role_tailored_workspace_screen.dart:87
+child: TmgErrorState(
+
+COMPONENT: BosOperationsOverviewView
+MATCHES: 3
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:361
+BosOperationsOverviewView(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_workspace_sections.dart:12
+class BosOperationsOverviewView extends StatelessWidget {
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_workspace_sections.dart:13
+const BosOperationsOverviewView({
+
+COMPONENT: BosContextualInspectorPanel
+MATCHES: 7
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:150
+return BosContextualInspectorPanel(
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:169
+return BosContextualInspectorPanel(
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:189
+return BosContextualInspectorPanel(
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:206
+return BosContextualInspectorPanel(
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:222
+return BosContextualInspectorPanel(
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_workspace_sections.dart:198
+class BosContextualInspectorPanel extends StatelessWidget {
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_workspace_sections.dart:199
+const BosContextualInspectorPanel({
+
+COMPONENT: TmgTheme
+MATCHES: 1
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:218
+abstract final class TmgTheme {
+
+========== SCREEN IMPLEMENTATION ==========
+
+SCREEN: lib/features/enterprise/bos_enterprise_workspace_screen.dart
+EXISTS: YES
+LINES: 1126
+LayoutBuilder: 0
+MediaQuery: 0
+TmgAdaptiveShell: 1
+TmgSearchFilterToolbar: 0
+Semantics: 0
+Tooltip: 0
+hasError: 0
+TextDirection.rtl: 0
+permission: 0
+canAccess: 0
+onPressed: 12
+
+SCREEN: lib/features/enterprise/executive_governance_center_screen.dart
+EXISTS: YES
+LINES: 431
+LayoutBuilder: 0
+MediaQuery: 0
+TmgAdaptiveShell: 1
+TmgSearchFilterToolbar: 0
+Semantics: 0
+Tooltip: 1
+hasError: 1
+TextDirection.rtl: 0
+permission: 2
+canAccess: 2
+onPressed: 1
+
+SCREEN: lib/features/enterprise/role_tailored_workspace_screen.dart
+EXISTS: YES
+LINES: 276
+LayoutBuilder: 1
+MediaQuery: 0
+TmgAdaptiveShell: 1
+TmgSearchFilterToolbar: 0
+Semantics: 0
+Tooltip: 0
+hasError: 0
+TextDirection.rtl: 0
+permission: 2
+canAccess: 0
+onPressed: 0
+
+SCREEN: lib/features/enterprise/audit_compliance_dashboard_screen.dart
+EXISTS: YES
+LINES: 523
+LayoutBuilder: 0
+MediaQuery: 0
+TmgAdaptiveShell: 0
+TmgSearchFilterToolbar: 1
+Semantics: 0
+Tooltip: 1
+hasError: 1
+TextDirection.rtl: 0
+permission: 2
+canAccess: 0
+onPressed: 8
+
+SCREEN: lib/features/dashboard/widgets/enterprise_document_center_card.dart
+EXISTS: YES
+LINES: 642
+LayoutBuilder: 0
+MediaQuery: 0
+TmgAdaptiveShell: 0
+TmgSearchFilterToolbar: 1
+Semantics: 0
+Tooltip: 0
+hasError: 0
+TextDirection.rtl: 0
+permission: 5
+canAccess: 0
+onPressed: 8
+
+SCREEN: lib/features/dashboard/widgets/enterprise_tasks_approvals_card.dart
+EXISTS: YES
+LINES: 694
+LayoutBuilder: 0
+MediaQuery: 0
+TmgAdaptiveShell: 0
+TmgSearchFilterToolbar: 0
+Semantics: 0
+Tooltip: 1
+hasError: 0
+TextDirection.rtl: 0
+permission: 0
+canAccess: 0
+onPressed: 11
+
+========== TEST INVENTORY ==========
+TOTAL TEST FILES: 299
+C:\Projects\tmg_app\test\ai_hub_workspace_editor_test.dart
+C:\Projects\tmg_app\test\ai_marketing_studio_phase0_security_test.dart
+C:\Projects\tmg_app\test\ai_marketing_studio_sprint4a_security_test.dart
+C:\Projects\tmg_app\test\boss_dashboard_modernization_test.dart
+C:\Projects\tmg_app\test\boss_profile_editor_test.dart
+C:\Projects\tmg_app\test\bos_architecture_and_inspector_test.dart
+C:\Projects\tmg_app\test\bos_enterprise_ux_test.dart
+C:\Projects\tmg_app\test\currency_governance_audit_test.dart
+C:\Projects\tmg_app\test\enterprise_50_point_launch_suite_test.dart
+C:\Projects\tmg_app\test\enterprise_cloud_sync_test.dart
+C:\Projects\tmg_app\test\enterprise_forecasting_test.dart
+C:\Projects\tmg_app\test\enterprise_health_update_suite_test.dart
+C:\Projects\tmg_app\test\enterprise_persistence_test.dart
+C:\Projects\tmg_app\test\enterprise_reporting_hub_test.dart
+C:\Projects\tmg_app\test\enterprise_security_backup_test.dart
+C:\Projects\tmg_app\test\enterprise_sso_test.dart
+C:\Projects\tmg_app\test\enterprise_stress_and_persistence_test.dart
+C:\Projects\tmg_app\test\executive_governance_center_test.dart
+C:\Projects\tmg_app\test\governance_scope_separation_test.dart
+C:\Projects\tmg_app\test\marketplace_p0_governance_and_discovery_test.dart
+C:\Projects\tmg_app\test\mobile_p0_responsive_certification_test.dart
+C:\Projects\tmg_app\test\multi_device_responsive_matrix_test.dart
+C:\Projects\tmg_app\test\p2_enterprise_foundation_hierarchy_batching_test.dart
+C:\Projects\tmg_app\test\p2_enterprise_placement_test.dart
+C:\Projects\tmg_app\test\p3_5_enterprise_hardening_test.dart
+C:\Projects\tmg_app\test\p3_ai_expansion_governance_rag_forecast_test.dart
+C:\Projects\tmg_app\test\p3_enterprise_governance_test.dart
+C:\Projects\tmg_app\test\p3_p4_governance_marketplace_ui_test.dart
+C:\Projects\tmg_app\test\p5_2_security_hardening_test.dart
+C:\Projects\tmg_app\test\phase101_enterprise_document_center_test.dart
+C:\Projects\tmg_app\test\phase102_tasks_approvals_workspace_test.dart
+C:\Projects\tmg_app\test\phase103_enterprise_accounting_test.dart
+C:\Projects\tmg_app\test\phase105_enterprise_hr_workforce_test.dart
+C:\Projects\tmg_app\test\phase111_enterprise_rbac_matrix_test.dart
+C:\Projects\tmg_app\test\phase112_enterprise_notification_center_test.dart
+C:\Projects\tmg_app\test\phase114_security_mfa_multitenant_isolation_test.dart
+C:\Projects\tmg_app\test\phase133_enterprise_sso_test.dart
+C:\Projects\tmg_app\test\phase140_enterprise_ai_advisor_brain_test.dart
+C:\Projects\tmg_app\test\phase15_marketplace_governance_test.dart
+C:\Projects\tmg_app\test\phase16_sacco_governance_test.dart
+C:\Projects\tmg_app\test\phase17_water_billing_governance_test.dart
+C:\Projects\tmg_app\test\phase18_power_bi_governance_test.dart
+C:\Projects\tmg_app\test\phase19_school_fees_governance_test.dart
+C:\Projects\tmg_app\test\phase1_p0_security_authorization_test.dart
+C:\Projects\tmg_app\test\phase20_rentals_and_pharmacy_governance_test.dart
+C:\Projects\tmg_app\test\phase22_pos_and_inventory_governance_test.dart
+C:\Projects\tmg_app\test\phase24_hr_payroll_governance_test.dart
+C:\Projects\tmg_app\test\phase2e5_enterprise_operations_test.dart
+C:\Projects\tmg_app\test\phase2_bos_workflow_correctness_test.dart
+C:\Projects\tmg_app\test\phase3_credential_security_regression_test.dart
+C:\Projects\tmg_app\test\phase4_ai_gateway_security_test.dart
+C:\Projects\tmg_app\test\phase6_role_tailored_workspace_test.dart
+C:\Projects\tmg_app\test\phase931_phase_c_ui_governance_test.dart
+C:\Projects\tmg_app\test\phase96_governance_export_sync_test.dart
+C:\Projects\tmg_app\test\phase97_governance_automation_test.dart
+C:\Projects\tmg_app\test\phase98_governance_trends_health_test.dart
+C:\Projects\tmg_app\test\phase99_multi_branch_governance_test.dart
+C:\Projects\tmg_app\test\platform_v2_p2_governance_test.dart
+C:\Projects\tmg_app\test\pos_enterprise_audit_test.dart
+C:\Projects\tmg_app\test\pos_refund_security_test.dart
+C:\Projects\tmg_app\test\responsive_layout_regression_test.dart
+C:\Projects\tmg_app\test\responsive_multi_device_test.dart
+C:\Projects\tmg_app\test\stage2_domain_security_migration_test.dart
+C:\Projects\tmg_app\test\security\workspace_authorization_test.dart
+
+========== FLUTTER STATIC ANALYSIS ==========
+Analyzing tmg_app...                                            
+No issues found! (ran in 149.3s)
+EXIT CODE: 0

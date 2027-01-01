@@ -1,4 +1,4 @@
-﻿// F1 family: docs/families/F1.md
+// F1 family: docs/families/F1.md
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
@@ -126,10 +126,7 @@ class _AuditComplianceDashboardScreenState
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 130,
-            child: Text(label, style: TmgType.caption),
-          ),
+          SizedBox(width: 130, child: Text(label, style: TmgType.caption)),
           Expanded(child: Text(value, style: TmgType.label)),
         ],
       ),
@@ -143,8 +140,12 @@ class _AuditComplianceDashboardScreenState
     // TMG-059: Enforce export authorization
     final canExport =
         actor.hasPermission(DocumentPermission.exportDocuments) &&
-        const {'ADMIN', 'BOSS', 'OWNER', 'MANAGER'}
-            .contains(actor.roleCode.trim().toUpperCase());
+        const {
+          'ADMIN',
+          'BOSS',
+          'OWNER',
+          'MANAGER',
+        }.contains(actor.roleCode.trim().toUpperCase());
 
     return Scaffold(
       backgroundColor: TmgColors.background,
@@ -519,5 +520,3 @@ class _AuditComplianceDashboardScreenState
     );
   }
 }
-
-

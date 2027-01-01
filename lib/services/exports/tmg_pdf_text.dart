@@ -104,7 +104,5 @@ class TmgText extends pw.Text {
     super.textScaleFactor,
     super.maxLines,
     super.overflow,
-  }) : super(
-         TmgPdfShaper.shape(text),
-       );
+  }) : super(TmgPdfShaper.shape(text));
 }

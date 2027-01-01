@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -86,7 +86,9 @@ class _EnterpriseTasksApprovalsCardState
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         initialValue: selectedPriority,
-                        decoration: const InputDecoration(labelText: 'Priority'),
+                        decoration: const InputDecoration(
+                          labelText: 'Priority',
+                        ),
                         items: const [
                           DropdownMenuItem(value: 'HIGH', child: Text('HIGH')),
                           DropdownMenuItem(
@@ -106,7 +108,9 @@ class _EnterpriseTasksApprovalsCardState
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: dueHours,
-                        decoration: const InputDecoration(labelText: 'SLA Window'),
+                        decoration: const InputDecoration(
+                          labelText: 'SLA Window',
+                        ),
                         items: const [
                           DropdownMenuItem(value: 2, child: Text('2 Hours')),
                           DropdownMenuItem(value: 4, child: Text('4 Hours')),
@@ -152,9 +156,7 @@ class _EnterpriseTasksApprovalsCardState
                   return;
                 }
                 if (assignee.isEmpty) {
-                  setDialogState(
-                    () => errorMsg = 'Assignee name is required.',
-                  );
+                  setDialogState(() => errorMsg = 'Assignee name is required.');
                   return;
                 }
                 Navigator.pop(dCtx);
@@ -602,9 +604,7 @@ class _EnterpriseTasksApprovalsCardState
                         if (!mounted) return;
                         setState(() {
                           _isErrorBanner = !ok;
-                          _bannerMsg = ok
-                              ? 'Approved "${req.title}".'
-                              : 'Decision denied: insufficient authority or already decided.';
+                          _bannerMsg = ok ? 'Approved "${req.title}".' : 'Decision denied: insufficient authority or already decided.';
                         });
                       },
                       child: const Text(
@@ -629,9 +629,7 @@ class _EnterpriseTasksApprovalsCardState
                         if (!mounted) return;
                         setState(() {
                           _isErrorBanner = !ok;
-                          _bannerMsg = ok
-                              ? 'Rejected "${req.title}".'
-                              : 'Decision denied: insufficient authority or already decided.';
+                          _bannerMsg = ok ? 'Rejected "${req.title}".' : 'Decision denied: insufficient authority or already decided.';
                         });
                       },
                       child: const Text(
@@ -654,8 +652,9 @@ class _EnterpriseTasksApprovalsCardState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: (_isErrorBanner ? TmgColors.negative : TmgColors.positive)
-                    .withValues(alpha: 0.1),
+                color:
+                    (_isErrorBanner ? TmgColors.negative : TmgColors.positive)
+                        .withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

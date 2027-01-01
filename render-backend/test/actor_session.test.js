@@ -203,3 +203,32 @@ test("Sprint 5H-P0-03 (P0-C & P0-D): Enforces exact branch binding & rejects rev
   );
   assert.equal(resAiBlocked.statusCode, 403);
 });
+
+test("Stage 11A-6A: actor session explicitly checks Firebase token revocation", async () => {
+  let revocationCheckRequested = false;
+
+  const auth = {
+    verifyIdToken: async (_token, checkRevoked) => {
+      revocationCheckRequested = checkRevoked === true;
+      throw new Error("Firebase token revoked");
+    },
+  };
+
+  const handler = createEstablishActorSessionHandler(auth, makeMockDb());
+
+  const res = makeMockRes();
+
+  await handler(
+    {
+      headers: { authorization: "Bearer revoked-token" },
+      body: {
+        businessId: "biz_revoked_test",
+        deviceId: "dev_revoked_test",
+      },
+    },
+    res
+  );
+
+  assert.equal(revocationCheckRequested, true);
+  assert.equal(res.statusCode, 401);
+});

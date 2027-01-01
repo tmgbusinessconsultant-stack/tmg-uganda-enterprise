@@ -1,0 +1,412 @@
+﻿TMG ENTERPRISE
+AUDIT 04B: INDUSTRY CAPABILITY MATRIX
+Generated: 12/31/2026 10:33:24
+Mode: READ ONLY
+
+====================================
+SECTOR FILE: lib\features\sectors\agriculture_workspace_screen.dart
+====================================
+TOTAL LINES: 386
+5 | import '../../services/offline/tmg_store.dart';
+7 | class AgricultureWorkspaceScreen extends StatefulWidget {
+14 | class _State extends State<AgricultureWorkspaceScreen> {
+30 | Widget build(BuildContext context) {
+34 | final acres = store.farmPlots.fold(0.0, (a, p) => a + p.acres);
+35 | final invested = store.farmRecords
+38 | final harvest = store.farmRecords
+41 | final sales = store.farmRecords
+57 | onPressed: _addPlot,
+69 | _kpi('Invested', store.formatMoney(invested)),
+71 | _kpi('Sales', store.formatMoney(sales)),
+132 | double _plotKg(String plotId) => store.farmRecords
+137 | final list = store.farmPlots;
+152 | final profit = store.farmPlotProfit(p.id);
+176 | store.formatMoney(profit),
+187 | onTap: () => _addRecord(p),
+195 | final list = store.farmRecords;
+228 | : store.formatMoney(r.amount),
+238 | final list = store.farmPlots;
+262 | store.formatMoney(store.farmPlotProfit(p.id)),
+303 | onPressed: () => Navigator.pop(ctx),
+307 | onPressed: () {
+312 | store.addFarmPlot(
+318 | Navigator.pop(ctx);
+364 | onPressed: () => Navigator.pop(ctx),
+368 | onPressed: () {
+369 | final err = store.addFarmRecord(
+376 | Navigator.pop(ctx);
+
+====================================
+SECTOR FILE: lib\features\sectors\fuel_workspace_screen.dart
+====================================
+TOTAL LINES: 462
+5 | import '../../services/offline/tmg_store.dart';
+7 | class FuelWorkspaceScreen extends StatefulWidget {
+14 | class _State extends State<FuelWorkspaceScreen> {
+30 | Widget build(BuildContext context) {
+35 | final today = store.fuelShifts
+46 | final low = store.fuelPumps.where((p) => p.isLowTank).length;
+60 | onPressed: _addPump,
+72 | _kpi('Expected', store.formatMoney(expected)),
+73 | _kpi('Variance', store.formatMoney(variance)),
+136 | final list = store.fuelPumps;
+162 | '${store.formatMoney(p.pricePerLitre)}/L'
+168 | onPressed: () => _closeShift(p),
+178 | final list = store.fuelShifts;
+204 | '\nExpected ${store.formatMoney(s.expectedSales)}'
+205 | ' Collected ${store.formatMoney(s.totalCollected)}',
+209 | store.formatMoney(s.variance),
+222 | final list = store.fuelPumps;
+274 | onPressed: () => _refill(p),
+278 | onPressed: () => _changePrice(p),
+306 | onPressed: () => Navigator.pop(ctx),
+310 | onPressed: () {
+311 | Navigator.pop(ctx);
+365 | onPressed: () => Navigator.pop(ctx),
+369 | onPressed: () {
+374 | store.addFuelPump(
+382 | Navigator.pop(ctx);
+404 | ' at ${store.formatMoney(p.pricePerLitre)}/L',
+414 | final err = store.closeFuelShift(
+441 | store.refillFuelTank(p.id, double.tryParse(litres.text) ?? 0),
+457 | store.updateFuelPrice(p.id, double.tryParse(price.text) ?? 0);
+
+====================================
+SECTOR FILE: lib\features\sectors\industry_modules_screen.dart
+====================================
+TOTAL LINES: 940
+9 | import '../../services/offline/tmg_store.dart';
+13 | class IndustryModulesScreen extends StatefulWidget {
+21 | class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
+25 | final t = widget.store.activeBusiness.businessType;
+38 | 'Term Billed: ${widget.store.formatMoney(s.termFeesBilledUGX)}\n'
+39 | 'Paid: ${widget.store.formatMoney(s.termFeesPaidUGX)}\n'
+40 | 'Balance Due: ${widget.store.formatMoney(s.feeBalanceUGX)}';
+63 | 'Total: ${widget.store.formatMoney(o.totalUGX)}\n'
+103 | Widget build(BuildContext context) {
+104 | final activeSector = widget.store.activeBusiness.businessType;
+106 | final rxList = widget.store.prescriptions;
+107 | final students = widget.store.schoolStudents;
+108 | final orders = widget.store.restaurantOrders;
+201 | onPressed: () =>
+253 | 'Fee: ${widget.store.formatMoney(rx.totalFeeUGX)}${rx.allergiesOrNotes.isNotEmpty ? " \u2022 Notes: ${rx.allergiesOrNotes}" : ""}',
+274 | onPressed: () {
+275 | widget.store.dispensePrescription(
+286 | onPressed: () => _notifyPatientWhatsApp(rx),
+331 | 'Paid: ${widget.store.formatMoney(widget.store.totalSchoolFeesCollectedUGX)} \u2022 Bal: ${widget.store.formatMoney(widget.store.totalSchoolFeesBalanceUGX)}',
+347 | onPressed: () => _showAddStudentDialog(context),
+402 | 'Billed: ${widget.store.formatMoney(s.termFeesBilledUGX)} \u2022 Paid: ${widget.store.formatMoney(s.termFeesPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(s.feeBalanceUGX)}',
+423 | onPressed: () =>
+432 | onPressed: () => _notifyParentWhatsApp(s),
+492 | onPressed: () => _showNewOrderDialog(context),
+548 | 'Total: ${widget.store.formatMoney(o.totalUGX)} \u2022 Status: ${o.status.toUpperCase()}',
+569 | onPressed: () {
+580 | onPressed: () =>
+685 | onPressed: () => Navigator.pop(ctx),
+693 | onPressed: () {
+697 | widget.store.addPharmacyPrescription(
+707 | Navigator.pop(ctx);
+743 | labelText: 'Class / Grade (e.g. P.5, S.2) *',
+774 | onPressed: () => Navigator.pop(ctx),
+782 | onPressed: () {
+785 | widget.store.addSchoolStudent(
+793 | Navigator.pop(ctx);
+817 | labelText: 'Fee Payment Amount (${widget.store.currencyCode}) *',
+824 | onPressed: () => Navigator.pop(ctx),
+832 | onPressed: () {
+833 | final err = widget.store.recordSchoolFeePayment(
+842 | Navigator.pop(ctx);
+905 | labelText: 'Order Total (${widget.store.currencyCode}) *',
+914 | onPressed: () => Navigator.pop(ctx),
+922 | onPressed: () {
+925 | widget.store.createRestaurantOrder(
+932 | Navigator.pop(ctx);
+
+====================================
+SECTOR FILE: lib\features\sectors\logistics_workspace_screen.dart
+====================================
+TOTAL LINES: 499
+6 | import '../../services/offline/tmg_store.dart';
+8 | class LogisticsWorkspaceScreen extends StatefulWidget {
+15 | class _State extends State<LogisticsWorkspaceScreen> {
+31 | Widget build(BuildContext context) {
+35 | final active = store.trips.where((t) => t.isActive).length;
+36 | final billed = store.trips.fold(0.0, (a, t) => a + t.freightCharge);
+37 | final unpaid = store.trips.fold(0.0, (a, t) => a + t.balance);
+38 | final profit = store.trips.fold(0.0, (a, t) => a + t.profit);
+51 | onPressed: _tab == 1 ? _addVehicle : _addTrip,
+62 | _kpi('Freight', store.formatMoney(billed)),
+63 | _kpi('Unpaid', store.formatMoney(unpaid)),
+64 | _kpi('Profit', store.formatMoney(profit)),
+129 | final list = store.trips;
+166 | store.formatMoney(t.freightCharge),
+171 | ? 'bal ${store.formatMoney(t.balance)}'
+182 | onTap: () => _tripDetail(t),
+190 | final list = store.fleetVehicles;
+204 | final vTrips = store.trips.where((t) => t.vehicleId == v.id).toList();
+222 | store.formatMoney(vProfit),
+232 | final delivered = store.trips.where((t) => !t.isActive).length;
+233 | final fuel = store.trips.fold(0.0, (a, t) => a + t.fuelCost);
+234 | final collected = store.trips.fold(0.0, (a, t) => a + t.amountPaid);
+236 | 'Total trips': '${store.trips.length}',
+238 | 'Collected': store.formatMoney(collected),
+239 | 'Fuel cost': store.formatMoney(fuel),
+240 | 'Vehicles': '${store.fleetVehicles.length}',
+299 | onPressed: () => Navigator.pop(ctx),
+303 | onPressed: () {
+308 | store.addFleetVehicle(
+314 | Navigator.pop(ctx);
+344 | if (store.fleetVehicles.isNotEmpty)
+353 | for (final v in store.fleetVehicles)
+371 | onPressed: () => Navigator.pop(ctx),
+375 | onPressed: () {
+376 | final err = store.addTrip(
+387 | Navigator.pop(ctx);
+403 | 'Freight: ${store.formatMoney(t.freightCharge)}\n'
+404 | 'Balance: ${store.formatMoney(t.balance)}';
+445 | 'Freight ${store.formatMoney(t.freightCharge)} '
+446 | 'Fuel ${store.formatMoney(t.fuelCost)} '
+447 | 'Other ${store.formatMoney(t.otherCost)}\n'
+448 | 'Profit ${store.formatMoney(t.profit)} '
+449 | 'Balance ${store.formatMoney(t.balance)}',
+459 | onPressed: () {
+460 | final err = store.updateTrip(
+464 | Navigator.pop(ctx);
+471 | onPressed: () {
+472 | store.updateTrip(t.id, status: 'in_transit');
+473 | Navigator.pop(ctx);
+480 | onPressed: () {
+481 | store.updateTrip(t.id, status: 'delivered');
+482 | Navigator.pop(ctx);
+488 | onPressed: () => _whatsapp(t),
+
+====================================
+SECTOR FILE: lib\features\sectors\pharmacy_workspace_screen.dart
+====================================
+TOTAL LINES: 682
+5 | import '../../services/offline/tmg_store.dart';
+7 | class PharmacyWorkspaceScreen extends StatefulWidget {
+14 | class _State extends State<PharmacyWorkspaceScreen> {
+41 | var l = store.prescriptions;
+71 | Widget build(BuildContext context) {
+75 | final all = store.prescriptions;
+86 | final expiry90 = store.expiryBoard
+102 | onPressed: _newRx,
+275 | store.formatMoney(r.totalFeeUGX),
+282 | onTap: () => _detail(r),
+293 | final reg = store.rxRegister;
+323 | trailing: Text(store.formatMoney(r.amountPaid)),
+331 | final items = store.expiryBoard;
+387 | 'Payer: ${r.payer} ${r.memberNo} - Total ${store.formatMoney(r.totalFeeUGX)} '
+388 | 'Paid ${store.formatMoney(r.amountPaid)} Balance ${store.formatMoney(r.balance)}',
+420 | onPressed: () {
+421 | Navigator.pop(ctx);
+422 | _msg(store.advanceRxStatus(r.id, next), 'Rx $next');
+428 | onPressed: () {
+429 | Navigator.pop(ctx);
+438 | store.advanceRxStatus(r.id, 'dispensed'),
+443 | store.dispenseRxLines(
+460 | onPressed: () {
+461 | Navigator.pop(ctx);
+463 | store.advanceRxStatus(
+479 | onPressed: () async {
+493 | onPressed: () => Navigator.pop(ctx, false),
+497 | onPressed: () => Navigator.pop(ctx, true),
+504 | Navigator.pop(ctx);
+506 | store.advanceRxStatus(
+538 | final items = store.catalogItems;
+597 | '${i.name} - stock ${i.stockQty} - ${store.formatMoney(i.sellingPriceUGX)}',
+632 | onPressed: () {
+645 | final err = store.addPharmacyPrescription(
+669 | Navigator.pop(ctx);
+
+====================================
+SECTOR FILE: lib\features\sectors\restaurant_workspace_screen.dart
+====================================
+TOTAL LINES: 632
+5 | import '../../services/offline/tmg_store.dart';
+7 | class RestaurantWorkspaceScreen extends StatefulWidget {
+14 | class _State extends State<RestaurantWorkspaceScreen> {
+39 | Widget build(BuildContext context) {
+43 | final all = store.restaurantOrders;
+69 | onPressed: () => _orderForm(null),
+82 | _kpi('Sales today', store.formatMoney(sales)),
+87 | : store.formatMoney(sales / settledToday.length),
+231 | store.formatMoney(o.grandTotal),
+238 | onTap: () => _detail(o),
+297 | onPressed: () =>
+298 | _msg(store.bumpLine(o.id, j, 'ready'), 'Ready'),
+312 | final items = store.catalogItems;
+335 | eightySixed ? "86'd" : store.formatMoney(it.sellingPriceUGX),
+363 | 'Total ${store.formatMoney(o.grandTotal)} '
+364 | 'Paid ${store.formatMoney(o.amountPaid)} '
+365 | 'Balance ${store.formatMoney(o.balance)}'
+366 | '${o.covers > 1 ? '\nSplit even: ${store.formatMoney(o.grandTotal / o.covers)} per cover' : ''}',
+374 | '[${l.course}/${l.lineStatus}] ${store.formatMoney(l.lineTotal)}',
+383 | onPressed: () {
+384 | Navigator.pop(ctx);
+394 | onPressed: () {
+395 | Navigator.pop(ctx);
+396 | _msg(store.fireCourse(o.id, course), '$course fired');
+402 | onPressed: () {
+403 | Navigator.pop(ctx);
+404 | store.advanceRestaurantOrderStatus(o.id);
+414 | onPressed: () {
+415 | Navigator.pop(ctx);
+417 | store.settleOrder(o.id, amountPaid: o.balance),
+421 | child: Text('Settle ${store.formatMoney(o.balance)}'),
+425 | onPressed: () async {
+439 | onPressed: () => Navigator.pop(ctx, false),
+443 | onPressed: () => Navigator.pop(ctx, true),
+450 | Navigator.pop(ctx);
+451 | _msg(store.voidOrder(o.id, c.text), 'Voided');
+477 | final items = store.catalogItems;
+531 | '${i.name} - ${store.formatMoney(i.sellingPriceUGX)}'
+580 | onPressed: () {
+606 | store.createRestaurantOrder(
+614 | Navigator.pop(ctx);
+617 | final err = store.addOrderLines(existing.id, [line]);
+618 | Navigator.pop(ctx);
+
+====================================
+SECTOR FILE: lib\features\sectors\school_workspace_screen.dart
+====================================
+TOTAL LINES: 631
+6 | import '../../services/offline/tmg_store.dart';
+8 | class SchoolWorkspaceScreen extends StatefulWidget {
+15 | class _State extends State<SchoolWorkspaceScreen> {
+33 | Widget build(BuildContext context) {
+37 | final all = store.schoolStudents;
+55 | onPressed: _addStudent,
+73 | _kpi('Arrears', store.formatMoney(arrears)),
+74 | _kpi('Defaulters', '${store.schoolDefaulters.length}'),
+159 | bal > 0 ? store.formatMoney(bal) : 'CLEARED',
+166 | 'of ${store.formatMoney(s.termFeesBilledUGX)}',
+171 | onTap: () => _detail(s),
+247 | final list = store.schoolDefaulters;
+264 | final byClass = <String, List<SchoolStudentModel>>{};
+309 | 'Class: ${s.className}\nBilled: ${store.formatMoney(s.termFeesBilledUGX)}\n'
+310 | 'Paid: ${store.formatMoney(s.termFeesPaidUGX)}\n'
+311 | 'Balance: ${store.formatMoney(s.feeBalanceUGX)}';
+346 | 'Billed ${store.formatMoney(s.termFeesBilledUGX)} '
+347 | 'Paid ${store.formatMoney(s.termFeesPaidUGX)} '
+348 | 'Balance ${store.formatMoney(s.feeBalanceUGX)}',
+357 | Text('- ${c.term} ${c.label}: ${store.formatMoney(c.amount)}'),
+365 | '- ${store.formatMoney(p.amount)} ${p.method} ${p.reference} ${p.receiptNo}',
+373 | onPressed: () {
+374 | Navigator.pop(ctx);
+380 | onPressed: () {
+381 | Navigator.pop(ctx);
+387 | onPressed: () => _whatsapp(s),
+391 | onPressed: () {
+392 | Navigator.pop(ctx);
+394 | store.setStudentStatus(s.id, 'withdrawn'),
+425 | Text('Balance ${store.formatMoney(s.feeBalanceUGX)}'),
+457 | onPressed: () => Navigator.pop(ctx),
+461 | onPressed: () {
+462 | final err = store.recordSchoolFeePayment(
+468 | Navigator.pop(ctx);
+502 | onPressed: () => Navigator.pop(ctx),
+506 | onPressed: () {
+507 | final err = store.billNewSchoolTerm(
+512 | Navigator.pop(ctx);
+558 | labelText: 'Class * (Std 5, Form 2)',
+603 | onPressed: () {
+606 | _msg('Student name and class are required.', '');
+609 | store.addSchoolStudent(
+618 | Navigator.pop(ctx);
+
+====================================
+SECTOR FILE: lib\features\sectors\service_workspace_screen.dart
+====================================
+TOTAL LINES: 401
+6 | import '../../services/offline/tmg_store.dart';
+8 | class ServiceWorkspaceScreen extends StatefulWidget {
+15 | class _State extends State<ServiceWorkspaceScreen> {
+31 | Widget build(BuildContext context) {
+35 | final open = store.serviceJobs.where((j) => j.isOpen).length;
+36 | final ready = store.serviceJobs
+39 | final billed = store.serviceJobs.fold(0.0, (a, j) => a + j.price);
+40 | final unpaid = store.serviceJobs
+55 | onPressed: _addJob,
+67 | _kpi('Billed', store.formatMoney(billed)),
+68 | _kpi('Unpaid', store.formatMoney(unpaid)),
+128 | final list = store.serviceJobs
+173 | store.formatMoney(j.price),
+178 | ? 'bal ${store.formatMoney(j.balance)}'
+189 | onTap: () => _detail(j),
+197 | final collected = store.serviceJobs.fold(0.0, (a, j) => a + j.amountPaid);
+198 | final done = store.serviceJobs.where((j) => j.status == 'collected').length;
+200 | for (final j in store.serviceJobs) {
+212 | store.formatMoney(collected),
+281 | onPressed: () => Navigator.pop(ctx),
+285 | onPressed: () {
+286 | final err = store.addServiceJob(
+289 | serviceName: service.text,
+296 | Navigator.pop(ctx);
+311 | 'Price: ${store.formatMoney(j.price)}\n'
+312 | 'Balance: ${store.formatMoney(j.balance)}';
+358 | 'Price ${store.formatMoney(j.price)} '
+359 | 'Paid ${store.formatMoney(j.amountPaid)} '
+360 | 'Balance ${store.formatMoney(j.balance)}',
+370 | onPressed: () {
+371 | final err = store.updateServiceJob(
+375 | Navigator.pop(ctx);
+382 | onPressed: () {
+383 | store.updateServiceJob(j.id, status: next[j.status]);
+384 | Navigator.pop(ctx);
+390 | onPressed: () => _whatsapp(j),
+
+====================================
+SECTOR FILE: lib\features\sectors\trade_workspace_screen.dart
+====================================
+TOTAL LINES: 466
+6 | import '../../services/offline/tmg_store.dart';
+8 | class TradeWorkspaceScreen extends StatefulWidget {
+20 | class _State extends State<TradeWorkspaceScreen> {
+36 | Widget build(BuildContext context) {
+40 | final open = store.quotations.where((q) => q.isOpen).toList();
+42 | final debtors = store.creditCustomers;
+57 | onPressed: _addQuote,
+69 | _kpi('Quote value', store.formatMoney(quoteValue)),
+71 | _kpi('Credit owed', store.formatMoney(owed)),
+133 | final list = store.quotations;
+171 | store.formatMoney(q.total),
+176 | ? 'bal ${store.formatMoney(q.balance)}'
+187 | onTap: () => _quoteDetail(q),
+195 | final list = [...store.creditCustomers]
+218 | '${c.phone}\nSpent ${store.formatMoney(c.totalSpent)}',
+222 | store.formatMoney(c.creditBalance),
+228 | onTap: () => _repay(c.id, c.name, c.creditBalance, c.phone),
+236 | final accepted = store.quotations
+239 | final deposits = store.quotations.fold(0.0, (a, q) => a + q.depositPaid);
+241 | 'Total quotes': '${store.quotations.length}',
+243 | 'Deposits held': store.formatMoney(deposits),
+244 | 'Customers': '${store.customers.length}',
+245 | 'Receipts': '${store.receipts.length}',
+302 | onPressed: () => Navigator.pop(ctx),
+306 | onPressed: () {
+307 | final err = store.addQuotation(
+315 | Navigator.pop(ctx);
+366 | 'Total ${store.formatMoney(q.total)} '
+367 | 'Deposit ${store.formatMoney(q.depositPaid)} '
+368 | 'Balance ${store.formatMoney(q.balance)}',
+378 | onPressed: () {
+379 | final err = store.updateQuotation(
+383 | Navigator.pop(ctx);
+390 | onPressed: () {
+391 | store.updateQuotation(q.id, status: 'sent');
+392 | Navigator.pop(ctx);
+399 | onPressed: () {
+400 | store.updateQuotation(q.id, status: 'accepted');
+401 | Navigator.pop(ctx);
+407 | onPressed: () => _whatsapp(
+410 | 'Total: ${store.formatMoney(q.total)}\n'
+411 | 'Balance: ${store.formatMoney(q.balance)}'
+434 | Text('Owes ${store.formatMoney(owed)}'),
+440 | onPressed: () => Navigator.pop(ctx),
+444 | onPressed: () => _whatsapp(
+447 | '${store.formatMoney(owed)}. Thank you.',
+452 | onPressed: () {
+453 | final err = store.recordCreditRepayment(
+457 | Navigator.pop(ctx);

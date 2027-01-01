@@ -1,5 +1,6 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +31,10 @@ void main() {
     });
 
     test('1. Generates all 6 Board Report Packs and exports valid CSV, JSON & DOCX payloads', () async {
-      expect(BosGovernanceGuard.pillarForRoute('enterprise_reporting_hub'), equals(BosModule.documents));
+      expect(
+        BosGovernanceGuard.pillarForRoute('enterprise_reporting_hub'),
+        equals(BosModule.documents),
+      );
 
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
@@ -45,7 +49,10 @@ void main() {
       );
 
       for (final pack in EnterpriseReportPack.values) {
-        final doc = await EnterpriseReportingEngine.generate(store: store, pack: pack);
+        final doc = await EnterpriseReportingEngine.generate(
+          store: store,
+          pack: pack,
+        );
         expect(doc.summaryKpis.isNotEmpty, isTrue);
 
         final csv = EnterpriseReportingEngine.buildReportCsv(doc);
@@ -60,26 +67,27 @@ void main() {
       }
     });
 
-    testWidgets('2. EnterpriseReportingHubScreen renders Report Packs & PDF/CSV/JSON/DOCX export buttons', (tester) async {
-      final store = TmgStore();
-      store.enterDemoWorkspace(role: 'BOSS');
+    testWidgets(
+      '2. EnterpriseReportingHubScreen renders Report Packs & PDF/CSV/JSON/DOCX export buttons',
+      (tester) async {
+        final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: EnterpriseReportingHubScreen(store: store),
-        ),
-      );
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 120));
-      });
-      await tester.pump();
+        await tester.pumpWidget(
+          MaterialApp(home: EnterpriseReportingHubScreen(store: store)),
+        );
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+        });
+        await tester.pump();
 
-      expect(find.text('Enterprise Reporting Hub'), findsOneWidget);
-      expect(find.text('Executive Board Report'), findsWidgets);
-      expect(find.text('Export PDF'), findsOneWidget);
-      expect(find.text('Export CSV'), findsOneWidget);
-      expect(find.text('Export JSON'), findsOneWidget);
-      expect(find.text('Export DOCX'), findsOneWidget);
-    });
+        expect(find.text('Enterprise Reporting Hub'), findsOneWidget);
+        expect(find.text('Executive Board Report'), findsWidgets);
+        expect(find.text('Export PDF'), findsOneWidget);
+        expect(find.text('Export CSV'), findsOneWidget);
+        expect(find.text('Export JSON'), findsOneWidget);
+        expect(find.text('Export DOCX'), findsOneWidget);
+      },
+    );
   });
 }

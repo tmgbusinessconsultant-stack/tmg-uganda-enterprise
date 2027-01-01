@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/services/governance/platform_governance_control_service.dart';
+
 void main() {
   setUp(() {
     PlatformGovernanceControlService.resetForTest();
@@ -14,7 +15,10 @@ void main() {
       PlatformGovernanceControlService.current.bannerMessage,
       'Scheduled server maintenance at 02:00 UTC',
     );
-    expect(PlatformGovernanceControlService.current.minSupportedVersion, '5.3.0');
+    expect(
+      PlatformGovernanceControlService.current.minSupportedVersion,
+      '5.3.0',
+    );
     PlatformGovernanceControlService.updateGlobalControls(bannerMessage: '');
     expect(PlatformGovernanceControlService.current.bannerMessage, isNull);
   });

@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/supplier_model.dart';
@@ -10,6 +11,7 @@ import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/persistence/enterprise_persistence_service.dart';
 import 'package:tmg_app/services/procurement/procurement_engine.dart';
+
 void main() {
   group('v3.27 Multi-Device Enterprise Cloud Sync Queue & Merge', () {
     setUpAll(() async {
@@ -52,7 +54,10 @@ void main() {
         phone: '0701999111',
         estimatedValue: 5400000,
       );
-      expect(EnterpriseCloudSyncService.pendingCountForBusiness(biz.id), equals(2));
+      expect(
+        EnterpriseCloudSyncService.pendingCountForBusiness(biz.id),
+        equals(2),
+      );
       final report = await EnterpriseCloudSyncService.pushPendingForBusiness(
         businessId: biz.id,
         actorName: biz.bossName,
@@ -73,7 +78,9 @@ void main() {
         supplierId: 'sup_rem_01',
         supplierName: 'Roofings Uganda',
         currencyCode: biz.currencyCode,
-        items: const [OrderItem(name: 'Iron Sheets 3m', qty: 40, expectedPrice: 35000)],
+        items: const [
+          OrderItem(name: 'Iron Sheets 3m', qty: 40, expectedPrice: 35000),
+        ],
         stage: ProcurementStage.poIssued,
         linkedOrderId: 'PO-REMOTE-001',
       );
@@ -128,11 +135,26 @@ void main() {
       CrmPipelineEngine.clearForTest();
       ApprovalWorkflowEngine.clearForTest();
       await EnterprisePersistenceService.initializeAndHydrate();
-      expect(ProcurementEngine.requisitionsForBusiness(biz.id).first.id, equals('PR-REMOTE-001'));
-      expect(AssetMaintenanceEngine.assetsForBusiness(biz.id).first.id, equals('ast_remote_01'));
-      expect(AssetMaintenanceEngine.ticketsForBusiness(biz.id).first.id, equals('MNT-REMOTE-001'));
-      expect(CrmPipelineEngine.opportunitiesForBusiness(biz.id).first.id, equals('CRM-REMOTE-001'));
-      expect(ApprovalWorkflowEngine.requestsForBusiness(biz.id).first.id, equals('APR-REMOTE-001'));
+      expect(
+        ProcurementEngine.requisitionsForBusiness(biz.id).first.id,
+        equals('PR-REMOTE-001'),
+      );
+      expect(
+        AssetMaintenanceEngine.assetsForBusiness(biz.id).first.id,
+        equals('ast_remote_01'),
+      );
+      expect(
+        AssetMaintenanceEngine.ticketsForBusiness(biz.id).first.id,
+        equals('MNT-REMOTE-001'),
+      );
+      expect(
+        CrmPipelineEngine.opportunitiesForBusiness(biz.id).first.id,
+        equals('CRM-REMOTE-001'),
+      );
+      expect(
+        ApprovalWorkflowEngine.requestsForBusiness(biz.id).first.id,
+        equals('APR-REMOTE-001'),
+      );
     });
     test('3. v3.31 Realtime Sync Pipeline auto-merges incoming domain batch, persists to Hive, notifies UI & logs audit', () async {
       final store = TmgStore();
@@ -141,7 +163,9 @@ void main() {
       final branchId = biz.branches.first.id;
       bool uiNotified = false;
       EnterpriseRealtimeSyncEvent? receivedEvent;
-      final sub = EnterpriseCloudSyncService.realtimeUpdatesStream.listen((evt) {
+      final sub = EnterpriseCloudSyncService.realtimeUpdatesStream.listen((
+        evt,
+      ) {
         receivedEvent = evt;
       });
       await EnterpriseCloudSyncService.startRealtimeListeners(
@@ -157,24 +181,33 @@ void main() {
         supplierId: 'sup_live_01',
         supplierName: 'Kikuubo Bulk Distributors',
         currencyCode: biz.currencyCode,
-        items: const [OrderItem(name: 'Cooking Oil 20L', qty: 12, expectedPrice: 98000)],
+        items: const [
+          OrderItem(name: 'Cooking Oil 20L', qty: 12, expectedPrice: 98000),
+        ],
         stage: ProcurementStage.poIssued,
         linkedOrderId: 'PO-LIVE-888',
       );
-      final merged = EnterpriseCloudSyncService.processIncomingRealtimeDomainBatch(
-        businessId: biz.id,
-        domain: 'procurement',
-        records: [incomingPo.toMap()],
-        onMerged: () => uiNotified = true,
-      );
+      final merged =
+          EnterpriseCloudSyncService.processIncomingRealtimeDomainBatch(
+            businessId: biz.id,
+            domain: 'procurement',
+            records: [incomingPo.toMap()],
+            onMerged: () => uiNotified = true,
+          );
       await Future.delayed(const Duration(milliseconds: 20));
       expect(merged, equals(1));
       expect(uiNotified, isTrue);
       expect(receivedEvent, isNotNull);
       expect(receivedEvent!.domain, equals('procurement'));
       expect(EnterpriseCloudSyncService.realtimeMergeEventsCount, equals(1));
-      expect(EnterpriseCloudSyncService.pendingCountForBusiness(biz.id), equals(0));
-      expect(ProcurementEngine.requisitionsForBusiness(biz.id).first.linkedOrderId, equals('PO-LIVE-888'));
+      expect(
+        EnterpriseCloudSyncService.pendingCountForBusiness(biz.id),
+        equals(0),
+      );
+      expect(
+        ProcurementEngine.requisitionsForBusiness(biz.id).first.linkedOrderId,
+        equals('PO-LIVE-888'),
+      );
       await sub.cancel();
       await EnterpriseCloudSyncService.stopRealtimeListeners();
       expect(EnterpriseCloudSyncService.activeListenerCount, equals(0));

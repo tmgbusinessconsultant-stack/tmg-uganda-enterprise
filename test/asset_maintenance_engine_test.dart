@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/bos_architecture.dart';
@@ -17,8 +18,14 @@ void main() {
     });
 
     test('1. Registers Assets under BosModule.operations across Vehicles, Pumps, Generators & Meters', () {
-      expect(BosGovernanceGuard.pillarForRoute('asset_registry'), equals(BosModule.operations));
-      expect(BosGovernanceGuard.pillarForRoute('maintenance_tickets'), equals(BosModule.operations));
+      expect(
+        BosGovernanceGuard.pillarForRoute('asset_registry'),
+        equals(BosModule.operations),
+      );
+      expect(
+        BosGovernanceGuard.pillarForRoute('maintenance_tickets'),
+        equals(BosModule.operations),
+      );
 
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
@@ -35,7 +42,11 @@ void main() {
 
       expect(pump.assetCode, equals('AST-001'));
       expect(pump.status, equals(AssetOperationalStatus.operational));
-      expect(AssetMaintenanceEngine.assetsForBusiness(store.activeBusiness.id).length, equals(1));
+      expect(
+        AssetMaintenanceEngine.assetsForBusiness(store.activeBusiness.id)
+            .length,
+        equals(1),
+      );
     });
 
     test('2. Full Maintenance Lifecycle: Breakdown Ticket -> Technician -> Work Order -> Expense & Restore', () {

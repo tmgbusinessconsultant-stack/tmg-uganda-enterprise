@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -28,7 +29,9 @@ void main() {
             home: AuditComplianceDashboardScreen(store: store),
           ),
         );
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('EXPORT RESTRICTED'), findsOneWidget);
@@ -65,14 +68,20 @@ void main() {
             home: AuditComplianceDashboardScreen(store: store),
           ),
         );
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
         await tester.pumpAndSettle();
 
         await tester.drag(find.byType(ListView), const Offset(0, -300));
         await tester.pumpAndSettle();
         expect(find.textContaining('Showing 1-25 of'), findsOneWidget);
         final nextBtn = find.byKey(const Key('audit_next_page_btn'));
-        await tester.scrollUntilVisible(nextBtn, 400, scrollable: find.byType(Scrollable).first);
+        await tester.scrollUntilVisible(
+          nextBtn,
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.pumpAndSettle();
         await tester.tap(nextBtn);
         await tester.pumpAndSettle();
@@ -107,7 +116,3 @@ void main() {
     );
   });
 }
-
-
-
-

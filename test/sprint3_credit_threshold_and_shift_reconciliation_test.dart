@@ -1,9 +1,11 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/business_model.dart';
 import 'package:tmg_app/models/pos_receipt_model.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
+
 void main() {
   setUpAll(() async {
     await Hive.close();
@@ -15,9 +17,21 @@ void main() {
     store.enterDemoWorkspace(role: 'BOSS');
     final biz = store.activeBusiness;
     final w0 = biz.branches.first.workers.first;
-    biz.branches.first.workers[0] = WorkerModel(id: w0.id, name: w0.name, branchId: w0.branchId, pin: '4829', role: w0.role);
+    biz.branches.first.workers[0] = WorkerModel(
+      id: w0.id,
+      name: w0.name,
+      branchId: w0.branchId,
+      pin: '4829',
+      role: w0.role,
+    );
     biz.branches.first.workers.add(
-      WorkerModel(id: 'sup_br1', name: 'Sarah Supervisor', branchId: 'br_demo_1', pin: '8264', role: 'SUPERVISOR'),
+      WorkerModel(
+        id: 'sup_br1',
+        name: 'Sarah Supervisor',
+        branchId: 'br_demo_1',
+        pin: '8264',
+        role: 'SUPERVISOR',
+      ),
     );
     store.loginAsWorker(businessId: biz.id, branchId: 'br_demo_1', pin: '4829');
     store.creditApprovalLimit = 50000;
@@ -60,7 +74,10 @@ void main() {
       paymentMethod: PaymentMethod.cash,
     );
     expect(receipt, isNotNull);
-    expect(store.expectedShiftCashForBranch('br_demo_1'), cashBefore + milk.sellingPriceUGX * 4);
+    expect(
+      store.expectedShiftCashForBranch('br_demo_1'),
+      cashBefore + milk.sellingPriceUGX * 4,
+    );
     final counted1 = store.expectedShiftCashForBranch('br_demo_1') - 10000;
     final largeVarBlocked = store.closeShiftWithReconciliation(
       branchId: 'br_demo_1',
@@ -69,7 +86,11 @@ void main() {
     );
     expect(largeVarBlocked.error, isNull);
     store.addToCart(milk, 4);
-    store.checkoutCartWithReceipt(branchId: 'br_demo_1', workerName: 'Amina', paymentMethod: PaymentMethod.cash);
+    store.checkoutCartWithReceipt(
+      branchId: 'br_demo_1',
+      workerName: 'Amina',
+      paymentMethod: PaymentMethod.cash,
+    );
     final counted2 = store.expectedShiftCashForBranch('br_demo_1') - 20000;
     final blockedOverTol = store.closeShiftWithReconciliation(
       branchId: 'br_demo_1',

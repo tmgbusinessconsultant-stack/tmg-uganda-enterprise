@@ -1,9 +1,11 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/dashboard/widgets/enterprise_retention_legal_hold_card.dart';
 import 'package:tmg_app/services/compliance/enterprise_retention_legal_hold_engine.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p116_');
@@ -65,27 +67,33 @@ void main() {
       expect(cert.certificateId, startsWith('DEST-'));
       expect(cert.certificateHash.length, 64);
     });
-    testWidgets('2. EnterpriseRetentionLegalHoldCard renders Legal Hold controls & status badge', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseRetentionLegalHoldCard(
-                businessId: 'biz_phase116_ui',
-                bossName: 'Boss Tariq',
+    testWidgets(
+      '2. EnterpriseRetentionLegalHoldCard renders Legal Hold controls & status badge',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseRetentionLegalHoldCard(
+                  businessId: 'biz_phase116_ui',
+                  bossName: 'Boss Tariq',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('enterprise_retention_legal_hold_card')), findsOneWidget);
-      await tester.runAsync(() async {
-        await tester.tap(find.byKey(const ValueKey('place_legal_hold_btn')));
-        await Future<void>.delayed(const Duration(milliseconds: 120));
-      });
-      await tester.pumpAndSettle();
-      expect(find.text('1 LEGAL HOLD'), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const Key('enterprise_retention_legal_hold_card')),
+          findsOneWidget,
+        );
+        await tester.runAsync(() async {
+          await tester.tap(find.byKey(const ValueKey('place_legal_hold_btn')));
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+        });
+        await tester.pumpAndSettle();
+        expect(find.text('1 LEGAL HOLD'), findsOneWidget);
+      },
+    );
   });
 }

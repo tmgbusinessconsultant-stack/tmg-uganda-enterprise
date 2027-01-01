@@ -1,7 +1,10 @@
 import 'dart:io';
+
 import 'package:hive/hive.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -55,8 +58,12 @@ yfUTyFqbxob/nV+QsS42DRGGkjGWwjywj7tO7i3PFUPLq2K7Cw74mlK6lPWEbLMM
 String _signWithServerPrivateKey(String canonicalPayload) {
   final parser = enc.RSAKeyParser();
   final dynamic privKey = parser.parse(_testServerPrivateKeyPem);
-  final signer = enc.Signer(enc.RSASigner(enc.RSASignDigest.SHA256, privateKey: privKey));
-  return signer.signBytes(Uint8List.fromList(utf8.encode(canonicalPayload))).base64;
+  final signer = enc.Signer(
+    enc.RSASigner(enc.RSASignDigest.SHA256, privateKey: privKey),
+  );
+  return signer
+      .signBytes(Uint8List.fromList(utf8.encode(canonicalPayload)))
+      .base64;
 }
 
 BusinessModel _sampleBusiness({
@@ -115,7 +122,9 @@ SignedWorkspaceLicense _issueAsymmetricLicense({
     maxMonthlyReceipts: maxMonthlyReceipts,
     signatureBase64: '',
   );
-  final sig = overrideSignatureBase64 ?? _signWithServerPrivateKey(unsigned.canonicalPayload());
+  final sig =
+      overrideSignatureBase64 ??
+      _signWithServerPrivateKey(unsigned.canonicalPayload());
   return SignedWorkspaceLicense(
     licenseId: unsigned.licenseId,
     tenantId: unsigned.tenantId,
@@ -137,7 +146,9 @@ void main() {
     TmgWorkspaceAuthorizationService.resetStateForTesting();
     TmgWorkspaceAuthorizationService.publicKeyPem = _testClientPublicKeyPem;
   });
-  tearDown(() async { await Hive.deleteFromDisk(); });
+  tearDown(() async {
+    await Hive.deleteFromDisk();
+  });
 
   test('1. Missing license denies transactions even if local BusinessModel says paid', () {
     final now = DateTime.utc(2026, 12, 20, 10, 0);
@@ -145,7 +156,10 @@ void main() {
       amountPaidUGX: 999999,
       trialEndsAt: now.add(const Duration(days: 365)),
     );
-    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(forgedLocalBiz, nowUtc: now);
+    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(
+      forgedLocalBiz,
+      nowUtc: now,
+    );
     expect(decision.status, WorkspaceLicenseStatus.missing);
     expect(decision.canCreateTransactions, isFalse);
     expect(decision.isReadOnlyMode, isTrue);
@@ -169,10 +183,16 @@ void main() {
       maxMonthlyReceipts: valid.maxMonthlyReceipts,
       signatureBase64: valid.signatureBase64,
     );
-    expect(await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(tampered), isFalse);
+    expect(
+      await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(tampered),
+      isFalse,
+    );
 
     final biz = _sampleBusiness(trialEndsAt: now.add(const Duration(days: 30)));
-    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(biz, nowUtc: now);
+    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(
+      biz,
+      nowUtc: now,
+    );
     expect(decision.status, WorkspaceLicenseStatus.missing);
     expect(decision.canCreateTransactions, isFalse);
   });
@@ -184,7 +204,10 @@ void main() {
       expiresAtUtc: now.add(const Duration(days: 30)),
       offlineGraceDays: 7,
     );
-    expect(await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(valid), isTrue);
+    expect(
+      await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(valid),
+      isTrue,
+    );
 
     final biz = _sampleBusiness(trialEndsAt: now.add(const Duration(days: 30)));
     final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(
@@ -225,13 +248,24 @@ void main() {
     );
     await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(freeLic);
 
-    final biz = _sampleBusiness(planId: 'free', trialEndsAt: now.add(const Duration(days: 365)));
+    final biz = _sampleBusiness(
+      planId: 'free',
+      trialEndsAt: now.add(const Duration(days: 365)),
+    );
     expect(
-      TmgWorkspaceAuthorizationService.evaluateWorkspace(biz, nowUtc: now, currentMonthReceipts: 29).canCreateTransactions,
+      TmgWorkspaceAuthorizationService.evaluateWorkspace(
+        biz,
+        nowUtc: now,
+        currentMonthReceipts: 29,
+      ).canCreateTransactions,
       isTrue,
     );
     expect(
-      TmgWorkspaceAuthorizationService.evaluateWorkspace(biz, nowUtc: now, currentMonthReceipts: 30).canCreateTransactions,
+      TmgWorkspaceAuthorizationService.evaluateWorkspace(
+        biz,
+        nowUtc: now,
+        currentMonthReceipts: 30,
+      ).canCreateTransactions,
       isFalse,
     );
   });
@@ -245,9 +279,14 @@ void main() {
     );
     await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(lic);
 
-    final biz = _sampleBusiness(trialEndsAt: issued.add(const Duration(days: 30)));
+    final biz = _sampleBusiness(
+      trialEndsAt: issued.add(const Duration(days: 30)),
+    );
     final nineDaysLater = issued.add(const Duration(days: 9));
-    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(biz, nowUtc: nineDaysLater);
+    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(
+      biz,
+      nowUtc: nineDaysLater,
+    );
     expect(decision.status, WorkspaceLicenseStatus.expired);
     expect(decision.canCreateTransactions, isFalse);
   });
@@ -261,12 +300,30 @@ void main() {
     );
     await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(licA);
 
-    final bizB = _sampleBusiness(id: 'biz_B', trialEndsAt: now.add(const Duration(days: 30)));
-    expect(TmgWorkspaceAuthorizationService.evaluateWorkspace(bizB, nowUtc: now).status, WorkspaceLicenseStatus.missing);
+    final bizB = _sampleBusiness(
+      id: 'biz_B',
+      trialEndsAt: now.add(const Duration(days: 30)),
+    );
+    expect(
+      TmgWorkspaceAuthorizationService.evaluateWorkspace(
+        bizB,
+        nowUtc: now,
+      ).status,
+      WorkspaceLicenseStatus.missing,
+    );
 
-    final bizA = _sampleBusiness(id: 'biz_A', trialEndsAt: now.add(const Duration(days: 30)));
+    final bizA = _sampleBusiness(
+      id: 'biz_A',
+      trialEndsAt: now.add(const Duration(days: 30)),
+    );
     final rolledBack = now.subtract(const Duration(hours: 2));
-    expect(TmgWorkspaceAuthorizationService.evaluateWorkspace(bizA, nowUtc: rolledBack).status, WorkspaceLicenseStatus.invalid);
+    expect(
+      TmgWorkspaceAuthorizationService.evaluateWorkspace(
+        bizA,
+        nowUtc: rolledBack,
+      ).status,
+      WorkspaceLicenseStatus.invalid,
+    );
   });
 
   test('8. Stored RSA-signed license persists across simulated offline app restart', () async {
@@ -276,14 +333,23 @@ void main() {
       issuedAtUtc: now,
       expiresAtUtc: now.add(const Duration(days: 30)),
     );
-    expect(await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(lic), isTrue);
+    expect(
+      await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(lic),
+      isTrue,
+    );
 
     // Clear in-memory cache to simulate cold app restart offline
     TmgWorkspaceAuthorizationService.resetStateForTesting();
     TmgWorkspaceAuthorizationService.publicKeyPem = _testClientPublicKeyPem;
 
-    final biz = _sampleBusiness(id: 'biz_restart_01', trialEndsAt: now.add(const Duration(days: 30)));
-    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(biz, nowUtc: now.add(const Duration(hours: 6)));
+    final biz = _sampleBusiness(
+      id: 'biz_restart_01',
+      trialEndsAt: now.add(const Duration(days: 30)),
+    );
+    final decision = TmgWorkspaceAuthorizationService.evaluateWorkspace(
+      biz,
+      nowUtc: now.add(const Duration(hours: 6)),
+    );
     expect(decision.status, WorkspaceLicenseStatus.active);
     expect(decision.canCreateTransactions, isTrue);
   });

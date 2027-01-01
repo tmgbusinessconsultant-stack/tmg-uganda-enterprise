@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -40,17 +41,18 @@ void main() {
     expect(biz.lifecycleState, WorkspaceLifecycleState.pendingActivation);
 
     // Verify & upgrade via PaymentVerificationService sole authority
-    final result = await PaymentVerificationService.instance.verifyAndActivateSubscription(
-      store: store,
-      paymentId: 'pay_991',
-      workspaceId: biz.id,
-      targetPlanId: 'business',
-      gateway: 'paypal',
-      transactionReference: 'PAYPAL-REF-991',
-      amount: 19,
-      currency: 'USD',
-      verifiedBy: 'ADMIN_QA',
-    );
+    final result = await PaymentVerificationService.instance
+        .verifyAndActivateSubscription(
+          store: store,
+          paymentId: 'pay_991',
+          workspaceId: biz.id,
+          targetPlanId: 'business',
+          gateway: 'paypal',
+          transactionReference: 'PAYPAL-REF-991',
+          amount: 19,
+          currency: 'USD',
+          verifiedBy: 'ADMIN_QA',
+        );
 
     expect(result.success, isTrue);
     expect(result.newLifecycleState, WorkspaceLifecycleState.active);
@@ -83,53 +85,58 @@ void main() {
     final wsId = store.activeBusiness.id;
 
     // Invalid signature must fail
-    final badRes = await PaymentVerificationService.instance.processGatewayWebhook(
-      store: store,
-      gateway: GlobalGatewayType.stripeCard,
-      eventType: 'checkout.session.completed',
-      paymentId: 'wh_bad_1',
-      transactionReference: 'pi_bad_1',
-      workspaceId: wsId,
-      targetPlanId: 'personal_premium',
-      amount: 9,
-      currency: 'USD',
-      signatureValid: false,
-    );
+    final badRes = await PaymentVerificationService.instance
+        .processGatewayWebhook(
+          store: store,
+          gateway: GlobalGatewayType.stripeCard,
+          eventType: 'checkout.session.completed',
+          paymentId: 'wh_bad_1',
+          transactionReference: 'pi_bad_1',
+          workspaceId: wsId,
+          targetPlanId: 'personal_premium',
+          amount: 9,
+          currency: 'USD',
+          signatureValid: false,
+        );
     expect(badRes.success, isFalse);
 
     // Valid webhook activates personal_premium
-    final goodRes = await PaymentVerificationService.instance.processGatewayWebhook(
-      store: store,
-      gateway: GlobalGatewayType.stripeCard,
-      eventType: 'checkout.session.completed',
-      paymentId: 'wh_good_1',
-      transactionReference: 'pi_good_1',
-      workspaceId: wsId,
-      targetPlanId: 'personal_premium',
-      amount: 9,
-      currency: 'USD',
-      signatureValid: true,
-    );
+    final goodRes = await PaymentVerificationService.instance
+        .processGatewayWebhook(
+          store: store,
+          gateway: GlobalGatewayType.stripeCard,
+          eventType: 'checkout.session.completed',
+          paymentId: 'wh_good_1',
+          transactionReference: 'pi_good_1',
+          workspaceId: wsId,
+          targetPlanId: 'personal_premium',
+          amount: 9,
+          currency: 'USD',
+          signatureValid: true,
+        );
     expect(goodRes.success, isTrue);
     expect(store.activeBusiness.planId, 'personal_premium');
     expect(store.activeBusiness.lifecycleState, WorkspaceLifecycleState.active);
 
     // Replaying identical webhook paymentId is idempotent
-    final replayRes = await PaymentVerificationService.instance.processGatewayWebhook(
-      store: store,
-      gateway: GlobalGatewayType.stripeCard,
-      eventType: 'checkout.session.completed',
-      paymentId: 'wh_good_1',
-      transactionReference: 'pi_good_1',
-      workspaceId: wsId,
-      targetPlanId: 'personal_premium',
-      amount: 9,
-      currency: 'USD',
-      signatureValid: true,
-    );
+    final replayRes = await PaymentVerificationService.instance
+        .processGatewayWebhook(
+          store: store,
+          gateway: GlobalGatewayType.stripeCard,
+          eventType: 'checkout.session.completed',
+          paymentId: 'wh_good_1',
+          transactionReference: 'pi_good_1',
+          workspaceId: wsId,
+          targetPlanId: 'personal_premium',
+          amount: 9,
+          currency: 'USD',
+          signatureValid: true,
+        );
     expect(replayRes.success, isTrue);
     expect(
-      PaymentVerificationService.instance.auditTrail.where((a) => a.paymentId == 'wh_good_1').length,
+      PaymentVerificationService.instance.auditTrail
+          .where((a) => a.paymentId == 'wh_good_1')
+          .length,
       1,
     );
   });
@@ -155,18 +162,30 @@ void main() {
     final pvs = PaymentVerificationService.instance;
 
     // Day 1: Trial
-    expect(pvs.evaluateWorkspaceLifecycle(biz, atTime: DateTime.now()), WorkspaceLifecycleState.trial);
+    expect(
+      pvs.evaluateWorkspaceLifecycle(biz, atTime: DateTime.now()),
+      WorkspaceLifecycleState.trial,
+    );
 
     // Day 32 (2 days past 30-day expiry, inside 5-day grace window): Expired / Grace
     final day32 = biz.trialEndsAt.add(const Duration(days: 2));
-    expect(pvs.evaluateWorkspaceLifecycle(biz, atTime: day32), WorkspaceLifecycleState.expired);
+    expect(
+      pvs.evaluateWorkspaceLifecycle(biz, atTime: day32),
+      WorkspaceLifecycleState.expired,
+    );
 
     // Day 45 (15 days past expiry, outside 5-day grace window): Suspended
     final day45 = biz.trialEndsAt.add(const Duration(days: 15));
-    expect(pvs.evaluateWorkspaceLifecycle(biz, atTime: day45), WorkspaceLifecycleState.suspended);
+    expect(
+      pvs.evaluateWorkspaceLifecycle(biz, atTime: day45),
+      WorkspaceLifecycleState.suspended,
+    );
 
     // Day 130 (100 days past expiry): Archived
     final day130 = biz.trialEndsAt.add(const Duration(days: 100));
-    expect(pvs.evaluateWorkspaceLifecycle(biz, atTime: day130), WorkspaceLifecycleState.archived);
+    expect(
+      pvs.evaluateWorkspaceLifecycle(biz, atTime: day130),
+      WorkspaceLifecycleState.archived,
+    );
   });
 }

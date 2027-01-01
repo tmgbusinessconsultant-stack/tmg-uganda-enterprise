@@ -374,7 +374,16 @@ RULES:
           return AiToolExecutionResult(
             slug: tool.slug,
             title: tool.title,
-            output: EnterpriseDocumentFormatter.formatDeliverable(slug: tool.slug, title: tool.title, userBrief: cleanInput, coreBody: body, marketConfig: marketConfig, workspaceRole: cleanRole, clientOrganization: clientOrganization, preparedFor: preparedFor),
+            output: EnterpriseDocumentFormatter.formatDeliverable(
+              slug: tool.slug,
+              title: tool.title,
+              userBrief: cleanInput,
+              coreBody: body,
+              marketConfig: marketConfig,
+              workspaceRole: cleanRole,
+              clientOrganization: clientOrganization,
+              preparedFor: preparedFor,
+            ),
             usedLiveGemini: true,
           );
         }
@@ -390,7 +399,16 @@ RULES:
     return AiToolExecutionResult(
       slug: tool.slug,
       title: tool.title,
-      output: EnterpriseDocumentFormatter.formatDeliverable(slug: tool.slug, title: tool.title, userBrief: cleanInput, coreBody: rawOffline, marketConfig: marketConfig, workspaceRole: cleanRole, clientOrganization: clientOrganization, preparedFor: preparedFor),
+      output: EnterpriseDocumentFormatter.formatDeliverable(
+        slug: tool.slug,
+        title: tool.title,
+        userBrief: cleanInput,
+        coreBody: rawOffline,
+        marketConfig: marketConfig,
+        workspaceRole: cleanRole,
+        clientOrganization: clientOrganization,
+        preparedFor: preparedFor,
+      ),
       usedLiveGemini: false,
     );
   }

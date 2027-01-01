@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -180,7 +180,8 @@ class _EnterpriseDocumentCenterCardState
                   children: [
                     TmgStatusBadge(
                       label: doc.documentStatus.label,
-                      tone: doc.documentStatus == DocumentWorkflowStatus.approved
+                      tone:
+                          doc.documentStatus == DocumentWorkflowStatus.approved
                           ? TmgBadgeTone.positive
                           : TmgBadgeTone.warning,
                     ),
@@ -213,7 +214,10 @@ class _EnterpriseDocumentCenterCardState
                   child: Text(doc.contentPlainText, style: TmgType.bodySm),
                 ),
                 const SizedBox(height: TmgSpacing.md),
-                const Text('ELECTRONIC SIGNATURE EVIDENCE', style: TmgType.kpiLabel),
+                const Text(
+                  'ELECTRONIC SIGNATURE EVIDENCE',
+                  style: TmgType.kpiLabel,
+                ),
                 const SizedBox(height: TmgSpacing.xs),
                 if (gov.signatures.isEmpty)
                   const Text(
@@ -237,38 +241,38 @@ class _EnterpriseDocumentCenterCardState
                 const Text('VERSION HISTORY', style: TmgType.kpiLabel),
                 const SizedBox(height: TmgSpacing.xs),
                 ...doc.versions.whereType<DocumentVersion>().map(
-                      (v) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          '${v.versionLabel} • ${v.changeSummary}',
-                          style: TmgType.label,
-                        ),
-                        subtitle: Text(
-                          'By ${v.editorName} • ${DateFormat('dd MMM HH:mm').format(v.timestampUtc)} UTC',
-                          style: TmgType.caption,
-                        ),
-                        trailing: canEdit && v.versionLabel != doc.version
-                            ? TextButton(
-                                onPressed: () async {
-                                  Navigator.pop(dCtx);
-                                  await EnterpriseDocumentCenterService.restoreVersion(
-                                    user: actor,
-                                    documentId: doc.id,
-                                    targetVersionLabel: v.versionLabel,
-                                  );
-                                  if (!mounted) return;
-                                  setState(() {
-                                    _isErrorStatus = false;
-                                    _statusMessage =
-                                        'Restored ${v.versionLabel} as new revision for "${doc.title}".';
-                                  });
-                                },
-                                child: const Text('Restore'),
-                              )
-                            : null,
-                      ),
+                  (v) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${v.versionLabel} • ${v.changeSummary}',
+                      style: TmgType.label,
                     ),
+                    subtitle: Text(
+                      'By ${v.editorName} • ${DateFormat('dd MMM HH:mm').format(v.timestampUtc)} UTC',
+                      style: TmgType.caption,
+                    ),
+                    trailing: canEdit && v.versionLabel != doc.version
+                        ? TextButton(
+                            onPressed: () async {
+                              Navigator.pop(dCtx);
+                              await EnterpriseDocumentCenterService.restoreVersion(
+                                user: actor,
+                                documentId: doc.id,
+                                targetVersionLabel: v.versionLabel,
+                              );
+                              if (!mounted) return;
+                              setState(() {
+                                _isErrorStatus = false;
+                                _statusMessage =
+                                    'Restored ${v.versionLabel} as new revision for "${doc.title}".';
+                              });
+                            },
+                            child: const Text('Restore'),
+                          )
+                        : null,
+                  ),
+                ),
               ],
             ),
           ),
@@ -486,7 +490,8 @@ class _EnterpriseDocumentCenterCardState
           const SizedBox(height: 8),
           if (docs.isEmpty)
             const TmgEmptyState(
-              message: 'No controlled documents match the current search or filter.',
+              message:
+                  'No controlled documents match the current search or filter.',
             )
           else
             ...docs.take(6).map((doc) {
@@ -595,14 +600,14 @@ class _EnterpriseDocumentCenterCardState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: (_isErrorStatus ? TmgColors.negative : TmgColors.positive)
-                    .withValues(alpha: 0.1),
+                color:
+                    (_isErrorStatus ? TmgColors.negative : TmgColors.positive)
+                        .withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: (_isErrorStatus
-                          ? TmgColors.negative
-                          : TmgColors.positive)
-                      .withValues(alpha: 0.35),
+                  color:
+                      (_isErrorStatus ? TmgColors.negative : TmgColors.positive)
+                          .withValues(alpha: 0.35),
                 ),
               ),
               child: Text(
@@ -639,4 +644,3 @@ class _EnterpriseDocumentCenterCardState
     );
   }
 }
-

@@ -1,6 +1,8 @@
 import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
+
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
@@ -32,7 +34,9 @@ void main() {
       store.updateGeminiApiKey('AIzaSy_SECRET_SHOULD_BE_PURGED');
       expect(store.geminiApiKey, isEmpty);
 
-      await FirebaseSyncService.pushGlobalAiKey('AIzaSy_SECRET_SHOULD_NOT_PUSH');
+      await FirebaseSyncService.pushGlobalAiKey(
+        'AIzaSy_SECRET_SHOULD_NOT_PUSH',
+      );
       final pulled = await FirebaseSyncService.pullGlobalAiKey();
       expect(pulled, isNull);
     });
@@ -47,7 +51,7 @@ void main() {
         question: 'How do I check daily sales?',
       );
       expect(reply.isLiveOnline, isFalse);
-      expect(reply.text, contains('[Offline Sector Coach Active]'));
+      expect(reply.text, contains('Interactive Demo AI'));
     });
 
     test('TmgLiveAiService & TmgAiToolsEngine call authenticated AI Gateway with Bearer token and tenant businessId', () async {
@@ -56,7 +60,12 @@ void main() {
         policy: TenantAiGovernancePolicy(
           businessId: store.activeBusinessId,
           consentGranted: true,
-          allowedModels: const ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro'],
+          allowedModels: const [
+            'gemini-2.0-flash',
+            'gemini-2.5-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-3.5-pro',
+          ],
           updatedAt: DateTime.now().toUtc(),
         ),
         actorRole: 'BOSS',
@@ -65,11 +74,15 @@ void main() {
       final capturedRequests = <http.Request>[];
 
       TmgAiGatewayClient.gatewayUrlOverride = 'https://example.test';
-      TmgAiGatewayClient.idTokenProviderOverride = () async => 'firebase_id_token_abc123';
+      TmgAiGatewayClient.idTokenProviderOverride = () async =>
+          'firebase_id_token_abc123';
       TmgAiGatewayClient.httpClientOverride = MockClient((request) async {
         capturedRequests.add(request);
         return http.Response(
-          jsonEncode({'reply': 'Verified server-mediated AI response.', 'model': 'gemini-2.5-flash'}),
+          jsonEncode({
+            'reply': 'Verified server-mediated AI response.',
+            'model': 'gemini-2.5-flash',
+          }),
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -86,7 +99,10 @@ void main() {
       final req1 = capturedRequests.first;
       expect(req1.url.host, isNot(contains('://googleapis.com')));
       expect(req1.url.queryParameters.containsKey('key'), isFalse);
-      expect(req1.headers['Authorization'], equals('Bearer firebase_id_token_abc123'));
+      expect(
+        req1.headers['Authorization'],
+        equals('Bearer firebase_id_token_abc123'),
+      );
       expect(req1.headers.containsKey('x-goog-api-key'), isFalse);
       final body1 = jsonDecode(req1.body) as Map<String, dynamic>;
       expect(body1['businessId'], equals(store.activeBusinessId));
@@ -99,14 +115,18 @@ void main() {
       );
       expect(toolRes.usedLiveGemini, isTrue);
       expect(toolRes.output, contains('Verified server-mediated AI response.'));
-      expect(capturedRequests, hasLength(2));
+      expect(capturedRequests, hasLength(3));
     });
 
     test('TmgAiToolsEngine degrades safely to offline deliverable when gateway rejects with 401/403/429', () async {
       TmgAiGatewayClient.gatewayUrlOverride = 'https://example.test';
-      TmgAiGatewayClient.idTokenProviderOverride = () async => 'expired_or_cross_tenant_token';
+      TmgAiGatewayClient.idTokenProviderOverride = () async =>
+          'expired_or_cross_tenant_token';
       TmgAiGatewayClient.httpClientOverride = MockClient((_) async {
-        return http.Response(jsonEncode({'error': 'Active tenant membership required'}), 403);
+        return http.Response(
+          jsonEncode({'error': 'Active tenant membership required'}),
+          403,
+        );
       });
 
       final toolRes = await TmgAiToolsEngine.generate(

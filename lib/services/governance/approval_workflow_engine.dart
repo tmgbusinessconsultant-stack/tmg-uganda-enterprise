@@ -1,4 +1,4 @@
-﻿import '../../core/utils/currency_service.dart';
+import '../../core/utils/currency_service.dart';
 import '../../core/utils/id_generator.dart';
 import '../offline/tmg_store.dart';
 import '../persistence/enterprise_persistence_service.dart';
@@ -256,4 +256,3 @@ class ApprovalWorkflowEngine {
     return null;
   }
 }
-

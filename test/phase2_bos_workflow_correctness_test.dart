@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -51,17 +52,26 @@ void main() {
           'Industrial Thermal Paper',
         );
         await tester.enterText(find.byKey(const Key('pr_qty_field')), '-5');
-        await tester.enterText(find.byKey(const Key('pr_unit_cost_field')), '0');
+        await tester.enterText(
+          find.byKey(const Key('pr_unit_cost_field')),
+          '0',
+        );
         final submitFinder = find.byKey(const Key('submit_pr_btn'));
         await tester.ensureVisible(submitFinder);
         await tester.tap(submitFinder);
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('pr_validation_error_text')), findsOneWidget);
+        expect(
+          find.byKey(const Key('pr_validation_error_text')),
+          findsOneWidget,
+        );
         expect(ProcurementEngine.requisitionsForBusiness(biz.id), isEmpty);
 
         await tester.enterText(find.byKey(const Key('pr_qty_field')), '20');
-        await tester.enterText(find.byKey(const Key('pr_unit_cost_field')), '4500');
+        await tester.enterText(
+          find.byKey(const Key('pr_unit_cost_field')),
+          '4500',
+        );
         await tester.enterText(
           find.byKey(const Key('pr_new_supplier_name_field')),
           'Doha Office Supplies',
@@ -113,7 +123,10 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('confirm_register_asset_btn')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('asset_validation_error_text')), findsOneWidget);
+        expect(
+          find.byKey(const Key('asset_validation_error_text')),
+          findsOneWidget,
+        );
 
         await tester.enterText(
           find.byKey(const Key('asset_purchase_cost_field')),
@@ -131,9 +144,12 @@ void main() {
         await tester.pumpAndSettle();
 
         final ticket = AssetMaintenanceEngine.ticketsForBusiness(biz.id).first;
-        ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first)).clearSnackBars();
+        ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first))
+            .clearSnackBars();
         await tester.pumpAndSettle();
-        final completeBtn = find.byKey(ValueKey('complete_ticket_btn_${ticket.id}'));
+        final completeBtn = find.byKey(
+          ValueKey('complete_ticket_btn_${ticket.id}'),
+        );
         await tester.ensureVisible(completeBtn);
         await tester.pumpAndSettle();
         await tester.tap(completeBtn);
@@ -143,11 +159,15 @@ void main() {
           find.byKey(const Key('maintenance_actual_cost_field')),
           '350',
         );
-        await tester.tap(find.byKey(const Key('confirm_complete_work_order_btn')));
+        await tester.tap(
+          find.byKey(const Key('confirm_complete_work_order_btn')),
+        );
         await tester.pumpAndSettle();
 
         expect(
-          AssetMaintenanceEngine.assetsForBusiness(biz.id).first.totalMaintenanceCost,
+          AssetMaintenanceEngine.assetsForBusiness(biz.id)
+              .first
+              .totalMaintenanceCost,
           350,
         );
       },
@@ -189,7 +209,10 @@ void main() {
         await tester.enterText(phoneField, '123');
         await tester.tap(find.byKey(const Key('confirm_save_lead_btn')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('crm_validation_error_text')), findsOneWidget);
+        expect(
+          find.byKey(const Key('crm_validation_error_text')),
+          findsOneWidget,
+        );
 
         await tester.enterText(phoneField, '55998877');
         await tester.tap(find.byKey(const Key('confirm_save_lead_btn')));
@@ -239,5 +262,3 @@ void main() {
     );
   });
 }
-
-

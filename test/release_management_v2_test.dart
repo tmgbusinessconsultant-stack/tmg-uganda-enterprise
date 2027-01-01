@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/config/app_release_config.dart';
 
@@ -36,10 +37,13 @@ void main() {
       expect(uri, isNotNull);
       expect(uri!.scheme, 'https');
       expect(uri.host, 'github.com');
-      expect(uri.path, startsWith(
-        '/tmgbusinessconsultant-stack/'
-        'tmg-enterprise-releases/releases/latest/download/',
-      ));
+      expect(
+        uri.path,
+        startsWith(
+          '/tmgbusinessconsultant-stack/'
+          'tmg-enterprise-releases/releases/latest/download/',
+        ),
+      );
       // Safety: never allow HTML markup inside a URL
       expect(url.contains('<'), isFalse);
       expect(url.contains('>'), isFalse);

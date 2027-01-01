@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -142,8 +142,8 @@ class ExecutiveGovernanceOverview extends StatelessWidget {
             final cols = constraints.maxWidth >= 900
                 ? 4
                 : constraints.maxWidth >= 500
-                    ? 2
-                    : 1;
+                ? 2
+                : 1;
             const gap = TmgSpacing.sm;
             final cardW = (constraints.maxWidth - (cols - 1) * gap) / cols;
 
@@ -196,8 +196,7 @@ class ExecutiveGovernanceOverview extends StatelessWidget {
                   child: _govKpiCard(
                     icon: Icons.filter_alt,
                     title: 'CRM Pipeline',
-                    line1:
-                        'Pipeline: ${store.formatMoney(data.pipelineValue)}',
+                    line1: 'Pipeline: ${store.formatMoney(data.pipelineValue)}',
                     line2:
                         'Conversion: ${data.conversionRatePercent.toStringAsFixed(0)}%',
                     accent: TmgColors.statusGreen,
@@ -387,7 +386,10 @@ class ExecutiveGovernanceOverview extends StatelessWidget {
                                       actorName: biz.bossName,
                                     );
                                 if (!context.mounted) return;
-                                TmgMessenger.info(context, report.statusMessage);
+                                TmgMessenger.info(
+                                  context,
+                                  report.statusMessage,
+                                );
                                 onReload();
                               },
                               icon: const Icon(Icons.cloud_sync, size: 16),
@@ -404,9 +406,10 @@ class ExecutiveGovernanceOverview extends StatelessWidget {
                               onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => AuditComplianceDashboardScreen(
-                                    store: store,
-                                  ),
+                                  builder: (_) =>
+                                      AuditComplianceDashboardScreen(
+                                        store: store,
+                                      ),
                                 ),
                               ).then((_) => onReload()),
                               icon: const Icon(Icons.policy, size: 16),

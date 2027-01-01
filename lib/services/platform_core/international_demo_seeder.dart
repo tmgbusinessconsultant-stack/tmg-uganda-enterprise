@@ -123,6 +123,11 @@ class InternationalDemoSeeder {
         assigneeName: 'Operations Supervisor',
         dueAtUtc: DateTime.now().toUtc().add(const Duration(hours: 4)),
         assignedBy: 'Executive Director',
+        actor: EnterpriseGovernanceActor.systemAutomation(
+          businessId: cleanBiz,
+          workflowId: 'demo_seed_audit',
+          initiatingActorName: 'Executive Director',
+        ),
       );
       await EnterpriseTaskApprovalEngine.completeTask(
         businessId: cleanBiz,

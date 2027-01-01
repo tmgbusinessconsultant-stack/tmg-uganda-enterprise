@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../services/backup/enterprise_disaster_recovery_engine.dart';
 import '../../../services/field_ops/mobile_field_workforce_engine.dart';
@@ -209,4 +209,3 @@ class _EnterpriseDrAndFieldOpsCardState
     );
   }
 }
-

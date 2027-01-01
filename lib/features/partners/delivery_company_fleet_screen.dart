@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
 import '../../widgets/country_phone_field.dart';
 import '../../widgets/tmg_pin_field.dart';
 
@@ -102,7 +103,10 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              CountryPhoneField(controller: phoneCtrl, labelText: 'Admin Phone'),
+              CountryPhoneField(
+                controller: phoneCtrl,
+                labelText: 'Admin Phone',
+              ),
               const SizedBox(height: 10),
               TextField(
                 controller: cityCtrl,
@@ -113,7 +117,10 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              TmgPinField(controller: pinCtrl, label: 'Admin Security PIN (6 digits, non-sequential)'),
+              TmgPinField(
+                controller: pinCtrl,
+                label: 'Admin Security PIN (6 digits, non-sequential)',
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -449,7 +456,10 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              CountryPhoneField(controller: phoneCtrl, labelText: 'Driver Phone'),
+              CountryPhoneField(
+                controller: phoneCtrl,
+                labelText: 'Driver Phone',
+              ),
               const SizedBox(height: 10),
               TextField(
                 controller: licenseCtrl,
@@ -460,7 +470,10 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              TmgPinField(controller: pinCtrl, label: 'Driver Security PIN (6 digits, non-sequential)'),
+              TmgPinField(
+                controller: pinCtrl,
+                label: 'Driver Security PIN (6 digits, non-sequential)',
+              ),
               if (vehicles.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(

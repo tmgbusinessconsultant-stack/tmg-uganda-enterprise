@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -40,24 +41,31 @@ void main() {
   group('Phase 10.4 (v3.74.0): Procurement GRN 3-Way Match & Supplier Scorecards', () {
     test('1. Records 3-Way Matched GRN, posts DR 1200 Inventory / CR 2000 AP to General Ledger & ranks suppliers', () async {
       const bizId = 'biz_phase104_grn';
-      final po = EnterpriseProcurementIntelligenceService.createDirectRequisition(
-        businessId: bizId,
-        requestedBy: 'Director Tariq',
-        supplierId: 'SUP-A',
-        supplierName: 'Al-Noor Food Distributors',
-        currencyCode: 'QAR',
-        items: const [
-          OrderItem(name: 'Olive Oil 5L', qty: 10, unit: 'can', expectedPrice: 80),
-        ],
-      );
+      final po =
+          EnterpriseProcurementIntelligenceService.createDirectRequisition(
+            businessId: bizId,
+            requestedBy: 'Director Tariq',
+            supplierId: 'SUP-A',
+            supplierName: 'Al-Noor Food Distributors',
+            currencyCode: 'QAR',
+            items: const [
+              OrderItem(
+                name: 'Olive Oil 5L',
+                qty: 10,
+                unit: 'can',
+                expectedPrice: 80,
+              ),
+            ],
+          );
 
-      final grn = await EnterpriseProcurementIntelligenceService.recordGoodsReceivedNote(
-        requisition: po,
-        receivedQuantity: 10,
-        damagedQuantity: 0,
-        deliveredOnTime: true,
-        receivedBy: 'Warehouse Lead',
-      );
+      final grn =
+          await EnterpriseProcurementIntelligenceService.recordGoodsReceivedNote(
+            requisition: po,
+            receivedQuantity: 10,
+            damagedQuantity: 0,
+            deliveredOnTime: true,
+            receivedBy: 'Warehouse Lead',
+          );
 
       expect(grn.matchStatus, ThreeWayMatchStatus.matched);
       expect(grn.acceptedValue, 800);
@@ -67,55 +75,79 @@ void main() {
       expect(tb.isBalanced, isTrue);
       expect(tb.totalDebits, 800);
 
-      final scorecards = EnterpriseProcurementIntelligenceService.evaluateSuppliers(bizId);
+      final scorecards =
+          EnterpriseProcurementIntelligenceService.evaluateSuppliers(bizId);
       expect(scorecards.length, 1);
       expect(scorecards.first.overallScore, 100);
       expect(scorecards.first.tierLabel, 'TIER-1 PREFERRED');
     });
     test('2. Detects shortage variance and lowers supplier fill accuracy score', () async {
       const bizId = 'biz_phase104_shortage';
-      final po = EnterpriseProcurementIntelligenceService.createDirectRequisition(
-        businessId: bizId,
-        requestedBy: 'Manager',
-        supplierId: 'SUP-B',
-        supplierName: 'Slow Logistics Ltd',
-        currencyCode: 'UGX',
-        items: const [
-          OrderItem(name: 'Sugar 50kg', qty: 20, unit: 'bag', expectedPrice: 150000),
-        ],
-      );
-      final grn = await EnterpriseProcurementIntelligenceService.recordGoodsReceivedNote(
-        requisition: po,
-        receivedQuantity: 15,
-        damagedQuantity: 0,
-        deliveredOnTime: false,
-        receivedBy: 'Storekeeper',
-      );
+      final po =
+          EnterpriseProcurementIntelligenceService.createDirectRequisition(
+            businessId: bizId,
+            requestedBy: 'Manager',
+            supplierId: 'SUP-B',
+            supplierName: 'Slow Logistics Ltd',
+            currencyCode: 'UGX',
+            items: const [
+              OrderItem(
+                name: 'Sugar 50kg',
+                qty: 20,
+                unit: 'bag',
+                expectedPrice: 150000,
+              ),
+            ],
+          );
+      final grn =
+          await EnterpriseProcurementIntelligenceService.recordGoodsReceivedNote(
+            requisition: po,
+            receivedQuantity: 15,
+            damagedQuantity: 0,
+            deliveredOnTime: false,
+            receivedBy: 'Storekeeper',
+          );
       expect(grn.matchStatus, ThreeWayMatchStatus.shortageVariance);
       expect(grn.acceptedValue, 2250000);
-      final cards = EnterpriseProcurementIntelligenceService.evaluateSuppliers(bizId);
+      final cards = EnterpriseProcurementIntelligenceService.evaluateSuppliers(
+        bizId,
+      );
       expect(cards.first.fillAccuracyPercent, 75.0);
       expect(cards.first.onTimePercent, 0.0);
       expect(cards.first.tierLabel, 'PROBATION');
     });
-    testWidgets('3. EnterpriseProcurementGrnCard renders PO/GRN action & Supplier Scorecards', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseProcurementGrnCard(
-                businessId: 'biz_phase104_ui',
-                bossName: 'Boss Tariq',
-                currencyCode: 'QAR',
+    testWidgets(
+      '3. EnterpriseProcurementGrnCard renders PO/GRN action & Supplier Scorecards',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseProcurementGrnCard(
+                  businessId: 'biz_phase104_ui',
+                  bossName: 'Boss Tariq',
+                  currencyCode: 'QAR',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('enterprise_procurement_grn_card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('create_po_and_grn_btn')), findsOneWidget);
-      expect(find.text('DEMO DATA ONLY: The quick action below creates a fixed sample supplier order and GRN in local state; no supplier delivery occurred.'), findsOneWidget);
-    });
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('enterprise_procurement_grn_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('create_po_and_grn_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'DEMO DATA ONLY: The quick action below creates a fixed sample supplier order and GRN in local state; no supplier delivery occurred.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

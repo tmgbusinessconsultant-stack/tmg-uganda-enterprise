@@ -104,7 +104,13 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                 },
               ),
               const SizedBox(height: 10),
-              TextField(controller: accountCtrl, decoration: const InputDecoration(labelText: 'Payout Phone / Account / IBAN', border: OutlineInputBorder())),
+              TextField(
+                controller: accountCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Payout Phone / Account / IBAN',
+                  border: OutlineInputBorder(),
+                ),
+              ),
             ],
           ),
           actions: [

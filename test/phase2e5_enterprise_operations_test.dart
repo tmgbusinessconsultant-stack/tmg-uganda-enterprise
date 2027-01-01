@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tmg_app/models/partners/partner_job.dart';
@@ -45,7 +46,11 @@ void main() {
       ),
     );
     store.verifyPartnerProfile(riderA.partnerId, approved: true);
-    store.updatePartnerLocation(partnerId: riderA.partnerId, lat: 25.3209, lng: 51.5300);
+    store.updatePartnerLocation(
+      partnerId: riderA.partnerId,
+      lat: 25.3209,
+      lng: 51.5300,
+    );
     final riderB = store.registerPartnerProfile(
       PartnerProfile(
         partnerId: 'draft_b',
@@ -62,7 +67,11 @@ void main() {
       ),
     );
     store.verifyPartnerProfile(riderB.partnerId, approved: true);
-    store.updatePartnerLocation(partnerId: riderB.partnerId, lat: 25.3209, lng: 51.5300);
+    store.updatePartnerLocation(
+      partnerId: riderB.partnerId,
+      lat: 25.3209,
+      lng: 51.5300,
+    );
     store.updatePartnerAvailability(
       partnerId: riderB.partnerId,
       isOnline: true,
@@ -89,9 +98,25 @@ void main() {
         createdAt: now,
       ),
     );
-    expect(store.acceptPartnerJob(jobId: job1.jobId, partnerId: riderB.partnerId, asOf: now), isNotNull);
-    expect(store.acceptPartnerJob(jobId: job1.jobId, partnerId: riderA.partnerId, asOf: now), isNull);
-    var pA = store.allPartners.firstWhere((p) => p.partnerId == riderA.partnerId);
+    expect(
+      store.acceptPartnerJob(
+        jobId: job1.jobId,
+        partnerId: riderB.partnerId,
+        asOf: now,
+      ),
+      isNotNull,
+    );
+    expect(
+      store.acceptPartnerJob(
+        jobId: job1.jobId,
+        partnerId: riderA.partnerId,
+        asOf: now,
+      ),
+      isNull,
+    );
+    var pA = store.allPartners.firstWhere(
+      (p) => p.partnerId == riderA.partnerId,
+    );
     expect(pA.activeJobs, 1);
     expect(pA.weeklyJobs, 1);
     expect(pA.monthlyJobs, 1);
@@ -116,7 +141,13 @@ void main() {
     );
     final ranked = store.findNearestPartnersForJob(job2.jobId);
     expect(ranked.length, greaterThanOrEqualTo(1));
-    expect(store.submitPartnerJobForApproval(jobId: job1.jobId, proofPhotoUrl: 'pod_1.jpg'), isNull);
+    expect(
+      store.submitPartnerJobForApproval(
+        jobId: job1.jobId,
+        proofPhotoUrl: 'pod_1.jpg',
+      ),
+      isNull,
+    );
     expect(store.approveAndReleasePartnerJobEscrow(jobId: job1.jobId), isNull);
     pA = store.allPartners.firstWhere((p) => p.partnerId == riderA.partnerId);
     expect(pA.activeJobs, 0);
@@ -133,8 +164,13 @@ void main() {
     );
     final evalResult = store.evaluatePartnerComplianceExpiries(asOf: now);
     expect(evalResult['suspendedCount'], 1);
-    expect((evalResult['expiringSoonPartnerIds'] as List), contains(riderA.partnerId));
-    var pB = store.allPartners.firstWhere((p) => p.partnerId == riderB.partnerId);
+    expect(
+      (evalResult['expiringSoonPartnerIds'] as List),
+      contains(riderA.partnerId),
+    );
+    var pB = store.allPartners.firstWhere(
+      (p) => p.partnerId == riderB.partnerId,
+    );
     expect(pB.verificationStatus, PartnerVerificationStatus.suspended);
     expect(
       store.reinstatePartnerProfile(
@@ -169,8 +205,18 @@ void main() {
       ),
       isNull,
     );
-    expect(store.reinstatePartnerProfile(partnerId: riderB.partnerId), isNotNull);
-    expect(store.acceptPartnerJob(jobId: job2.jobId, partnerId: riderB.partnerId, asOf: evening), isNotNull);
+    expect(
+      store.reinstatePartnerProfile(partnerId: riderB.partnerId),
+      isNotNull,
+    );
+    expect(
+      store.acceptPartnerJob(
+        jobId: job2.jobId,
+        partnerId: riderB.partnerId,
+        asOf: evening,
+      ),
+      isNotNull,
+    );
     await Future.delayed(const Duration(milliseconds: 50));
   });
   test('Dispute cancellation decrements activeJobs & restores capacity; suspend/reject clear stale metadata', () async {
@@ -191,7 +237,11 @@ void main() {
         createdAt: DateTime(2026, 12, 5),
       ),
     );
-    store.verifyPartnerProfile(partner.partnerId, approved: true, verifiedBy: 'Admin A');
+    store.verifyPartnerProfile(
+      partner.partnerId,
+      approved: true,
+      verifiedBy: 'Admin A',
+    );
     store.updatePartnerAvailability(
       partnerId: partner.partnerId,
       isOnline: true,
@@ -214,13 +264,27 @@ void main() {
         createdAt: DateTime(2026, 12, 5),
       ),
     );
-    expect(store.acceptPartnerJob(jobId: job.jobId, partnerId: partner.partnerId), isNull);
-    var p = store.allPartners.firstWhere((x) => x.partnerId == partner.partnerId);
+    expect(
+      store.acceptPartnerJob(jobId: job.jobId, partnerId: partner.partnerId),
+      isNull,
+    );
+    var p = store.allPartners.firstWhere(
+      (x) => x.partnerId == partner.partnerId,
+    );
     expect(p.activeJobs, 1);
     expect(p.availability.hasCapacity, isFalse);
-    expect(store.submitPartnerJobForApproval(jobId: job.jobId, proofPhotoUrl: 'pod.jpg'), isNull);
     expect(
-      store.disputePartnerJobEscrow(jobId: job.jobId, reason: 'Package not picked up'),
+      store.submitPartnerJobForApproval(
+        jobId: job.jobId,
+        proofPhotoUrl: 'pod.jpg',
+      ),
+      isNull,
+    );
+    expect(
+      store.disputePartnerJobEscrow(
+        jobId: job.jobId,
+        reason: 'Package not picked up',
+      ),
       isNull,
     );
     expect(
@@ -283,7 +347,11 @@ void main() {
       availableFrom: '09:00',
       availableUntil: '17:00',
     );
-    store.updatePartnerLocation(partnerId: partner.partnerId, lat: 25.3209, lng: 51.5300);
+    store.updatePartnerLocation(
+      partnerId: partner.partnerId,
+      lat: 25.3209,
+      lng: 51.5300,
+    );
     final job = store.createPartnerJob(
       PartnerJob(
         jobId: 'job_p0_asof',
@@ -304,9 +372,15 @@ void main() {
     );
     final afterHours = DateTime(2026, 12, 5, 20, 30);
     final inShift = DateTime(2026, 12, 5, 11, 30);
-    expect(store.findNearestPartnersForJob(job.jobId, asOf: afterHours), isEmpty);
+    expect(
+      store.findNearestPartnersForJob(job.jobId, asOf: afterHours),
+      isEmpty,
+    );
     expect(store.findNearestPartnersForJob(job.jobId, asOf: inShift).length, 1);
-    final loginErr = store.loginAsPartner(phoneOrId: partner.phone, plainPin: '8426');
+    final loginErr = store.loginAsPartner(
+      phoneOrId: partner.phone,
+      plainPin: '8426',
+    );
     expect(loginErr, isNull);
     expect(store.activePartnerSession?.partnerId, partner.partnerId);
   });

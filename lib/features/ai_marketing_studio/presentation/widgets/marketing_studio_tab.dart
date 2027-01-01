@@ -1,5 +1,6 @@
 // F9 family: docs/families/F9.md
 import 'package:flutter/material.dart';
+
 import '../../../../widgets/country_phone_field.dart';
 
 import '../../../../core/localization/language_governance_engine.dart';
@@ -446,7 +447,10 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                       ),
                       SizedBox(
                         width: 220,
-                        child: CountryPhoneField(controller: _phoneCtrl, labelText: 'Verified WhatsApp / Phone'),
+                        child: CountryPhoneField(
+                          controller: _phoneCtrl,
+                          labelText: 'Verified WhatsApp / Phone',
+                        ),
                       ),
                       SizedBox(
                         width: 240,
@@ -804,7 +808,10 @@ class _MarketingStudioTabState extends State<MarketingStudioTab> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        CountryPhoneField(controller: _whatsappCtrl, labelText: 'WhatsApp Promo Message'),
+                        CountryPhoneField(
+                          controller: _whatsappCtrl,
+                          labelText: 'WhatsApp Promo Message',
+                        ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _campaignCtaCtrl,

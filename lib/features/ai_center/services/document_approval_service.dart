@@ -1,4 +1,4 @@
-﻿import '../domain/document_permissions.dart';
+import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
 import 'document_audit_service.dart';
 import 'document_repository.dart';

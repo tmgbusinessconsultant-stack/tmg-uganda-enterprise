@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 
 import '../../../services/firebase/firebase_auth_guard.dart';
@@ -226,9 +227,8 @@ class TmgUserContext {
     final cleanUser = userId.trim();
     final cleanBiz = businessId.trim();
     final cleanRole = roleCode.trim().toUpperCase();
-    final lease = (cleanUser.isNotEmpty &&
-            cleanBiz.isNotEmpty &&
-            cleanRole.isNotEmpty)
+    final lease =
+        (cleanUser.isNotEmpty && cleanBiz.isNotEmpty && cleanRole.isNotEmpty)
         ? TmgAuthorizationLease.issue(
             userId: cleanUser,
             businessId: cleanBiz,
@@ -287,10 +287,10 @@ class TmgUserContext {
     final actorName = store.loggedInUserName.trim().isNotEmpty
         ? store.loggedInUserName.trim()
         : (rawRole == 'ADMIN'
-            ? 'TMG Super Admin'
-            : (rawRole == 'BOSS' || rawRole == 'OWNER'
-                ? biz.bossName
-                : 'Staff Member'));
+              ? 'TMG Super Admin'
+              : (rawRole == 'BOSS' || rawRole == 'OWNER'
+                    ? biz.bossName
+                    : 'Staff Member'));
 
     final verifiedUid = (FirebaseAuthGuard.currentUid ?? '').trim();
     final stableUserId = verifiedUid.isNotEmpty
@@ -354,4 +354,3 @@ class TmgUserContext {
     );
   }
 }
-

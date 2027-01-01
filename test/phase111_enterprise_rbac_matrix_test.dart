@@ -1,9 +1,11 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/dashboard/widgets/enterprise_rbac_matrix_card.dart';
 import 'package:tmg_app/services/security/enterprise_rbac_engine.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p111_');
@@ -55,54 +57,66 @@ void main() {
         throwsA(isA()),
       );
     });
-    test('2. Applies per-business custom permission overrides dynamically', () async {
-      const bizId = 'biz_phase111_override';
-      expect(
-        EnterpriseRbacEngine.canPerform(
+    test(
+      '2. Applies per-business custom permission overrides dynamically',
+      () async {
+        const bizId = 'biz_phase111_override';
+        expect(
+          EnterpriseRbacEngine.canPerform(
+            businessId: bizId,
+            role: EnterpriseRole.branchManager,
+            module: EnterpriseModule.accountingGl,
+            action: PermissionAction.delete,
+          ),
+          isFalse,
+        );
+        await EnterpriseRbacEngine.setCustomOverride(
           businessId: bizId,
           role: EnterpriseRole.branchManager,
           module: EnterpriseModule.accountingGl,
           action: PermissionAction.delete,
-        ),
-        isFalse,
-      );
-      await EnterpriseRbacEngine.setCustomOverride(
-        businessId: bizId,
-        role: EnterpriseRole.branchManager,
-        module: EnterpriseModule.accountingGl,
-        action: PermissionAction.delete,
-        allowed: true,
-        updatedBy: 'Director Tariq',
-      );
-      expect(
-        EnterpriseRbacEngine.canPerform(
-          businessId: bizId,
-          role: EnterpriseRole.branchManager,
-          module: EnterpriseModule.accountingGl,
-          action: PermissionAction.delete,
-        ),
-        isTrue,
-      );
-    });
-    testWidgets('3. EnterpriseRbacMatrixCard renders 12-role selector & interactive permission toggles', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseRbacMatrixCard(
-                businessId: 'biz_phase111_ui',
-                bossName: 'Boss Tariq',
+          allowed: true,
+          updatedBy: 'Director Tariq',
+        );
+        expect(
+          EnterpriseRbacEngine.canPerform(
+            businessId: bizId,
+            role: EnterpriseRole.branchManager,
+            module: EnterpriseModule.accountingGl,
+            action: PermissionAction.delete,
+          ),
+          isTrue,
+        );
+      },
+    );
+    testWidgets(
+      '3. EnterpriseRbacMatrixCard renders 12-role selector & interactive permission toggles',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseRbacMatrixCard(
+                  businessId: 'biz_phase111_ui',
+                  bossName: 'Boss Tariq',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('enterprise_rbac_matrix_card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('rbac_role_chip_AUDITOR')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('rbac_role_chip_AUDITOR')));
-      await tester.pump();
-      expect(find.text('16/48 Grants'), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const Key('enterprise_rbac_matrix_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('rbac_role_chip_AUDITOR')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('rbac_role_chip_AUDITOR')));
+        await tester.pump();
+        expect(find.text('16/48 Grants'), findsOneWidget);
+      },
+    );
   });
 }

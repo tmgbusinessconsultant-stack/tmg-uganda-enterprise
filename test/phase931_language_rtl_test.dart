@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/core/localization/language_governance_engine.dart';
@@ -103,47 +104,53 @@ void main() {
         lastVisitAt: DateTime(2026, 11, 30),
       );
 
-      final msg = AiCustomerCommunicationAssistant.draftRegulatedCustomerMessage(
-        biz: dohaBiz,
-        customer: customer,
-        templateKey: 'refund_guidance',
-        referenceCode: 'INV-2026-9001',
-      );
+      final msg =
+          AiCustomerCommunicationAssistant.draftRegulatedCustomerMessage(
+            biz: dohaBiz,
+            customer: customer,
+            templateKey: 'refund_guidance',
+            referenceCode: 'INV-2026-9001',
+          );
 
       expect(msg.messageBody, contains('مرحبا أحمد'));
-      expect(msg.messageBody, contains('يُقبل الاسترجاع أو الاستبدال خلال 7 أيام'));
+      expect(
+        msg.messageBody,
+        contains('يُقبل الاسترجاع أو الاستبدال خلال 7 أيام'),
+      );
       expect(msg.messageBody, contains('\u2066TMG Doha Trading'));
       expect(msg.messageBody, contains('\u2066INV-2026-9001\u2069'));
       expect(msg.launchUri.toString(), startsWith('https://wa.me'));
     });
   });
 
-  group('Phase 9.3.1 (Phase A): WhatsApp BiDi & 5 Arabic RTL PDF Gate Tests', () {
-    test('4. WhatsApp Arabic Bidirectional Test (Arabic Name + English Brand + QAR Amount)', () {
-      final waText = ReceiptPrintService.buildLocalizedWhatsAppReceiptText(
-        business: dohaBiz,
-        receipt: sampleReceipt,
-        language: SupportedLanguage.arabic,
-      );
+  group(
+    'Phase 9.3.1 (Phase A): WhatsApp BiDi & 5 Arabic RTL PDF Gate Tests',
+    () {
+      test('4. WhatsApp Arabic Bidirectional Test (Arabic Name + English Brand + QAR Amount)', () {
+        final waText = ReceiptPrintService.buildLocalizedWhatsAppReceiptText(
+          business: dohaBiz,
+          receipt: sampleReceipt,
+          language: SupportedLanguage.arabic,
+        );
 
-      expect(waText, contains('إيصال مبيعات رسمي'));
-      expect(waText, contains('أحمد المنصوري'));
-      expect(waText, contains('\u2066TMG Doha Trading'));
-      expect(waText, contains('QAR'));
-      expect(waText, contains('1,250'));
-    });
+        expect(waText, contains('إيصال مبيعات رسمي'));
+        expect(waText, contains('أحمد المنصوري'));
+        expect(waText, contains('\u2066TMG Doha Trading'));
+        expect(waText, contains('QAR'));
+        expect(waText, contains('1,250'));
+      });
 
-    test('5. Arabic RTL PDF Receipt Snapshot & Export Gate (Arabic + Brand + QAR + Items + QR)', () async {
-      final Uint8List pdfBytes = await ReceiptPrintService.buildArabicRtlReceiptPdfBytes(
-        business: dohaBiz,
-        receipt: sampleReceipt,
-      );
+      test('5. Arabic RTL PDF Receipt Snapshot & Export Gate (Arabic + Brand + QAR + Items + QR)', () async {
+        final Uint8List pdfBytes =
+            await ReceiptPrintService.buildArabicRtlReceiptPdfBytes(
+              business: dohaBiz,
+              receipt: sampleReceipt,
+            );
 
-      expect(pdfBytes.length, greaterThan(1500));
-      final header = String.fromCharCodes(pdfBytes.take(5));
-      expect(header, '%PDF-');
-    });
-  });
+        expect(pdfBytes.length, greaterThan(1500));
+        final header = String.fromCharCodes(pdfBytes.take(5));
+        expect(header, '%PDF-');
+      });
+    },
+  );
 }
-
-

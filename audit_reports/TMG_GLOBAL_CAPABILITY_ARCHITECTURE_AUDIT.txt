@@ -1,0 +1,735 @@
+﻿TMG ENTERPRISE
+GLOBAL CAPABILITY & ARCHITECTURE AUDIT
+Generated: 12/31/2026 10:27:35
+Mode: READ ONLY
+
+Dart files: 496
+Test files: 300
+
+========== FEATURE DIRECTORIES ==========
+admin
+ai_center
+ai_marketing_studio
+authentication
+communications
+dashboard
+developer_auth
+device_intelligence
+ecosystem
+enterprise
+inventory
+onboarding
+operations
+partners
+personal
+platform_v2
+rentals
+retail
+sacco
+sectors
+settings
+supplier
+telecom_counter
+unified_agenda
+vault
+water
+
+========== SERVICES ==========
+Service files: 218
+accounting: 1
+analytics: 33
+assets: 2
+auth: 1
+automation: 1
+autonomous: 1
+backup: 7
+campaign_validation_service.dart: 1
+compliance: 1
+crm: 1
+customers: 2
+developer: 1
+device_intelligence_engine.dart: 1
+device_intelligence_persistence.dart: 1
+document_approval_service.dart: 1
+document_audit_service.dart: 1
+document_governance_service.dart: 1
+document_repository.dart: 1
+document_sharing_service.dart: 1
+document_standards: 9
+document_task_service.dart: 1
+domain: 1
+enterprise: 2
+enterprise_document_center_service.dart: 1
+exports: 11
+field_ops: 1
+finance: 2
+firebase: 5
+global_template_library.dart: 1
+governance: 25
+graph: 1
+history: 1
+hr: 1
+identity_link_service.dart: 1
+integrations: 2
+intelligence: 6
+knowledge_base_service.dart: 1
+logistics: 1
+marketing_ai_service.dart: 1
+marketing_analytics_ingestion_service.dart: 1
+marketing_cloud_render_service.dart: 1
+marketing_cloud_studio_service.dart: 1
+marketing_end_to_end_pipeline.dart: 1
+marketing_export_service.dart: 1
+marketing_ffmpeg_service.dart: 1
+marketing_folders_service.dart: 1
+marketing_home_media_service.dart: 1
+marketing_image_generation_service.dart: 1
+marketing_image_tool_service.dart: 1
+marketing_media_import_service.dart: 1
+marketing_media_validation_service.dart: 1
+marketing_publishing_service.dart: 1
+marketing_studio_engine_router.dart: 1
+marketing_studio_library_store.dart: 1
+marketing_subtitle_service.dart: 1
+marketing_unicode_graphic_renderer.dart: 1
+marketing_video_render_service.dart: 1
+marketplace: 1
+marketplace_ai_assistant_service.dart: 1
+marketplace_analytics_engine.dart: 1
+marketplace_discovery_service.dart: 1
+marketplace_order_service.dart: 1
+marketplace_procurement_bridge.dart: 1
+marketplace_publication_policy.dart: 1
+marketplace_rfq_policy.dart: 1
+marketplace_url_service.dart: 1
+messaging: 2
+monitoring: 1
+multi_device_hub_scanner.dart: 1
+notifications: 1
+offline: 5
+partners: 4
+payments: 2
+pdf_certificate_generator.dart: 1
+persistence: 1
+platform_core: 7
+portal: 1
+pos: 2
+procurement: 2
+quill_pdf_export_service.dart: 1
+recovery_execution_service.dart: 1
+resilience: 1
+search: 1
+security: 16
+station_heartbeat_client.dart: 1
+subscription_billing_center_engine.dart: 1
+subscription_payment_service.dart: 1
+tmg_p3_ecosystem_service.dart: 1
+tmg_platform_v2_service.dart: 1
+unified_agenda_engine.dart: 1
+water_billing_engine.dart: 1
+website: 1
+
+========== INDUSTRY WORKSPACES ==========
+C:\Projects\tmg_app\lib\core\constants\industry_dashboard_registry.dart
+C:\Projects\tmg_app\lib\core\forms\dynamic_industry_form_renderer.dart
+C:\Projects\tmg_app\lib\core\forms\industry_form_metadata.dart
+C:\Projects\tmg_app\lib\core\forms\industry_validation_engine.dart
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\domain\contracts\marketing_workspace.dart
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\presentation\widgets\marketing_video_studio_workspace.dart
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\enterprise\role_tailored_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\enterprise\widgets\bos_workspace_sections.dart
+C:\Projects\tmg_app\lib\features\personal\personal_workspace_shell.dart
+C:\Projects\tmg_app\lib\features\sectors\agriculture_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\fuel_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\industry_modules_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\logistics_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\pharmacy_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\restaurant_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\school_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\service_workspace_screen.dart
+C:\Projects\tmg_app\lib\features\sectors\trade_workspace_screen.dart
+C:\Projects\tmg_app\lib\models\enterprise_workspace_models.dart
+C:\Projects\tmg_app\lib\models\v4_sectors_model.dart
+C:\Projects\tmg_app\lib\services\analytics\ai_workspace_memory_engine.dart
+C:\Projects\tmg_app\lib\services\exports\tmg_pdf_industry_pack.dart
+C:\Projects\tmg_app\lib\services\governance\enterprise_workspace_matrix_service.dart
+C:\Projects\tmg_app\lib\services\governance\industry_migration_service.dart
+C:\Projects\tmg_app\lib\services\security\tmg_workspace_authorization_service.dart
+C:\Projects\tmg_app\lib\widgets\demo_workspace_banner.dart
+
+========== SCREEN CLASSES ==========
+TOTAL MATCHES: 64
+lib\features\admin\admin_panel_screen.dart:33 | class TmgAdminPanelScreen extends StatefulWidget {
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:24 | class TmgAiCenterScreen extends StatefulWidget {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:165 | class MarketingMediaStudioScreen extends StatefulWidget {
+lib\features\ai_marketing_studio\presentation\widgets\marketing_video_preview.dart:7 | class MarketingVideoPreview extends StatefulWidget {
+lib\features\authentication\app_lock_entry_screen.dart:38 | class TmgAppLockEntryScreen extends StatefulWidget {
+lib\features\authentication\auth_gate_screen.dart:39 | class TmgAuthGateScreen extends StatefulWidget {
+lib\features\authentication\market_gate_screen.dart:8 | class TmgMarketGateScreen extends StatelessWidget {
+lib\features\communications\presentation\communications_hub_screen.dart:13 | class CommunicationsHubScreen extends StatefulWidget {
+lib\features\dashboard\boss_dashboard_screen.dart:80 | class BossDashboardScreen extends StatefulWidget {
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:17 | class CeoCockpitScreen extends StatefulWidget {
+lib\features\ecosystem\tmg_ecosystem_hub_screen.dart:15 | class TmgEcosystemHubScreen extends StatefulWidget {
+lib\features\enterprise\ai_executive_copilot_screen.dart:9 | class AiExecutiveCopilotScreen extends StatefulWidget {
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:14 | class AuditComplianceDashboardScreen extends StatefulWidget {
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:20 | class BosEnterpriseWorkspaceScreen extends StatefulWidget {
+lib\features\enterprise\developer_portal_screen.dart:14 | class DeveloperPortalScreen extends StatefulWidget {
+lib\features\enterprise\enterprise_forecasting_screen.dart:11 | class EnterpriseForecastingScreen extends StatefulWidget {
+lib\features\enterprise\enterprise_reporting_hub_screen.dart:12 | class EnterpriseReportingHubScreen extends StatefulWidget {
+lib\features\enterprise\enterprise_sso_screen.dart:8 | class EnterpriseSsoScreen extends StatefulWidget {
+lib\features\enterprise\executive_governance_center_screen.dart:38 | class ExecutiveGovernanceCenterScreen extends StatefulWidget {
+lib\features\enterprise\external_api_webhooks_screen.dart:9 | class ExternalApiWebhooksScreen extends StatefulWidget {
+lib\features\enterprise\multi_branch_command_center_screen.dart:11 | class MultiBranchCommandCenterScreen extends StatefulWidget {
+lib\features\enterprise\release_packaging_screen.dart:8 | class ReleasePackagingScreen extends StatefulWidget {
+lib\features\enterprise\role_delegation_screen.dart:9 | class RoleDelegationScreen extends StatefulWidget {
+lib\features\enterprise\role_tailored_workspace_screen.dart:16 | class RoleTailoredWorkspaceScreen extends StatefulWidget {
+lib\features\enterprise\scheduled_executive_digests_screen.dart:10 | class ScheduledExecutiveDigestsScreen extends StatefulWidget {
+lib\features\enterprise\widgets\bos_module_views.dart:14 | class BosProcurementModuleView extends StatelessWidget {
+lib\features\enterprise\widgets\bos_module_views.dart:179 | class BosAssetsModuleView extends StatelessWidget {
+lib\features\enterprise\widgets\bos_module_views.dart:327 | class BosCrmModuleView extends StatelessWidget {
+lib\features\enterprise\widgets\bos_module_views.dart:444 | class BosApprovalsModuleView extends StatelessWidget {
+lib\features\enterprise\widgets\bos_workspace_sections.dart:12 | class BosOperationsOverviewView extends StatelessWidget {
+lib\features\enterprise\widgets\executive_governance_overview.dart:15 | class ExecutiveGovernanceOverview extends StatelessWidget {
+lib\features\inventory\catalog_inventory_screen.dart:19 | class CatalogInventoryScreen extends StatefulWidget {
+lib\features\operations\business_operations_screen.dart:19 | class BusinessOperationsScreen extends StatefulWidget {
+lib\features\operations\supplier_orders_view.dart:45 | class SupplierOrdersView extends StatefulWidget {
+lib\features\partners\delivery_company_fleet_screen.dart:18 | class DeliveryCompanyFleetScreen extends StatefulWidget {
+Additional matches omitted.
+
+========== DASHBOARD COMPONENTS ==========
+TOTAL MATCHES: 46
+lib\core\constants\industry_dashboard_registry.dart:4 | class IndustryDashboardProfile {
+lib\core\constants\industry_dashboard_registry.dart:19 | class IndustryDashboardRegistry {
+lib\core\theme\tmg_components.dart:11 | class TmgKpiCard extends StatelessWidget {
+lib\features\dashboard\boss_dashboard_screen.dart:80 | class BossDashboardScreen extends StatefulWidget {
+lib\features\dashboard\boss_dashboard_screen.dart:87 | class _BossDashboardScreenState extends State<BossDashboardScreen> {
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:19 | class BossLanguageAndScorecardConsole extends StatefulWidget {
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:36 | class _BossLanguageAndScorecardConsoleState
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:17 | class CeoCockpitScreen extends StatefulWidget {
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:35 | class _CeoCockpitScreenState extends State<CeoCockpitScreen> {
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:9 | class Executive360CeoDashboardCard extends StatefulWidget {
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:28 | class _Executive360CeoDashboardCardState
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:14 | class AuditComplianceDashboardScreen extends StatefulWidget {
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:24 | class _AuditComplianceDashboardScreenState
+lib\services\analytics\agriculture_kpi_engine.dart:5 | class AgricultureKpis {
+lib\services\analytics\agriculture_kpi_engine.dart:36 | class AgricultureKpiEngine {
+lib\services\analytics\dashboard_intelligence_engine.dart:35 | class DashboardTelemetryEvent {
+lib\services\analytics\dashboard_intelligence_engine.dart:56 | class DashboardWidgetDescriptor {
+lib\services\analytics\dashboard_intelligence_engine.dart:170 | class DashboardWidgetRegistry {
+lib\services\analytics\dashboard_intelligence_engine.dart:272 | class DashboardTelemetryEngine {
+lib\services\analytics\enterprise_effectiveness_scorecard.dart:123 | class EnterpriseEffectivenessScorecard {
+lib\services\analytics\fuel_kpi_engine.dart:4 | class FuelKpis {
+lib\services\analytics\fuel_kpi_engine.dart:31 | class FuelKpiEngine {
+lib\services\analytics\hardware_kpi_engine.dart:5 | class HardwareKpis {
+lib\services\analytics\hardware_kpi_engine.dart:20 | class HardwareKpiEngine {
+lib\services\analytics\logistics_kpi_engine.dart:4 | class LogisticsKpis {
+lib\services\analytics\logistics_kpi_engine.dart:30 | class LogisticsKpiEngine {
+lib\services\analytics\pharmacy_kpi_engine.dart:5 | class PharmacyKpis {
+lib\services\analytics\pharmacy_kpi_engine.dart:28 | class PharmacyKpiEngine {
+lib\services\analytics\rental_kpi_engine.dart:3 | class RentalKpis {
+lib\services\analytics\rental_kpi_engine.dart:39 | class RentalKpiEngine {
+lib\services\analytics\restaurant_kpi_engine.dart:1 | class RestaurantKpis {
+lib\services\analytics\restaurant_kpi_engine.dart:17 | class RestaurantKpiEngine {
+lib\services\analytics\retail_kpi_engine.dart:5 | class RetailKpis {
+lib\services\analytics\retail_kpi_engine.dart:33 | class RetailKpiEngine {
+lib\services\analytics\sacco_kpi_engine.dart:3 | class SaccoKpis {
+Additional matches omitted.
+
+========== NAVIGATION ==========
+TOTAL MATCHES: 43
+lib\main.dart:365 | navigationBarTheme: const NavigationBarThemeData(
+lib\main.dart:370 | navigationRailTheme: const NavigationRailThemeData(
+lib\main.dart:386 | onGenerateRoute: (settings) {
+lib\main.dart:822 | final useNavigationRail = screenWidth >= TmgBreakpoints.medium;
+lib\main.dart:1146 | child: useNavigationRail
+lib\main.dart:1321 | bottomNavigationBar: useNavigationRail
+lib\main.dart:1323 | : NavigationBar(
+lib\core\theme\tmg_components.dart:685 | /// - <600dp: Bottom NavigationBar
+lib\core\theme\tmg_components.dart:686 | /// - 600..1199dp: NavigationRail
+lib\core\theme\tmg_components.dart:687 | /// - >=1200dp: Expanded NavigationRail + optional right contextual detail panel
+lib\core\theme\tmg_components.dart:734 | bottomNavigationBar: NavigationBar(
+lib\core\theme\tmg_components.dart:760 | NavigationRail(
+lib\core\theme\tmg_components.dart:766 | ? NavigationRailLabelType.none
+lib\core\theme\tmg_components.dart:767 | : NavigationRailLabelType.all,
+lib\core\theme\tmg_components.dart:770 | (d) => NavigationRailDestination(
+lib\features\admin\admin_panel_screen.dart:98 | Widget buildNavMenu({bool inDrawer = false}) {
+lib\features\admin\admin_panel_screen.dart:102 | width: inDrawer ? null : (_sidebarExpanded ? 232 : 68),
+lib\features\admin\admin_panel_screen.dart:118 | if (inDrawer || _sidebarExpanded) ...[
+lib\features\admin\admin_panel_screen.dart:133 | if (!inDrawer)
+lib\features\admin\admin_panel_screen.dart:168 | title: (inDrawer || _sidebarExpanded)
+lib\features\admin\admin_panel_screen.dart:184 | if (inDrawer) Navigator.pop(context);
+lib\features\admin\admin_panel_screen.dart:1330 | drawer: isDesktop ? null : Drawer(child: buildNavMenu(inDrawer: true)),
+lib\features\admin\admin_panel_screen.dart:1334 | buildNavMenu(inDrawer: false),
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:37 | String _drawerSearch = '';
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:116 | Widget _buildMetaStyleDrawer(
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:123 | query: _drawerSearch,
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:125 | return Drawer(
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:144 | onChanged: (v) => setState(() => _drawerSearch = v),
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:286 | drawer: _buildMetaStyleDrawer(user, canCreate, canAudit),
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:302 | _scaffoldKey.currentState?.openDrawer(),
+lib\features\ai_center\services\document_repository.dart:366 | '3. At shift close, count physical drawer cash and reconcile against expected system cash.',
+lib\features\partners\delivery_company_fleet_screen.dart:861 | bottomNavigationBar: company == null
+lib\features\partners\delivery_company_fleet_screen.dart:863 | : NavigationBar(
+lib\features\retail\worker_terminal_screen.dart:2481 | ? 'Count the drawer cash, then enter the actual amount.'
+lib\features\retail\worker_terminal_screen.dart:2482 | : 'Expected Drawer Cash: ${widget.store.formatMoney(expected)}',
+Additional matches omitted.
+
+========== TOP APP BARS ==========
+TOTAL MATCHES: 82
+lib\byok_main.dart:354 | appBar: AppBar(title: const Text('BYOK Configuration Required')),
+lib\byok_main.dart:382 | appBar: AppBar(
+lib\byok_main.dart:460 | appBar: AppBar(title: const Text('Actor Session Required')),
+lib\byok_main.dart:492 | appBar: AppBar(
+lib\main.dart:464 | appBar: AppBar(
+lib\main.dart:868 | appBar: AppBar(
+lib\core\theme\tmg_components.dart:357 | class TmgEnterprisePageHeader extends StatelessWidget {
+lib\core\theme\tmg_components.dart:358 | const TmgEnterprisePageHeader({
+lib\features\admin\admin_panel_screen.dart:1319 | : AppBar(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:822 | appBar: narrow ? AppBar(title: Text('Studio: ${_selected.name}')) : null,
+lib\features\authentication\app_lock_entry_screen.dart:887 | appBar: AppBar(title: const Text('Marketplace')),
+lib\features\authentication\auth_gate_screen.dart:411 | appBar: AppBar(
+lib\features\communications\presentation\communications_hub_screen.dart:51 | appBar: AppBar(
+lib\features\communications\presentation\communications_hub_screen.dart:299 | appBar: AppBar(
+lib\features\dashboard\widgets\ceo_cockpit_screen.dart:105 | appBar: AppBar(
+lib\features\developer_auth\developer_auth_gate.dart:224 | appBar: AppBar(
+lib\features\ecosystem\tmg_ecosystem_hub_screen.dart:355 | appBar: AppBar(
+lib\features\enterprise\ai_executive_copilot_screen.dart:69 | appBar: AppBar(
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:151 | appBar: AppBar(
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:211 | TmgEnterprisePageHeader(
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:250 | appBar: AppBar(
+lib\features\enterprise\developer_portal_screen.dart:222 | appBar: AppBar(title: const Text('Developer Access Denied')),
+lib\features\enterprise\developer_portal_screen.dart:261 | appBar: AppBar(
+lib\features\enterprise\enterprise_forecasting_screen.dart:229 | appBar: AppBar(
+lib\features\enterprise\enterprise_reporting_hub_screen.dart:72 | appBar: AppBar(
+lib\features\enterprise\enterprise_sso_screen.dart:100 | appBar: AppBar(
+lib\features\enterprise\executive_governance_center_screen.dart:91 | appBar: AppBar(
+lib\features\enterprise\executive_governance_center_screen.dart:110 | appBar: AppBar(
+lib\features\enterprise\executive_governance_center_screen.dart:175 | TmgEnterprisePageHeader(
+lib\features\enterprise\external_api_webhooks_screen.dart:95 | appBar: AppBar(
+lib\features\enterprise\multi_branch_command_center_screen.dart:29 | appBar: AppBar(
+lib\features\enterprise\release_packaging_screen.dart:25 | appBar: AppBar(
+lib\features\enterprise\release_packaging_screen.dart:49 | appBar: AppBar(
+lib\features\enterprise\role_delegation_screen.dart:70 | appBar: AppBar(
+lib\features\enterprise\role_tailored_workspace_screen.dart:79 | appBar: AppBar(
+Additional matches omitted.
+
+========== FORMS ==========
+TOTAL MATCHES: 605
+lib\byok_main.dart:404 | TextField(
+lib\byok_main.dart:413 | TextField(
+lib\config\app_release_config.dart:65 | final info = await PackageInfo.fromPlatform();
+lib\core\forms\dynamic_industry_form_renderer.dart:93 | return DropdownButtonFormField<String>(
+lib\core\forms\dynamic_industry_form_renderer.dart:124 | return TextField(
+lib\core\theme\tmg_components.dart:455 | child: TextFormField(
+lib\features\admin\admin_panel_screen.dart:921 | TextField(
+lib\features\admin\admin_panel_screen.dart:1355 | TextField(
+lib\features\admin\admin_panel_screen.dart:1363 | TextField(
+lib\features\admin\admin_panel_screen.dart:1439 | TextField(
+lib\features\admin\admin_panel_screen.dart:1462 | DropdownButtonFormField(
+lib\features\admin\admin_panel_screen.dart:1488 | DropdownButtonFormField(
+lib\features\admin\admin_panel_screen.dart:1509 | DropdownButtonFormField(
+lib\features\admin\admin_panel_screen.dart:1552 | child: TextField(
+lib\features\admin\admin_panel_screen.dart:1564 | child: TextField(
+lib\features\admin\admin_panel_screen.dart:1577 | TextField(
+lib\features\admin\admin_panel_screen.dart:1589 | child: TextField(
+lib\features\admin\admin_panel_screen.dart:1600 | child: TextField(
+lib\features\admin\admin_panel_screen.dart:1615 | child: TextField(
+lib\features\admin\admin_panel_screen.dart:1626 | child: TextField(
+lib\features\admin\admin_panel_screen.dart:1776 | TextField(
+lib\features\admin\admin_panel_screen.dart:1785 | TextField(
+lib\features\admin\admin_panel_screen.dart:1796 | TextField(
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:132 | child: TextField(
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:500 | child: TextField(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:244 | DropdownButtonFormField(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:265 | TextField(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:892 | child: TextField(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:1055 | child: TextField(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:1122 | child: TextField(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:1133 | child: TextField(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:280 | TextField(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:289 | DropdownButtonFormField<DocumentClassification>(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:307 | TextField(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:365 | TextField(
+Additional matches omitted.
+
+========== BUTTONS ==========
+TOTAL MATCHES: 1487
+lib\byok_main.dart:431 | ElevatedButton(
+lib\byok_main.dart:470 | ElevatedButton(
+lib\byok_main.dart:497 | IconButton(
+lib\main.dart:312 | filledButtonTheme: FilledButtonThemeData(
+lib\main.dart:313 | style: FilledButton.styleFrom(
+lib\main.dart:326 | elevatedButtonTheme: ElevatedButtonThemeData(
+lib\main.dart:327 | style: ElevatedButton.styleFrom(
+lib\main.dart:341 | outlinedButtonTheme: OutlinedButtonThemeData(
+lib\main.dart:342 | style: OutlinedButton.styleFrom(
+lib\main.dart:355 | textButtonTheme: TextButtonThemeData(
+lib\main.dart:356 | style: TextButton.styleFrom(
+lib\main.dart:521 | IconButton(
+lib\main.dart:655 | ElevatedButton(
+lib\main.dart:886 | IconButton(
+lib\main.dart:896 | TextButton.icon(
+lib\main.dart:897 | style: TextButton.styleFrom(
+lib\main.dart:913 | IconButton(
+lib\main.dart:953 | child: TextButton.icon(
+lib\main.dart:954 | style: TextButton.styleFrom(
+lib\main.dart:1106 | IconButton(
+lib\main.dart:1111 | IconButton(
+lib\core\theme\tmg_components.dart:162 | TextButton(onPressed: onAction, child: Text(actionLabel!)),
+lib\core\theme\tmg_components.dart:271 | FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+lib\core\theme\tmg_components.dart:462 | ? IconButton(
+lib\core\theme\tmg_components.dart:655 | FilledButton.icon(
+lib\core\theme\tmg_components.dart:656 | style: FilledButton.styleFrom(
+lib\features\admin\admin_panel_screen.dart:134 | IconButton(
+lib\features\admin\admin_panel_screen.dart:432 | TextButton(
+lib\features\admin\admin_panel_screen.dart:446 | TextButton(
+lib\features\admin\admin_panel_screen.dart:589 | child: OutlinedButton.icon(
+lib\features\admin\admin_panel_screen.dart:801 | child: ElevatedButton.icon(
+lib\features\admin\admin_panel_screen.dart:802 | style: ElevatedButton.styleFrom(
+lib\features\admin\admin_panel_screen.dart:926 | ? IconButton(
+lib\features\admin\admin_panel_screen.dart:1087 | child: ElevatedButton.icon(
+lib\features\admin\admin_panel_screen.dart:1088 | style: ElevatedButton.styleFrom(
+Additional matches omitted.
+
+========== SHEETS AND DIALOGS ==========
+TOTAL MATCHES: 556
+lib\main.dart:291 | bottomSheetTheme: BottomSheetThemeData(
+lib\main.dart:456 | showSubscriptionUpgradeDialog(
+lib\main.dart:850 | void openAiCopilot() => showModalBottomSheet(
+lib\main.dart:856 | void openSettings() => showModalBottomSheet(
+lib\features\admin\admin_panel_screen.dart:807 | onPressed: () => _showRegisterClientDialog(context),
+lib\features\admin\admin_panel_screen.dart:1342 | void _showPriceDialog(BuildContext context, BusinessModel targetBiz) {
+lib\features\admin\admin_panel_screen.dart:1347 | showDialog(
+lib\features\admin\admin_panel_screen.dart:1349 | builder: (ctx) => AlertDialog(
+lib\features\admin\admin_panel_screen.dart:1394 | void _showRegisterClientDialog(BuildContext context) {
+lib\features\admin\admin_panel_screen.dart:1416 | showDialog(
+lib\features\admin\admin_panel_screen.dart:1419 | builder: (ctx, setD) => AlertDialog(
+lib\features\admin\admin_panel_screen.dart:1717 | void _showCustomPlanFeeDialog(BuildContext context, BusinessModel targetBiz) {
+lib\features\admin\admin_panel_screen.dart:1728 | showDialog(
+lib\features\admin\admin_panel_screen.dart:1730 | builder: (ctx) => AlertDialog(
+lib\features\admin\admin_panel_screen.dart:1847 | showModalBottomSheet(
+lib\features\admin\admin_panel_screen.dart:1894 | _showCustomPlanFeeDialog(context, b);
+lib\features\admin\admin_panel_screen.dart:1909 | _showPriceDialog(context, b);
+lib\features\admin\admin_panel_screen.dart:1953 | final confirm = await showDialog<bool>(
+lib\features\admin\admin_panel_screen.dart:1955 | builder: (dCtx) => AlertDialog(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:37 | showModalBottomSheet<void>(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:225 | Future _openAiWriterInsertDialog() async {
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:230 | await showDialog(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:233 | builder: (ctx, setD) => AlertDialog(
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:744 | onPressed: () => showDocumentShareDialog(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:90 | onPressed: () => showSubscriptionUpgradeDialog(
+lib\features\ai_center\presentation\widgets\share_dialog.dart:8 | void showDocumentShareDialog({
+lib\features\ai_center\presentation\widgets\share_dialog.dart:18 | showDialog(
+lib\features\ai_center\presentation\widgets\share_dialog.dart:21 | builder: (ctx, setD) => AlertDialog(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:59 | final name = await showDialog<String>(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:61 | builder: (_) => AlertDialog(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:142 | await showDialog<void>(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:158 | child: Dialog(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:236 | final action = await showDialog<String>(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:238 | builder: (_) => SimpleDialog(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:287 | final name = await showDialog<String>(
+Additional matches omitted.
+
+========== MATERIAL 3 ==========
+TOTAL MATCHES: 83
+lib\byok_main.dart:65 | theme: ThemeData(
+lib\byok_main.dart:66 | useMaterial3: true,
+lib\byok_main.dart:67 | colorSchemeSeed: TmgColors.primaryNavy,
+lib\main.dart:187 | theme: ThemeData(
+lib\main.dart:188 | colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy)
+lib\main.dart:196 | useMaterial3: true,
+lib\main.dart:203 | dividerTheme: const DividerThemeData(
+lib\main.dart:208 | listTileTheme: const ListTileThemeData(
+lib\main.dart:212 | cardTheme: CardThemeData(
+lib\main.dart:274 | dialogTheme: DialogThemeData(
+lib\main.dart:291 | bottomSheetTheme: BottomSheetThemeData(
+lib\main.dart:299 | snackBarTheme: SnackBarThemeData(
+lib\main.dart:312 | filledButtonTheme: FilledButtonThemeData(
+lib\main.dart:326 | elevatedButtonTheme: ElevatedButtonThemeData(
+lib\main.dart:341 | outlinedButtonTheme: OutlinedButtonThemeData(
+lib\main.dart:355 | textButtonTheme: TextButtonThemeData(
+lib\main.dart:365 | navigationBarTheme: const NavigationBarThemeData(
+lib\main.dart:370 | navigationRailTheme: const NavigationRailThemeData(
+lib\main.dart:373 | selectedIconTheme: IconThemeData(color: TmgColors.primaryNavy),
+lib\main.dart:374 | unselectedIconTheme: IconThemeData(color: TmgColors.textMuted),
+lib\main.dart:822 | final useNavigationRail = screenWidth >= TmgBreakpoints.medium;
+lib\main.dart:1146 | child: useNavigationRail
+lib\main.dart:1230 | data: IconThemeData(
+lib\main.dart:1321 | bottomNavigationBar: useNavigationRail
+lib\main.dart:1323 | : NavigationBar(
+lib\core\theme\app_theme.dart:219 | static ThemeData light() {
+lib\core\theme\app_theme.dart:220 | return ThemeData(
+lib\core\theme\app_theme.dart:221 | useMaterial3: true,
+lib\core\theme\app_theme.dart:223 | colorScheme: ColorScheme.fromSeed(
+lib\core\theme\app_theme.dart:259 | static ThemeData dark() {
+lib\core\theme\app_theme.dart:260 | return ThemeData(
+lib\core\theme\app_theme.dart:261 | useMaterial3: true,
+lib\core\theme\app_theme.dart:263 | colorScheme: ColorScheme.fromSeed(
+lib\core\theme\tmg_components.dart:685 | /// - <600dp: Bottom NavigationBar
+lib\core\theme\tmg_components.dart:686 | /// - 600..1199dp: NavigationRail
+Additional matches omitted.
+
+========== THEME AND DESIGN TOKENS ==========
+TOTAL MATCHES: 3850
+lib\byok_main.dart:67 | colorSchemeSeed: TmgColors.primaryNavy,
+lib\byok_main.dart:361 | color: TmgColors.negative,
+lib\byok_main.dart:383 | backgroundColor: TmgColors.primaryNavy,
+lib\byok_main.dart:384 | foregroundColor: TmgColors.onBrand,
+lib\byok_main.dart:427 | style: const TextStyle(color: TmgColors.negative),
+lib\byok_main.dart:467 | style: TextStyle(color: TmgColors.negative),
+lib\byok_main.dart:493 | backgroundColor: TmgColors.primaryNavy,
+lib\byok_main.dart:494 | foregroundColor: TmgColors.onBrand,
+lib\main.dart:188 | colorScheme: ColorScheme.fromSeed(seedColor: TmgColors.primaryNavy)
+lib\main.dart:190 | primary: TmgColors.primaryNavy,
+lib\main.dart:191 | secondary: TmgColors.executiveGold,
+lib\main.dart:193 | onSurface: TmgColors.textDark,
+lib\main.dart:195 | scaffoldBackgroundColor: TmgColors.bgLight,
+lib\main.dart:198 | backgroundColor: TmgColors.primaryNavy,
+lib\main.dart:206 | color: TmgColors.border,
+lib\main.dart:219 | side: const BorderSide(color: TmgColors.borderSubtle),
+lib\main.dart:226 | color: TmgColors.textMuted,
+lib\main.dart:230 | color: TmgColors.textMuted,
+lib\main.dart:234 | color: TmgColors.textMuted,
+lib\main.dart:238 | color: TmgColors.statusRed,
+lib\main.dart:249 | borderSide: const BorderSide(color: TmgColors.borderSubtle),
+lib\main.dart:253 | borderSide: const BorderSide(color: TmgColors.borderSubtle),
+lib\main.dart:257 | borderSide: const BorderSide(color: TmgColors.statusRed),
+lib\main.dart:262 | color: TmgColors.statusRed,
+lib\main.dart:269 | color: TmgColors.primaryNavy,
+lib\main.dart:283 | color: TmgColors.textDark,
+lib\main.dart:287 | color: TmgColors.textDark,
+lib\main.dart:300 | backgroundColor: TmgColors.primaryNavy,
+lib\main.dart:310 | actionTextColor: TmgColors.executiveGold,
+lib\main.dart:314 | backgroundColor: TmgColors.primaryNavy,
+lib\main.dart:328 | backgroundColor: TmgColors.primaryNavy,
+lib\main.dart:343 | foregroundColor: TmgColors.primaryNavy,
+lib\main.dart:344 | side: const BorderSide(color: TmgColors.borderSubtle),
+lib\main.dart:357 | foregroundColor: TmgColors.primaryNavy,
+lib\main.dart:367 | indicatorColor: TmgColors.activeSurface,
+Additional matches omitted.
+
+========== RESPONSIVE LAYOUTS ==========
+TOTAL MATCHES: 121
+lib\main.dart:438 | final isCompactPhone = MediaQuery.sizeOf(personalCtx).width < 430;
+lib\main.dart:819 | final screenWidth = MediaQuery.sizeOf(context).width;
+lib\main.dart:820 | final compactToolbar = screenWidth < TmgBreakpoints.expanded;
+lib\main.dart:821 | final minimalToolbar = screenWidth < TmgBreakpoints.medium;
+lib\main.dart:822 | final useNavigationRail = screenWidth >= TmgBreakpoints.medium;
+lib\main.dart:1143 | if (MediaQuery.sizeOf(context).height >= 680)
+lib\main.dart:1304 | : LayoutBuilder(
+lib\core\tmg_breakpoints.dart:4 | abstract final class TmgBreakpoints {
+lib\core\tmg_breakpoints.dart:9 | // Container-width helpers for LayoutBuilder
+lib\core\tmg_breakpoints.dart:18 | isCompactWidth(MediaQuery.sizeOf(c).width);
+lib\core\tmg_breakpoints.dart:20 | isMediumWidth(MediaQuery.sizeOf(c).width);
+lib\core\tmg_breakpoints.dart:22 | isExpandedWidth(MediaQuery.sizeOf(c).width);
+lib\core\tmg_breakpoints.dart:24 | isDesktopWideWidth(MediaQuery.sizeOf(c).width);
+lib\core\tmg_breakpoints.dart:28 | final w = MediaQuery.sizeOf(c).width;
+lib\core\forms\responsive_form_framework.dart:25 | return LayoutBuilder(
+lib\core\forms\responsive_form_framework.dart:29 | if (width >= TmgBreakpoints.large) {
+lib\core\forms\responsive_form_framework.dart:31 | } else if (width >= TmgBreakpoints.medium) {
+lib\core\theme\tmg_breakpoints.dart:3 | abstract final class TmgBreakpoints {
+lib\core\theme\tmg_components.dart:688 | class TmgAdaptiveShell extends StatelessWidget {
+lib\core\theme\tmg_components.dart:689 | const TmgAdaptiveShell({
+lib\core\theme\tmg_components.dart:718 | return LayoutBuilder(
+lib\features\admin\admin_panel_screen.dart:97 | final isDesktop = MediaQuery.of(context).size.width >= 840;
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:392 | final mq = MediaQuery.of(context);
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:441 | return LayoutBuilder(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:820 | final narrow = MediaQuery.sizeOf(context).width < 600;
+lib\features\authentication\app_lock_entry_screen.dart:815 | MediaQuery.of(ctx).viewInsets.bottom + 20,
+lib\features\authentication\app_lock_entry_screen.dart:2309 | MediaQuery.of(ctx)
+lib\features\authentication\app_lock_entry_screen.dart:2933 | LayoutBuilder(
+lib\features\authentication\auth_gate_screen.dart:3554 | final isWide = MediaQuery.of(context).size.width >= 840;
+lib\features\authentication\market_gate_screen.dart:20 | final width = MediaQuery.sizeOf(context).width;
+lib\features\authentication\landing\unified_landing_sections.dart:60 | return LayoutBuilder(
+lib\features\authentication\landing\unified_landing_sections.dart:514 | final isWide = MediaQuery.sizeOf(context).width >= 840;
+lib\features\authentication\landing\unified_landing_sections.dart:797 | LayoutBuilder(
+lib\features\authentication\landing\unified_landing_sections.dart:964 | LayoutBuilder(
+lib\features\authentication\landing\unified_landing_sections.dart:1282 | LayoutBuilder(
+Additional matches omitted.
+
+========== ROLES AND PERMISSIONS ==========
+TOTAL MATCHES: 328
+lib\byok_main.dart:79 | final String roleCode;
+lib\byok_main.dart:89 | required this.roleCode,
+lib\byok_main.dart:236 | roleCode: claimRole,
+lib\byok_main.dart:486 | userRoleCode: session.roleCode,
+lib\main.dart:167 | (_store.currentUserRole != null && _store.isPersonalWorkspace);
+lib\main.dart:168 | final role = _store.currentUserRole;
+lib\main.dart:396 | !_store.canAccessRoute(name)) {
+lib\main.dart:405 | if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
+lib\main.dart:1180 | '${(_store.currentUserRole ?? 'BOSS').toUpperCase()} \u2022 ${_store.currencyCode}',
+lib\features\ai_center\domain\document_permissions.dart:30 | final String roleCode;
+lib\features\ai_center\domain\document_permissions.dart:40 | required this.roleCode,
+lib\features\ai_center\domain\document_permissions.dart:49 | required String roleCode,
+lib\features\ai_center\domain\document_permissions.dart:59 | final cleanRole = roleCode.trim().toUpperCase();
+lib\features\ai_center\domain\document_permissions.dart:66 | roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:75 | roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:87 | required String roleCode,
+lib\features\ai_center\domain\document_permissions.dart:92 | '$_leaseSealSecret|$leaseId|$userId|$businessId|$branchId|$roleCode|${issuedAtUtc.toIso8601String()}|${expiresAtUtc.toIso8601String()}';
+lib\features\ai_center\domain\document_permissions.dart:99 | required String expectedRoleCode,
+lib\features\ai_center\domain\document_permissions.dart:108 | roleCode != expectedRoleCode.trim().toUpperCase()) {
+lib\features\ai_center\domain\document_permissions.dart:116 | roleCode: roleCode,
+lib\features\ai_center\domain\document_permissions.dart:127 | final String roleCode;
+lib\features\ai_center\domain\document_permissions.dart:130 | final String? authenticatedUid;
+lib\features\ai_center\domain\document_permissions.dart:134 | /// Audit 03 P0: Authoritative permissions are derived strictly from [roleCode].
+lib\features\ai_center\domain\document_permissions.dart:139 | required this.roleCode,
+lib\features\ai_center\domain\document_permissions.dart:142 | this.authenticatedUid,
+lib\features\ai_center\domain\document_permissions.dart:147 | ? permissionsForRole(roleCode)
+lib\features\ai_center\domain\document_permissions.dart:148 | : permissions.intersection(permissionsForRole(roleCode)),
+lib\features\ai_center\domain\document_permissions.dart:151 | bool hasPermission(DocumentPermission permission) =>
+lib\features\ai_center\domain\document_permissions.dart:154 | bool get isPlatformWide => hasVerifiedIdentity && roleCode == 'ADMIN';
+lib\features\ai_center\domain\document_permissions.dart:157 | /// 1. A live non-anonymous Firebase Auth UID matching [authenticatedUid], OR
+lib\features\ai_center\domain\document_permissions.dart:159 | ///    this actor's userId, businessId, and roleCode.
+lib\features\ai_center\domain\document_permissions.dart:168 | final claimedUid = (authenticatedUid ?? '').trim();
+lib\features\ai_center\domain\document_permissions.dart:181 | expectedRoleCode: roleCode,
+lib\features\ai_center\domain\document_permissions.dart:189 | static Set<DocumentPermission> permissionsForRole(String roleCode) {
+lib\features\ai_center\domain\document_permissions.dart:190 | final normalized = roleCode.trim().toUpperCase();
+Additional matches omitted.
+
+========== INTERNATIONALIZATION ==========
+TOTAL MATCHES: 1739
+lib\byok_main.dart:484 | currencyCode: BuyerBackendConfig.defaultCurrencyCode,
+lib\main.dart:118 | // web route wins; otherwise timezone/locale decides, once.
+lib\main.dart:122 | store.seedDetectedLocale(CountryRegistry.byIso('UG'), lock: true);
+lib\main.dart:124 | store.seedDetectedLocale(CountryRegistry.byIso('US'), lock: true);
+lib\main.dart:126 | store.seedDetectedLocale(
+lib\main.dart:173 | locale: () {
+lib\main.dart:176 | if (code == 'lg') return const Locale('en');
+lib\main.dart:177 | return Locale(code);
+lib\main.dart:179 | supportedLocales: AppLocalizations.supportedLocales,
+lib\main.dart:458 | currencyCode:
+lib\main.dart:459 | v2.activeUser?.currencyCode ?? _store.currencyCode,
+lib\main.dart:1180 | '${(_store.currentUserRole ?? 'BOSS').toUpperCase()} \u2022 ${_store.currencyCode}',
+lib\core\config\buyer_backend_config.dart:7 | static const String defaultCurrencyCode = String.fromEnvironment(
+lib\core\config\country_holiday_service.dart:118 | static String resolveCountryCode(String currencyCode) {
+lib\core\config\country_holiday_service.dart:119 | final upper = currencyCode.trim().toUpperCase();
+lib\core\config\country_holiday_service.dart:124 | required String currencyCode,
+lib\core\config\country_holiday_service.dart:127 | final iso = resolveCountryCode(currencyCode);
+lib\core\config\country_profile.dart:24 | String get currencyCode => dial.currencyCode;
+lib\core\config\country_profile.dart:28 | class CountryRegistry {
+lib\core\config\device_context.dart:9 | final String source; // timezone | locale | fallback
+lib\core\config\device_context.dart:20 | String? localeCountry,
+lib\core\config\device_context.dart:21 | String? localeLanguage,
+lib\core\config\device_context.dart:48 | // Ambiguous zones (EAT, GMT+03) fall through to locale, never guess
+lib\core\config\device_context.dart:51 | final lc = (localeCountry ?? '').trim().toUpperCase();
+lib\core\config\device_context.dart:54 | source = 'locale';
+lib\core\config\device_context.dart:61 | final lang = (localeLanguage ?? '').trim().toLowerCase();
+lib\core\config\device_context.dart:63 | CountryRegistry.byIso(iso),
+lib\core\config\device_context.dart:70 | final locale = ui.PlatformDispatcher.instance.locale;
+lib\core\config\device_context.dart:74 | localeCountry: locale.countryCode,
+lib\core\config\device_context.dart:75 | localeLanguage: locale.languageCode,
+lib\core\config\market_config.dart:14 | final String currencyCode;
+lib\core\config\market_config.dart:28 | required this.currencyCode,
+lib\core\config\market_config.dart:40 | String get currencySymbol => currencyCode == 'USD' ? '\$' : currencyCode;
+lib\core\config\market_config.dart:46 | CurrencyService.format(amount, currencyCode);
+lib\core\config\market_config.dart:47 | // Auto price labels - follow company/market currencyCode, not hardcoded UGX/USD
+Additional matches omitted.
+
+========== OFFLINE AND CLOUD ==========
+TOTAL MATCHES: 692
+lib\byok_main.dart:8 | import 'package:hive_flutter/hive_flutter.dart';
+lib\byok_main.dart:36 | await Hive.initFlutter();
+lib\byok_main.dart:157 | final box = await Hive.openBox<String>('tmg_byok_device_v1');
+lib\byok_main.dart:274 | final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+lib\byok_main.dart:281 | await FirebaseAuth.instance.signOut();
+lib\byok_main.dart:301 | await FirebaseAuth.instance.signOut();
+lib\byok_main.dart:313 | await FirebaseAuth.instance.signOut();
+lib\byok_main.dart:317 | // 3. Establish custom actor session in FirebaseAuth
+lib\byok_main.dart:318 | await FirebaseAuth.instance.signInWithCustomToken(customToken);
+lib\byok_main.dart:323 | await FirebaseAuth.instance.signOut();
+lib\byok_main.dart:343 | await FirebaseAuth.instance.signOut();
+lib\byok_main.dart:374 | : FirebaseAuth.instance.authStateChanges());
+lib\main.dart:38 | import 'package:cloud_firestore/cloud_firestore.dart';
+lib\main.dart:41 | import 'package:hive_flutter/hive_flutter.dart';
+lib\main.dart:100 | await FirebaseAuthGuard.ensureSilentSession();
+lib\main.dart:138 | if (!Hive.isAdapterRegistered(40)) {
+lib\main.dart:139 | Hive.registerAdapter(AiHistoryItemAdapter());
+lib\main.dart:141 | await Hive.openBox<AiHistoryItem>('ai_documents');
+lib\main.dart:446 | await FirebaseAuthGuard.signOutCurrent();
+lib\main.dart:580 | stream: FirebaseFirestore.instance
+lib\main.dart:839 | : 'Saved safely offline in Hive (Cloud sync will retry when online).';
+lib\core\config\country_holiday_service.dart:3 | import 'package:hive_flutter/hive_flutter.dart';
+lib\core\config\country_holiday_service.dart:134 | // Trigger asynchronous Hive load + live Nager.Date sync in background
+lib\core\config\country_holiday_service.dart:162 | if (!Hive.isBoxOpen(_boxName)) {
+lib\core\config\country_holiday_service.dart:163 | await Hive.initFlutter();
+lib\core\config\country_holiday_service.dart:165 | final box = Hive.isBoxOpen(_boxName)
+lib\core\config\country_holiday_service.dart:166 | ? Hive.box(_boxName)
+lib\core\config\country_holiday_service.dart:167 | : await Hive.openBox(_boxName);
+lib\core\utils\product_photo_helper.dart:30 | static const int maxFirestoreDataUriChars = 650000;
+lib\core\utils\product_photo_helper.dart:46 | if (encoded.length <= maxFirestoreDataUriChars) return encoded;
+lib\core\utils\product_photo_helper.dart:60 | if (compactEncoded.length > maxFirestoreDataUriChars) return null;
+lib\core\utils\product_photo_helper.dart:72 | return clean.length <= maxFirestoreDataUriChars ? clean : '';
+lib\features\ai_center\domain\document_permissions.dart:167 | final liveUid = (FirebaseAuthGuard.currentUid ?? '').trim();
+lib\features\ai_center\domain\document_permissions.dart:172 | !(FirebaseAuthGuard.currentUser?.isAnonymous ?? true)) {
+lib\features\ai_center\domain\document_permissions.dart:295 | final verifiedUid = (FirebaseAuthGuard.currentUid ?? '').trim();
+Additional matches omitted.
+
+========== AI AND INTEGRATIONS ==========
+TOTAL MATCHES: 346
+lib\byok_main.dart:21 | 'gemini-2.5-flash',
+lib\byok_main.dart:22 | 'gemini-2.5-pro',
+lib\byok_main.dart:52 | runApp(const TmgByokMarketingApp());
+lib\byok_main.dart:55 | class TmgByokMarketingApp extends StatelessWidget {
+lib\byok_main.dart:58 | const TmgByokMarketingApp({super.key, this.homeOverride});
+lib\byok_main.dart:157 | final box = await Hive.openBox<String>('tmg_byok_device_v1');
+lib\byok_main.dart:165 | stored = 'byok_dev_$suffix';
+lib\byok_main.dart:174 | _deviceId = 'byok_dev_ephemeral';
+lib\byok_main.dart:354 | appBar: AppBar(title: const Text('BYOK Configuration Required')),
+lib\byok_main.dart:405 | key: const Key('byok_login_business_id'),
+lib\byok_main.dart:414 | key: const Key('byok_login_email'),
+lib\byok_main.dart:422 | TmgPinField(key: const Key('byok_login_password'), controller: _passCtrl, label: 'Password', digitsOnly: false),
+lib\byok_main.dart:432 | key: const Key('byok_login_submit_btn'),
+lib\byok_main.dart:498 | key: const Key('byok_sign_out_btn'),
+lib\main.dart:850 | void openAiCopilot() => showModalBottomSheet(
+lib\main.dart:888 | onPressed: openAiCopilot,
+lib\main.dart:901 | onPressed: openAiCopilot,
+lib\main.dart:1276 | onTap: openAiCopilot,
+lib\core\constants\bos_architecture.dart:486 | 'external_api_webhooks': BosModule.settings,
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:81 | geminiApiKey: widget.store.geminiApiKey,
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:225 | Future _openAiWriterInsertDialog() async {
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:325 | geminiApiKey: widget.store?.geminiApiKey ?? '',
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:576 | onPressed: _openAiWriterInsertDialog,
+lib\features\ai_center\presentation\widgets\generator_tab.dart:185 | geminiApiKey: widget.store.geminiApiKey,
+lib\features\ai_center\presentation\widgets\generator_tab.dart:213 | aiSourceLive: generated.usedLiveGemini,
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:33 | static const String structuredCampaignGeneration = 'gemini-2.5-flash';
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:36 | class MarketingAiService {
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:386 | 'MarketingAiService: AI output failed structural schema validation; using grounded fallback.',
+lib\features\ai_marketing_studio\data\services\marketing_ai_service.dart:433 | debugPrint('MarketingAiService generation fallback due to error: $e');
+lib\features\ai_marketing_studio\data\services\marketing_end_to_end_pipeline.dart:97 | final campaign = await MarketingAiService.generateCampaign(
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:209 | final generated = await MarketingAiService.generateCampaign(
+lib\features\authentication\auth_gate_screen.dart:3635 | onOpenAiTools: () => _openAuthModal(initialMode: 0),
+lib\features\authentication\landing\unified_landing_sections.dart:1139 | final VoidCallback onOpenAiTools;
+lib\features\authentication\landing\unified_landing_sections.dart:1148 | required this.onOpenAiTools,
+lib\features\dashboard\boss_dashboard_screen.dart:35 | import '../enterprise/external_api_webhooks_screen.dart';
+Additional matches omitted.
+
+========== FAMILY DOCUMENTATION ==========
+C:\Projects\tmg_app\docs\families\F1.md
+C:\Projects\tmg_app\docs\families\F10_MARKETPLACE.md
+C:\Projects\tmg_app\docs\families\F11_CHAT.md
+C:\Projects\tmg_app\docs\families\F12_STUDIO_EDITOR.md
+C:\Projects\tmg_app\docs\families\F13_MAP_FIELD.md
+C:\Projects\tmg_app\docs\families\F2.md
+C:\Projects\tmg_app\docs\families\F3.md
+C:\Projects\tmg_app\docs\families\F4.md
+C:\Projects\tmg_app\docs\families\F5.md
+C:\Projects\tmg_app\docs\families\F6.md
+C:\Projects\tmg_app\docs\families\F7.md
+C:\Projects\tmg_app\docs\families\F8.md
+C:\Projects\tmg_app\docs\families\F9.md
+
+========== TEST INVENTORY ==========
+Other: 214
+Security: 22
+Enterprise: 40
+Retail: 16
+UI: 8
+
+========== AUDIT LIMITATIONS ==========
+File discovery does not establish functional completeness.
+Keyword counts do not establish visual quality.
+Permissions require runtime and backend verification.
+Existing family definitions must be preserved.
+No implementation changes performed.

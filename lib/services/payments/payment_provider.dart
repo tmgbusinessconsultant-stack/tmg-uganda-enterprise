@@ -378,3 +378,51 @@ class PaymentProviderRouter {
     );
   }
 }
+
+class QPayQatarProvider implements PaymentProvider {
+  static const Set<String> _gccCurrencies = {'QAR', 'AED', 'SAR', 'KWD', 'OMR'};
+
+  @override
+  GlobalGatewayType get gatewayType => GlobalGatewayType.mobileMoney;
+
+  @override
+  String get providerId => 'qpay_qatar';
+
+  @override
+  String get displayName => 'QPay Qatar & GCC Instant Bank / NAPS';
+
+  @override
+  bool supportsCurrency(String currencyCode) =>
+      _gccCurrencies.contains(currencyCode.trim().toUpperCase());
+
+  @override
+  Future<PaymentCheckoutResult> initiateCheckout({
+    required String businessId,
+    required String planKey,
+    required double amount,
+    required String currencyCode,
+    String? customerEmail,
+    String? customerPhone,
+  }) async {
+    final cleanCur = currencyCode.trim().toUpperCase();
+    if (!supportsCurrency(cleanCur)) {
+      return PaymentCheckoutResult(
+        success: false,
+        transactionReference: '',
+        gatewayId: providerId,
+        amount: amount,
+        currencyCode: cleanCur,
+        message: 'QPay supports GCC currencies (QAR, AED, SAR, KWD, OMR).',
+      );
+    }
+    return PaymentCheckoutResult(
+      success: true,
+      transactionReference:
+          'QPAY-PENDING-${DateTime.now().millisecondsSinceEpoch}',
+      gatewayId: providerId,
+      amount: amount,
+      currencyCode: cleanCur,
+      message: 'Awaiting server-verified QPay webhook confirmation.',
+    );
+  }
+}

@@ -5,6 +5,7 @@ import '../../widgets/tmg_ai_copilot_sheet.dart';
 
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+
 import '../../widgets/tmg_pin_field.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -100,11 +101,23 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          TmgPinField(controller: _oldPinCtrl, label: 'Temporary Initial PIN *', maxLength: 6),
+                          TmgPinField(
+                            controller: _oldPinCtrl,
+                            label: 'Temporary Initial PIN *',
+                            maxLength: 6,
+                          ),
                           const SizedBox(height: 10),
-                          TmgPinField(controller: _newPinCtrl, label: 'New 6-Digit PIN *', maxLength: 6),
+                          TmgPinField(
+                            controller: _newPinCtrl,
+                            label: 'New 6-Digit PIN *',
+                            maxLength: 6,
+                          ),
                           const SizedBox(height: 10),
-                          TmgPinField(controller: _confirmPinCtrl, label: 'Confirm New 6-Digit PIN *', maxLength: 6),
+                          TmgPinField(
+                            controller: _confirmPinCtrl,
+                            label: 'Confirm New 6-Digit PIN *',
+                            maxLength: 6,
+                          ),
                           if (_pinError != null) ...[
                             const SizedBox(height: 8),
                             Text(

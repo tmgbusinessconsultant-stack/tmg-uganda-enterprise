@@ -1,5 +1,6 @@
-﻿// F3 family: docs/families/F3.md
+// F3 family: docs/families/F3.md
 import 'package:flutter/material.dart';
+
 import '../../widgets/country_phone_field.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -238,10 +239,14 @@ class _BosEnterpriseWorkspaceScreenState
   Widget build(BuildContext context) {
     final biz = widget.store.activeBusiness;
     final reqs = ProcurementEngine.requisitionsForBusiness(biz.id);
-    final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id).cast<EnterpriseAsset>();
-    final tickets = AssetMaintenanceEngine.ticketsForBusiness(biz.id).cast<MaintenanceTicket>();
-    final leads = CrmPipelineEngine.opportunitiesForBusiness(biz.id).cast<CrmOpportunity>();
-    final approvals = ApprovalWorkflowEngine.requestsForBusiness(biz.id).cast<GovernanceApprovalRequest>();
+    final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id)
+        .cast<EnterpriseAsset>();
+    final tickets = AssetMaintenanceEngine.ticketsForBusiness(biz.id)
+        .cast<MaintenanceTicket>();
+    final leads = CrmPipelineEngine.opportunitiesForBusiness(biz.id)
+        .cast<CrmOpportunity>();
+    final approvals = ApprovalWorkflowEngine.requestsForBusiness(biz.id)
+        .cast<GovernanceApprovalRequest>();
     final pendingApprovals = approvals
         .where((a) => a.status == ApprovalDecisionStatus.pending)
         .length;
@@ -442,8 +447,7 @@ class _BosEnterpriseWorkspaceScreenState
                 if (mounted) {
                   TmgMessenger.info(
                     context,
-                    err ??
-                        'Delivery received and stock updated for ${r.id}.',
+                    err ?? 'Delivery received and stock updated for ${r.id}.',
                   );
                 }
                 setState(() {});
@@ -697,9 +701,8 @@ class _BosEnterpriseWorkspaceScreenState
     final newSupNameCtrl = TextEditingController();
     final newSupPhoneCtrl = TextEditingController();
 
-    List<SupplierModel> suppliersForBiz() => widget.store.allSuppliers
-        .where((s) => s.businessId == biz.id)
-        .toList();
+    List<SupplierModel> suppliersForBiz() =>
+        widget.store.allSuppliers.where((s) => s.businessId == biz.id).toList();
 
     String? selectedSupplierId = suppliersForBiz().isNotEmpty
         ? suppliersForBiz().first.id
@@ -857,8 +860,7 @@ class _BosEnterpriseWorkspaceScreenState
                     }
                     if (supPhone.replaceAll(RegExp(r'\D'), '').length < 7) {
                       setDialogState(
-                        () => errorMsg =
-                            'Enter a valid international supplier phone number.',
+                        () => errorMsg = 'Enter a valid international supplier phone number.',
                       );
                       return;
                     }
@@ -884,11 +886,7 @@ class _BosEnterpriseWorkspaceScreenState
                     branchId: _resolvedBranchId,
                     supplierId: finalSupplierId,
                     items: [
-                      OrderItem(
-                        name: name,
-                        qty: qty,
-                        expectedPrice: unitCost,
-                      ),
+                      OrderItem(name: name, qty: qty, expectedPrice: unitCost),
                     ],
                   );
                   Navigator.pop(dCtx);
@@ -991,7 +989,8 @@ class _BosEnterpriseWorkspaceScreenState
                 final parsedCost = double.tryParse(costCtrl.text.trim());
                 if (parsedCost == null || parsedCost < 0) {
                   setDialogState(
-                    () => errorMsg = 'Enter a valid non-negative purchase cost.',
+                    () =>
+                        errorMsg = 'Enter a valid non-negative purchase cost.',
                   );
                   return;
                 }
@@ -1003,10 +1002,7 @@ class _BosEnterpriseWorkspaceScreenState
                   purchaseCost: parsedCost,
                 );
                 Navigator.pop(dCtx);
-                TmgMessenger.info(
-                  context,
-                  'Asset "$assetName" registered.',
-                );
+                TmgMessenger.info(context, 'Asset "$assetName" registered.');
                 setState(() {});
               },
               child: const Text('Register'),
@@ -1087,8 +1083,7 @@ class _BosEnterpriseWorkspaceScreenState
                 );
                 if (phoneDigits.length < 7) {
                   setDialogState(
-                    () => errorMsg =
-                        'Enter a valid international phone number (at least 7 digits).',
+                    () => errorMsg = 'Enter a valid international phone number (at least 7 digits).',
                   );
                   return;
                 }
@@ -1122,5 +1117,3 @@ class _BosEnterpriseWorkspaceScreenState
     );
   }
 }
-
-

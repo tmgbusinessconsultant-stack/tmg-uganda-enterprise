@@ -33,6 +33,9 @@ import '../pos/pos_receipt_security_service.dart';
 import '../../core/utils/product_photo_helper.dart';
 import '../monitoring/app_telemetry_service.dart';
 import '../firebase/enterprise_cloud_sync_service.dart';
+import '../accounting/enterprise_accounting_engine.dart';
+import '../accounts/enterprise_account_ledger_service.dart';
+import '../accounts/enterprise_financial_orchestrator.dart';
 import '../persistence/enterprise_persistence_service.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6619,6 +6622,10 @@ class TmgStore extends ChangeNotifier {
     _loadFromDisk();
     DeviceIntelligencePersistence.initializeAndHydrate();
     await EnterprisePersistenceService.initializeAndHydrate();
+    await EnterpriseAccountLedgerService.hydrateFromDisk();
+    for (final b in businesses) {
+      await EnterpriseAccountingEngine.hydrateFromDisk(businessId: b.id);
+    }
     attachConnectivityListeners(
       onStatusChanged: (online) {
         final next = kIsWeb ? (online && Firebase.apps.isNotEmpty) : online;
@@ -10171,6 +10178,22 @@ class TmgStore extends ChangeNotifier {
         );
       }
     }
+    final eaPosId = 'EA-${activeBusiness.id}';
+    if (paymentMethod != PaymentMethod.creditPayLater &&
+        EnterpriseAccountLedgerService.accountById(eaPosId) != null) {
+      unawaited(
+        EnterpriseFinancialOrchestrator.recordPosSale(
+          idempotencyKey: 'pos_${receipt.id}',
+          tenantId: activeBusiness.id,
+          accountId: eaPosId,
+          receiptId: receipt.receiptNumber,
+          grossAmountMajor: finalTotal,
+          currencyCode: activeBusiness.currencyCode,
+          isCashPayment: paymentMethod == PaymentMethod.cash,
+          actorUid: workerName,
+        ),
+      );
+    }
     allRecords.insert(
       0,
       DailyRecordModel(
@@ -12877,6 +12900,24 @@ class TmgStore extends ChangeNotifier {
       providerSettlementConfirmed: true,
     );
     if (settleErr != null) return settleErr;
+
+    final eaPayoutId = 'EA-${activeBusiness.id}';
+    if (EnterpriseAccountLedgerService.accountById(eaPayoutId) != null) {
+      await EnterpriseFinancialOrchestrator.executeAuthorizedDisbursement(
+        idempotencyKey: 'payout_${req.requestId}',
+        tenantId: activeBusiness.id,
+        accountId: eaPayoutId,
+        batchOrPoReference: req.requestId,
+        category: DisbursementCategory.deliveryPartnerPayout,
+        amountMinor: MoneyAmount(
+          amount: req.amount,
+          currencyCode: req.currencyCode,
+        ).minorUnits,
+        actorUid: req.partnerId,
+        approverUid: actor,
+        providerSettlementReference: providerRef,
+      );
+    }
 
     _emitPartnerNotification(
       recipientId: req.partnerId,

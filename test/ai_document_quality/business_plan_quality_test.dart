@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/services/analytics/tmg_ai_tools_engine.dart';
 import 'package:tmg_app/services/document_standards/document_quality_scorer.dart';
@@ -35,7 +35,10 @@ void main() {
     expect(doc.contains('55,000,000 UGX'), isFalse);
     expect(doc.contains('52% Gross Margin'), isFalse);
 
-    final score = DocumentQualityScorer.evaluate(slug: 'business-plan', content: doc);
+    final score = DocumentQualityScorer.evaluate(
+      slug: 'business-plan',
+      content: doc,
+    );
     expect(score.overallScore, greaterThanOrEqualTo(95));
   });
 }

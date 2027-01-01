@@ -1,4 +1,4 @@
-﻿import '../constants/bos_architecture.dart';
+import '../constants/bos_architecture.dart';
 import 'tmg_capability_registry.dart';
 
 class CapabilityRegistryValidationResult {
@@ -42,7 +42,9 @@ abstract final class CapabilityRegistryValidator {
       }
       if (cap.routeKey.trim().isEmpty) {
         errors.add('Capability ${cap.id} has an empty routeKey.');
-      } else if (!BosGovernanceGuard.routePillarRegistry.containsKey(cap.routeKey)) {
+      } else if (!BosGovernanceGuard.routePillarRegistry.containsKey(
+        cap.routeKey,
+      )) {
         errors.add(
           'Capability ${cap.id} references unregistered routeKey "${cap.routeKey}".',
         );

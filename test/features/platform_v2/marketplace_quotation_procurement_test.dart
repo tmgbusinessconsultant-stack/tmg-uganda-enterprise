@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/platform_v2/models/marketplace_quotation.dart';
 import 'package:tmg_app/features/platform_v2/services/marketplace_procurement_bridge.dart';
 import 'package:tmg_app/features/platform_v2/services/marketplace_rfq_policy.dart';
@@ -90,12 +90,13 @@ void main() {
       expect(first.requisition, isNotNull);
       expect(first.requisition!.totalAmount, 115000);
       // Second conversion attempt must be idempotent
-      final second = await MarketplaceProcurementBridge.convertAcceptedQuotation(
-        store: store,
-        quotation: quote,
-        branchId: '',
-        currentUserUid: 'uid_buyer',
-      );
+      final second =
+          await MarketplaceProcurementBridge.convertAcceptedQuotation(
+            store: store,
+            quotation: quote,
+            branchId: '',
+            currentUserUid: 'uid_buyer',
+          );
       expect(second.success, isTrue);
       expect(second.wasAlreadyConverted, isTrue);
       expect(second.requisition!.id, first.requisition!.id);

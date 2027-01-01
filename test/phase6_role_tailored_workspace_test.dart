@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -32,8 +33,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('role_tailored_workspace_screen')), findsOneWidget);
-        expect(find.textContaining('Currency: ${store.currencyCode}'), findsOneWidget);
+        expect(
+          find.byKey(const Key('role_tailored_workspace_screen')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Currency: ${store.currencyCode}'),
+          findsOneWidget,
+        );
         expect(find.text('TENANT GOVERNANCE HEALTH'), findsOneWidget);
         expect(find.text('REPORTING CURRENCY'), findsOneWidget);
       },

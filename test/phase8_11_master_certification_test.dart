@@ -44,7 +44,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: PowerBiSuite(store: store, branchId: 'ALL'),
+            body: SingleChildScrollView(
+              child: PowerBiSuite(store: store, branchId: 'ALL'),
+            ),
           ),
         ),
       );
@@ -63,8 +65,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('SALES'), findsWidgets);
-      expect(find.textContaining('PROFIT'), findsWidgets);
+      expect(find.textContaining('Sales'), findsWidgets);
+      expect(find.textContaining('Profit'), findsWidgets);
     },
   );
 

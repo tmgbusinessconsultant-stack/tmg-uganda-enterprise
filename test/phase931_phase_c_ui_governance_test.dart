@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -32,7 +33,9 @@ void main() {
         actorRole: 'BOSS',
         sector: 'retail',
       );
-      AdoptionTelemetryStore.recordLanguageUsage(language: SupportedLanguage.english);
+      AdoptionTelemetryStore.recordLanguageUsage(
+        language: SupportedLanguage.english,
+      );
 
       await tester.pumpWidget(
         const MaterialApp(
@@ -47,17 +50,24 @@ void main() {
           ),
         ),
       );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pumpAndSettle();
 
       // Verify initial Scorecard & English state
-      expect(find.byKey(const Key('enterprise_scorecard_card')), findsOneWidget);
+      expect(
+        find.byKey(const Key('enterprise_scorecard_card')),
+        findsOneWidget,
+      );
       expect(find.textContaining('Opens: 1'), findsOneWidget);
       expect(find.textContaining('en_QA • LTR'), findsOneWidget);
 
       // Switch to Arabic (AR) -> verifies RTL directionality + Audit Log + Policy update
       await tester.tap(find.byKey(const Key('boss_lang_chip_ar')));
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pumpAndSettle();
 
       expect(
@@ -72,12 +82,16 @@ void main() {
 
       // Switch to Swahili (SW) & Luganda (LG)
       await tester.tap(find.byKey(const Key('boss_lang_chip_sw')));
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pumpAndSettle();
       expect(find.textContaining('Asante kwa biashara yako'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('boss_lang_chip_lg')));
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pumpAndSettle();
       expect(find.textContaining('Webale nnyo okukola naffe'), findsOneWidget);
 

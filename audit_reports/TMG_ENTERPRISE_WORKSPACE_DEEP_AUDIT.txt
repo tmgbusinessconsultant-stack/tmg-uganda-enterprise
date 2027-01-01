@@ -1,0 +1,3657 @@
+﻿TMG ENTERPRISE WORKSPACE
+FOCUSED DESIGN AND FUNCTIONAL AUDIT
+Generated: 12/31/2026 05:48:22
+Mode: READ ONLY
+
+
+========================================
+FILE: lib/features/enterprise/bos_enterprise_workspace_screen.dart
+========================================
+TOTAL LINES: 849
+    1: // F3 family: docs/families/F3.md
+    2: import 'package:flutter/material.dart';
+    3: import '../../widgets/country_phone_field.dart';
+    4: 
+    5: import '../../core/constants/bos_architecture.dart';
+    6: import '../../core/theme/app_theme.dart';
+    7: import '../../models/supplier_model.dart';
+    8: import '../../models/supplier_order.dart';
+    9: import '../../services/assets/asset_maintenance_engine.dart';
+   10: import '../../services/customers/crm_pipeline_engine.dart';
+   11: import '../../services/governance/approval_workflow_engine.dart';
+   12: import '../../services/offline/tmg_store.dart';
+   13: import '../../services/procurement/procurement_engine.dart';
+   14: 
+   15: import '../../widgets/tmg_messenger.dart';
+   16: 
+   17: enum BosEnterpriseTab { procurement, assets, crm, approvals }
+   18: 
+   19: class BosEnterpriseWorkspaceScreen extends StatefulWidget {
+   20:   final TmgStore store;
+   21:   final String branchId;
+   22:   final BosEnterpriseTab initialTab;
+   23:   final String? prefillItemName;
+   24:   final int? prefillQty;
+   25:   final double? prefillUnitCost;
+   26:   final String? prefillAssetId;
+   27:   final String? prefillLeadId;
+   28: 
+   29:   const BosEnterpriseWorkspaceScreen({
+   30:     super.key,
+   31:     required this.store,
+   32:     required this.branchId,
+   33:     this.initialTab = BosEnterpriseTab.procurement,
+   34:     this.prefillItemName,
+   35:     this.prefillQty,
+   36:     this.prefillUnitCost,
+   37:     this.prefillAssetId,
+   38:     this.prefillLeadId,
+   39:   });
+   40: 
+   41:   @override
+   42:   State<BosEnterpriseWorkspaceScreen> createState() =>
+   43:       _BosEnterpriseWorkspaceScreenState();
+   44: }
+   45: 
+   46: class _BosEnterpriseWorkspaceScreenState
+   47:     extends State<BosEnterpriseWorkspaceScreen> {
+   48:   late BosEnterpriseTab _tab = widget.initialTab;
+   49:   bool _handledPrefill = false;
+   50: 
+   51:   String get _resolvedBranchId {
+   52:     final biz = widget.store.activeBusiness;
+   53:     if (widget.branchId != 'ALL' &&
+   54:         biz.branches.any((b) => b.id == widget.branchId)) {
+   55:       return widget.branchId;
+   56:     }
+   57:     return biz.branches.isNotEmpty ? biz.branches.first.id : 'br_001';
+   58:   }
+   59: 
+   60:   @override
+   61:   void initState() {
+   62:     super.initState();
+   63:     WidgetsBinding.instance.addPostFrameCallback((_) {
+   64:       if (_handledPrefill || !mounted) return;
+   65:       _handledPrefill = true;
+   66:       if (_tab == BosEnterpriseTab.procurement &&
+   67:           widget.prefillItemName != null &&
+   68:           widget.prefillItemName!.trim().isNotEmpty) {
+   69:         _showCreatePrDialog(
+   70:           initialItemName: widget.prefillItemName!,
+   71:           initialQty: widget.prefillQty ?? 15,
+   72:           initialUnitCost: widget.prefillUnitCost ?? 25000,
+   73:         );
+   74:       }
+   75:     });
+   76:   }
+   77: 
+   78:   @override
+   79:   Widget build(BuildContext context) {
+   80:     final biz = widget.store.activeBusiness;
+   81:     final reqs = ProcurementEngine.requisitionsForBusiness(biz.id);
+   82:     final assets = AssetMaintenanceEngine.assetsForBusiness(biz.id);
+   83:     final tickets = AssetMaintenanceEngine.ticketsForBusiness(biz.id);
+   84:     final leads = CrmPipelineEngine.opportunitiesForBusiness(biz.id);
+   85:     final approvals = ApprovalWorkflowEngine.requestsForBusiness(biz.id);
+   86:     final pendingApprovals = approvals
+   87:         .where((a) => a.status == ApprovalDecisionStatus.pending)
+   88:         .length;
+   89: 
+   90:     return Scaffold(
+   91:       appBar: AppBar(
+   92:         backgroundColor: TmgColors.primaryNavy,
+   93:         foregroundColor: TmgColors.onBrand,
+   94:         title: const Text(
+   95:           'BOS Enterprise Workspace',
+   96:           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+   97:         ),
+   98:       ),
+   99:       body: Column(
+  100:         children: [
+  101:           Container(
+  102:             color: TmgColors.onBrand,
+  103:             padding: const EdgeInsets.all(10),
+  104:             child: SingleChildScrollView(
+  105:               scrollDirection: Axis.horizontal,
+  106:               child: SegmentedButton<BosEnterpriseTab>(
+  107:                 segments: [
+  108:                   ButtonSegment(
+  109:                     value: BosEnterpriseTab.procurement,
+  110:                     label: Text(
+  111:                       'POs (${reqs.length})',
+  112:                       style: const TextStyle(fontSize: 11),
+  113:                     ),
+  114:                   ),
+  115:                   ButtonSegment(
+  116:                     value: BosEnterpriseTab.assets,
+  117:                     label: Text(
+  118:                       'Assets (${assets.length})',
+  119:                       style: const TextStyle(fontSize: 11),
+  120:                     ),
+  121:                   ),
+  122:                   ButtonSegment(
+  123:                     value: BosEnterpriseTab.crm,
+  124:                     label: Text(
+  125:                       'CRM (${leads.length})',
+  126:                       style: const TextStyle(fontSize: 11),
+  127:                     ),
+  128:                   ),
+  129:                   ButtonSegment(
+  130:                     value: BosEnterpriseTab.approvals,
+  131:                     icon: const Icon(Icons.verified_user, size: 16),
+  132:                     label: Text(
+  133:                       'Approvals ($pendingApprovals)',
+  134:                       style: const TextStyle(fontSize: 11),
+  135:                     ),
+  136:                   ),
+  137:                 ],
+  138:                 selected: {_tab},
+  139:                 onSelectionChanged: (s) => setState(() => _tab = s.first),
+  140:               ),
+  141:             ),
+  142:           ),
+  143:           Expanded(
+  144:             child: ListView(
+  145:               padding: const EdgeInsets.all(14),
+  146:               children: [
+  147:                 if (_tab == BosEnterpriseTab.procurement)
+  148:                   _buildProcurementTab(reqs),
+  149:                 if (_tab == BosEnterpriseTab.assets)
+  150:                   _buildAssetsTab(assets, tickets),
+  151:                 if (_tab == BosEnterpriseTab.crm) _buildCrmTab(leads),
+  152:                 if (_tab == BosEnterpriseTab.approvals)
+  153:                   _buildApprovalsTab(approvals),
+  154:               ],
+  155:             ),
+  156:           ),
+  157:         ],
+  158:       ),
+  159:     );
+  160:   }
+  161: 
+  162:   Widget _buildProcurementTab(List<ProcurementRequisition> reqs) {
+  163:     return Column(
+  164:       crossAxisAlignment: CrossAxisAlignment.start,
+  165:       children: [
+  166:         Row(
+  167:           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  168:           children: [
+  169:             Text(
+  170:               'BOS PILLAR: ${BosModuleMeta.shell.firstWhere((m) => m.module == BosGovernanceGuard.pillarForRoute('procurement_engine')).defaultTitle.toUpperCase()}',
+  171:               style: const TextStyle(
+  172:                 fontSize: 11,
+  173:                 fontWeight: FontWeight.w700,
+  174:                 color: TmgColors.textSecondary,
+  175:               ),
+  176:             ),
+  177:             ElevatedButton.icon(
+  178:               style: ElevatedButton.styleFrom(
+  179:                 backgroundColor: TmgColors.primaryNavy,
+  180:                 foregroundColor: TmgColors.onBrand,
+  181:               ),
+  182:               onPressed: () => _showCreatePrDialog(),
+  183:               icon: const Icon(Icons.add, size: 16),
+  184:               label: const Text(
+  185:                 'New Purchase Request',
+  186:                 style: TextStyle(fontSize: 12),
+  187:               ),
+  188:             ),
+  189:           ],
+  190:         ),
+  191:         const SizedBox(height: 10),
+  192:         if (reqs.isEmpty)
+  193:           const Card(
+  194:             child: Padding(
+  195:               padding: EdgeInsets.all(16),
+  196:               child: Text(
+  197:                 'No purchase requests yet. Create a Purchase Request to run Approval -> Supplier PO -> Delivery & Auto-Restock -> Invoice Payment.',
+  198:                 style: TextStyle(fontSize: 12),
+  199:               ),
+  200:             ),
+  201:           ),
+  202:         ...reqs.map(
+  203:           (r) => Card(
+  204:             child: Padding(
+  205:               padding: const EdgeInsets.all(12),
+  206:               child: Column(
+  207:                 crossAxisAlignment: CrossAxisAlignment.start,
+  208:                 children: [
+  209:                   Row(
+  210:                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  211:                     children: [
+  212:                       Text(
+  213:                         '${r.id} â€¢ ${r.supplierName}',
+  214:                         style: const TextStyle(
+  215:                           fontWeight: FontWeight.w700,
+  216:                           fontSize: 13,
+  217:                         ),
+  218:                       ),
+  219:                       Chip(
+  220:                         label: Text(
+  221:                           r.stage.name.toUpperCase(),
+  222:                           style: const TextStyle(fontSize: 11),
+  223:                         ),
+  224:                         visualDensity: VisualDensity.compact,
+  225:                       ),
+  226:                     ],
+  227:                   ),
+  228:                   Text(
+  229:                     'Total: ${widget.store.formatMoney(r.totalAmount)} â€¢ ${r.items.length} item(s)${r.linkedOrderId != null ? " â€¢ PO: ${r.linkedOrderId}" : ""}',
+  230:                     style: const TextStyle(
+  231:                       fontSize: 12,
+  232:                       color: TmgColors.textPrimary,
+  233:                     ),
+  234:                   ),
+  235:                   const SizedBox(height: 8),
+  236:                   Wrap(
+  237:                     spacing: 8,
+  238:                     children: [
+  239:                       if (r.stage == ProcurementStage.pendingApproval)
+  240:                         ElevatedButton(
+  241:                           onPressed: () {
+  242:                             final err = ProcurementEngine.approveRequisition(
+  243:                               store: widget.store,
+  244:                               requisitionId: r.id,
+  245:                             );
+  246:                             if (err != null && mounted) {
+  247:                               TmgMessenger.info(context, err);
+  248:                             }
+  249:                             setState(() {});
+  250:                           },
+  251:                           child: const Text(
+  252:                             'Approve PR',
+  253:                             style: TextStyle(fontSize: 11),
+  254:                           ),
+  255:                         ),
+  256:                       if (r.stage == ProcurementStage.approved)
+  257:                         ElevatedButton(
+  258:                           onPressed: () {
+  259:                             final po = ProcurementEngine.issuePurchaseOrder(
+  260:                               store: widget.store,
+  261:                               requisitionId: r.id,
+  262:                             );
+  263:                             if (po == null && mounted) {
+  264:                               TmgMessenger.info(
+  265:                                 context,
+  266:                                 'Could not issue PO. Only Boss or Supervisor, on an approved request.',
+  267:                               );
+  268:                             }
+  269:                             setState(() {});
+  270:                           },
+  271:                           child: const Text(
+  272:                             'Issue PO',
+  273:                             style: TextStyle(fontSize: 11),
+  274:                           ),
+  275:                         ),
+  276:                       if (r.stage == ProcurementStage.poIssued)
+  277:                         ElevatedButton(
+  278:                           style: ElevatedButton.styleFrom(
+  279:                             backgroundColor: TmgColors.statusGreen,
+  280:                             foregroundColor: TmgColors.onBrand,
+  281:                           ),
+  282:                           onPressed: () {
+  283:                             final err =
+  284:                                 ProcurementEngine.receiveDeliveryAndRestock(
+  285:                                   store: widget.store,
+  286:                                   requisitionId: r.id,
+  287:                                   supplierInvoiceRef: 'INV-${r.id}',
+  288:                                 );
+  289:                             if (err != null && mounted) {
+  290:                               TmgMessenger.info(context, err);
+  291:                             }
+  292:                             setState(() {});
+  293:                           },
+  294:                           child: const Text(
+  295:                             'Receive & Restock',
+  296:                             style: TextStyle(fontSize: 11),
+  297:                           ),
+  298:                         ),
+  299:                       if (r.stage == ProcurementStage.delivered &&
+  300:                           r.balanceDue > 0)
+  301:                         OutlinedButton(
+  302:                           onPressed: () {
+  303:                             final err = ProcurementEngine.settleSupplierInvoice(
+  304:                               store: widget.store,
+  305:                               requisitionId: r.id,
+  306:                               paymentAmount: r.balanceDue,
+  307:                             );
+  308:                             if (err != null && mounted) {
+  309:                               TmgMessenger.info(context, err);
+  310:                             }
+  311:                             setState(() {});
+  312:                           },
+  313:                           child: const Text(
+  314:                             'Pay Supplier Invoice',
+  315:                             style: TextStyle(fontSize: 11),
+  316:                           ),
+  317:                         ),
+  318:                     ],
+  319:                   ),
+  320:                 ],
+  321:               ),
+  322:             ),
+  323:           ),
+  324:         ),
+  325:       ],
+  326:     );
+  327:   }
+  328: 
+  329:   Widget _buildAssetsTab(List assets, List tickets) {
+  330:     return Column(
+  331:       crossAxisAlignment: CrossAxisAlignment.start,
+  332:       children: [
+  333:         Row(
+  334:           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  335:           children: [
+  336:             const Text(
+  337:               'OPERATIONAL ASSETS & MAINTENANCE',
+  338:               style: TextStyle(
+  339:                 fontSize: 12,
+  340:                 fontWeight: FontWeight.w700,
+  341:                 color: TmgColors.textSecondary,
+  342:               ),
+  343:             ),
+  344:             ElevatedButton.icon(
+  345:               style: ElevatedButton.styleFrom(
+  346:                 backgroundColor: TmgColors.primaryNavy,
+  347:                 foregroundColor: TmgColors.onBrand,
+  348:               ),
+  349:               onPressed: _showRegisterAssetDialog,
+  350:               icon: const Icon(Icons.add, size: 16),
+  351:               label: const Text(
+  352:                 'Register Asset',
+  353:                 style: TextStyle(fontSize: 12),
+  354:               ),
+  355:             ),
+  356:           ],
+  357:         ),
+  358:         const SizedBox(height: 10),
+  359:         if (assets.isEmpty)
+  360:           const Card(
+  361:             child: Padding(
+  362:               padding: EdgeInsets.all(16),
+  363:               child: Text(
+  364:                 'No operational assets registered yet. Register vehicles, generators, pumps, meters, printers, or machinery to track maintenance & repair costs.',
+  365:                 style: TextStyle(fontSize: 12),
+  366:               ),
+  367:             ),
+  368:           ),
+  369:         ...assets.map(
+  370:           (a) => Card(
+  371:             color: widget.prefillAssetId == a.id
+  372:                 ? TmgColors.warningSurface
+  373:                 : null,
+  374:             child: ListTile(
+  375:               title: Text(
+  376:                 '${a.assetCode} â€¢ ${a.name}',
+  377:                 style: const TextStyle(
+  378:                   fontWeight: FontWeight.w700,
+  379:                   fontSize: 13,
+  380:                 ),
+  381:               ),
+  382:               subtitle: Text(
+  383:                 '${a.category.name} â€¢ Status: ${a.status.name} â€¢ Maint. Spend: ${widget.store.formatMoney(a.totalMaintenanceCost)}',
+  384:                 style: const TextStyle(fontSize: 12),
+  385:               ),
+  386:               trailing: TextButton(
+  387:                 onPressed: () {
+  388:                   AssetMaintenanceEngine.openMaintenanceTicket(
+  389:                     store: widget.store,
+  390:                     assetId: a.id,
+  391:                     issueDescription: 'Scheduled inspection & service check',
+  392:                     isPreventive: true,
+  393:                     priority: 'MEDIUM',
+  394:                   );
+  395:                   setState(() {});
+  396:                 },
+  397:                 child: const Text(
+  398:                   'Log Service',
+  399:                   style: TextStyle(fontSize: 11),
+  400:                 ),
+  401:               ),
+  402:             ),
+  403:           ),
+  404:         ),
+  405:         if (tickets.isNotEmpty) ...[
+  406:           const SizedBox(height: 12),
+  407:           const Text(
+  408:             'MAINTENANCE WORK ORDERS',
+  409:             style: TextStyle(
+  410:               fontSize: 12,
+  411:               fontWeight: FontWeight.w700,
+  412:               color: TmgColors.textSecondary,
+  413:             ),
+  414:           ),
+  415:           const SizedBox(height: 6),
+  416:           ...tickets.map(
+  417:             (t) => Card(
+  418:               color: t.status == MaintenanceTicketStatus.completed
+  419:                   ? TmgColors.activeSurface
+  420:                   : TmgColors.warningSurface,
+  421:               child: ListTile(
+  422:                 dense: true,
+  423:                 title: Text(
+  424:                   '${t.id} â€¢ ${t.assetName} (${t.priority})',
+  425:                   style: const TextStyle(
+  426:                     fontWeight: FontWeight.w700,
+  427:                     fontSize: 13,
+  428:                   ),
+  429:                 ),
+  430:                 subtitle: Text(
+  431:                   '${t.issueDescription} â€¢ Status: ${t.status.name}',
+  432:                   style: const TextStyle(fontSize: 12),
+  433:                 ),
+  434:                 trailing: t.status == MaintenanceTicketStatus.completed
+  435:                     ? const Icon(
+  436:                         Icons.check_circle,
+  437:                         color: TmgColors.statusGreen,
+  438:                       )
+  439:                     : ElevatedButton(
+  440:                         onPressed: () {
+  441:                           AssetMaintenanceEngine.completeWorkOrder(
+  442:                             store: widget.store,
+  443:                             ticketId: t.id,
+  444:                             repairCost: 50000,
+  445:                             resolutionNotes: 'Service completed & tested.',
+  446:                           );
+  447:                           setState(() {});
+  448:                         },
+  449:                         child: const Text(
+  450:                           'Complete',
+  451:                           style: TextStyle(fontSize: 11),
+  452:                         ),
+  453:                       ),
+  454:               ),
+  455:             ),
+  456:           ),
+  457:         ],
+  458:       ],
+  459:     );
+  460:   }
+  461: 
+  462:   Widget _buildCrmTab(List leads) {
+  463:     final biz = widget.store.activeBusiness;
+  464:     final conv = CrmPipelineEngine.conversionRatePercent(biz.id);
+  465:     return Column(
+  466:       crossAxisAlignment: CrossAxisAlignment.start,
+  467:       children: [
+  468:         Row(
+  469:           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  470:           children: [
+  471:             Text(
+  472:               'CRM PIPELINE â€¢ CONVERSION: ${conv.toStringAsFixed(0)}%',
+  473:               style: const TextStyle(
+  474:                 fontSize: 12,
+  475:                 fontWeight: FontWeight.w700,
+  476:                 color: TmgColors.textSecondary,
+  477:               ),
+  478:             ),
+  479:             ElevatedButton.icon(
+  480:               style: ElevatedButton.styleFrom(
+  481:                 backgroundColor: TmgColors.primaryNavy,
+  482:                 foregroundColor: TmgColors.onBrand,
+  483:               ),
+  484:               onPressed: _showAddLeadDialog,
+  485:               icon: const Icon(Icons.person_add, size: 16),
+  486:               label: const Text('Add Lead', style: TextStyle(fontSize: 12)),
+  487:             ),
+  488:           ],
+  489:         ),
+  490:         const SizedBox(height: 10),
+  491:         if (leads.isEmpty)
+  492:           const Card(
+  493:             child: Padding(
+  494:               padding: EdgeInsets.all(16),
+  495:               child: Text(
+  496:                 'No CRM leads yet. Capture prospects, send WhatsApp quotations, and convert won deals straight into your Customer Directory.',
+  497:                 style: TextStyle(fontSize: 12),
+  498:               ),
+  499:             ),
+  500:           ),
+  501:         ...leads.map(
+  502:           (l) => Card(
+  503:             color: widget.prefillLeadId == l.id
+  504:                 ? TmgColors.warningSurface
+  505:                 : null,
+  506:             child: Padding(
+  507:               padding: const EdgeInsets.all(12),
+  508:               child: Column(
+  509:                 crossAxisAlignment: CrossAxisAlignment.start,
+  510:                 children: [
+  511:                   Row(
+  512:                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  513:                     children: [
+  514:                       Text(
+  515:                         '${l.contactName} (${l.phone})',
+  516:                         style: const TextStyle(
+  517:                           fontWeight: FontWeight.w700,
+  518:                           fontSize: 13,
+  519:                         ),
+  520:                       ),
+  521:                       Chip(
+  522:                         label: Text(
+  523:                           l.stage.name.toUpperCase(),
+  524:                           style: const TextStyle(fontSize: 11),
+  525:                         ),
+  526:                         visualDensity: VisualDensity.compact,
+  527:                       ),
+  528:                     ],
+  529:                   ),
+  530:                   Text(
+  531:                     'Est. Deal Value: ${widget.store.formatMoney(l.estimatedValue)}',
+  532:                     style: const TextStyle(fontSize: 12),
+  533:                   ),
+  534:                   const SizedBox(height: 8),
+  535:                   Wrap(
+  536:                     spacing: 8,
+  537:                     children: [
+  538:                       if (l.stage == CrmLeadStage.lead ||
+  539:                           l.stage == CrmLeadStage.prospect)
+  540:                         OutlinedButton(
+  541:                           onPressed: () {
+  542:                             CrmPipelineEngine.advanceStage(
+  543:                               store: widget.store,
+  544:                               opportunityId: l.id,
+  545:                               nextStage: CrmLeadStage.quoteSent,
+  546:                             );
+  547:                             setState(() {});
+  548:                           },
+  549:                           child: const Text(
+  550:                             'Send WhatsApp Quote',
+  551:                             style: TextStyle(fontSize: 11),
+  552:                           ),
+  553:                         ),
+  554:                       if (!l.isWon && l.stage != CrmLeadStage.lost)
+  555:                         ElevatedButton(
+  556:                           style: ElevatedButton.styleFrom(
+  557:                             backgroundColor: TmgColors.statusGreen,
+  558:                             foregroundColor: TmgColors.onBrand,
+  559:                           ),
+  560:                           onPressed: () {
+  561:                             CrmPipelineEngine.convertLeadToCustomer(
+  562:                               store: widget.store,
+  563:                               opportunityId: l.id,
+  564:                             );
+  565:                             setState(() {});
+  566:                           },
+  567:                           child: const Text(
+  568:                             'Convert to Customer',
+  569:                             style: TextStyle(fontSize: 11),
+  570:                           ),
+  571:                         ),
+  572:                     ],
+  573:                   ),
+  574:                 ],
+  575:               ),
+  576:             ),
+  577:           ),
+  578:         ),
+  579:       ],
+  580:     );
+  581:   }
+  582: 
+  583:   Widget _buildApprovalsTab(List approvals) {
+  584:     return Column(
+  585:       crossAxisAlignment: CrossAxisAlignment.start,
+  586:       children: [
+  587:         const Text(
+  588:           'GOVERNANCE APPROVAL QUEUE (RBAC ENFORCED)',
+  589:           style: TextStyle(
+  590:             fontSize: 12,
+  591:             fontWeight: FontWeight.w700,
+  592:             color: TmgColors.textSecondary,
+  593:           ),
+  594:         ),
+  595:         const SizedBox(height: 10),
+  596:         if (approvals.isEmpty)
+  597:           const Card(
+  598:             child: Padding(
+  599:               padding: EdgeInsets.all(16),
+  600:               child: Text(
+  601:                 'Zero pending approvals. High-value expenses, credit overrides, purchase orders, and large discounts appear here for Owner/Supervisor sign-off.',
+  602:                 style: TextStyle(fontSize: 12),
+  603:               ),
+  604:             ),
+  605:           ),
+  606:         ...approvals.map(
+  607:           (a) => Card(
+  608:             child: ListTile(
+  609:               title: Text(
+  610:                 '${a.id} â€¢ ${a.title}',
+  611:                 style: const TextStyle(
+  612:                   fontWeight: FontWeight.w700,
+  613:                   fontSize: 13,
+  614:                 ),
+  615:               ),
+  616:               subtitle: Text(
+  617:                 '${a.domain.name} â€¢ ${widget.store.formatMoney(a.amount)} â€¢ Status: ${a.status.name.toUpperCase()}',
+  618:                 style: const TextStyle(fontSize: 12),
+  619:               ),
+  620:               trailing: a.status == ApprovalDecisionStatus.pending
+  621:                   ? Row(
+  622:                       mainAxisSize: MainAxisSize.min,
+  623:                       children: [
+  624:                         IconButton(
+  625:                           icon: const Icon(
+  626:                             Icons.check_circle,
+  627:                             color: TmgColors.statusGreen,
+  628:                           ),
+  629:                           onPressed: () {
+  630:                             final err = ApprovalWorkflowEngine.decideRequest(
+  631:                               store: widget.store,
+  632:                               requestId: a.id,
+  633:                               approve: true,
+  634:                             );
+  635:                             if (err != null && mounted) {
+  636:                               TmgMessenger.info(context, err);
+  637:                             }
+  638:                             setState(() {});
+  639:                           },
+  640:                         ),
+  641:                         IconButton(
+  642:                           icon: const Icon(
+  643:                             Icons.cancel,
+  644:                             color: TmgColors.statusRed,
+  645:                           ),
+  646:                           onPressed: () {
+  647:                             ApprovalWorkflowEngine.decideRequest(
+  648:                               store: widget.store,
+  649:                               requestId: a.id,
+  650:                               approve: false,
+  651:                             );
+  652:                             setState(() {});
+  653:                           },
+  654:                         ),
+  655:                       ],
+  656:                     )
+  657:                   : null,
+  658:             ),
+  659:           ),
+  660:         ),
+  661:       ],
+  662:     );
+  663:   }
+  664: 
+  665:   void _showCreatePrDialog({
+  666:     String initialItemName = '',
+  667:     int initialQty = 10,
+  668:     double initialUnitCost = 25000,
+  669:   }) {
+  670:     final itemCtrl = TextEditingController(text: initialItemName);
+  671:     final qtyCtrl = TextEditingController(text: '$initialQty');
+  672:     final priceCtrl = TextEditingController(
+  673:       text: initialUnitCost.toStringAsFixed(0),
+  674:     );
+  675:     showDialog(
+  676:       context: context,
+  677:       builder: (dCtx) => AlertDialog(
+  678:         title: const Text('New Purchase Request'),
+  679:         content: Column(
+  680:           mainAxisSize: MainAxisSize.min,
+  681:           children: [
+  682:             TextField(
+  683:               controller: itemCtrl,
+  684:               decoration: const InputDecoration(labelText: 'Item Name *'),
+  685:             ),
+  686:             const SizedBox(height: 8),
+  687:             TextField(
+  688:               controller: qtyCtrl,
+  689:               keyboardType: TextInputType.number,
+  690:               decoration: const InputDecoration(labelText: 'Quantity'),
+  691:             ),
+  692:             const SizedBox(height: 8),
+  693:             TextField(
+  694:               controller: priceCtrl,
+  695:               keyboardType: TextInputType.number,
+  696:               decoration: const InputDecoration(labelText: 'Unit Cost'),
+  697:             ),
+  698:           ],
+  699:         ),
+  700:         actions: [
+  701:           TextButton(
+  702:             onPressed: () => Navigator.pop(dCtx),
+  703:             child: const Text('Cancel'),
+  704:           ),
+  705:           ElevatedButton(
+  706:             onPressed: () {
+  707:               final name = itemCtrl.text.trim();
+  708:               if (name.isEmpty) return;
+  709:               final biz = widget.store.activeBusiness;
+  710:               if (widget.store.allSuppliers
+  711:                   .where((s) => s.businessId == biz.id)
+  712:                   .isEmpty) {
+  713:                 widget.store.allSuppliers.add(
+  714:                   SupplierModel(
+  715:                     id: 'sup_default${biz.id}',
+  716:                     businessId: biz.id,
+  717:                     name: 'Primary Verified Supplier',
+  718:                     phone: biz.phone,
+  719:                   ),
+  720:                 );
+  721:               }
+  722:               final sup = widget.store.allSuppliers.firstWhere(
+  723:                 (s) => s.businessId == biz.id,
+  724:               );
+  725:               ProcurementEngine.createPurchaseRequest(
+  726:                 store: widget.store,
+  727:                 branchId: _resolvedBranchId,
+  728:                 supplierId: sup.id,
+  729:                 items: [
+  730:                   OrderItem(
+  731:                     name: name,
+  732:                     qty: int.tryParse(qtyCtrl.text) ?? 10,
+  733:                     expectedPrice: double.tryParse(priceCtrl.text) ?? 25000,
+  734:                   ),
+  735:                 ],
+  736:               );
+  737:               Navigator.pop(dCtx);
+  738:               setState(() {});
+  739:             },
+  740:             child: const Text('Submit PR'),
+  741:           ),
+  742:         ],
+  743:       ),
+  744:     );
+  745:   }
+  746: 
+  747:   void _showRegisterAssetDialog() {
+  748:     final nameCtrl = TextEditingController();
+  749:     final costCtrl = TextEditingController(text: '1500000');
+  750:     showDialog(
+  751:       context: context,
+  752:       builder: (dCtx) => AlertDialog(
+  753:         title: const Text('Register Operational Asset'),
+  754:         content: Column(
+  755:           mainAxisSize: MainAxisSize.min,
+  756:           children: [
+  757:             TextField(
+  758:               controller: nameCtrl,
+  759:               decoration: const InputDecoration(
+  760:                 labelText: 'Asset Name (e.g. Generator / Pump) *',
+  761:               ),
+  762:             ),
+  763:             const SizedBox(height: 8),
+  764:             TextField(
+  765:               controller: costCtrl,
+  766:               keyboardType: TextInputType.number,
+  767:               decoration: const InputDecoration(labelText: 'Purchase Cost'),
+  768:             ),
+  769:           ],
+  770:         ),
+  771:         actions: [
+  772:           TextButton(
+  773:             onPressed: () => Navigator.pop(dCtx),
+  774:             child: const Text('Cancel'),
+  775:           ),
+  776:           ElevatedButton(
+  777:             onPressed: () {
+  778:               if (nameCtrl.text.trim().isEmpty) return;
+  779:               AssetMaintenanceEngine.registerAsset(
+  780:                 store: widget.store,
+  781:                 branchId: _resolvedBranchId,
+  782:                 name: nameCtrl.text.trim(),
+  783:                 category: AssetCategory.machinery,
+  784:                 purchaseCost: double.tryParse(costCtrl.text) ?? 1500000,
+  785:               );
+  786:               Navigator.pop(dCtx);
+  787:               setState(() {});
+  788:             },
+  789:             child: const Text('Register'),
+  790:           ),
+  791:         ],
+  792:       ),
+  793:     );
+  794:   }
+  795: 
+  796:   void _showAddLeadDialog() {
+  797:     final nameCtrl = TextEditingController();
+  798:     final phoneCtrl = TextEditingController();
+  799:     final valCtrl = TextEditingController(text: '1000000');
+  800:     showDialog(
+  801:       context: context,
+  802:       builder: (dCtx) => AlertDialog(
+  803:         title: const Text('Add CRM Sales Lead'),
+  804:         content: Column(
+  805:           mainAxisSize: MainAxisSize.min,
+  806:           children: [
+  807:             TextField(
+  808:               controller: nameCtrl,
+  809:               decoration: const InputDecoration(
+  810:                 labelText: 'Prospect / Company Name *',
+  811:               ),
+  812:             ),
+  813:             const SizedBox(height: 8),
+  814:             CountryPhoneField(controller: phoneCtrl, labelText: 'Phone *'),
+  815:             const SizedBox(height: 8),
+  816:             TextField(
+  817:               controller: valCtrl,
+  818:               keyboardType: TextInputType.number,
+  819:               decoration: const InputDecoration(
+  820:                 labelText: 'Estimated Deal Value',
+  821:               ),
+  822:             ),
+  823:           ],
+  824:         ),
+  825:         actions: [
+  826:           TextButton(
+  827:             onPressed: () => Navigator.pop(dCtx),
+  828:             child: const Text('Cancel'),
+  829:           ),
+  830:           ElevatedButton(
+  831:             onPressed: () {
+  832:               if (nameCtrl.text.trim().isEmpty) return;
+  833:               CrmPipelineEngine.createLead(
+  834:                 store: widget.store,
+  835:                 branchId: _resolvedBranchId,
+  836:                 contactName: nameCtrl.text.trim(),
+  837:                 phone: phoneCtrl.text.trim(),
+  838:                 estimatedValue: double.tryParse(valCtrl.text) ?? 1000000,
+  839:               );
+  840:               Navigator.pop(dCtx);
+  841:               setState(() {});
+  842:             },
+  843:             child: const Text('Save Lead'),
+  844:           ),
+  845:         ],
+  846:       ),
+  847:     );
+  848:   }
+  849: }
+
+========================================
+FILE: lib/features/enterprise/role_tailored_workspace_screen.dart
+========================================
+TOTAL LINES: 229
+    1: // F3 family: docs/families/F3.md
+    2: import 'package:flutter/material.dart';
+    3: 
+    4: import '../../services/platform_core/enterprise_tenant_health_and_routing.dart';
+    5: import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
+    6: import '../dashboard/widgets/enterprise_document_center_card.dart';
+    7: import '../dashboard/widgets/enterprise_dr_and_field_ops_card.dart';
+    8: import '../dashboard/widgets/enterprise_hr_workforce_card.dart';
+    9: import '../dashboard/widgets/enterprise_procurement_grn_card.dart';
+   10: import '../dashboard/widgets/enterprise_retention_legal_hold_card.dart';
+   11: 
+   12: import '../../core/theme/app_theme.dart';
+   13: 
+   14: class RoleTailoredWorkspaceScreen extends StatelessWidget {
+   15:   final String businessId;
+   16:   final String actorName;
+   17:   final String roleCode;
+   18:   final String currencyCode;
+   19: 
+   20:   const RoleTailoredWorkspaceScreen({
+   21:     super.key,
+   22:     required this.businessId,
+   23:     required this.actorName,
+   24:     required this.roleCode,
+   25:     this.currencyCode = 'QAR',
+   26:   });
+   27: 
+   28:   @override
+   29:   Widget build(BuildContext context) {
+   30:     final dest = RoleBasedLoginRouter.resolveForLogin(rawRoleCode: roleCode);
+   31:     final health = EnterpriseTenantHealthEngine.evaluate(businessId);
+   32:     final healthColor = health.overallHealthPercent >= 80
+   33:         ? const Color(0xFF15803D)
+   34:         : (health.overallHealthPercent >= 50
+   35:               ? const Color(0xFFB45309)
+   36:               : const Color(0xFFB91C1C));
+   37: 
+   38:     return Scaffold(
+   39:       key: const Key('role_tailored_workspace_screen'),
+   40:       appBar: AppBar(
+   41:         backgroundColor: const Color(0xFF0F294A),
+   42:         foregroundColor: TmgColors.onBrand,
+   43:         elevation: 1,
+   44:         title: Column(
+   45:           crossAxisAlignment: CrossAxisAlignment.start,
+   46:           children: [
+   47:             Text(
+   48:               '${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
+   49:               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+   50:               overflow: TextOverflow.ellipsis,
+   51:             ),
+   52:             Text(
+   53:               '$actorName \u2022 Currency: $currencyCode',
+   54:               style: const TextStyle(
+   55:                 fontSize: 11,
+   56:                 color: TmgColors.onBrandMuted,
+   57:               ),
+   58:               overflow: TextOverflow.ellipsis,
+   59:             ),
+   60:           ],
+   61:         ),
+   62:         actions: [
+   63:           Padding(
+   64:             padding: const EdgeInsets.only(right: 12),
+   65:             child: Center(
+   66:               child: Container(
+   67:                 padding: const EdgeInsets.symmetric(
+   68:                   horizontal: 10,
+   69:                   vertical: 4,
+   70:                 ),
+   71:                 decoration: BoxDecoration(
+   72:                   color: TmgColors.onBrand.withValues(alpha: 0.12),
+   73:                   borderRadius: BorderRadius.circular(16),
+   74:                   border: Border.all(color: TmgColors.onBrand54),
+   75:                 ),
+   76:                 child: Text(
+   77:                   'Health: ${health.overallHealthPercent}%',
+   78:                   style: const TextStyle(
+   79:                     fontSize: 11,
+   80:                     fontWeight: FontWeight.w800,
+   81:                     color: TmgColors.executiveGold,
+   82:                   ),
+   83:                 ),
+   84:               ),
+   85:             ),
+   86:           ),
+   87:         ],
+   88:       ),
+   89:       body: SingleChildScrollView(
+   90:         padding: const EdgeInsets.all(14),
+   91:         child: Center(
+   92:           child: ConstrainedBox(
+   93:             constraints: const BoxConstraints(maxWidth: 1280),
+   94:             child: Column(
+   95:               crossAxisAlignment: CrossAxisAlignment.stretch,
+   96:               children: [
+   97:                 Container(
+   98:                   padding: const EdgeInsets.all(13),
+   99:                   decoration: BoxDecoration(
+  100:                     color: const Color(0xFFF8FAFC),
+  101:                     borderRadius: BorderRadius.circular(12),
+  102:                     border: Border.all(color: const Color(0xFFCBD5E1)),
+  103:                   ),
+  104:                   child: Column(
+  105:                     crossAxisAlignment: CrossAxisAlignment.start,
+  106:                     children: [
+  107:                       Wrap(
+  108:                         spacing: 8,
+  109:                         runSpacing: 6,
+  110:                         crossAxisAlignment: WrapCrossAlignment.center,
+  111:                         children: [
+  112:                           const Icon(
+  113:                             Icons.verified_user_outlined,
+  114:                             size: 20,
+  115:                             color: Color(0xFF0F294A),
+  116:                           ),
+  117:                           Text(
+  118:                             'Pinned KPIs: ${dest.workspaceConfig.primaryKpis.join(" \u2022 ")}',
+  119:                             style: const TextStyle(
+  120:                               fontSize: 12,
+  121:                               fontWeight: FontWeight.w800,
+  122:                               color: Color(0xFF0F294A),
+  123:                             ),
+  124:                           ),
+  125:                           Container(
+  126:                             padding: const EdgeInsets.symmetric(
+  127:                               horizontal: 8,
+  128:                               vertical: 3,
+  129:                             ),
+  130:                             decoration: BoxDecoration(
+  131:                               color: healthColor.withValues(alpha: 0.1),
+  132:                               borderRadius: BorderRadius.circular(8),
+  133:                               border: Border.all(
+  134:                                 color: healthColor.withValues(alpha: 0.35),
+  135:                               ),
+  136:                             ),
+  137:                             child: Text(
+  138:                               'Tenant Health: ${health.overallHealthPercent}% (${health.healthStatus})',
+  139:                               style: TextStyle(
+  140:                                 fontSize: 11,
+  141:                                 fontWeight: FontWeight.w700,
+  142:                                 color: healthColor,
+  143:                               ),
+  144:                             ),
+  145:                           ),
+  146:                         ],
+  147:                       ),
+  148:                       if (dest.workspaceConfig.primaryKpis.isNotEmpty) ...[
+  149:                         const SizedBox(height: 8),
+  150:                         Wrap(
+  151:                           spacing: 6,
+  152:                           runSpacing: 6,
+  153:                           children: dest.workspaceConfig.primaryKpis
+  154:                               .map(
+  155:                                 (kpi) => Container(
+  156:                                   padding: const EdgeInsets.symmetric(
+  157:                                     horizontal: 9,
+  158:                                     vertical: 4,
+  159:                                   ),
+  160:                                   decoration: BoxDecoration(
+  161:                                     color: TmgColors.onBrand,
+  162:                                     borderRadius: BorderRadius.circular(8),
+  163:                                     border: Border.all(
+  164:                                       color: const Color(0xFFE2E8F0),
+  165:                                     ),
+  166:                                   ),
+  167:                                   child: Text(
+  168:                                     kpi,
+  169:                                     style: const TextStyle(
+  170:                                       fontSize: 11,
+  171:                                       fontWeight: FontWeight.w600,
+  172:                                       color: Color(0xFF334155),
+  173:                                     ),
+  174:                                   ),
+  175:                                 ),
+  176:                               )
+  177:                               .toList(),
+  178:                         ),
+  179:                       ],
+  180:                     ],
+  181:                   ),
+  182:                 ),
+  183:                 const SizedBox(height: 12),
+  184:                 if (dest.destinationRoute ==
+  185:                     RoleWorkspaceRoute.financialController)
+  186:                   EnterpriseAccountingLedgerCard(
+  187:                     businessId: businessId,
+  188:                     bossName: actorName,
+  189:                     currencyCode: currencyCode,
+  190:                   )
+  191:                 else if (dest.destinationRoute ==
+  192:                     RoleWorkspaceRoute.hrWorkforce)
+  193:                   EnterpriseHrWorkforceCard(
+  194:                     businessId: businessId,
+  195:                     bossName: actorName,
+  196:                   )
+  197:                 else if (dest.destinationRoute ==
+  198:                     RoleWorkspaceRoute.procurementHub)
+  199:                   EnterpriseProcurementGrnCard(
+  200:                     businessId: businessId,
+  201:                     bossName: actorName,
+  202:                     currencyCode: currencyCode,
+  203:                   )
+  204:                 else if (dest.destinationRoute ==
+  205:                         RoleWorkspaceRoute.complianceGovernance ||
+  206:                     dest.destinationRoute ==
+  207:                         RoleWorkspaceRoute.auditorEvidence) ...[
+  208:                   EnterpriseDocumentCenterCard(
+  209:                     businessId: businessId,
+  210:                     bossName: actorName,
+  211:                   ),
+  212:                   const SizedBox(height: 12),
+  213:                   EnterpriseRetentionLegalHoldCard(
+  214:                     businessId: businessId,
+  215:                     bossName: actorName,
+  216:                   ),
+  217:                 ] else
+  218:                   EnterpriseDrAndFieldOpsCard(
+  219:                     businessId: businessId,
+  220:                     bossName: actorName,
+  221:                   ),
+  222:               ],
+  223:             ),
+  224:           ),
+  225:         ),
+  226:       ),
+  227:     );
+  228:   }
+  229: }
+
+========================================
+FILE: lib/features/enterprise/executive_governance_center_screen.dart
+========================================
+TOTAL LINES: 780
+    1: // F7 family: docs/families/F7.md
+    2: import '../dashboard/widgets/commercial_marketplace_card.dart';
+    3: import '../dashboard/widgets/p3_ai_governance_card.dart';
+    4: import '../dashboard/widgets/p4_ecosystem_marketplace_card.dart';
+    5: import '../dashboard/widgets/customer_success_adoption_card.dart';
+    6: import '../dashboard/widgets/enterprise_blueprint_editions_card.dart';
+    7: import '../dashboard/widgets/enterprise_architecture_console_card.dart';
+    8: import '../dashboard/widgets/enterprise_dr_and_field_ops_card.dart';
+    9: import '../dashboard/widgets/enterprise_retention_legal_hold_card.dart';
+   10: import '../dashboard/widgets/enterprise_api_integration_hub_card.dart';
+   11: import '../dashboard/widgets/enterprise_security_mfa_card.dart';
+   12: import '../dashboard/widgets/executive_360_ceo_dashboard_card.dart';
+   13: import '../dashboard/widgets/enterprise_notification_center_card.dart';
+   14: import '../dashboard/widgets/enterprise_rbac_matrix_card.dart';
+   15: import '../dashboard/widgets/external_partner_portal_card.dart';
+   16: import '../dashboard/widgets/enterprise_asset_lifecycle_card.dart';
+   17: import '../dashboard/widgets/enterprise_crm_pipeline_card.dart';
+   18: import '../dashboard/widgets/enterprise_workflow_automation_card.dart';
+   19: import '../dashboard/widgets/enterprise_hr_workforce_card.dart';
+   20: import '../dashboard/widgets/enterprise_procurement_grn_card.dart';
+   21: import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
+   22: import '../dashboard/widgets/statutory_tax_reconciliation_card.dart';
+   23: import '../dashboard/widgets/enterprise_tasks_approvals_card.dart';
+   24: import '../dashboard/widgets/enterprise_document_center_card.dart';
+   25: import '../dashboard/widgets/multi_branch_governance_command_card.dart';
+   26: 
+   27: import 'package:flutter/material.dart' as fl;
+   28: 
+   29: import '../dashboard/widgets/boss_language_and_scorecard_console.dart';
+   30: import 'audit_compliance_dashboard_screen.dart';
+   31: import '../../services/firebase/enterprise_cloud_sync_service.dart';
+   32: 
+   33: import 'package:intl/intl.dart';
+   34: import 'package:flutter/material.dart';
+   35: 
+   36: import '../../core/theme/app_theme.dart';
+   37: import '../../services/backup/backup_service.dart';
+   38: import '../../services/governance/executive_governance_engine.dart';
+   39: import '../../services/offline/tmg_store.dart';
+   40: import 'bos_enterprise_workspace_screen.dart';
+   41: import 'enterprise_sso_screen.dart';
+   42: 
+   43: import '../../widgets/tmg_messenger.dart';
+   44: 
+   45: class ExecutiveGovernanceCenterScreen extends StatefulWidget {
+   46:   final TmgStore store;
+   47:   final String branchId;
+   48:   final String initialSection;
+   49: 
+   50:   const ExecutiveGovernanceCenterScreen({
+   51:     super.key,
+   52:     required this.store,
+   53:     required this.branchId,
+   54:     this.initialSection = 'exec',
+   55:   });
+   56: 
+   57:   @override
+   58:   State<ExecutiveGovernanceCenterScreen> createState() =>
+   59:       _ExecutiveGovernanceCenterScreenState();
+   60: }
+   61: 
+   62: class _ExecutiveGovernanceCenterScreenState
+   63:     extends State<ExecutiveGovernanceCenterScreen> {
+   64:   late String _section = widget.initialSection;
+   65:   late Future<ExecutiveGovernanceSnapshot> _future =
+   66:       ExecutiveGovernanceEngine.evaluate(widget.store);
+   67: 
+   68:   void _reload() {
+   69:     setState(() {
+   70:       _future = ExecutiveGovernanceEngine.evaluate(widget.store);
+   71:     });
+   72:   }
+   73: 
+   74:   String _fmtDate(DateTime? dt) {
+   75:     if (dt == null) return 'Never recorded';
+   76:     return DateFormat('dd MMM yyyy, HH:mm').format(dt);
+   77:   }
+   78: 
+   79:   @override
+   80:   Widget build(BuildContext context) {
+   81:     final role = (widget.store.currentUserRole ?? '').trim().toUpperCase();
+   82:     final canAccessGovernance = const {
+   83:       'ADMIN',
+   84:       'BOSS',
+   85:       'OWNER',
+   86:       'MANAGER',
+   87:       'SUPERVISOR',
+   88:     }.contains(role);
+   89:     if (!canAccessGovernance) {
+   90:       return Scaffold(
+   91:         appBar: AppBar(
+   92:           backgroundColor: TmgColors.primaryNavy,
+   93:           foregroundColor: TmgColors.onBrand,
+   94:           title: const Text('Executive Governance Center'),
+   95:         ),
+   96:         body: const Center(
+   97:           child: Padding(
+   98:             padding: EdgeInsets.all(24),
+   99:             child: Text(
+  100:               'Access Restricted: Business Owner or Authorized Manager permissions are required to view Executive Governance.',
+  101:               textAlign: TextAlign.center,
+  102:               style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+  103:             ),
+  104:           ),
+  105:         ),
+  106:       );
+  107:     }
+  108:     return Scaffold(
+  109:       appBar: AppBar(
+  110:         backgroundColor: TmgColors.primaryNavy,
+  111:         foregroundColor: TmgColors.onBrand,
+  112:         title: const Text(
+  113:           'Executive Governance Center',
+  114:           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+  115:         ),
+  116:         actions: [
+  117:           IconButton(
+  118:             tooltip: 'Refresh Governance Snapshot',
+  119:             icon: const Icon(Icons.refresh),
+  120:             onPressed: _reload,
+  121:           ),
+  122:         ],
+  123:       ),
+  124:       body: FutureBuilder<ExecutiveGovernanceSnapshot>(
+  125:         future: _future,
+  126:         builder: (context, snap) {
+  127:           if (snap.hasError) {
+  128:             return Center(
+  129:               child: Padding(
+  130:                 padding: const EdgeInsets.all(24),
+  131:                 child: Column(
+  132:                   mainAxisSize: MainAxisSize.min,
+  133:                   children: [
+  134:                     const Icon(
+  135:                       Icons.error_outline,
+  136:                       color: TmgColors.statusRed,
+  137:                       size: 36,
+  138:                     ),
+  139:                     const SizedBox(height: 8),
+  140:                     const Text(
+  141:                       'Unable to load Business Governance snapshot.',
+  142:                       style: TextStyle(fontWeight: FontWeight.w700),
+  143:                     ),
+  144:                     const SizedBox(height: 10),
+  145:                     ElevatedButton.icon(
+  146:                       onPressed: _reload,
+  147:                       icon: const Icon(Icons.refresh),
+  148:                       label: const Text('Retry'),
+  149:                     ),
+  150:                   ],
+  151:                 ),
+  152:               ),
+  153:             );
+  154:           }
+  155:           if (!snap.hasData) {
+  156:             return const Center(child: CircularProgressIndicator());
+  157:           }
+  158:           final data = snap.data!;
+  159:           final scoreColor = data.healthScore >= 85
+  160:               ? TmgColors.statusGreen
+  161:               : data.healthScore >= 65
+  162:               ? TmgColors.warning
+  163:               : TmgColors.statusRed;
+  164: 
+  165:           return ListView(
+  166:             padding: const EdgeInsets.all(14),
+  167:             children: [
+  168:               Card(
+  169:                 color: TmgColors.primaryNavy,
+  170:                 child: Padding(
+  171:                   padding: const EdgeInsets.all(16),
+  172:                   child: Column(
+  173:                     crossAxisAlignment: CrossAxisAlignment.start,
+  174:                     children: [
+  175:                       Row(
+  176:                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  177:                         children: [
+  178:                           const Expanded(
+  179:                             child: Text(
+  180:                               'BUSINESS HEALTH SCORE',
+  181:                               style: TextStyle(
+  182:                                 color: TmgColors.onBrandMuted,
+  183:                                 fontSize: 11,
+  184:                                 fontWeight: FontWeight.w700,
+  185:                               ),
+  186:                             ),
+  187:                           ),
+  188:                           Container(
+  189:                             padding: const EdgeInsets.symmetric(
+  190:                               horizontal: 10,
+  191:                               vertical: 4,
+  192:                             ),
+  193:                             decoration: BoxDecoration(
+  194:                               color: scoreColor,
+  195:                               borderRadius: BorderRadius.circular(12),
+  196:                             ),
+  197:                             child: Text(
+  198:                               '${data.healthScore}/100 \u2022 ${data.healthLabel}',
+  199:                               style: const TextStyle(
+  200:                                 color: TmgColors.onBrand,
+  201:                                 fontWeight: FontWeight.w700,
+  202:                                 fontSize: 11,
+  203:                               ),
+  204:                             ),
+  205:                           ),
+  206:                         ],
+  207:                       ),
+  208:                       const SizedBox(height: 10),
+  209:                       const Text(
+  210:                         'What Needs My Attention Today:',
+  211:                         style: TextStyle(
+  212:                           color: TmgColors.executiveGold,
+  213:                           fontWeight: FontWeight.w700,
+  214:                           fontSize: 13,
+  215:                         ),
+  216:                       ),
+  217:                       const SizedBox(height: 6),
+  218:                       ...data.attentionToday.map(
+  219:                         (item) => Padding(
+  220:                           padding: const EdgeInsets.only(bottom: 4),
+  221:                           child: Row(
+  222:                             crossAxisAlignment: CrossAxisAlignment.start,
+  223:                             children: [
+  224:                               const Text(
+  225:                                 '\u2022 ',
+  226:                                 style: TextStyle(
+  227:                                   color: TmgColors.onBrand,
+  228:                                   fontWeight: FontWeight.w700,
+  229:                                 ),
+  230:                               ),
+  231:                               Expanded(
+  232:                                 child: Text(
+  233:                                   item,
+  234:                                   style: const TextStyle(
+  235:                                     color: TmgColors.onBrand,
+  236:                                     fontSize: 12,
+  237:                                   ),
+  238:                                 ),
+  239:                               ),
+  240:                             ],
+  241:                           ),
+  242:                         ),
+  243:                       ),
+  244:                     ],
+  245:                   ),
+  246:                 ),
+  247:               ),
+  248:               const SizedBox(height: 10),
+  249:               Row(
+  250:                 children: [
+  251:                   Expanded(
+  252:                     child: _govCard(
+  253:                       icon: Icons.shopping_bag,
+  254:                       title: 'Procurement',
+  255:                       line1: 'Open POs: ${data.openPurchaseOrders}',
+  256:                       line2: 'Supplier Delays: ${data.delayedDeliveries}',
+  257:                       accent: TmgColors.primaryNavy,
+  258:                       onTap: () => Navigator.push(
+  259:                         context,
+  260:                         MaterialPageRoute(
+  261:                           builder: (_) => BosEnterpriseWorkspaceScreen(
+  262:                             store: widget.store,
+  263:                             branchId: widget.branchId,
+  264:                             initialTab: BosEnterpriseTab.procurement,
+  265:                           ),
+  266:                         ),
+  267:                       ).then((_) => _reload()),
+  268:                     ),
+  269:                   ),
+  270:                   const SizedBox(width: 8),
+  271:                   Expanded(
+  272:                     child: _govCard(
+  273:                       icon: Icons.precision_manufacturing,
+  274:                       title: 'Assets',
+  275:                       line1: 'Due Service: ${data.assetsDueService}',
+  276:                       line2: 'Breakdowns: ${data.activeBreakdowns}',
+  277:                       accent: TmgColors.warning,
+  278:                       onTap: () => Navigator.push(
+  279:                         context,
+  280:                         MaterialPageRoute(
+  281:                           builder: (_) => BosEnterpriseWorkspaceScreen(
+  282:                             store: widget.store,
+  283:                             branchId: widget.branchId,
+  284:                             initialTab: BosEnterpriseTab.assets,
+  285:                           ),
+  286:                         ),
+  287:                       ).then((_) => _reload()),
+  288:                     ),
+  289:                   ),
+  290:                 ],
+  291:               ),
+  292:               const SizedBox(height: 8),
+  293:               Row(
+  294:                 children: [
+  295:                   Expanded(
+  296:                     child: _govCard(
+  297:                       icon: Icons.filter_alt,
+  298:                       title: 'CRM Pipeline',
+  299:                       line1:
+  300:                           'Pipeline: ${widget.store.formatMoney(data.pipelineValue)}',
+  301:                       line2:
+  302:                           'Conversion: ${data.conversionRatePercent.toStringAsFixed(0)}%',
+  303:                       accent: TmgColors.statusGreen,
+  304:                       onTap: () => Navigator.push(
+  305:                         context,
+  306:                         MaterialPageRoute(
+  307:                           builder: (_) => BosEnterpriseWorkspaceScreen(
+  308:                             store: widget.store,
+  309:                             branchId: widget.branchId,
+  310:                             initialTab: BosEnterpriseTab.crm,
+  311:                           ),
+  312:                         ),
+  313:                       ).then((_) => _reload()),
+  314:                     ),
+  315:                   ),
+  316:                   const SizedBox(width: 8),
+  317:                   Expanded(
+  318:                     child: _govCard(
+  319:                       icon: Icons.verified_user,
+  320:                       title: 'Approvals',
+  321:                       line1: 'Pending: ${data.pendingApprovals}',
+  322:                       line2: 'Completed: ${data.decidedApprovals}',
+  323:                       accent: TmgColors.info,
+  324:                       onTap: () => Navigator.push(
+  325:                         context,
+  326:                         MaterialPageRoute(
+  327:                           builder: (_) => BosEnterpriseWorkspaceScreen(
+  328:                             store: widget.store,
+  329:                             branchId: widget.branchId,
+  330:                             initialTab: BosEnterpriseTab.approvals,
+  331:                           ),
+  332:                         ),
+  333:                       ).then((_) => _reload()),
+  334:                     ),
+  335:                   ),
+  336:                 ],
+  337:               ),
+  338:               const SizedBox(height: 10),
+  339:               Card(
+  340:                 child: Padding(
+  341:                   padding: const EdgeInsets.all(12),
+  342:                   child: Column(
+  343:                     crossAxisAlignment: CrossAxisAlignment.start,
+  344:                     children: [
+  345:                       const Row(
+  346:                         children: [
+  347:                           Icon(
+  348:                             Icons.backup,
+  349:                             size: 20,
+  350:                             color: TmgColors.primaryNavy,
+  351:                           ),
+  352:                           SizedBox(width: 8),
+  353:                           Text(
+  354:                             'BACKUP & DISASTER RECOVERY STATUS',
+  355:                             style: TextStyle(
+  356:                               fontWeight: FontWeight.w700,
+  357:                               fontSize: 13,
+  358:                             ),
+  359:                           ),
+  360:                         ],
+  361:                       ),
+  362:                       const SizedBox(height: 6),
+  363:                       Text(
+  364:                         'Last Backup: ${_fmtDate(data.lastBackupAt)}',
+  365:                         style: const TextStyle(fontSize: 12),
+  366:                       ),
+  367:                       Text(
+  368:                         'Last Restore Test: ${_fmtDate(data.lastRestoreAt)}',
+  369:                         style: const TextStyle(fontSize: 12),
+  370:                       ),
+  371:                       const SizedBox(height: 8),
+  372:                       ElevatedButton.icon(
+  373:                         style: ElevatedButton.styleFrom(
+  374:                           backgroundColor: TmgColors.statusGreen,
+  375:                           foregroundColor: TmgColors.onBrand,
+  376:                         ),
+  377:                         onPressed: () async {
+  378:                           await BackupService.createEncryptedBackupFileContent(
+  379:                             widget.store,
+  380:                           );
+  381:                           if (!context.mounted) return;
+  382:                           TmgMessenger.success(
+  383:                             context,
+  384:                             'Encrypted Workspace & Enterprise Backup Snapshot Created!',
+  385:                           );
+  386:                           _reload();
+  387:                         },
+  388:                         icon: const Icon(Icons.shield, size: 16),
+  389:                         label: const Text(
+  390:                           'Run Instant Encrypted Backup',
+  391:                           style: TextStyle(fontSize: 12),
+  392:                         ),
+  393:                       ),
+  394:                     ],
+  395:                   ),
+  396:                 ),
+  397:               ),
+  398:               const SizedBox(height: 10),
+  399:               Card(
+  400:                 child: Padding(
+  401:                   padding: const EdgeInsets.all(12),
+  402:                   child: Column(
+  403:                     crossAxisAlignment: CrossAxisAlignment.start,
+  404:                     children: [
+  405:                       const Row(
+  406:                         children: [
+  407:                           Icon(
+  408:                             Icons.fact_check,
+  409:                             size: 20,
+  410:                             color: TmgColors.primaryNavy,
+  411:                           ),
+  412:                           SizedBox(width: 8),
+  413:                           Text(
+  414:                             'BUSINESS WORKSPACE HEALTH & AUDIT TRAIL',
+  415:                             style: TextStyle(
+  416:                               fontWeight: FontWeight.w700,
+  417:                               fontSize: 13,
+  418:                             ),
+  419:                           ),
+  420:                         ],
+  421:                       ),
+  422:                       const SizedBox(height: 6),
+  423:                       Text(
+  424:                         'Sync Queue: ${data.pendingSyncCount} pending \u2022 Local Storage: ${data.storageHealthy ? "VERIFIED ACTIVE" : "UNVERIFIED"} \u2022 Scope: ${widget.store.activeBusiness.businessName}',
+  425:                         style: const TextStyle(
+  426:                           fontSize: 12,
+  427:                           fontWeight: FontWeight.w600,
+  428:                         ),
+  429:                       ),
+  430:                       const SizedBox(height: 8),
+  431:                       OutlinedButton.icon(
+  432:                         onPressed: () async {
+  433:                           final biz = widget.store.activeBusiness;
+  434:                           final report =
+  435:                               await EnterpriseCloudSyncService.pushPendingForBusiness(
+  436:                                 businessId: biz.id,
+  437:                                 actorName: biz.bossName,
+  438:                               );
+  439:                           if (!context.mounted) return;
+  440:                           TmgMessenger.info(context, report.statusMessage);
+  441:                           _reload();
+  442:                         },
+  443:                         icon: const Icon(Icons.cloud_sync, size: 16),
+  444:                         label: const Text(
+  445:                           'Sync Enterprise Cloud Now',
+  446:                           style: TextStyle(fontSize: 12),
+  447:                         ),
+  448:                       ),
+  449:                       const SizedBox(height: 6),
+  450:                       ElevatedButton.icon(
+  451:                         style: ElevatedButton.styleFrom(
+  452:                           backgroundColor: TmgColors.primaryNavy,
+  453:                           foregroundColor: TmgColors.onBrand,
+  454:                         ),
+  455:                         onPressed: () => Navigator.push(
+  456:                           context,
+  457:                           MaterialPageRoute(
+  458:                             builder: (_) => AuditComplianceDashboardScreen(
+  459:                               store: widget.store,
+  460:                             ),
+  461:                           ),
+  462:                         ).then((_) => _reload()),
+  463:                         icon: const Icon(Icons.policy, size: 16),
+  464:                         label: const Text(
+  465:                           'Open Full Audit & Compliance Center',
+  466:                           style: TextStyle(fontSize: 12),
+  467:                         ),
+  468:                       ),
+  469:                       const Divider(),
+  470:                       if (data.recentAuditEntries.isEmpty)
+  471:                         const Text(
+  472:                           'No audit trail records logged yet.',
+  473:                           style: TextStyle(fontSize: 12),
+  474:                         )
+  475:                       else
+  476:                         ...data.recentAuditEntries.map(
+  477:                           (e) => Padding(
+  478:                             padding: const EdgeInsets.only(bottom: 6),
+  479:                             child: Text(
+  480:                               '[${DateFormat('HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) \u2022 ${e.action}: ${e.details}',
+  481:                               style: const TextStyle(
+  482:                                 fontSize: 11,
+  483:                                 color: TmgColors.textPrimary,
+  484:                               ),
+  485:                             ),
+  486:                           ),
+  487:                         ),
+  488:                     ],
+  489:                   ),
+  490:                 ),
+  491:               ),
+  492:               const SizedBox(height: 12),
+  493:               fl.Localizations.override(
+  494:                 context: context,
+  495:                 delegates: const [
+  496:                   fl.DefaultMaterialLocalizations.delegate,
+  497:                   fl.DefaultWidgetsLocalizations.delegate,
+  498:                 ],
+  499:                 child: fl.Material(
+  500:                   type: fl.MaterialType.transparency,
+  501:                   child: fl.Column(
+  502:                     crossAxisAlignment: fl.CrossAxisAlignment.start,
+  503:                     children: [
+  504:                       fl.Wrap(
+  505:                         spacing: 6,
+  506:                         runSpacing: 6,
+  507:                         children: [
+  508:                           for (final tab in const [
+  509:                             ('exec', 'Overview & Branches'),
+  510:                             ('finance', 'Finance & Ops'),
+  511:                             ('security', 'Compliance & Security'),
+  512:                             ('all', 'All Business Modules'),
+  513:                           ])
+  514:                             fl.ChoiceChip(
+  515:                               label: fl.Text(
+  516:                                 tab.$2,
+  517:                                 style: const fl.TextStyle(
+  518:                                   fontSize: 12,
+  519:                                   fontWeight: fl.FontWeight.w600,
+  520:                                 ),
+  521:                               ),
+  522:                               selected: _section == tab.$1,
+  523:                               onSelected: (_) =>
+  524:                                   setState(() => _section = tab.$1),
+  525:                             ),
+  526:                         ],
+  527:                       ),
+  528:                       const fl.SizedBox(height: 12),
+  529:                       if (_section == 'all' || _section == 'exec') ...[
+  530:                         Executive360CeoDashboardCard(
+  531:                           businessId: widget.store.activeBusiness.id,
+  532:                           businessName:
+  533:                               widget.store.activeBusiness.businessName,
+  534:                           currencyCode: widget.store.currencyCode,
+  535:                           branches: widget.store.activeBusiness.branches,
+  536:                         ),
+  537:                         const fl.SizedBox(height: 12),
+  538:                         MultiBranchGovernanceCommandCard(
+  539:                           businessId: widget.store.activeBusiness.id,
+  540:                           branches: widget.store.activeBusiness.branches,
+  541:                         ),
+  542:                         const fl.SizedBox(height: 12),
+  543:                         CustomerSuccessAdoptionCard(
+  544:                           businessId: widget.store.activeBusiness.id,
+  545:                           businessName:
+  546:                               widget.store.activeBusiness.businessName,
+  547:                           branchCount:
+  548:                               widget.store.activeBusiness.branches.length,
+  549:                         ),
+  550:                         const fl.SizedBox(height: 12),
+  551:                         BossLanguageAndScorecardConsole(
+  552:                           businessId: widget.store.activeBusiness.id,
+  553:                           bossName: widget.store.activeBusiness.bossName,
+  554:                           currencyCode: widget.store.currencyCode,
+  555:                         ),
+  556:                         const fl.SizedBox(height: 12),
+  557:                         EnterpriseBlueprintEditionsCard(
+  558:                           businessId: widget.store.activeBusiness.id,
+  559:                           bossName: widget.store.activeBusiness.bossName,
+  560:                         ),
+  561:                         const fl.SizedBox(height: 12),
+  562:                       ],
+  563:                       if (_section == 'all' || _section == 'finance') ...[
+  564:                         EnterpriseAccountingLedgerCard(
+  565:                           businessId: widget.store.activeBusiness.id,
+  566:                           bossName: widget.store.activeBusiness.bossName,
+  567:                           currencyCode: widget.store.currencyCode,
+  568:                         ),
+  569:                         const fl.SizedBox(height: 12),
+  570:                         StatutoryTaxReconciliationCard(
+  571:                           businessId: widget.store.activeBusiness.id,
+  572:                           bossName: widget.store.activeBusiness.bossName,
+  573:                           currencyCode: widget.store.currencyCode,
+  574:                           grossTaxableSales: widget.store.records
+  575:                               .where(
+  576:                                 (r) =>
+  577:                                     r.businessId ==
+  578:                                     widget.store.activeBusiness.id,
+  579:                               )
+  580:                               .fold<double>(0, (s, r) => s + r.totalSalesUGX),
+  581:                           taxablePurchases: widget.store.records
+  582:                               .where(
+  583:                                 (r) =>
+  584:                                     r.businessId ==
+  585:                                     widget.store.activeBusiness.id,
+  586:                               )
+  587:                               .fold<double>(
+  588:                                 0,
+  589:                                 (s, r) => s + r.totalExpensesUGX,
+  590:                               ),
+  591:                           expectedBatchAmount: widget.store.receipts
+  592:                               .where(
+  593:                                 (r) =>
+  594:                                     r.businessId ==
+  595:                                     widget.store.activeBusiness.id,
+  596:                               )
+  597:                               .fold<double>(0, (s, r) => s + r.finalTotalUGX),
+  598:                         ),
+  599:                         const fl.SizedBox(height: 12),
+  600:                         EnterpriseProcurementGrnCard(
+  601:                           businessId: widget.store.activeBusiness.id,
+  602:                           bossName: widget.store.activeBusiness.bossName,
+  603:                           currencyCode: widget.store.currencyCode,
+  604:                         ),
+  605:                         const fl.SizedBox(height: 12),
+  606:                         EnterpriseTasksApprovalsCard(
+  607:                           businessId: widget.store.activeBusiness.id,
+  608:                           bossName: widget.store.activeBusiness.bossName,
+  609:                         ),
+  610:                         const fl.SizedBox(height: 12),
+  611:                         EnterpriseHrWorkforceCard(
+  612:                           businessId: widget.store.activeBusiness.id,
+  613:                           bossName: widget.store.activeBusiness.bossName,
+  614:                         ),
+  615:                         const fl.SizedBox(height: 12),
+  616:                         EnterpriseCrmPipelineCard(
+  617:                           businessId: widget.store.activeBusiness.id,
+  618:                           bossName: widget.store.activeBusiness.bossName,
+  619:                           currencyCode: widget.store.currencyCode,
+  620:                         ),
+  621:                         const fl.SizedBox(height: 12),
+  622:                         EnterpriseAssetLifecycleCard(
+  623:                           businessId: widget.store.activeBusiness.id,
+  624:                           bossName: widget.store.activeBusiness.bossName,
+  625:                           currencyCode: widget.store.currencyCode,
+  626:                         ),
+  627:                         const fl.SizedBox(height: 12),
+  628:                         ExternalPartnerPortalCard(
+  629:                           businessId: widget.store.activeBusiness.id,
+  630:                           currencyCode: widget.store.currencyCode,
+  631:                         ),
+  632:                         const fl.SizedBox(height: 12),
+  633:                         EnterpriseDocumentCenterCard(
+  634:                           businessId: widget.store.activeBusiness.id,
+  635:                           bossName: widget.store.activeBusiness.bossName,
+  636:                         ),
+  637:                         const fl.SizedBox(height: 12),
+  638:                       ],
+  639:                       if (_section == 'all' || _section == 'security') ...[
+  640:                         Card(
+  641:                           child: ListTile(
+  642:                             leading: const fl.Icon(
+  643:                               fl.Icons.domain_outlined,
+  644:                               color: TmgColors.primaryNavy,
+  645:                             ),
+  646:                             title: const Text('Corporate SSO'),
+  647:                             subtitle: const Text('Enterprise SSO - DEMO'),
+  648:                             trailing: const fl.Icon(fl.Icons.chevron_right),
+  649:                             onTap: () => Navigator.push(
+  650:                               context,
+  651:                               MaterialPageRoute(
+  652:                                 builder: (_) =>
+  653:                                     EnterpriseSsoScreen(store: widget.store),
+  654:                               ),
+  655:                             ),
+  656:                           ),
+  657:                         ),
+  658:                         const fl.SizedBox(height: 12),
+  659:                         EnterpriseArchitectureConsoleCard(
+  660:                           businessId: widget.store.activeBusiness.id,
+  661:                           businessName:
+  662:                               widget.store.activeBusiness.businessName,
+  663:                           bossName: widget.store.activeBusiness.bossName,
+  664:                           currencyCode: widget.store.currencyCode,
+  665:                           languageCode: widget.store.activeBusiness.language,
+  666:                         ),
+  667:                         const fl.SizedBox(height: 12),
+  668:                         CommercialMarketplaceCard(
+  669:                           businessId: widget.store.activeBusiness.id,
+  670:                           businessName:
+  671:                               widget.store.activeBusiness.businessName,
+  672:                           bossName: widget.store.activeBusiness.bossName,
+  673:                         ),
+  674:                         const SizedBox(height: 12),
+  675:                         P3AiGovernanceCard(store: widget.store),
+  676:                         const SizedBox(height: 12),
+  677:                         P4EcosystemMarketplaceCard(
+  678:                           businessId: widget.store.activeBusiness.id,
+  679:                           bossName: widget.store.activeBusiness.bossName,
+  680:                         ),
+  681:                         const fl.SizedBox(height: 12),
+  682:                         EnterpriseWorkflowAutomationCard(
+  683:                           businessId: widget.store.activeBusiness.id,
+  684:                           bossName: widget.store.activeBusiness.bossName,
+  685:                         ),
+  686:                         const fl.SizedBox(height: 12),
+  687:                         EnterpriseRbacMatrixCard(
+  688:                           businessId: widget.store.activeBusiness.id,
+  689:                           bossName: widget.store.activeBusiness.bossName,
+  690:                         ),
+  691:                         const fl.SizedBox(height: 12),
+  692:                         EnterpriseNotificationCenterCard(
+  693:                           businessId: widget.store.activeBusiness.id,
+  694:                         ),
+  695:                         const fl.SizedBox(height: 12),
+  696:                         EnterpriseSecurityMfaCard(
+  697:                           businessId: widget.store.activeBusiness.id,
+  698:                           bossName: widget.store.activeBusiness.bossName,
+  699:                         ),
+  700:                         const fl.SizedBox(height: 12),
+  701:                         EnterpriseApiIntegrationHubCard(
+  702:                           businessId: widget.store.activeBusiness.id,
+  703:                           bossName: widget.store.activeBusiness.bossName,
+  704:                         ),
+  705:                         const fl.SizedBox(height: 12),
+  706:                         EnterpriseRetentionLegalHoldCard(
+  707:                           businessId: widget.store.activeBusiness.id,
+  708:                           bossName: widget.store.activeBusiness.bossName,
+  709:                         ),
+  710:                         const fl.SizedBox(height: 12),
+  711:                         EnterpriseDrAndFieldOpsCard(
+  712:                           businessId: widget.store.activeBusiness.id,
+  713:                           bossName: widget.store.activeBusiness.bossName,
+  714:                         ),
+  715:                       ],
+  716:                     ],
+  717:                   ),
+  718:                 ),
+  719:               ),
+  720:             ],
+  721:           );
+  722:         },
+  723:       ),
+  724:     );
+  725:   }
+  726: 
+  727:   Widget _govCard({
+  728:     required IconData icon,
+  729:     required String title,
+  730:     required String line1,
+  731:     required String line2,
+  732:     required Color accent,
+  733:     required VoidCallback onTap,
+  734:   }) {
+  735:     return InkWell(
+  736:       onTap: onTap,
+  737:       borderRadius: BorderRadius.circular(12),
+  738:       child: Card(
+  739:         child: Padding(
+  740:           padding: const EdgeInsets.all(12),
+  741:           child: Column(
+  742:             crossAxisAlignment: CrossAxisAlignment.start,
+  743:             children: [
+  744:               Row(
+  745:                 children: [
+  746:                   Icon(icon, size: 16, color: accent),
+  747:                   const SizedBox(width: 6),
+  748:                   Expanded(
+  749:                     child: Text(
+  750:                       title,
+  751:                       style: const TextStyle(
+  752:                         fontWeight: FontWeight.w700,
+  753:                         fontSize: 13,
+  754:                       ),
+  755:                     ),
+  756:                   ),
+  757:                 ],
+  758:               ),
+  759:               const SizedBox(height: 6),
+  760:               Text(
+  761:                 line1,
+  762:                 style: const TextStyle(
+  763:                   fontSize: 12,
+  764:                   fontWeight: FontWeight.w600,
+  765:                 ),
+  766:               ),
+  767:               Text(
+  768:                 line2,
+  769:                 style: const TextStyle(
+  770:                   fontSize: 11,
+  771:                   color: TmgColors.textSecondary,
+  772:                 ),
+  773:               ),
+  774:             ],
+  775:           ),
+  776:         ),
+  777:       ),
+  778:     );
+  779:   }
+  780: }
+
+========================================
+FILE: lib/features/enterprise/audit_compliance_dashboard_screen.dart
+========================================
+TOTAL LINES: 311
+    1: // F1 family: docs/families/F1.md
+    2: import 'package:intl/intl.dart';
+    3: import 'package:flutter/material.dart';
+    4: import 'package:share_plus/share_plus.dart';
+    5: 
+    6: import '../../core/theme/app_theme.dart';
+    7: import '../../services/offline/tmg_store.dart';
+    8: import '../../services/security/audit_compliance_engine.dart';
+    9: import '../../services/security/audit_log_service.dart';
+   10: 
+   11: class AuditComplianceDashboardScreen extends StatefulWidget {
+   12:   final TmgStore store;
+   13: 
+   14:   const AuditComplianceDashboardScreen({super.key, required this.store});
+   15: 
+   16:   @override
+   17:   State<AuditComplianceDashboardScreen> createState() =>
+   18:       _AuditComplianceDashboardScreenState();
+   19: }
+   20: 
+   21: class _AuditComplianceDashboardScreenState
+   22:     extends State<AuditComplianceDashboardScreen> {
+   23:   final TextEditingController _searchCtrl = TextEditingController();
+   24:   String _roleFilter = 'ALL';
+   25:   AuditModuleFilter _moduleFilter = AuditModuleFilter.all;
+   26:   AuditDateWindow _dateWindow = AuditDateWindow.allTime;
+   27:   late Future<List> _entriesFuture = AuditLogService.all(
+   28:     businessId: widget.store.activeBusiness.id,
+   29:   );
+   30:   @override
+   31:   void dispose() {
+   32:     _searchCtrl.dispose();
+   33:     super.dispose();
+   34:   }
+   35: 
+   36:   void _reload() {
+   37:     setState(() {
+   38:       _entriesFuture = AuditLogService.all(
+   39:         businessId: widget.store.activeBusiness.id,
+   40:       );
+   41:     });
+   42:   }
+   43: 
+   44:   @override
+   45:   Widget build(BuildContext context) {
+   46:     final biz = widget.store.activeBusiness;
+   47:     return Scaffold(
+   48:       appBar: AppBar(
+   49:         backgroundColor: TmgColors.primaryNavy,
+   50:         foregroundColor: TmgColors.onBrand,
+   51:         title: const Text(
+   52:           'Audit & Compliance Center',
+   53:           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+   54:         ),
+   55:         actions: [
+   56:           IconButton(
+   57:             tooltip: 'Refresh Audit Logs',
+   58:             icon: const Icon(Icons.refresh),
+   59:             onPressed: _reload,
+   60:           ),
+   61:         ],
+   62:       ),
+   63:       body: FutureBuilder<List>(
+   64:         future: _entriesFuture,
+   65:         builder: (context, snapshot) {
+   66:           if (!snapshot.hasData) {
+   67:             return const Center(child: CircularProgressIndicator());
+   68:           }
+   69:           final allEntries = List<AuditLogEntry>.from(snapshot.data!);
+   70:           final filtered = AuditComplianceEngine.filterEntries(
+   71:             allEntries,
+   72:             AuditFilterCriteria(
+   73:               searchQuery: _searchCtrl.text,
+   74:               roleFilter: _roleFilter,
+   75:               moduleFilter: _moduleFilter,
+   76:               dateWindow: _dateWindow,
+   77:             ),
+   78:           );
+   79:           final metrics = AuditComplianceEngine.computeMetrics(filtered);
+   80:           return ListView(
+   81:             padding: const EdgeInsets.all(14),
+   82:             children: [
+   83:               Card(
+   84:                 color: TmgColors.primaryNavy,
+   85:                 child: Padding(
+   86:                   padding: const EdgeInsets.all(14),
+   87:                   child: Column(
+   88:                     crossAxisAlignment: CrossAxisAlignment.start,
+   89:                     children: [
+   90:                       Row(
+   91:                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+   92:                         children: [
+   93:                           const Text(
+   94:                             'COMPLIANCE SCORE',
+   95:                             style: TextStyle(
+   96:                               color: TmgColors.onBrandMuted,
+   97:                               fontSize: 11,
+   98:                               fontWeight: FontWeight.w700,
+   99:                             ),
+  100:                           ),
+  101:                           Container(
+  102:                             padding: const EdgeInsets.symmetric(
+  103:                               horizontal: 10,
+  104:                               vertical: 3,
+  105:                             ),
+  106:                             decoration: BoxDecoration(
+  107:                               color: TmgColors.statusGreen,
+  108:                               borderRadius: BorderRadius.circular(12),
+  109:                             ),
+  110:                             child: Text(
+  111:                               '${metrics.complianceScore}/100',
+  112:                               style: const TextStyle(
+  113:                                 color: TmgColors.onBrand,
+  114:                                 fontWeight: FontWeight.w700,
+  115:                                 fontSize: 12,
+  116:                               ),
+  117:                             ),
+  118:                           ),
+  119:                         ],
+  120:                       ),
+  121:                       const SizedBox(height: 8),
+  122:                       Text(
+  123:                         'Approvals: ${metrics.approvalsGranted} â€¢ Rejected: ${metrics.rejectedActions} â€¢ Backups: ${metrics.backupEvents} â€¢ Restores: ${metrics.restoreEvents} â€¢ Syncs: ${metrics.syncEvents}',
+  124:                         style: const TextStyle(
+  125:                           color: TmgColors.onBrand,
+  126:                           fontSize: 12,
+  127:                         ),
+  128:                       ),
+  129:                     ],
+  130:                   ),
+  131:                 ),
+  132:               ),
+  133:               const SizedBox(height: 10),
+  134:               TextField(
+  135:                 controller: _searchCtrl,
+  136:                 onChanged: (_) => setState(() {}),
+  137:                 decoration: InputDecoration(
+  138:                   prefixIcon: const Icon(Icons.search, size: 20),
+  139:                   hintText: 'Search actor, action, PO, backup, approval...',
+  140:                   isDense: true,
+  141:                   border: OutlineInputBorder(
+  142:                     borderRadius: BorderRadius.circular(12),
+  143:                   ),
+  144:                   suffixIcon: _searchCtrl.text.isNotEmpty
+  145:                       ? IconButton(
+  146:                           icon: const Icon(Icons.clear, size: 16),
+  147:                           onPressed: () {
+  148:                             _searchCtrl.clear();
+  149:                             setState(() {});
+  150:                           },
+  151:                         )
+  152:                       : null,
+  153:                 ),
+  154:               ),
+  155:               const SizedBox(height: 8),
+  156:               SingleChildScrollView(
+  157:                 scrollDirection: Axis.horizontal,
+  158:                 child: Row(
+  159:                   children: ['ALL', 'BOSS', 'SUPERVISOR', 'WORKER', 'SYSTEM']
+  160:                       .map(
+  161:                         (r) => Padding(
+  162:                           padding: const EdgeInsets.only(right: 6),
+  163:                           child: ChoiceChip(
+  164:                             label: Text(
+  165:                               'Role: $r',
+  166:                               style: const TextStyle(fontSize: 11),
+  167:                             ),
+  168:                             selected: _roleFilter == r,
+  169:                             onSelected: (_) => setState(() => _roleFilter = r),
+  170:                           ),
+  171:                         ),
+  172:                       )
+  173:                       .toList(),
+  174:                 ),
+  175:               ),
+  176:               const SizedBox(height: 4),
+  177:               SingleChildScrollView(
+  178:                 scrollDirection: Axis.horizontal,
+  179:                 child: Row(
+  180:                   children: AuditModuleFilter.values
+  181:                       .map(
+  182:                         (m) => Padding(
+  183:                           padding: const EdgeInsets.only(right: 6),
+  184:                           child: ChoiceChip(
+  185:                             label: Text(
+  186:                               m.label,
+  187:                               style: const TextStyle(fontSize: 11),
+  188:                             ),
+  189:                             selected: _moduleFilter == m,
+  190:                             onSelected: (_) =>
+  191:                                 setState(() => _moduleFilter = m),
+  192:                           ),
+  193:                         ),
+  194:                       )
+  195:                       .toList(),
+  196:                 ),
+  197:               ),
+  198:               const SizedBox(height: 4),
+  199:               SingleChildScrollView(
+  200:                 scrollDirection: Axis.horizontal,
+  201:                 child: Row(
+  202:                   children: AuditDateWindow.values
+  203:                       .map(
+  204:                         (w) => Padding(
+  205:                           padding: const EdgeInsets.only(right: 6),
+  206:                           child: ChoiceChip(
+  207:                             label: Text(
+  208:                               w.label,
+  209:                               style: const TextStyle(fontSize: 11),
+  210:                             ),
+  211:                             selected: _dateWindow == w,
+  212:                             onSelected: (_) => setState(() => _dateWindow = w),
+  213:                           ),
+  214:                         ),
+  215:                       )
+  216:                       .toList(),
+  217:                 ),
+  218:               ),
+  219:               const SizedBox(height: 10),
+  220:               Wrap(
+  221:                 spacing: 8,
+  222:                 runSpacing: 6,
+  223:                 children: [
+  224:                   OutlinedButton.icon(
+  225:                     onPressed: () {
+  226:                       final csv = AuditComplianceEngine.buildAuditCsv(filtered);
+  227:                       SharePlus.instance.share(ShareParams(text: csv));
+  228:                     },
+  229:                     icon: const Icon(Icons.table_chart, size: 16),
+  230:                     label: const Text(
+  231:                       'Export CSV',
+  232:                       style: TextStyle(fontSize: 11),
+  233:                     ),
+  234:                   ),
+  235:                   OutlinedButton.icon(
+  236:                     onPressed: () {
+  237:                       final jsonStr = AuditComplianceEngine.buildAuditJson(
+  238:                         business: biz,
+  239:                         entries: filtered,
+  240:                       );
+  241:                       SharePlus.instance.share(ShareParams(text: jsonStr));
+  242:                     },
+  243:                     icon: const Icon(Icons.code, size: 16),
+  244:                     label: const Text(
+  245:                       'Export JSON',
+  246:                       style: TextStyle(fontSize: 11),
+  247:                     ),
+  248:                   ),
+  249:                   ElevatedButton.icon(
+  250:                     style: ElevatedButton.styleFrom(
+  251:                       backgroundColor: TmgColors.primaryNavy,
+  252:                       foregroundColor: TmgColors.onBrand,
+  253:                     ),
+  254:                     onPressed: () => AuditComplianceEngine.exportAuditPdf(
+  255:                       business: biz,
+  256:                       entries: filtered,
+  257:                     ),
+  258:                     icon: const Icon(Icons.picture_as_pdf, size: 16),
+  259:                     label: const Text(
+  260:                       'Export Audit PDF',
+  261:                       style: TextStyle(fontSize: 11),
+  262:                     ),
+  263:                   ),
+  264:                 ],
+  265:               ),
+  266:               const SizedBox(height: 12),
+  267:               Text(
+  268:                 'MATCHING AUDIT EVENTS (${filtered.length})',
+  269:                 style: const TextStyle(
+  270:                   fontSize: 12,
+  271:                   fontWeight: FontWeight.w700,
+  272:                   color: TmgColors.textSecondary,
+  273:                 ),
+  274:               ),
+  275:               const SizedBox(height: 6),
+  276:               if (filtered.isEmpty)
+  277:                 const Card(
+  278:                   child: Padding(
+  279:                     padding: EdgeInsets.all(16),
+  280:                     child: Text(
+  281:                       'No audit events match the active filter criteria.',
+  282:                       style: TextStyle(fontSize: 12),
+  283:                     ),
+  284:                   ),
+  285:                 )
+  286:               else
+  287:                 ...filtered.map(
+  288:                   (e) => Card(
+  289:                     child: ListTile(
+  290:                       dense: true,
+  291:                       title: Text(
+  292:                         '${e.action} â€¢ ${e.actorName} (${e.actorRole})',
+  293:                         style: const TextStyle(
+  294:                           fontWeight: FontWeight.w700,
+  295:                           fontSize: 12,
+  296:                         ),
+  297:                       ),
+  298:                       subtitle: Text(
+  299:                         '${AuditComplianceEngine.classifyModule(e).label} â€¢ ${DateFormat('dd MMM yyyy, HH:mm').format(e.timestamp)}\n${e.details}',
+  300:                         style: const TextStyle(fontSize: 11),
+  301:                       ),
+  302:                     ),
+  303:                   ),
+  304:                 ),
+  305:             ],
+  306:           );
+  307:         },
+  308:       ),
+  309:     );
+  310:   }
+  311: }
+
+========================================
+FILE: lib/features/dashboard/widgets/enterprise_document_center_card.dart
+========================================
+TOTAL LINES: 309
+    1: import 'package:flutter/material.dart';
+    2: 
+    3: import '../../ai_center/domain/document_permissions.dart';
+    4: import '../../ai_center/services/document_governance_service.dart';
+    5: import '../../ai_center/services/enterprise_document_center_service.dart';
+    6: 
+    7: import '../../../core/theme/app_theme.dart';
+    8: 
+    9: class EnterpriseDocumentCenterCard extends StatefulWidget {
+   10:   final String businessId;
+   11:   final String bossName;
+   12: 
+   13:   const EnterpriseDocumentCenterCard({
+   14:     super.key,
+   15:     required this.businessId,
+   16:     required this.bossName,
+   17:   });
+   18: 
+   19:   @override
+   20:   State<EnterpriseDocumentCenterCard> createState() =>
+   21:       _EnterpriseDocumentCenterCardState();
+   22: }
+   23: 
+   24: class _EnterpriseDocumentCenterCardState
+   25:     extends State<EnterpriseDocumentCenterCard> {
+   26:   String? _statusMessage;
+   27: 
+   28:   TmgUserContext get _bossUser => TmgUserContext(
+   29:     userId: '${widget.businessId}_BOSS',
+   30:     userName: widget.bossName,
+   31:     roleCode: 'BOSS',
+   32:     businessId: widget.businessId,
+   33:     permissions: Set<DocumentPermission>.from(DocumentPermission.values),
+   34:   );
+   35: 
+   36:   @override
+   37:   Widget build(BuildContext context) {
+   38:     final summary = EnterpriseDocumentCenterService.summarizeBusiness(
+   39:       widget.businessId,
+   40:     );
+   41:     final docs = EnterpriseDocumentCenterService.documentsForBusiness(
+   42:       widget.businessId,
+   43:     );
+   44: 
+   45:     return Container(
+   46:       key: const Key('enterprise_document_center_card'),
+   47:       padding: const EdgeInsets.all(14),
+   48:       decoration: BoxDecoration(
+   49:         color: TmgColors.onBrand,
+   50:         borderRadius: BorderRadius.circular(12),
+   51:         border: Border.all(
+   52:           color: const Color(0xFF0F294A).withValues(alpha: 0.14),
+   53:         ),
+   54:       ),
+   55:       child: Column(
+   56:         crossAxisAlignment: CrossAxisAlignment.start,
+   57:         children: [
+   58:           Row(
+   59:             children: [
+   60:               const Icon(
+   61:                 Icons.folder_special_outlined,
+   62:                 size: 20,
+   63:                 color: Color(0xFF0F294A),
+   64:               ),
+   65:               const SizedBox(width: 8),
+   66:               const Expanded(
+   67:                 child: Text(
+   68:                   'Enterprise Document Center (SOPs, Contracts & E-Sign)',
+   69:                   style: TextStyle(
+   70:                     fontSize: 14,
+   71:                     fontWeight: FontWeight.w700,
+   72:                     color: Color(0xFF0F294A),
+   73:                   ),
+   74:                 ),
+   75:               ),
+   76:               Text(
+   77:                 '${summary.totalDocuments} Docs â€¢ ${summary.signedCount} Signed',
+   78:                 style: const TextStyle(
+   79:                   fontSize: 12,
+   80:                   fontWeight: FontWeight.w700,
+   81:                   color: TmgColors.positive,
+   82:                 ),
+   83:               ),
+   84:             ],
+   85:           ),
+   86:           const SizedBox(height: 8),
+   87:           Wrap(
+   88:             spacing: 8,
+   89:             runSpacing: 6,
+   90:             children: [
+   91:               _statChip(
+   92:                 'In Review',
+   93:                 summary.inReviewCount.toString(),
+   94:                 TmgColors.warning,
+   95:               ),
+   96:               _statChip(
+   97:                 'Approved',
+   98:                 summary.approvedCount.toString(),
+   99:                 const Color(0xFF16A34A),
+  100:               ),
+  101:               _statChip(
+  102:                 'E-Signed',
+  103:                 summary.signedCount.toString(),
+  104:                 TmgColors.positive,
+  105:               ),
+  106:               _statChip(
+  107:                 'Versions',
+  108:                 summary.totalVersions.toString(),
+  109:                 const Color(0xFF0F294A),
+  110:               ),
+  111:             ],
+  112:           ),
+  113:           const SizedBox(height: 10),
+  114:           const Text(
+  115:             '1-TAP INDUSTRY COMPLIANCE TEMPLATES',
+  116:             style: TextStyle(
+  117:               fontSize: 11,
+  118:               fontWeight: FontWeight.w700,
+  119:               color: Color(0xFF64748B),
+  120:             ),
+  121:           ),
+  122:           const SizedBox(height: 6),
+  123:           Wrap(
+  124:             spacing: 6,
+  125:             runSpacing: 6,
+  126:             children: EnterpriseDocumentCenterService.complianceTemplates.map((
+  127:               tpl,
+  128:             ) {
+  129:               return ActionChip(
+  130:                 key: ValueKey('create_doc_tpl_${tpl.id}'),
+  131:                 avatar: const Icon(Icons.note_add_outlined, size: 14),
+  132:                 label: Text(
+  133:                   '${tpl.sector}: ${tpl.documentType}',
+  134:                   style: const TextStyle(fontSize: 11),
+  135:                 ),
+  136:                 onPressed: () async {
+  137:                   final created =
+  138:                       await EnterpriseDocumentCenterService.createFromTemplate(
+  139:                         user: _bossUser,
+  140:                         template: tpl,
+  141:                       );
+  142:                   if (!mounted) return;
+  143:                   setState(() {
+  144:                     _statusMessage =
+  145:                         'Created "${created.title}" (${created.version}) â€” In Review.';
+  146:                   });
+  147:                 },
+  148:               );
+  149:             }).toList(),
+  150:           ),
+  151:           const SizedBox(height: 10),
+  152:           const Text(
+  153:             'CONTROLLED DOCUMENTS, VERSION HISTORY & E-SIGNATURES',
+  154:             style: TextStyle(
+  155:               fontSize: 11,
+  156:               fontWeight: FontWeight.w700,
+  157:               color: Color(0xFF64748B),
+  158:             ),
+  159:           ),
+  160:           const SizedBox(height: 6),
+  161:           ...docs.take(4).map((doc) {
+  162:             final gov = DocumentGovernanceService.instance.recordFor(doc.id);
+  163:             final isSigned =
+  164:                 gov.signatureStatus == 'signed' || gov.signatures.isNotEmpty;
+  165:             return Container(
+  166:               key: ValueKey('controlled_doc_row_${doc.id}'),
+  167:               margin: const EdgeInsets.only(bottom: 6),
+  168:               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+  169:               decoration: BoxDecoration(
+  170:                 color: const Color(0xFFF8FAFC),
+  171:                 borderRadius: BorderRadius.circular(12),
+  172:                 border: Border.all(color: const Color(0xFFE2E8F0)),
+  173:               ),
+  174:               child: Column(
+  175:                 crossAxisAlignment: CrossAxisAlignment.start,
+  176:                 children: [
+  177:                   Row(
+  178:                     children: [
+  179:                       Expanded(
+  180:                         child: Text(
+  181:                           '${doc.title} (${doc.version})',
+  182:                           style: const TextStyle(
+  183:                             fontSize: 12,
+  184:                             fontWeight: FontWeight.w700,
+  185:                             color: Color(0xFF0F294A),
+  186:                           ),
+  187:                         ),
+  188:                       ),
+  189:                       Text(
+  190:                         isSigned
+  191:                             ? 'APPROVED & SIGNED'
+  192:                             : doc.documentStatus.label.toUpperCase(),
+  193:                         style: TextStyle(
+  194:                           fontSize: 11,
+  195:                           fontWeight: FontWeight.w700,
+  196:                           color: isSigned
+  197:                               ? TmgColors.positive
+  198:                               : TmgColors.warning,
+  199:                         ),
+  200:                       ),
+  201:                     ],
+  202:                   ),
+  203:                   const SizedBox(height: 4),
+  204:                   Wrap(
+  205:                     spacing: 6,
+  206:                     runSpacing: 4,
+  207:                     children: [
+  208:                       OutlinedButton.icon(
+  209:                         key: ValueKey('revise_doc_btn_${doc.id}'),
+  210:                         onPressed: () async {
+  211:                           final updated =
+  212:                               await EnterpriseDocumentCenterService.commitRevision(
+  213:                                 user: _bossUser,
+  214:                                 documentId: doc.id,
+  215:                                 updatedPlainText:
+  216:                                     '${doc.contentPlainText}\nâ€¢ Compliance review verified by ${widget.bossName}.',
+  217:                                 changeSummary: 'Executive compliance update',
+  218:                               );
+  219:                           if (!mounted || updated == null) return;
+  220:                           setState(() {
+  221:                             _statusMessage =
+  222:                                 'Committed ${updated.version} for "${updated.title}".';
+  223:                           });
+  224:                         },
+  225:                         icon: const Icon(Icons.history_edu, size: 14),
+  226:                         label: const Text(
+  227:                           'New Revision',
+  228:                           style: TextStyle(fontSize: 11),
+  229:                         ),
+  230:                       ),
+  231:                       if (!isSigned)
+  232:                         ElevatedButton.icon(
+  233:                           key: ValueKey('approve_sign_doc_btn_${doc.id}'),
+  234:                           style: ElevatedButton.styleFrom(
+  235:                             backgroundColor: const Color(0xFF0F294A),
+  236:                             foregroundColor: TmgColors.onBrand,
+  237:                           ),
+  238:                           onPressed: () async {
+  239:                             final err =
+  240:                                 await EnterpriseDocumentCenterService.approveAndSign(
+  241:                                   user: _bossUser,
+  242:                                   documentId: doc.id,
+  243:                                 );
+  244:                             if (!mounted) return;
+  245:                             setState(() {
+  246:                               _statusMessage =
+  247:                                   err ??
+  248:                                   'Approved & Electronically Signed "${doc.title}" (${doc.version}).';
+  249:                             });
+  250:                           },
+  251:                           icon: const Icon(Icons.draw_outlined, size: 14),
+  252:                           label: const Text(
+  253:                             'Approve & E-Sign',
+  254:                             style: TextStyle(fontSize: 11),
+  255:                           ),
+  256:                         ),
+  257:                     ],
+  258:                   ),
+  259:                 ],
+  260:               ),
+  261:             );
+  262:           }),
+  263:           if (_statusMessage != null) ...[
+  264:             const SizedBox(height: 6),
+  265:             Container(
+  266:               key: const Key('document_center_status_banner'),
+  267:               width: double.infinity,
+  268:               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+  269:               decoration: BoxDecoration(
+  270:                 color: TmgColors.positive.withValues(alpha: 0.1),
+  271:                 borderRadius: BorderRadius.circular(8),
+  272:                 border: Border.all(
+  273:                   color: TmgColors.positive.withValues(alpha: 0.35),
+  274:                 ),
+  275:               ),
+  276:               child: Text(
+  277:                 _statusMessage!,
+  278:                 style: const TextStyle(
+  279:                   fontSize: 12,
+  280:                   fontWeight: FontWeight.w600,
+  281:                   color: Color(0xFF0F294A),
+  282:                 ),
+  283:               ),
+  284:             ),
+  285:           ],
+  286:         ],
+  287:       ),
+  288:     );
+  289:   }
+  290: 
+  291:   Widget _statChip(String label, String value, Color color) {
+  292:     return Container(
+  293:       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+  294:       decoration: BoxDecoration(
+  295:         color: color.withValues(alpha: 0.1),
+  296:         borderRadius: BorderRadius.circular(8),
+  297:         border: Border.all(color: color.withValues(alpha: 0.35)),
+  298:       ),
+  299:       child: Text(
+  300:         '$label: $value',
+  301:         style: TextStyle(
+  302:           fontSize: 11,
+  303:           fontWeight: FontWeight.w700,
+  304:           color: color,
+  305:         ),
+  306:       ),
+  307:     );
+  308:   }
+  309: }
+
+========================================
+FILE: lib/features/dashboard/widgets/enterprise_tasks_approvals_card.dart
+========================================
+TOTAL LINES: 355
+    1: import 'package:flutter/material.dart';
+    2: 
+    3: import '../../../services/governance/enterprise_task_approval_engine.dart';
+    4: 
+    5: import '../../../core/theme/app_theme.dart';
+    6: 
+    7: class EnterpriseTasksApprovalsCard extends StatefulWidget {
+    8:   final String businessId;
+    9:   final String bossName;
+   10: 
+   11:   const EnterpriseTasksApprovalsCard({
+   12:     super.key,
+   13:     required this.businessId,
+   14:     required this.bossName,
+   15:   });
+   16: 
+   17:   @override
+   18:   State<EnterpriseTasksApprovalsCard> createState() =>
+   19:       _EnterpriseTasksApprovalsCardState();
+   20: }
+   21: 
+   22: class _EnterpriseTasksApprovalsCardState
+   23:     extends State<EnterpriseTasksApprovalsCard> {
+   24:   String? _bannerMsg;
+   25: 
+   26:   @override
+   27:   Widget build(BuildContext context) {
+   28:     final summary = EnterpriseTaskApprovalEngine.summarize(widget.businessId);
+   29:     final tasks = EnterpriseTaskApprovalEngine.tasksForBusiness(
+   30:       widget.businessId,
+   31:     );
+   32:     final approvals = EnterpriseTaskApprovalEngine.pendingApprovalsForBusiness(
+   33:       widget.businessId,
+   34:     );
+   35: 
+   36:     return Container(
+   37:       key: const Key('enterprise_tasks_approvals_card'),
+   38:       padding: const EdgeInsets.all(14),
+   39:       decoration: BoxDecoration(
+   40:         color: TmgColors.onBrand,
+   41:         borderRadius: BorderRadius.circular(12),
+   42:         border: Border.all(
+   43:           color: const Color(0xFF0F294A).withValues(alpha: 0.14),
+   44:         ),
+   45:       ),
+   46:       child: Column(
+   47:         crossAxisAlignment: CrossAxisAlignment.start,
+   48:         children: [
+   49:           Row(
+   50:             children: [
+   51:               const Icon(
+   52:                 Icons.task_alt_rounded,
+   53:                 size: 20,
+   54:                 color: Color(0xFF0F294A),
+   55:               ),
+   56:               const SizedBox(width: 8),
+   57:               const Expanded(
+   58:                 child: Text(
+   59:                   'Enterprise Tasks & Manager Approval Queue',
+   60:                   style: TextStyle(
+   61:                     fontSize: 14,
+   62:                     fontWeight: FontWeight.w700,
+   63:                     color: Color(0xFF0F294A),
+   64:                   ),
+   65:                 ),
+   66:               ),
+   67:               Text(
+   68:                 '${summary.openTasksCount + summary.escalatedTasksCount} Active â€¢ ${summary.pendingApprovalsCount} Approvals',
+   69:                 style: const TextStyle(
+   70:                   fontSize: 12,
+   71:                   fontWeight: FontWeight.w700,
+   72:                   color: TmgColors.positive,
+   73:                 ),
+   74:               ),
+   75:             ],
+   76:           ),
+   77:           const SizedBox(height: 8),
+   78:           Wrap(
+   79:             spacing: 8,
+   80:             runSpacing: 6,
+   81:             children: [
+   82:               _badge(
+   83:                 'Open Tasks',
+   84:                 summary.openTasksCount.toString(),
+   85:                 const Color(0xFF0F294A),
+   86:               ),
+   87:               _badge(
+   88:                 'Escalated SLA',
+   89:                 summary.escalatedTasksCount.toString(),
+   90:                 TmgColors.warning,
+   91:               ),
+   92:               _badge(
+   93:                 'Completed',
+   94:                 summary.completedTasksCount.toString(),
+   95:                 const Color(0xFF16A34A),
+   96:               ),
+   97:               _badge(
+   98:                 'Pending Approvals',
+   99:                 summary.pendingApprovalsCount.toString(),
+  100:                 TmgColors.info,
+  101:               ),
+  102:             ],
+  103:           ),
+  104:           const SizedBox(height: 10),
+  105:           Wrap(
+  106:             spacing: 8,
+  107:             runSpacing: 6,
+  108:             children: [
+  109:               ElevatedButton.icon(
+  110:                 key: const ValueKey('assign_quick_compliance_task_btn'),
+  111:                 style: ElevatedButton.styleFrom(
+  112:                   backgroundColor: const Color(0xFF0F294A),
+  113:                   foregroundColor: TmgColors.onBrand,
+  114:                 ),
+  115:                 onPressed: () async {
+  116:                   final t = await EnterpriseTaskApprovalEngine.assignTask(
+  117:                     businessId: widget.businessId,
+  118:                     title: 'Daily Shift Cash & Stock Count Audit',
+  119:                     assigneeName: 'Branch Supervisor',
+  120:                     assigneeRole: 'WORKER',
+  121:                     priority: 'HIGH',
+  122:                     dueAtUtc: DateTime.now().toUtc().add(
+  123:                       const Duration(hours: 4),
+  124:                     ),
+  125:                     assignedBy: widget.bossName,
+  126:                   );
+  127:                   if (!mounted) return;
+  128:                   setState(() {
+  129:                     _bannerMsg = 'Assigned "${t.title}" to ${t.assigneeName}.';
+  130:                   });
+  131:                 },
+  132:                 icon: const Icon(Icons.add_task, size: 16),
+  133:                 label: const Text(
+  134:                   'Assign Shift Audit Task',
+  135:                   style: TextStyle(fontSize: 12),
+  136:                 ),
+  137:               ),
+  138:               OutlinedButton.icon(
+  139:                 key: const ValueKey('run_sla_escalation_btn'),
+  140:                 onPressed: () async {
+  141:                   final escalated =
+  142:                       await EnterpriseTaskApprovalEngine.runSlaEscalationCheck(
+  143:                         businessId: widget.businessId,
+  144:                       );
+  145:                   if (!mounted) return;
+  146:                   setState(() {
+  147:                     _bannerMsg = escalated.isEmpty
+  148:                         ? 'SLA Check complete â€” 0 overdue tasks.'
+  149:                         : 'Auto-escalated ${escalated.length} overdue task(s) to Supervisor/Boss.';
+  150:                   });
+  151:                 },
+  152:                 icon: const Icon(
+  153:                   Icons.notification_important_outlined,
+  154:                   size: 16,
+  155:                 ),
+  156:                 label: const Text(
+  157:                   'Run SLA Escalation Check',
+  158:                   style: TextStyle(fontSize: 12),
+  159:                 ),
+  160:               ),
+  161:             ],
+  162:           ),
+  163:           if (tasks.isNotEmpty) ...[
+  164:             const SizedBox(height: 10),
+  165:             const Text(
+  166:               'ASSIGNED & ESCALATED TASKS',
+  167:               style: TextStyle(
+  168:                 fontSize: 11,
+  169:                 fontWeight: FontWeight.w700,
+  170:                 color: Color(0xFF64748B),
+  171:               ),
+  172:             ),
+  173:             const SizedBox(height: 4),
+  174:             ...tasks.take(4).map((t) {
+  175:               final isEsc = t.status == EnterpriseTaskStatus.escalated;
+  176:               final isDone = t.status == EnterpriseTaskStatus.completed;
+  177:               return Container(
+  178:                 key: ValueKey('task_row_${t.id}'),
+  179:                 margin: const EdgeInsets.only(bottom: 5),
+  180:                 padding: const EdgeInsets.symmetric(
+  181:                   horizontal: 10,
+  182:                   vertical: 7,
+  183:                 ),
+  184:                 decoration: BoxDecoration(
+  185:                   color: const Color(0xFFF8FAFC),
+  186:                   borderRadius: BorderRadius.circular(8),
+  187:                   border: Border.all(
+  188:                     color: isEsc
+  189:                         ? TmgColors.warning.withValues(alpha: 0.5)
+  190:                         : const Color(0xFFE2E8F0),
+  191:                   ),
+  192:                 ),
+  193:                 child: Row(
+  194:                   children: [
+  195:                     Expanded(
+  196:                       child: Text(
+  197:                         '${t.title} â€¢ ${t.assigneeName} [${t.status.code}]',
+  198:                         style: TextStyle(
+  199:                           fontSize: 12,
+  200:                           fontWeight: FontWeight.w600,
+  201:                           color: isEsc
+  202:                               ? TmgColors.warning
+  203:                               : const Color(0xFF0F294A),
+  204:                         ),
+  205:                       ),
+  206:                     ),
+  207:                     if (!isDone)
+  208:                       TextButton(
+  209:                         key: ValueKey('complete_task_btn_${t.id}'),
+  210:                         onPressed: () async {
+  211:                           await EnterpriseTaskApprovalEngine.completeTask(
+  212:                             businessId: widget.businessId,
+  213:                             taskId: t.id,
+  214:                             completedBy: widget.bossName,
+  215:                           );
+  216:                           if (!mounted) return;
+  217:                           setState(
+  218:                             () => _bannerMsg = 'Completed "${t.title}".',
+  219:                           );
+  220:                         },
+  221:                         child: const Text(
+  222:                           'Complete',
+  223:                           style: TextStyle(fontSize: 11),
+  224:                         ),
+  225:                       ),
+  226:                   ],
+  227:                 ),
+  228:               );
+  229:             }),
+  230:           ],
+  231:           if (approvals.isNotEmpty) ...[
+  232:             const SizedBox(height: 8),
+  233:             const Text(
+  234:               'PENDING MANAGER APPROVALS',
+  235:               style: TextStyle(
+  236:                 fontSize: 11,
+  237:                 fontWeight: FontWeight.w700,
+  238:                 color: Color(0xFF64748B),
+  239:               ),
+  240:             ),
+  241:             const SizedBox(height: 4),
+  242:             ...approvals.take(4).map((req) {
+  243:               return Container(
+  244:                 key: ValueKey('approval_row_${req.id}'),
+  245:                 margin: const EdgeInsets.only(bottom: 5),
+  246:                 padding: const EdgeInsets.symmetric(
+  247:                   horizontal: 10,
+  248:                   vertical: 7,
+  249:                 ),
+  250:                 decoration: BoxDecoration(
+  251:                   color: const Color(0xFFF8FAFC),
+  252:                   borderRadius: BorderRadius.circular(8),
+  253:                   border: Border.all(color: const Color(0xFFE2E8F0)),
+  254:                 ),
+  255:                 child: Row(
+  256:                   children: [
+  257:                     Expanded(
+  258:                       child: Text(
+  259:                         '${req.title} (${req.currencyCode} ${req.amount.toStringAsFixed(0)})',
+  260:                         style: const TextStyle(
+  261:                           fontSize: 12,
+  262:                           fontWeight: FontWeight.w600,
+  263:                           color: Color(0xFF0F294A),
+  264:                         ),
+  265:                       ),
+  266:                     ),
+  267:                     TextButton(
+  268:                       key: ValueKey('approve_req_btn_${req.id}'),
+  269:                       onPressed: () async {
+  270:                         await EnterpriseTaskApprovalEngine.decideApproval(
+  271:                           businessId: widget.businessId,
+  272:                           requestId: req.id,
+  273:                           approve: true,
+  274:                           decidedBy: widget.bossName,
+  275:                         );
+  276:                         if (!mounted) return;
+  277:                         setState(() => _bannerMsg = 'Approved "${req.title}".');
+  278:                       },
+  279:                       child: const Text(
+  280:                         'Approve',
+  281:                         style: TextStyle(
+  282:                           fontSize: 11,
+  283:                           color: Color(0xFF16A34A),
+  284:                         ),
+  285:                       ),
+  286:                     ),
+  287:                     TextButton(
+  288:                       key: ValueKey('reject_req_btn_${req.id}'),
+  289:                       onPressed: () async {
+  290:                         await EnterpriseTaskApprovalEngine.decideApproval(
+  291:                           businessId: widget.businessId,
+  292:                           requestId: req.id,
+  293:                           approve: false,
+  294:                           decidedBy: widget.bossName,
+  295:                         );
+  296:                         if (!mounted) return;
+  297:                         setState(() => _bannerMsg = 'Rejected "${req.title}".');
+  298:                       },
+  299:                       child: const Text(
+  300:                         'Reject',
+  301:                         style: TextStyle(
+  302:                           fontSize: 11,
+  303:                           color: TmgColors.negative,
+  304:                         ),
+  305:                       ),
+  306:                     ),
+  307:                   ],
+  308:                 ),
+  309:               );
+  310:             }),
+  311:           ],
+  312:           if (_bannerMsg != null) ...[
+  313:             const SizedBox(height: 6),
+  314:             Container(
+  315:               key: const Key('tasks_approvals_status_banner'),
+  316:               width: double.infinity,
+  317:               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+  318:               decoration: BoxDecoration(
+  319:                 color: TmgColors.positive.withValues(alpha: 0.1),
+  320:                 borderRadius: BorderRadius.circular(8),
+  321:               ),
+  322:               child: Text(
+  323:                 _bannerMsg!,
+  324:                 style: const TextStyle(
+  325:                   fontSize: 12,
+  326:                   fontWeight: FontWeight.w600,
+  327:                   color: Color(0xFF0F294A),
+  328:                 ),
+  329:               ),
+  330:             ),
+  331:           ],
+  332:         ],
+  333:       ),
+  334:     );
+  335:   }
+  336: 
+  337:   Widget _badge(String label, String val, Color color) {
+  338:     return Container(
+  339:       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+  340:       decoration: BoxDecoration(
+  341:         color: color.withValues(alpha: 0.1),
+  342:         borderRadius: BorderRadius.circular(8),
+  343:         border: Border.all(color: color.withValues(alpha: 0.35)),
+  344:       ),
+  345:       child: Text(
+  346:         '$label: $val',
+  347:         style: TextStyle(
+  348:           fontSize: 11,
+  349:           fontWeight: FontWeight.w700,
+  350:           color: color,
+  351:         ),
+  352:       ),
+  353:     );
+  354:   }
+  355: }
+
+========================================
+FILE: lib/core/tmg_breakpoints.dart
+========================================
+TOTAL LINES: 23
+    1: import 'package:flutter/widgets.dart';
+    2: 
+    3: /// M3 window size classes.
+    4: abstract final class TmgBreakpoints {
+    5:   static bool isCompact(BuildContext c) => MediaQuery.sizeOf(c).width < 600;
+    6:   static bool isMedium(BuildContext c) {
+    7:     final w = MediaQuery.sizeOf(c).width;
+    8:     return w >= 600 && w < 840;
+    9:   }
+   10: 
+   11:   static bool isExpanded(BuildContext c) => MediaQuery.sizeOf(c).width >= 840;
+   12:   static double pageMargin(BuildContext c) => isCompact(c) ? 16 : 24;
+   13:   static int gridColumns(BuildContext c) {
+   14:     final w = MediaQuery.sizeOf(c).width;
+   15:     return w < 600
+   16:         ? 2
+   17:         : w < 840
+   18:         ? 3
+   19:         : w < 1200
+   20:         ? 4
+   21:         : 5;
+   22:   }
+   23: }
+
+========================================
+FILE: lib/core/theme/app_theme.dart
+========================================
+TOTAL LINES: 199
+    1: import 'package:flutter/material.dart';
+    2: 
+    3: /// TMG Executive Design System tokens.
+    4: /// Research basis: Microsoft Power BI guidance, NN/g dashboard UX,
+    5: /// Stephen Few (KPI context, sparklines, bullet graphs over gauges).
+    6: /// Rule: color = status/exception only, never decoration alone.
+    7: class TmgColors {
+    8:   static const Color primaryNavy = Color(0xFF0F2942);
+    9:   static const Color deepNavy = Color(0xFF132238);
+   10:   static const Color accentGold = Color(0xFFD97706);
+   11:   static const Color executiveGold = Color(0xFFF4B400);
+   12:   static const Color statusGreen = Color(0xFF16A34A);
+   13:   static const Color executiveGreen = Color(0xFF0F8A5F);
+   14:   static const Color activeSurface = Color(0xFFE8F5EE);
+   15:   static const Color statusYellow = Color(0xFFEAB308);
+   16:   static const Color statusRed = Color(0xFFDC2626);
+   17:   static const Color statusGrey = Color(0xFF64748B);
+   18:   static const Color bgLight = Color(0xFFF8FAFC);
+   19:   static const Color textDark = Color(0xFF1F2937);
+   20:   static const Color textMuted = Color(0xFF6B7280);
+   21:   static const Color borderSubtle = Color(0xFFE5E7EB);
+   22:   static const Color negativeSurface = Color(0xFFFEF2F2);
+   23:   static const Color infoSurface = Color(0xFFEFF6FF);
+   24:   static const Color warningSurface = Color(0xFFFFFBEB);
+   25: 
+   26:   // Semantic aliases: new code uses these names only.
+   27:   static const Color brand = primaryNavy;
+   28:   static const Color positive = executiveGreen;
+   29:   static const Color negative = statusRed;
+   30:   static const Color warning = accentGold;
+   31:   static const Color surface = Colors.white;
+   32:   static const Color background = bgLight;
+   33:   static const Color textPrimary = textDark;
+   34:   static const Color textSecondary = textMuted;
+   35:   static const Color border = borderSubtle;
+   36:   static const Color borderControl = Color(
+   37:     0xFF94A3B8,
+   38:   ); // control boundaries, WCAG 3:1
+   39:   static const Color info = Color(0xFF0F62FE);
+   40:   static const Color onBrand = Colors.white;
+   41:   static const Color onBrandMuted = Colors.white70;
+   42:   static const Color onBrand54 = Colors.white54;
+   43:   static const Color disabled = Color(0xFFCBD5E1);
+   44:   static const Color transparent = Colors.transparent;
+   45: }
+   46: 
+   47: class TmgSpacing {
+   48:   static const double xxs = 2;
+   49:   static const double xs = 4;
+   50:   static const double sm = 8;
+   51:   static const double smd = 12;
+   52:   static const double mlg = 20;
+   53:   static const double huge = 40;
+   54:   static const double md = 16;
+   55:   static const double lg = 24;
+   56:   static const double xl = 32;
+   57:   static const double xxl = 48;
+   58:   static const double gutter = 12; // between same-role cards
+   59:   static const double page = 16; // page margin, mobile
+   60: }
+   61: 
+   62: class TmgRadius {
+   63:   static const double sm = 8;
+   64:   static const double md = 12;
+   65:   static const double xs = 4;
+   66:   static const double lg = 16;
+   67:   static const double xl = 20;
+   68:   static const double pill = 999;
+   69:   static const BorderRadius card = BorderRadius.all(Radius.circular(md));
+   70: }
+   71: 
+   72: /// Type scale: KPI value is the largest thing on a dashboard (Few).
+   73: /// Tabular figures so numbers align and do not jitter on update.
+   74: class TmgType {
+   75:   // TMG Text Standard v1: Material3 floor + Polaris density. No .5, nothing <11.
+   76:   static const TextStyle caption = TextStyle(
+   77:     fontSize: 11,
+   78:     fontWeight: FontWeight.w500,
+   79:     color: TmgColors.textSecondary,
+   80:     height: 1.35,
+   81:   );
+   82:   static const TextStyle label = TextStyle(
+   83:     fontSize: 12,
+   84:     fontWeight: FontWeight.w600,
+   85:     color: TmgColors.textPrimary,
+   86:     height: 1.35,
+   87:   );
+   88:   static const TextStyle bodySm = TextStyle(
+   89:     fontSize: 13,
+   90:     color: TmgColors.textPrimary,
+   91:     height: 1.4,
+   92:   );
+   93:   static const TextStyle body = TextStyle(
+   94:     fontSize: 14,
+   95:     color: TmgColors.textPrimary,
+   96:     height: 1.45,
+   97:   );
+   98:   static const TextStyle bodyLg = TextStyle(
+   99:     fontSize: 16,
+  100:     color: TmgColors.textPrimary,
+  101:     height: 1.5,
+  102:   );
+  103:   static const TextStyle title = TextStyle(
+  104:     fontSize: 16,
+  105:     fontWeight: FontWeight.w700,
+  106:     color: TmgColors.textPrimary,
+  107:     height: 1.3,
+  108:   );
+  109:   static const TextStyle titleLg = TextStyle(
+  110:     fontSize: 20,
+  111:     fontWeight: FontWeight.w700,
+  112:     color: TmgColors.textPrimary,
+  113:     height: 1.25,
+  114:   );
+  115:   static const TextStyle headline = TextStyle(
+  116:     fontSize: 24,
+  117:     fontWeight: FontWeight.w800,
+  118:     color: TmgColors.textPrimary,
+  119:     height: 1.2,
+  120:   );
+  121:   static const TextStyle display = TextStyle(
+  122:     fontSize: 32,
+  123:     fontWeight: FontWeight.w800,
+  124:     color: TmgColors.textPrimary,
+  125:     height: 1.15,
+  126:     fontFeatures: [FontFeature.tabularFigures()],
+  127:   );
+  128:   static const TextStyle money = TextStyle(
+  129:     fontSize: 14,
+  130:     fontWeight: FontWeight.w700,
+  131:     color: TmgColors.textPrimary,
+  132:     fontFeatures: [FontFeature.tabularFigures()],
+  133:   );
+  134:   static const TextStyle moneyLg = TextStyle(
+  135:     fontSize: 20,
+  136:     fontWeight: FontWeight.w800,
+  137:     color: TmgColors.textPrimary,
+  138:     fontFeatures: [FontFeature.tabularFigures()],
+  139:   );
+  140:   static const TextStyle button = TextStyle(
+  141:     fontSize: 14,
+  142:     fontWeight: FontWeight.w700,
+  143:     height: 1.2,
+  144:   );
+  145:   // Legacy aliases (keep callers working)
+  146:   static const TextStyle kpiValue = TextStyle(
+  147:     fontSize: 24,
+  148:     fontWeight: FontWeight.w800,
+  149:     color: TmgColors.textPrimary,
+  150:     fontFeatures: [FontFeature.tabularFigures()],
+  151:     height: 1.15,
+  152:   );
+  153:   static const TextStyle kpiLabel = TextStyle(
+  154:     fontSize: 11,
+  155:     fontWeight: FontWeight.w700,
+  156:     letterSpacing: 0.6,
+  157:     color: TmgColors.textSecondary,
+  158:   );
+  159:   static const TextStyle delta = TextStyle(
+  160:     fontSize: 12,
+  161:     fontWeight: FontWeight.w600,
+  162:     fontFeatures: [FontFeature.tabularFigures()],
+  163:   );
+  164:   static const TextStyle sectionTitle = title;
+  165:   static const TextStyle sectionSubtitle = TextStyle(
+  166:     fontSize: 12,
+  167:     color: TmgColors.textSecondary,
+  168:     height: 1.35,
+  169:   );
+  170: }
+  171: 
+  172: class TmgFormat {
+  173:   /// KPI money: 3-5 significant digits, no cents at/above 1,000.
+  174:   /// Detail/receipt views keep full precision via CurrencyService.
+  175:   static String kpiMoney(String currency, double amount) {
+  176:     final neg = amount < 0;
+  177:     final abs = amount.abs();
+  178:     final String body;
+  179:     if (abs >= 1000000) {
+  180:       body = '${(abs / 1000000).toStringAsFixed(abs >= 10000000 ? 1 : 2)}M';
+  181:     } else if (abs >= 1000) {
+  182:       body = _group(abs.round().toString());
+  183:     } else if (abs == abs.roundToDouble()) {
+  184:       body = abs.round().toString();
+  185:     } else {
+  186:       body = abs.toStringAsFixed(2);
+  187:     }
+  188:     return '${neg ? '-' : ''}$currency $body';
+  189:   }
+  190: 
+  191:   static String _group(String digits) {
+  192:     final buf = StringBuffer();
+  193:     for (var i = 0; i < digits.length; i++) {
+  194:       if (i > 0 && (digits.length - i) % 3 == 0) buf.write(',');
+  195:       buf.write(digits[i]);
+  196:     }
+  197:     return buf.toString();
+  198:   }
+  199: }
+
+========================================
+FILE: lib/core/theme/tmg_components.dart
+========================================
+TOTAL LINES: 277
+    1: import 'dart:math' as math;
+    2: 
+    3: import 'package:flutter/material.dart';
+    4: 
+    5: import 'app_theme.dart';
+    6: 
+    7: /// Shared TMG components. Layout/behavior per screen family comes from
+    8: /// research (Power BI/Few dashboards, NN/g operational + forms, Material 3);
+    9: /// look comes only from TmgColors/TmgType/TmgSpacing tokens.
+   10: 
+   11: class TmgKpiCard extends StatelessWidget {
+   12:   const TmgKpiCard({
+   13:     super.key,
+   14:     required this.label,
+   15:     required this.value,
+   16:     this.deltaLabel,
+   17:     this.deltaGood,
+   18:     this.sparkValues = const [],
+   19:     this.valueColor,
+   20:     this.onTap,
+   21:   });
+   22: 
+   23:   final String label;
+   24:   final String value;
+   25:   final String? deltaLabel;
+   26: 
+   27:   /// True = good (green), false = bad (red), null = neutral.
+   28:   /// Caller decides direction-of-good: expenses down is good.
+   29:   final bool? deltaGood;
+   30:   final List<double> sparkValues;
+   31:   final Color? valueColor;
+   32:   final VoidCallback? onTap;
+   33: 
+   34:   @override
+   35:   Widget build(BuildContext context) {
+   36:     final deltaColor = deltaGood == null
+   37:         ? TmgColors.textSecondary
+   38:         : deltaGood!
+   39:         ? TmgColors.positive
+   40:         : TmgColors.negative;
+   41:     return Material(
+   42:       color: TmgColors.surface,
+   43:       borderRadius: TmgRadius.card,
+   44:       child: InkWell(
+   45:         onTap: onTap,
+   46:         borderRadius: TmgRadius.card,
+   47:         child: Container(
+   48:           padding: const EdgeInsets.all(TmgSpacing.md),
+   49:           decoration: BoxDecoration(
+   50:             borderRadius: TmgRadius.card,
+   51:             border: Border.all(color: TmgColors.border),
+   52:           ),
+   53:           child: Column(
+   54:             crossAxisAlignment: CrossAxisAlignment.start,
+   55:             mainAxisSize: MainAxisSize.min,
+   56:             children: [
+   57:               Text(
+   58:                 label,
+   59:                 style: TmgType.kpiLabel,
+   60:                 maxLines: 1,
+   61:                 overflow: TextOverflow.ellipsis,
+   62:               ),
+   63:               const SizedBox(height: TmgSpacing.xs),
+   64:               FittedBox(
+   65:                 fit: BoxFit.scaleDown,
+   66:                 alignment: Alignment.centerLeft,
+   67:                 child: Text(
+   68:                   value,
+   69:                   style: TmgType.kpiValue.copyWith(color: valueColor),
+   70:                   maxLines: 1,
+   71:                 ),
+   72:               ),
+   73:               const SizedBox(height: TmgSpacing.xs),
+   74:               Text(
+   75:                 deltaLabel ?? ' ',
+   76:                 style: TmgType.delta.copyWith(color: deltaColor),
+   77:                 maxLines: 1,
+   78:                 overflow: TextOverflow.ellipsis,
+   79:               ),
+   80:               const SizedBox(height: TmgSpacing.sm),
+   81:               SizedBox(
+   82:                 height: 28,
+   83:                 width: double.infinity,
+   84:                 child: sparkValues.length > 2
+   85:                     ? CustomPaint(
+   86:                         painter: _SparklinePainter(sparkValues, deltaColor),
+   87:                       )
+   88:                     : null,
+   89:               ),
+   90:             ],
+   91:           ),
+   92:         ),
+   93:       ),
+   94:     );
+   95:   }
+   96: }
+   97: 
+   98: class _SparklinePainter extends CustomPainter {
+   99:   _SparklinePainter(this.values, this.color);
+  100:   final List<double> values;
+  101:   final Color color;
+  102: 
+  103:   @override
+  104:   void paint(Canvas canvas, Size size) {
+  105:     final minV = values.reduce(math.min);
+  106:     final maxV = values.reduce(math.max);
+  107:     final range = (maxV - minV) == 0 ? 1.0 : (maxV - minV);
+  108:     final dx = size.width / (values.length - 1);
+  109:     Offset point(int i) => Offset(
+  110:       dx * i,
+  111:       size.height - 3 - ((values[i] - minV) / range) * (size.height - 6),
+  112:     );
+  113:     final path = Path()..moveTo(point(0).dx, point(0).dy);
+  114:     for (var i = 1; i < values.length; i++) {
+  115:       path.lineTo(point(i).dx, point(i).dy);
+  116:     }
+  117:     canvas.drawPath(
+  118:       path,
+  119:       Paint()
+  120:         ..color = color
+  121:         ..style = PaintingStyle.stroke
+  122:         ..strokeWidth = 1.8
+  123:         ..strokeJoin = StrokeJoin.round,
+  124:     );
+  125:     canvas.drawCircle(point(values.length - 1), 2.6, Paint()..color = color);
+  126:   }
+  127: 
+  128:   @override
+  129:   bool shouldRepaint(_SparklinePainter old) =>
+  130:       old.values != values || old.color != color;
+  131: }
+  132: 
+  133: class TmgSectionHeader extends StatelessWidget {
+  134:   const TmgSectionHeader({
+  135:     super.key,
+  136:     required this.title,
+  137:     this.subtitle,
+  138:     this.actionLabel,
+  139:     this.onAction,
+  140:   });
+  141:   final String title;
+  142:   final String? subtitle;
+  143:   final String? actionLabel;
+  144:   final VoidCallback? onAction;
+  145: 
+  146:   @override
+  147:   Widget build(BuildContext context) {
+  148:     return Row(
+  149:       crossAxisAlignment: CrossAxisAlignment.start,
+  150:       children: [
+  151:         Expanded(
+  152:           child: Column(
+  153:             crossAxisAlignment: CrossAxisAlignment.start,
+  154:             children: [
+  155:               Text(title, style: TmgType.sectionTitle),
+  156:               if (subtitle != null)
+  157:                 Text(subtitle!, style: TmgType.sectionSubtitle),
+  158:             ],
+  159:           ),
+  160:         ),
+  161:         if (actionLabel != null)
+  162:           TextButton(onPressed: onAction, child: Text(actionLabel!)),
+  163:       ],
+  164:     );
+  165:   }
+  166: }
+  167: 
+  168: class TmgChartCard extends StatelessWidget {
+  169:   const TmgChartCard({
+  170:     super.key,
+  171:     required this.title,
+  172:     this.subtitle,
+  173:     required this.child,
+  174:   });
+  175:   final String title;
+  176:   final String? subtitle;
+  177:   final Widget child;
+  178: 
+  179:   @override
+  180:   Widget build(BuildContext context) {
+  181:     return Container(
+  182:       width: double.infinity,
+  183:       padding: const EdgeInsets.all(TmgSpacing.md),
+  184:       decoration: BoxDecoration(
+  185:         color: TmgColors.surface,
+  186:         borderRadius: TmgRadius.card,
+  187:         border: Border.all(color: TmgColors.border),
+  188:       ),
+  189:       child: Column(
+  190:         crossAxisAlignment: CrossAxisAlignment.start,
+  191:         children: [
+  192:           TmgSectionHeader(title: title, subtitle: subtitle),
+  193:           const SizedBox(height: TmgSpacing.md),
+  194:           child,
+  195:         ],
+  196:       ),
+  197:     );
+  198:   }
+  199: }
+  200: 
+  201: /// Exception/action row: problem left, value right-aligned, tap to act (Few).
+  202: class TmgExceptionRow extends StatelessWidget {
+  203:   const TmgExceptionRow({
+  204:     super.key,
+  205:     required this.title,
+  206:     this.subtitle,
+  207:     required this.value,
+  208:     this.severity = TmgColors.warning,
+  209:     this.onTap,
+  210:   });
+  211:   final String title;
+  212:   final String? subtitle;
+  213:   final String value;
+  214:   final Color severity;
+  215:   final VoidCallback? onTap;
+  216: 
+  217:   @override
+  218:   Widget build(BuildContext context) {
+  219:     return ListTile(
+  220:       onTap: onTap,
+  221:       contentPadding: const EdgeInsets.symmetric(horizontal: TmgSpacing.md),
+  222:       leading: Container(width: 4, height: 36, color: severity),
+  223:       title: Text(
+  224:         title,
+  225:         style: TmgType.body,
+  226:         maxLines: 1,
+  227:         overflow: TextOverflow.ellipsis,
+  228:       ),
+  229:       subtitle: subtitle == null
+  230:           ? null
+  231:           : Text(subtitle!, style: TmgType.caption),
+  232:       trailing: Text(
+  233:         value,
+  234:         style: TmgType.delta.copyWith(color: severity, fontSize: 13),
+  235:       ),
+  236:     );
+  237:   }
+  238: }
+  239: 
+  240: class TmgEmptyState extends StatelessWidget {
+  241:   const TmgEmptyState({
+  242:     super.key,
+  243:     required this.message,
+  244:     this.actionLabel,
+  245:     this.onAction,
+  246:   });
+  247:   final String message;
+  248:   final String? actionLabel;
+  249:   final VoidCallback? onAction;
+  250: 
+  251:   @override
+  252:   Widget build(BuildContext context) {
+  253:     return Padding(
+  254:       padding: const EdgeInsets.all(TmgSpacing.lg),
+  255:       child: Column(
+  256:         mainAxisSize: MainAxisSize.min,
+  257:         children: [
+  258:           const Icon(
+  259:             Icons.inbox_outlined,
+  260:             size: 36,
+  261:             color: TmgColors.textSecondary,
+  262:           ),
+  263:           const SizedBox(height: TmgSpacing.sm),
+  264:           Text(
+  265:             message,
+  266:             style: TmgType.sectionSubtitle,
+  267:             textAlign: TextAlign.center,
+  268:           ),
+  269:           if (actionLabel != null) ...[
+  270:             const SizedBox(height: TmgSpacing.sm),
+  271:             FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+  272:           ],
+  273:         ],
+  274:       ),
+  275:     );
+  276:   }
+  277: }
+
+========== WORKSPACE NAVIGATION REFERENCES ==========
+C:\Projects\tmg_app\lib\main.dart:698
+ExecutiveGovernanceCenterScreen(
+C:\Projects\tmg_app\lib\features\authentication\auth_gate_screen.dart:852
+builder: (_) => RoleTailoredWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:1483
+BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:1513
+BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:1543
+BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:1572
+BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:1987
+BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:2006
+ExecutiveGovernanceCenterScreen(
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:11
+class AuditComplianceDashboardScreen extends StatefulWidget {
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:14
+const AuditComplianceDashboardScreen({super.key, required this.store});
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:17
+State<AuditComplianceDashboardScreen> createState() =>
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:18
+_AuditComplianceDashboardScreenState();
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:21
+class _AuditComplianceDashboardScreenState
+C:\Projects\tmg_app\lib\features\enterprise\audit_compliance_dashboard_screen.dart:22
+extends State<AuditComplianceDashboardScreen> {
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:19
+class BosEnterpriseWorkspaceScreen extends StatefulWidget {
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:29
+const BosEnterpriseWorkspaceScreen({
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:42
+State<BosEnterpriseWorkspaceScreen> createState() =>
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:43
+_BosEnterpriseWorkspaceScreenState();
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:46
+class _BosEnterpriseWorkspaceScreenState
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:47
+extends State<BosEnterpriseWorkspaceScreen> {
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:45
+class ExecutiveGovernanceCenterScreen extends StatefulWidget {
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:50
+const ExecutiveGovernanceCenterScreen({
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:58
+State<ExecutiveGovernanceCenterScreen> createState() =>
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:59
+_ExecutiveGovernanceCenterScreenState();
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:62
+class _ExecutiveGovernanceCenterScreenState
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:63
+extends State<ExecutiveGovernanceCenterScreen> {
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:261
+builder: (_) => BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:281
+builder: (_) => BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:307
+builder: (_) => BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:327
+builder: (_) => BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:458
+builder: (_) => AuditComplianceDashboardScreen(
+C:\Projects\tmg_app\lib\features\enterprise\multi_branch_command_center_screen.dart:119
+builder: (_) => BosEnterpriseWorkspaceScreen(
+C:\Projects\tmg_app\lib\features\enterprise\role_tailored_workspace_screen.dart:14
+class RoleTailoredWorkspaceScreen extends StatelessWidget {
+C:\Projects\tmg_app\lib\features\enterprise\role_tailored_workspace_screen.dart:20
+const RoleTailoredWorkspaceScreen({
+
+========== RELEVANT TESTS ==========
+C:\Projects\tmg_app\test\ai_hub_workspace_editor_test.dart
+C:\Projects\tmg_app\test\audit_compliance_center_test.dart
+C:\Projects\tmg_app\test\bos_enterprise_ux_test.dart
+C:\Projects\tmg_app\test\crm_and_approval_engine_test.dart
+C:\Projects\tmg_app\test\currency_governance_audit_test.dart
+C:\Projects\tmg_app\test\enterprise_50_point_launch_suite_test.dart
+C:\Projects\tmg_app\test\enterprise_cloud_sync_test.dart
+C:\Projects\tmg_app\test\enterprise_forecasting_test.dart
+C:\Projects\tmg_app\test\enterprise_health_update_suite_test.dart
+C:\Projects\tmg_app\test\enterprise_persistence_test.dart
+C:\Projects\tmg_app\test\enterprise_reporting_hub_test.dart
+C:\Projects\tmg_app\test\enterprise_security_backup_test.dart
+C:\Projects\tmg_app\test\enterprise_sso_test.dart
+C:\Projects\tmg_app\test\enterprise_stress_and_persistence_test.dart
+C:\Projects\tmg_app\test\executive_governance_center_test.dart
+C:\Projects\tmg_app\test\governance_scope_separation_test.dart
+C:\Projects\tmg_app\test\marketplace_p0_governance_and_discovery_test.dart
+C:\Projects\tmg_app\test\p2_enterprise_foundation_hierarchy_batching_test.dart
+C:\Projects\tmg_app\test\p2_enterprise_placement_test.dart
+C:\Projects\tmg_app\test\p3_5_enterprise_hardening_test.dart
+C:\Projects\tmg_app\test\p3_ai_expansion_governance_rag_forecast_test.dart
+C:\Projects\tmg_app\test\p3_enterprise_governance_test.dart
+C:\Projects\tmg_app\test\p3_p4_governance_marketplace_ui_test.dart
+C:\Projects\tmg_app\test\p4_step1_collaboration_and_compliance_test.dart
+C:\Projects\tmg_app\test\p4_step3_compliance_v2_and_ui_auth_test.dart
+C:\Projects\tmg_app\test\phase101_enterprise_document_center_test.dart
+C:\Projects\tmg_app\test\phase102_tasks_approvals_workspace_test.dart
+C:\Projects\tmg_app\test\phase103_enterprise_accounting_test.dart
+C:\Projects\tmg_app\test\phase105_enterprise_hr_workforce_test.dart
+C:\Projects\tmg_app\test\phase111_enterprise_rbac_matrix_test.dart
+C:\Projects\tmg_app\test\phase112_enterprise_notification_center_test.dart
+C:\Projects\tmg_app\test\phase133_enterprise_sso_test.dart
+C:\Projects\tmg_app\test\phase136_developer_portal_and_store_compliance_test.dart
+C:\Projects\tmg_app\test\phase140_enterprise_ai_advisor_brain_test.dart
+C:\Projects\tmg_app\test\phase15_marketplace_governance_test.dart
+C:\Projects\tmg_app\test\phase16_sacco_governance_test.dart
+C:\Projects\tmg_app\test\phase17_water_billing_governance_test.dart
+C:\Projects\tmg_app\test\phase18_power_bi_governance_test.dart
+C:\Projects\tmg_app\test\phase19_school_fees_governance_test.dart
+C:\Projects\tmg_app\test\phase20_rentals_and_pharmacy_governance_test.dart
+C:\Projects\tmg_app\test\phase22_pos_and_inventory_governance_test.dart
+C:\Projects\tmg_app\test\phase24_hr_payroll_governance_test.dart
+C:\Projects\tmg_app\test\phase2e5_enterprise_operations_test.dart
+C:\Projects\tmg_app\test\phase931_phase_c_ui_governance_test.dart
+C:\Projects\tmg_app\test\phase96_governance_export_sync_test.dart
+C:\Projects\tmg_app\test\phase97_governance_automation_test.dart
+C:\Projects\tmg_app\test\phase98_governance_trends_health_test.dart
+C:\Projects\tmg_app\test\phase99_multi_branch_governance_test.dart
+C:\Projects\tmg_app\test\platform_v2_p2_governance_test.dart
+C:\Projects\tmg_app\test\pos_enterprise_audit_test.dart
+C:\Projects\tmg_app\test\security\workspace_authorization_test.dart
+
+========== DESIGN FEATURE INVENTORY ==========
+
+FEATURE: Responsive layout
+MATCHES: 5
+tmg_breakpoints.dart:4
+abstract final class TmgBreakpoints {
+tmg_breakpoints.dart:5
+static bool isCompact(BuildContext c) => MediaQuery.sizeOf(c).width < 600;
+tmg_breakpoints.dart:7
+final w = MediaQuery.sizeOf(c).width;
+tmg_breakpoints.dart:11
+static bool isExpanded(BuildContext c) => MediaQuery.sizeOf(c).width >= 840;
+tmg_breakpoints.dart:14
+final w = MediaQuery.sizeOf(c).width;
+
+FEATURE: Navigation
+MATCHES: 0
+
+FEATURE: Search
+MATCHES: 8
+bos_enterprise_workspace_screen.dart:682
+TextField(
+bos_enterprise_workspace_screen.dart:687
+TextField(
+bos_enterprise_workspace_screen.dart:693
+TextField(
+bos_enterprise_workspace_screen.dart:757
+TextField(
+bos_enterprise_workspace_screen.dart:764
+TextField(
+bos_enterprise_workspace_screen.dart:807
+TextField(
+bos_enterprise_workspace_screen.dart:816
+TextField(
+audit_compliance_dashboard_screen.dart:134
+TextField(
+
+FEATURE: Loading states
+MATCHES: 4
+executive_governance_center_screen.dart:124
+body: FutureBuilder<ExecutiveGovernanceSnapshot>(
+executive_governance_center_screen.dart:156
+return const Center(child: CircularProgressIndicator());
+audit_compliance_dashboard_screen.dart:63
+body: FutureBuilder<List>(
+audit_compliance_dashboard_screen.dart:67
+return const Center(child: CircularProgressIndicator());
+
+FEATURE: Empty states
+MATCHES: 13
+bos_enterprise_workspace_screen.dart:192
+if (reqs.isEmpty)
+bos_enterprise_workspace_screen.dart:359
+if (assets.isEmpty)
+bos_enterprise_workspace_screen.dart:491
+if (leads.isEmpty)
+bos_enterprise_workspace_screen.dart:596
+if (approvals.isEmpty)
+bos_enterprise_workspace_screen.dart:708
+if (name.isEmpty) return;
+bos_enterprise_workspace_screen.dart:712
+.isEmpty) {
+bos_enterprise_workspace_screen.dart:778
+if (nameCtrl.text.trim().isEmpty) return;
+bos_enterprise_workspace_screen.dart:832
+if (nameCtrl.text.trim().isEmpty) return;
+executive_governance_center_screen.dart:470
+if (data.recentAuditEntries.isEmpty)
+audit_compliance_dashboard_screen.dart:276
+if (filtered.isEmpty)
+enterprise_tasks_approvals_card.dart:147
+_bannerMsg = escalated.isEmpty
+tmg_components.dart:240
+class TmgEmptyState extends StatelessWidget {
+
+FEATURE: Error states
+MATCHES: 2
+executive_governance_center_screen.dart:127
+if (snap.hasError) {
+executive_governance_center_screen.dart:135
+Icons.error_outline,
+
+FEATURE: Accessibility
+MATCHES: 2
+executive_governance_center_screen.dart:118
+tooltip: 'Refresh Governance Snapshot',
+audit_compliance_dashboard_screen.dart:57
+tooltip: 'Refresh Audit Logs',
+
+FEATURE: Theming
+MATCHES: 112
+bos_enterprise_workspace_screen.dart:92
+backgroundColor: TmgColors.primaryNavy,
+bos_enterprise_workspace_screen.dart:93
+foregroundColor: TmgColors.onBrand,
+bos_enterprise_workspace_screen.dart:102
+color: TmgColors.onBrand,
+bos_enterprise_workspace_screen.dart:174
+color: TmgColors.textSecondary,
+bos_enterprise_workspace_screen.dart:179
+backgroundColor: TmgColors.primaryNavy,
+bos_enterprise_workspace_screen.dart:180
+foregroundColor: TmgColors.onBrand,
+bos_enterprise_workspace_screen.dart:232
+color: TmgColors.textPrimary,
+bos_enterprise_workspace_screen.dart:279
+backgroundColor: TmgColors.statusGreen,
+bos_enterprise_workspace_screen.dart:280
+foregroundColor: TmgColors.onBrand,
+bos_enterprise_workspace_screen.dart:341
+color: TmgColors.textSecondary,
+bos_enterprise_workspace_screen.dart:346
+backgroundColor: TmgColors.primaryNavy,
+bos_enterprise_workspace_screen.dart:347
+foregroundColor: TmgColors.onBrand,
+
+FEATURE: Permissions
+MATCHES: 29
+role_tailored_workspace_screen.dart:14
+class RoleTailoredWorkspaceScreen extends StatelessWidget {
+role_tailored_workspace_screen.dart:17
+final String roleCode;
+role_tailored_workspace_screen.dart:20
+const RoleTailoredWorkspaceScreen({
+role_tailored_workspace_screen.dart:24
+required this.roleCode,
+role_tailored_workspace_screen.dart:30
+final dest = RoleBasedLoginRouter.resolveForLogin(rawRoleCode: roleCode);
+role_tailored_workspace_screen.dart:39
+key: const Key('role_tailored_workspace_screen'),
+role_tailored_workspace_screen.dart:48
+'${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
+role_tailored_workspace_screen.dart:185
+RoleWorkspaceRoute.financialController)
+role_tailored_workspace_screen.dart:192
+RoleWorkspaceRoute.hrWorkforce)
+role_tailored_workspace_screen.dart:198
+RoleWorkspaceRoute.procurementHub)
+role_tailored_workspace_screen.dart:205
+RoleWorkspaceRoute.complianceGovernance ||
+role_tailored_workspace_screen.dart:207
+RoleWorkspaceRoute.auditorEvidence) ...[
+
+FEATURE: Localization
+MATCHES: 3
+executive_governance_center_screen.dart:493
+fl.Localizations.override(
+executive_governance_center_screen.dart:496
+fl.DefaultMaterialLocalizations.delegate,
+executive_governance_center_screen.dart:497
+fl.DefaultWidgetsLocalizations.delegate,

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -39,58 +40,73 @@ void main() {
         question: 'Analyze my profit margin and sector guide',
       );
       expect(bossReply.isLiveOnline, isFalse);
-      expect(bossReply.text.trim().length, greaterThan(50), reason: 'BOSS reply empty for $sector');
+      expect(
+        bossReply.text.trim().length,
+        greaterThan(50),
+        reason: 'BOSS reply empty for $sector',
+      );
 
       store.currentUserRole = 'WORKER';
       final workerReply = await TmgLiveAiService.askCoPilot(
         store: store,
         question: 'How do I scan barcode and print receipt?',
       );
-      expect(workerReply.text.contains('WORKER POS'), isTrue, reason: 'WORKER POS guide missing for $sector');
-      expect(workerReply.text.contains('True Net Profit'), isFalse, reason: 'Profit leaked to WORKER in $sector');
+      expect(
+        workerReply.text.contains('WORKER POS'),
+        isTrue,
+        reason: 'WORKER POS guide missing for $sector',
+      );
+      expect(
+        workerReply.text.contains('True Net Profit'),
+        isFalse,
+        reason: 'Profit leaked to WORKER in $sector',
+      );
     }
   });
 
-  test('2. Strict RBAC Data Isolation across WORKER, SUPERVISOR, SUPPLIER & ADMIN', () async {
-    final store = TmgStore();
-    store.enterDemoWorkspace(role: 'BOSS');
-    store.geminiApiKey = '';
+  test(
+    '2. Strict RBAC Data Isolation across WORKER, SUPERVISOR, SUPPLIER & ADMIN',
+    () async {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      store.geminiApiKey = '';
 
-    // WORKER cannot see net profit or COGS
-    store.currentUserRole = 'WORKER';
-    final wReply = await TmgLiveAiService.askCoPilot(
-      store: store,
-      question: 'What is the net profit margin and wholesale COGS?',
-    );
-    expect(wReply.text.contains('True Net Profit'), isFalse);
-    expect(wReply.text.contains('COGS'), isFalse);
+      // WORKER cannot see net profit or COGS
+      store.currentUserRole = 'WORKER';
+      final wReply = await TmgLiveAiService.askCoPilot(
+        store: store,
+        question: 'What is the net profit margin and wholesale COGS?',
+      );
+      expect(wReply.text.contains('True Net Profit'), isFalse);
+      expect(wReply.text.contains('COGS'), isFalse);
 
-    // SUPERVISOR gets goods movement & low stock alerts, zero net profit
-    store.currentUserRole = 'SUPERVISOR';
-    final supvReply = await TmgLiveAiService.askCoPilot(
-      store: store,
-      question: 'Which goods have the fastest movement rate?',
-    );
-    expect(supvReply.text.contains('GOODS MOVEMENT & TURNOVER RATE'), isTrue);
-    expect(supvReply.text.contains('True Net Profit'), isFalse);
+      // SUPERVISOR gets goods movement & low stock alerts, zero net profit
+      store.currentUserRole = 'SUPERVISOR';
+      final supvReply = await TmgLiveAiService.askCoPilot(
+        store: store,
+        question: 'Which goods have the fastest movement rate?',
+      );
+      expect(supvReply.text.contains('GOODS MOVEMENT & TURNOVER RATE'), isTrue);
+      expect(supvReply.text.contains('True Net Profit'), isFalse);
 
-    // SUPPLIER gets portal guide only
-    store.currentUserRole = 'SUPPLIER';
-    final suppReply = await TmgLiveAiService.askCoPilot(
-      store: store,
-      question: 'How do I confirm purchase orders?',
-    );
-    expect(suppReply.text.contains('SUPPLIER PORTAL'), isTrue);
-    expect(suppReply.text.contains('True Net Profit'), isFalse);
+      // SUPPLIER gets portal guide only
+      store.currentUserRole = 'SUPPLIER';
+      final suppReply = await TmgLiveAiService.askCoPilot(
+        store: store,
+        question: 'How do I confirm purchase orders?',
+      );
+      expect(suppReply.text.contains('SUPPLIER PORTAL'), isTrue);
+      expect(suppReply.text.contains('True Net Profit'), isFalse);
 
-    // ADMIN gets fleet summary
-    store.currentUserRole = 'ADMIN';
-    final adminReply = await TmgLiveAiService.askCoPilot(
-      store: store,
-      question: 'Show platform fleet summary',
-    );
-    expect(adminReply.text.contains('TMG PLATFORM FLEET SUMMARY'), isTrue);
-  });
+      // ADMIN gets fleet summary
+      store.currentUserRole = 'ADMIN';
+      final adminReply = await TmgLiveAiService.askCoPilot(
+        store: store,
+        question: 'Show platform fleet summary',
+      );
+      expect(adminReply.text.contains('TMG PLATFORM FLEET SUMMARY'), isTrue);
+    },
+  );
 
   test('3. Invalid API Key gracefully falls back to Offline Sector Coach with diagnostic note', () async {
     final store = TmgStore();
@@ -111,7 +127,9 @@ void main() {
     await Future.delayed(const Duration(milliseconds: 1600));
     final liveKey = Platform.environment['GEMINI_API_KEY']?.trim() ?? '';
     if (liveKey.isEmpty) {
-      markTestSkipped('Set GEMINI_API_KEY in PowerShell to run live Gemini 2.5 network check.');
+      markTestSkipped(
+        'Set GEMINI_API_KEY in PowerShell to run live Gemini 2.5 network check.',
+      );
       return;
     }
 
@@ -124,8 +142,11 @@ void main() {
       store: store,
       question: 'Give me 3 concise actions to increase retail repeat customers in Kampala and Doha.',
     );
-    expect(reply.isLiveOnline, isTrue, reason: 'Live Gemini failed: ${reply.diagnosticNote}');
+    expect(
+      reply.isLiveOnline,
+      isTrue,
+      reason: 'Live Gemini failed: ${reply.diagnosticNote}',
+    );
     expect(reply.text.trim().length, greaterThan(60));
   });
 }
-

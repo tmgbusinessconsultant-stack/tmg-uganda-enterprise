@@ -1,5 +1,6 @@
 // F8 family: docs/families/F8.md
 import 'package:flutter/material.dart';
+
 import '../../widgets/country_phone_field.dart';
 import '../../widgets/tmg_pin_field.dart';
 
@@ -290,7 +291,10 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                           isDense: true,
                         ),
                       ),
-                      CountryPhoneField(controller: _phoneCtrl, labelText: 'Phone Number *'),
+                      CountryPhoneField(
+                        controller: _phoneCtrl,
+                        labelText: 'Phone Number *',
+                      ),
                       TextField(
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
@@ -409,7 +413,11 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                           isDense: true,
                         ),
                       ),
-                      TmgPinField(controller: _pinCtrl, label: 'Create 4-Digit Login PIN *', maxLength: 4),
+                      TmgPinField(
+                        controller: _pinCtrl,
+                        label: 'Create 4-Digit Login PIN *',
+                        maxLength: 4,
+                      ),
                     ],
                   ),
                 ),
@@ -500,7 +508,14 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                               if (v != null) setState(() => _payoutMethod = v);
                             },
                           ),
-                          TextField(controller: _payoutAccountCtrl, decoration: const InputDecoration(labelText: 'Mobile Money Number / IBAN / Wallet ID *', border: OutlineInputBorder())),
+                          TextField(
+                            controller: _payoutAccountCtrl,
+                            decoration: const InputDecoration(
+                              labelText:
+                                  'Mobile Money Number / IBAN / Wallet ID *',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),

@@ -175,6 +175,12 @@ class EnterpriseCrmPipelineEngine {
         priority: 'HIGH',
         dueAtUtc: nextFollowUpUtc.toUtc(),
         assignedBy: 'CRM Pipeline',
+        actor: EnterpriseGovernanceActor.systemAutomation(
+          businessId: businessId,
+          branchId: branchId,
+          workflowId: 'crm_followup',
+          initiatingActorName: ownerName,
+        ),
       );
     }
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -6,6 +7,7 @@ import 'package:tmg_app/features/dashboard/widgets/enterprise_crm_pipeline_card.
 import 'package:tmg_app/services/accounting/enterprise_accounting_engine.dart';
 import 'package:tmg_app/services/crm/enterprise_crm_pipeline_engine.dart';
 import 'package:tmg_app/services/governance/enterprise_task_approval_engine.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p108_');
@@ -51,23 +53,29 @@ void main() {
       final pnl = EnterpriseAccountingEngine.generateIncomeStatement(bizId);
       expect(pnl.totalRevenue, 20000);
     });
-    testWidgets('2. EnterpriseCrmPipelineCard renders pipeline KPIs, New Lead button & Stage advancement', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseCrmPipelineCard(
-                businessId: 'biz_phase108_ui',
-                bossName: 'Boss Tariq',
-                currencyCode: 'QAR',
+    testWidgets(
+      '2. EnterpriseCrmPipelineCard renders pipeline KPIs, New Lead button & Stage advancement',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseCrmPipelineCard(
+                  businessId: 'biz_phase108_ui',
+                  bossName: 'Boss Tariq',
+                  currencyCode: 'QAR',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('enterprise_crm_pipeline_card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('add_crm_lead_btn')), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const Key('enterprise_crm_pipeline_card')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('add_crm_lead_btn')), findsOneWidget);
+      },
+    );
   });
 }

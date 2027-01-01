@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/operations/supplier_orders_view.dart';
@@ -15,14 +16,29 @@ void main() {
 
   group('Gate 0 + Step 1 + Step 2 + Step 3: Supplier Orders, Idempotency, PO PDF & GPS', () {
     test('1. Photo-Only Validator allows JPG/PNG (max 5) and rejects MP4/MOV videos', () {
-      expect(SupplierOrderPhotoValidator.validateFileNameAndSize(fileName: 'shelf.jpg'), isNull);
-      expect(SupplierOrderPhotoValidator.validateFileNameAndSize(fileName: 'receipt.PNG'), isNull);
       expect(
-        SupplierOrderPhotoValidator.validateFileNameAndSize(fileName: 'delivery_clip.mp4'),
+        SupplierOrderPhotoValidator.validateFileNameAndSize(
+          fileName: 'shelf.jpg',
+        ),
+        isNull,
+      );
+      expect(
+        SupplierOrderPhotoValidator.validateFileNameAndSize(
+          fileName: 'receipt.PNG',
+        ),
+        isNull,
+      );
+      expect(
+        SupplierOrderPhotoValidator.validateFileNameAndSize(
+          fileName: 'delivery_clip.mp4',
+        ),
         contains('Only photo allowed'),
       );
       expect(
-        SupplierOrderPhotoValidator.validateFileNameAndSize(fileName: 'extra.jpg', existingCount: 5),
+        SupplierOrderPhotoValidator.validateFileNameAndSize(
+          fileName: 'extra.jpg',
+          existingCount: 5,
+        ),
         contains('Maximum 5 photos'),
       );
     });
@@ -32,7 +48,11 @@ void main() {
       store.enterDemoWorkspace(role: 'BOSS');
       await store.updateCompanyCurrency('QAR');
 
-      store.addSupplier(name: 'Doha Wholesale Foods', phone: '+97470454450', category: 'Groceries');
+      store.addSupplier(
+        name: 'Doha Wholesale Foods',
+        phone: '+97470454450',
+        category: 'Groceries',
+      );
       final sup = store.suppliers.first;
       final branch = store.activeBusiness.branches.first;
 
@@ -40,7 +60,12 @@ void main() {
         supplierId: sup.id,
         branchId: branch.id,
         items: const [
-          OrderItem(name: 'Organic Coffee Beans 1kg', qty: 20, unit: 'bags', expectedPrice: 45),
+          OrderItem(
+            name: 'Organic Coffee Beans 1kg',
+            qty: 20,
+            unit: 'bags',
+            expectedPrice: 45,
+          ),
         ],
         bossPhotoUrls: const ['empty_shelf.jpg'],
         note: 'Morning delivery',
@@ -58,31 +83,66 @@ void main() {
       );
       expect(pdfBytes.isNotEmpty, isTrue);
 
-      final waText = VoucherPrintService.buildPurchaseOrderWhatsappText(order: order);
+      final waText = VoucherPrintService.buildPurchaseOrderWhatsappText(
+        order: order,
+      );
       expect(waText, contains(order.id));
       expect(waText, contains('QAR 900'));
 
-      final noPhoneResult = await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
-        order: order,
-        supplierPhone: '',
-      );
+      final noPhoneResult =
+          await VoucherPrintService.sendPurchaseOrderViaWhatsapp(
+            order: order,
+            supplierPhone: '',
+          );
       expect(noPhoneResult, isFalse);
 
       // Full valid status progression: Accepted -> Preparing -> On The Way -> Manual/GPS Location -> Confirm Received
-      expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.accepted), isNull);
-      expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.preparing), isNull);
-      expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.onTheWay), isNull);
-      expect(store.shareSupplierOrderLocation(orderId: order.id, lat: 25.2854, lng: 51.5310), isNull);
+      expect(
+        store.updateSupplierOrderStatus(
+          orderId: order.id,
+          newStatus: SupplierOrderStatus.accepted,
+        ),
+        isNull,
+      );
+      expect(
+        store.updateSupplierOrderStatus(
+          orderId: order.id,
+          newStatus: SupplierOrderStatus.preparing,
+        ),
+        isNull,
+      );
+      expect(
+        store.updateSupplierOrderStatus(
+          orderId: order.id,
+          newStatus: SupplierOrderStatus.onTheWay,
+        ),
+        isNull,
+      );
+      expect(
+        store.shareSupplierOrderLocation(
+          orderId: order.id,
+          lat: 25.2854,
+          lng: 51.5310,
+        ),
+        isNull,
+      );
 
       final expenseBefore = store.expenses.length;
-      final firstConfirm = store.confirmSupplierOrderReceived(orderId: order.id, receiptNote: 'All 20 bags intact');
+      final firstConfirm = store.confirmSupplierOrderReceived(
+        orderId: order.id,
+        receiptNote: 'All 20 bags intact',
+      );
       expect(firstConfirm, isNull);
 
       // Gate 0A Idempotency Proof
-      final secondConfirm = store.confirmSupplierOrderReceived(orderId: order.id);
+      final secondConfirm = store.confirmSupplierOrderReceived(
+        orderId: order.id,
+      );
       expect(secondConfirm, contains('already been confirmed'));
 
-      final addedItem = store.catalogItems.firstWhere((c) => c.name == 'Organic Coffee Beans 1kg');
+      final addedItem = store.catalogItems.firstWhere(
+        (c) => c.name == 'Organic Coffee Beans 1kg',
+      );
       expect(addedItem.stockQty, 20);
       expect(store.expenses.length, expenseBefore + 1);
       expect(store.suppliers.first.balanceOwedUGX, 900);
@@ -91,7 +151,12 @@ void main() {
     });
 
     test('3. Step 3 Haversine Distance & Location Privacy Guard (Blocked When Not ON_THE_WAY)', () {
-      final km = SupplierOrdersViewStateHelper.haversineKm(25.2854, 51.5310, 25.2912, 51.5220);
+      final km = SupplierOrdersViewStateHelper.haversineKm(
+        25.2854,
+        51.5310,
+        25.2912,
+        51.5220,
+      );
       expect(km, closeTo(1.11, 0.08));
 
       final store = TmgStore();
@@ -107,21 +172,59 @@ void main() {
       final order = store.supplierOrders.first;
 
       // Location blocked while PENDING
-      final blockedErr = store.shareSupplierOrderLocation(orderId: order.id, lat: 25.2854, lng: 51.5310);
+      final blockedErr = store.shareSupplierOrderLocation(
+        orderId: order.id,
+        lat: 25.2854,
+        lng: 51.5310,
+      );
       expect(blockedErr, contains('ON_THE_WAY'));
 
       // Skipping status Pending -> Delivered is blocked
-      final skipErr = store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.delivered);
+      final skipErr = store.updateSupplierOrderStatus(
+        orderId: order.id,
+        newStatus: SupplierOrderStatus.delivered,
+      );
       expect(skipErr, contains('Invalid status transition'));
 
       // Allowed once ACCEPTED -> PREPARING -> ON_THE_WAY
-      expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.accepted), isNull);
-      expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.preparing), isNull);
-      expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.onTheWay), isNull);
-      expect(store.shareSupplierOrderLocation(orderId: order.id, lat: 25.2854, lng: 51.5310), isNull);
+      expect(
+        store.updateSupplierOrderStatus(
+          orderId: order.id,
+          newStatus: SupplierOrderStatus.accepted,
+        ),
+        isNull,
+      );
+      expect(
+        store.updateSupplierOrderStatus(
+          orderId: order.id,
+          newStatus: SupplierOrderStatus.preparing,
+        ),
+        isNull,
+      );
+      expect(
+        store.updateSupplierOrderStatus(
+          orderId: order.id,
+          newStatus: SupplierOrderStatus.onTheWay,
+        ),
+        isNull,
+      );
+      expect(
+        store.shareSupplierOrderLocation(
+          orderId: order.id,
+          lat: 25.2854,
+          lng: 51.5310,
+        ),
+        isNull,
+      );
 
       // Automatically clears on CANCELLED / DISPUTED / DELIVERED
-      expect(store.updateSupplierOrderStatus(orderId: order.id, newStatus: SupplierOrderStatus.cancelled), isNull);
+      expect(
+        store.updateSupplierOrderStatus(
+          orderId: order.id,
+          newStatus: SupplierOrderStatus.cancelled,
+        ),
+        isNull,
+      );
       expect(store.supplierOrders.first.lastLat, isNull);
       expect(store.supplierOrders.first.isTrackingAllowed, isFalse);
     });

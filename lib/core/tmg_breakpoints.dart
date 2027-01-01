@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 
 /// M3 window & container size classes (TMG-EP04).
 abstract final class TmgBreakpoints {

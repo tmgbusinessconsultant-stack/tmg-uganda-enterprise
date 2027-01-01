@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,8 +77,12 @@ void main() {
       );
       expect(regErr, isNull);
 
-      final bIdx = store.businesses.indexWhere((b) => b.id == store.activeBusiness.id);
-      store.businesses[bIdx] = store.businesses[bIdx].copyWith(email: 'amina@qatartrade.qa');
+      final bIdx = store.businesses.indexWhere(
+        (b) => b.id == store.activeBusiness.id,
+      );
+      store.businesses[bIdx] = store.businesses[bIdx].copyWith(
+        email: 'amina@qatartrade.qa',
+      );
 
       final rejectedErr = store.recoverBossPin(
         phone: '+97455112233',
@@ -116,7 +121,10 @@ void main() {
       final savedBizId = store.activeBusiness.id;
 
       expect(
-        () => store.hydrateCloudTenantToSession({'id': '', 'bossName': 'Invalid'}),
+        () => store.hydrateCloudTenantToSession({
+          'id': '',
+          'bossName': 'Invalid',
+        }),
         throwsArgumentError,
       );
 
@@ -135,7 +143,10 @@ void main() {
       expect(store.currentUserRole, isNull);
       expect(store.activeWorkerId, isNull);
       expect(store.businesses.any((b) => b.id == savedBizId), isTrue);
-      expect(store.businesses.any((b) => b.id == 'biz_cloud_verified_01'), isTrue);
+      expect(
+        store.businesses.any((b) => b.id == 'biz_cloud_verified_01'),
+        isTrue,
+      );
     });
 
     test('AUTH-004: bindPartnerFirebaseUid enforces caller authority & prevents cross-partner hijacking', () {
@@ -205,56 +216,56 @@ void main() {
       expect(store.activePartnerSession, isNull);
     });
 
-    testWidgets('Phase 8 & 9: DataManagementScreen shows Account & Security Cloud Account status and activation entry', (tester) async {
-      final store = TmgStore();
-      store.tryRegisterAndLoginBoss(
-        bossName: 'Offline First Owner',
-        phone: '+256771009988',
-        bossPin: '7349',
-        type: BusinessType.retail,
-        planName: 'Business Plan',
-        feeUGX: 60000,
-        branchName: 'Entebbe Branch',
-        openTime: '08:00',
-        closeTime: '21:00',
-        workerName: 'Cashier Four',
-        workerPin: '4921',
-      );
+    testWidgets(
+      'Phase 8 & 9: DataManagementScreen shows Account & Security Cloud Account status and activation entry',
+      (tester) async {
+        final store = TmgStore();
+        store.tryRegisterAndLoginBoss(
+          bossName: 'Offline First Owner',
+          phone: '+256771009988',
+          bossPin: '7349',
+          type: BusinessType.retail,
+          planName: 'Business Plan',
+          feeUGX: 60000,
+          branchName: 'Entebbe Branch',
+          openTime: '08:00',
+          closeTime: '21:00',
+          workerName: 'Cashier Four',
+          workerPin: '4921',
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: DataManagementScreen(store: store),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(home: DataManagementScreen(store: store)),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Account & Security'), findsOneWidget);
-      expect(find.textContaining('Email not connected'), findsOneWidget);
-      expect(find.text('Activate Cloud Account'), findsOneWidget);
-    });
+        expect(find.textContaining('Account & Security'), findsOneWidget);
+        expect(find.textContaining('Email not connected'), findsOneWidget);
+        expect(find.text('Activate Cloud Account'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Phase 13: PartnerOnboardingSheet supports global countries beyond 4 presets', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PartnerOnboardingSheet(
-              onSubmitted: (_) {},
-            ),
+    testWidgets(
+      'Phase 13: PartnerOnboardingSheet supports global countries beyond 4 presets',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: PartnerOnboardingSheet(onSubmitted: (_) {})),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Continue'));
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Continue'));
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Qatar (QAR)'));
-      await tester.pumpAndSettle();
-      expect(find.text('Saudi Arabia (SAR)'), findsWidgets);
-      expect(find.text('Tanzania (TZS)'), findsWidgets);
-    });
-test('Phase 9 & 15: requestEmailChange enforces auth session & Offline AI reports transparent status', () async {
+        await tester.tap(find.text('Qatar (QAR)'));
+        await tester.pumpAndSettle();
+        expect(find.text('Saudi Arabia (SAR)'), findsWidgets);
+        expect(find.text('Tanzania (TZS)'), findsWidgets);
+      },
+    );
+    test('Phase 9 & 15: requestEmailChange enforces auth session & Offline AI reports transparent status', () async {
       final store = TmgStore();
       store.tryRegisterAndLoginBoss(
         bossName: 'Doha Cloud Merchant',
@@ -289,64 +300,84 @@ test('Phase 9 & 15: requestEmailChange enforces auth session & Offline AI report
         TmgLiveAiService.forceOfflineMode = false;
       }
     });
-testWidgets('Phase 11 & 12: Compact Login uses single Account Type selector & consolidated More Sign-In Options', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets(
+      'Phase 11 & 12: Compact Login uses single Account Type selector & consolidated More Sign-In Options',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final store = TmgStore();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Compact default view: single Account Type selector, collapsed More Sign-In Options
-      expect(find.byKey(const Key('login_account_type_dropdown')), findsOneWidget);
-      expect(find.text('Get Help'), findsOneWidget);
-      expect(find.text('Google'), findsOneWidget); // premium login: SSO visible, not hidden in More
-      expect(find.text('Join TMG Partner Network'), findsNothing);
-
-      // Expand More Sign-In Options reveals Partner Network & Cloud Account Recovery (SSO already visible)
-      await tester.ensureVisible(find.text('Get Help'));
-      await tester.tap(find.text('Get Help'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Google'), findsOneWidget);
-      expect(find.text('Microsoft'), findsOneWidget);
-      expect(find.text('Join TMG Partner Network'), findsOneWidget);
-      expect(find.text('Cloud Account & Recovery'), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-
-      // Compact Account Type dropdown switches roles cleanly
-      await tester.ensureVisible(find.byKey(const Key('login_account_type_dropdown')));
-      await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Network Partner').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Partner Phone or ID *'), findsOneWidget);
-    });
-
-    testWidgets('Phase 14: PlatformV2AdminTab renders Account Management & Tenant Oversight Center', (tester) async {
-      final store = TmgStore();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: PlatformV2AdminTab(store: store),
+        final store = TmgStore();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TmgAppLockEntryScreen(
+              store: store,
+              initialMarketConfig: MarketConfig.globalConfig,
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('ACCOUNT MANAGEMENT & TENANT OVERSIGHT CENTER'), findsOneWidget);
-      expect(find.textContaining('Verified Partners:'), findsOneWidget);
-      expect(find.textContaining('Pending Partner KYC:'), findsOneWidget);
-      expect(find.textContaining('Pending Sync Queue:'), findsOneWidget);
-    });
-test('Phase A: Partner PINs use PBKDF2-salted hashes, migrate legacy SHA-256 hashes, and block pending/blacklisted login', () async {
+        // Compact default view: single Account Type selector, collapsed More Sign-In Options
+        expect(
+          find.byKey(const Key('login_account_type_dropdown')),
+          findsOneWidget,
+        );
+        expect(find.text('Get Help'), findsOneWidget);
+        expect(
+          find.text('Google'),
+          findsOneWidget,
+        ); // premium login: SSO visible, not hidden in More
+        expect(find.text('Join TMG Partner Network'), findsNothing);
+
+        // Expand More Sign-In Options reveals Partner Network & Cloud Account Recovery (SSO already visible)
+        await tester.ensureVisible(find.text('Get Help'));
+        await tester.tap(find.text('Get Help'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Google'), findsOneWidget);
+        expect(find.text('Microsoft'), findsOneWidget);
+        expect(find.text('Join TMG Partner Network'), findsOneWidget);
+        expect(find.text('Cloud Account & Recovery'), findsOneWidget);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+
+        // Compact Account Type dropdown switches roles cleanly
+        await tester.ensureVisible(
+          find.byKey(const Key('login_account_type_dropdown')),
+        );
+        await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Network Partner').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Partner Phone or ID *'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Phase 14: PlatformV2AdminTab renders Account Management & Tenant Oversight Center',
+      (tester) async {
+        final store = TmgStore();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PlatformV2AdminTab(store: store),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('ACCOUNT MANAGEMENT & TENANT OVERSIGHT CENTER'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Verified Partners:'), findsOneWidget);
+        expect(find.textContaining('Pending Partner KYC:'), findsOneWidget);
+        expect(find.textContaining('Pending Sync Queue:'), findsOneWidget);
+      },
+    );
+    test('Phase A: Partner PINs use PBKDF2-salted hashes, migrate legacy SHA-256 hashes, and block pending/blacklisted login', () async {
       final store = TmgStore();
       final registered = store.registerPartnerProfile(
         PartnerProfile(
@@ -370,12 +401,17 @@ test('Phase A: Partner PINs use PBKDF2-salted hashes, migrate legacy SHA-256 has
         contains('pending KYC verification'),
       );
       expect(
-        store.checkPartnerApplicationStatus(phoneOrId: '+97455123456', plainPin: '4927'),
+        store.checkPartnerApplicationStatus(
+          phoneOrId: '+97455123456',
+          plainPin: '4927',
+        ),
         PartnerVerificationStatus.pendingVerification,
       );
 
       // Simulate legacy SHA-256 partner hash and verify seamless PBKDF2 migration after verification
-      final legacySha = sha256.convert(utf8.encode('tmg_partner_salt:7384')).toString();
+      final legacySha = sha256
+          .convert(utf8.encode('tmg_partner_salt:7384'))
+          .toString();
       final legacyPartner = PartnerProfile(
         partnerId: 'PRT-LEGACY-01',
         type: PartnerType.serviceProvider,
@@ -387,14 +423,23 @@ test('Phase A: Partner PINs use PBKDF2-salted hashes, migrate legacy SHA-256 has
       );
       store.allPartners.add(legacyPartner);
 
-      expect(store.loginAsPartner(phoneOrId: '+256772998877', plainPin: '7384'), isNull);
-      final migrated = store.allPartners.firstWhere((p) => p.partnerId == 'PRT-LEGACY-01');
+      expect(
+        store.loginAsPartner(phoneOrId: '+256772998877', plainPin: '7384'),
+        isNull,
+      );
+      final migrated = store.allPartners.firstWhere(
+        (p) => p.partnerId == 'PRT-LEGACY-01',
+      );
       expect(migrated.accessPin.startsWith('pbkdf2:'), isTrue);
 
       // Blacklisted partner is immediately blocked from establishing a session
       store.logoutPartner();
-      final bIdx = store.allPartners.indexWhere((p) => p.partnerId == 'PRT-LEGACY-01');
-      store.allPartners[bIdx] = store.allPartners[bIdx].copyWith(isBlacklisted: true);
+      final bIdx = store.allPartners.indexWhere(
+        (p) => p.partnerId == 'PRT-LEGACY-01',
+      );
+      store.allPartners[bIdx] = store.allPartners[bIdx].copyWith(
+        isBlacklisted: true,
+      );
       expect(
         store.loginAsPartner(phoneOrId: '+256772998877', plainPin: '7384'),
         contains('blacklisted'),
@@ -425,7 +470,7 @@ test('Phase A: Partner PINs use PBKDF2-salted hashes, migrate legacy SHA-256 has
       expect(store.activeWorkerId, isNull);
       expect(store.businesses.any((b) => b.id == bizId), isTrue);
     });
-test('Phase C: Cross-device tenant restoration hydrates tenant-scoped inventory & customers while blocking cross-tenant injection', () {
+    test('Phase C: Cross-device tenant restoration hydrates tenant-scoped inventory & customers while blocking cross-tenant injection', () {
       final store = TmgStore();
       final restored = store.hydrateCloudTenantToSession({
         'id': 'biz_doha_cross_01',
@@ -466,7 +511,10 @@ test('Phase C: Cross-device tenant restoration hydrates tenant-scoped inventory 
 
       expect(restored.id, 'biz_doha_cross_01');
       expect(store.allCatalogItems.any((p) => p.id == 'prod_valid_01'), isTrue);
-      expect(store.allCatalogItems.any((p) => p.id == 'prod_forged_other_tenant'), isFalse);
+      expect(
+        store.allCatalogItems.any((p) => p.id == 'prod_forged_other_tenant'),
+        isFalse,
+      );
       expect(store.allCustomers.any((c) => c.id == 'cust_valid_01'), isTrue);
     });
   });

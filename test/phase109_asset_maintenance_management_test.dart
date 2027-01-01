@@ -1,10 +1,12 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/dashboard/widgets/enterprise_asset_lifecycle_card.dart';
 import 'package:tmg_app/services/accounting/enterprise_accounting_engine.dart';
 import 'package:tmg_app/services/assets/enterprise_asset_lifecycle_engine.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p109_');
@@ -26,7 +28,9 @@ void main() {
         purchaseCost: 60000,
         salvageValue: 10000,
         usefulLifeYears: 5,
-        warrantyExpiryUtc: now.add(const Duration(days: 15)), // Expiring within 30d
+        warrantyExpiryUtc: now.add(
+          const Duration(days: 15),
+        ), // Expiring within 30d
         nextMaintenanceUtc: now.subtract(const Duration(days: 2)), // Overdue
         registeredBy: 'Director Tariq',
       );
@@ -53,23 +57,32 @@ void main() {
       expect(asset.serviceHistory.length, 1);
       expect(asset.isMaintenanceDue(now), isFalse);
     });
-    testWidgets('2. EnterpriseAssetLifecycleCard renders asset register & depreciation controls', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseAssetLifecycleCard(
-                businessId: 'biz_phase109_ui',
-                bossName: 'Boss Tariq',
-                currencyCode: 'QAR',
+    testWidgets(
+      '2. EnterpriseAssetLifecycleCard renders asset register & depreciation controls',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseAssetLifecycleCard(
+                  businessId: 'biz_phase109_ui',
+                  bossName: 'Boss Tariq',
+                  currencyCode: 'QAR',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('enterprise_asset_lifecycle_card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('register_sample_asset_btn')), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const Key('enterprise_asset_lifecycle_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('register_sample_asset_btn')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

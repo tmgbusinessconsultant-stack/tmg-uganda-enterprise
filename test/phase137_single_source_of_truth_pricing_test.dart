@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/utils/currency_service.dart';
@@ -26,8 +27,14 @@ void main() {
 
     // TmgStore UGX fees speak directly with TmgPlatformV2Service
     expect(store.freeFeeUGX, 0.0);
-    expect(store.starterFeeUGX, CurrencyService.planFeeForCurrency('starter', 'UGX'));
-    expect(store.growthFeeUGX, CurrencyService.planFeeForCurrency('business', 'UGX'));
+    expect(
+      store.starterFeeUGX,
+      CurrencyService.planFeeForCurrency('starter', 'UGX'),
+    );
+    expect(
+      store.growthFeeUGX,
+      CurrencyService.planFeeForCurrency('business', 'UGX'),
+    );
 
     // Admin edits Business plan price from $19 -> $29 and maxBranches 3 -> 7
     final bizPlan = v2.planById('business');
@@ -35,12 +42,21 @@ void main() {
       bizPlan.copyWith(monthlyUsd: 29, yearlyUsd: 290, maxBranches: 7),
     );
     expect(CurrencyService.planFeeForCurrency('business', 'USD'), 29.0);
-    expect(store.growthFeeUGX, CurrencyService.planFeeForCurrency('business', 'UGX'));
-    expect(v2.planById('business').dynamicFeatureBullets.first, contains('7 Branches'));
+    expect(
+      store.growthFeeUGX,
+      CurrencyService.planFeeForCurrency('business', 'UGX'),
+    );
+    expect(
+      v2.planById('business').dynamicFeatureBullets.first,
+      contains('7 Branches'),
+    );
 
     // Admin updates live QAR exchange rate
     await v2.updateFxRates({'QAR': 3.65});
-    expect(CurrencyService.planFeeForCurrency('business', 'QAR'), (29.0 * 3.65).roundToDouble());
+    expect(
+      CurrencyService.planFeeForCurrency('business', 'QAR'),
+      (29.0 * 3.65).roundToDouble(),
+    );
 
     // Reset restores canonical baseline cleanly
     await v2.resetCanonicalDefaultPlans();

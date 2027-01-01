@@ -327,7 +327,13 @@ void main() {
     },
   );
 
-  for (final size in [const Size(360, 800), const Size(600, 900), const Size(840, 900), const Size(1200, 900), const Size(800, 400)]) {
+  for (final size in [
+    const Size(360, 800),
+    const Size(600, 900),
+    const Size(840, 900),
+    const Size(1200, 900),
+    const Size(800, 400),
+  ]) {
     testWidgets(
       '4. Responsive Cashier layout no overflow at ${size.width.toInt()}x${size.height.toInt()}',
       (tester) async {

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -35,9 +36,14 @@ void main() {
       store.currentUserRole = 'BOSS';
       final bossReply = await TmgLiveAiService.askCoPilot(
         store: store,
-        question: 'Give me the sector guide and how to use features for my business',
+        question:
+            'Give me the sector guide and how to use features for my business',
       );
-      expect(bossReply.text.trim().length, greaterThan(40), reason: 'Empty BOSS reply for $sector');
+      expect(
+        bossReply.text.trim().length,
+        greaterThan(40),
+        reason: 'Empty BOSS reply for $sector',
+      );
       expect(bossReply.text.contains('\u2022'), isFalse);
 
       store.currentUserRole = 'WORKER';
@@ -45,7 +51,11 @@ void main() {
         store: store,
         question: 'Give me the worker sector guide for POS',
       );
-      expect(workerReply.text.trim().length, greaterThan(40), reason: 'Empty WORKER reply for $sector');
+      expect(
+        workerReply.text.trim().length,
+        greaterThan(40),
+        reason: 'Empty WORKER reply for $sector',
+      );
     }
 
     // Verify SUPPLIER never receives Owner financial figures

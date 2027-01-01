@@ -34,8 +34,20 @@ void main() {
       monthlyFeeUGX: 499.0,
       amountPaidUGX: 499.0,
       branches: [
-        BranchModel(id: 'b_lusail', name: 'Lusail', openTime: '07:00', closeTime: '23:00', workers: []),
-        BranchModel(id: 'b_doha', name: 'Doha', openTime: '07:00', closeTime: '23:00', workers: []),
+        BranchModel(
+          id: 'b_lusail',
+          name: 'Lusail',
+          openTime: '07:00',
+          closeTime: '23:00',
+          workers: [],
+        ),
+        BranchModel(
+          id: 'b_doha',
+          name: 'Doha',
+          openTime: '07:00',
+          closeTime: '23:00',
+          workers: [],
+        ),
       ],
     );
 
@@ -121,38 +133,67 @@ void main() {
   });
 
   test('routes root-cause, forecast What-If, branch, product, tax, and executive summary intents', () {
-    final rcAns = AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: 'Why did our margin drop?');
+    final rcAns = AskBusinessCopilot.ask(
+      tenant: tenant,
+      graph: graph,
+      question: 'Why did our margin drop?',
+    );
     expect(rcAns.intent, CopilotIntent.rootCauseDiagnostics);
     expect(rcAns.citations, isNotEmpty);
 
-    final fcAns = AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: 'What if we raise prices by 5%? Show forecast');
+    final fcAns = AskBusinessCopilot.ask(
+      tenant: tenant,
+      graph: graph,
+      question: 'What if we raise prices by 5%? Show forecast',
+    );
     expect(fcAns.intent, CopilotIntent.forecastAndWhatIf);
     expect(fcAns.headline, contains('+5.0%'));
 
-    final cutAns = AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: 'Simulate if we cut expenses by 10%');
+    final cutAns = AskBusinessCopilot.ask(
+      tenant: tenant,
+      graph: graph,
+      question: 'Simulate if we cut expenses by 10%',
+    );
     expect(cutAns.intent, CopilotIntent.forecastAndWhatIf);
     expect(cutAns.headline, contains('-10.0% opex'));
 
-    final brAns = AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: 'Compare branch revenue performance');
+    final brAns = AskBusinessCopilot.ask(
+      tenant: tenant,
+      graph: graph,
+      question: 'Compare branch revenue performance',
+    );
     expect(brAns.intent, CopilotIntent.branchComparison);
     expect(brAns.headline, contains('Lusail'));
 
-    final prodAns = AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: 'Which product generates the most revenue?');
+    final prodAns = AskBusinessCopilot.ask(
+      tenant: tenant,
+      graph: graph,
+      question: 'Which product generates the most revenue?',
+    );
     expect(prodAns.intent, CopilotIntent.productPerformance);
     expect(prodAns.headline, contains('Spanish Latte'));
 
-    final taxAns = AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: 'What is our VAT and tax exposure?');
+    final taxAns = AskBusinessCopilot.ask(
+      tenant: tenant,
+      graph: graph,
+      question: 'What is our VAT and tax exposure?',
+    );
     expect(taxAns.intent, CopilotIntent.taxAndCompliance);
     expect(taxAns.headline, contains('QA'));
 
-    final sumAns = AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: 'Give me a general overview');
+    final sumAns = AskBusinessCopilot.ask(
+      tenant: tenant,
+      graph: graph,
+      question: 'Give me a general overview',
+    );
     expect(sumAns.intent, CopilotIntent.executiveSummary);
     expect(sumAns.citations, hasLength(3));
   });
 
   test('rejects empty questions and blocks Starter Plan tenants', () {
     expect(
-      () => AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: '   '),
+      () =>
+          AskBusinessCopilot.ask(tenant: tenant, graph: graph, question: '   '),
       throwsArgumentError,
     );
 
@@ -164,7 +205,11 @@ void main() {
       featureFlags: IntelligenceFeatureFlags.forPlan('Starter Plan'),
     );
     expect(
-      () => AskBusinessCopilot.ask(tenant: starterTenant, graph: graph, question: 'Why did margin drop?'),
+      () => AskBusinessCopilot.ask(
+        tenant: starterTenant,
+        graph: graph,
+        question: 'Why did margin drop?',
+      ),
       throwsUnsupportedError,
     );
   });

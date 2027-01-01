@@ -419,7 +419,43 @@ app.get("/api/pesapal/status/:trackingId", async (req, res) => {
   }
 });
 
-app.post("/webhooks/pesapal", (_req, res) => res.status(200).json({ status: 200 }));
+app.post("/webhooks/pesapal", async (req, res) => {
+  try {
+    const payload = req.body || {};
+    const trackingId = String(payload.OrderTrackingId || payload.orderTrackingId || "").trim();
+    const merchantRef = String(payload.OrderMerchantReference || payload.merchantReference || "").trim();
+    if (!trackingId) {
+      return res.status(400).json({ error: "Missing OrderTrackingId" });
+    }
+    const token = await getPesapalToken();
+    const base = process.env.PESAPAL_MODE === "live"
+      ? "https://pesapal.com"
+      : "https://pesapal.com";
+    const statusRes = await fetch(
+      `${base}/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }
+    );
+    const statusData = await statusRes.json();
+    if (Number(statusData.status_code) === 1) {
+      const result = await activateVerifiedSubscription({
+        eventId: `pesapal_${trackingId}`,
+        provider: "pesapal",
+        reference: merchantRef || trackingId,
+        uid: String(payload.uid || "").trim(),
+        businessId: String(payload.businessId || "").trim(),
+        planId: String(payload.planId || "business").trim(),
+        billingCycle: String(payload.billingCycle || "monthly").trim(),
+        amount: Number(statusData.amount || 0),
+        currency: String(statusData.currency || "UGX").trim(),
+        rawPayload: { trackingId, merchantRef, paymentStatus: statusData.payment_status_description },
+      });
+      return res.status(200).json({ status: 200, received: true, ...result });
+    }
+    return res.status(200).json({ status: 200, received: true, ignored: statusData.payment_status_description || "PENDING" });
+  } catch (err) {
+    return res.status(500).json({ error: String(err && err.message ? err.message : err) });
+  }
+});
 app.post("/webhooks/paypal", async (req, res) => {
    try {
     const rawBody = req.rawBody ? req.rawBody.toString("utf8") : JSON.stringify(req.body || {});
@@ -2365,7 +2401,7 @@ function createEstablishActorSessionHandler(authClient = admin.auth(), firestore
 
       let decoded;
       try {
-        decoded = await authClient.verifyIdToken(idToken);
+        decoded = await authClient.verifyIdToken(idToken, true);
       } catch (_) {
         return res.status(401).json({ error: "Invalid or expired Firebase ID token" });
       }
@@ -2555,6 +2591,13 @@ const { registerMarketplaceOrderRoutes } = require("./marketplace_orders");
 registerMarketplaceOrderRoutes({
   app, authClient: admin.auth(), firestoreDb: db,
   FieldValue: admin.firestore.FieldValue,
+});
+
+const { registerEnterpriseAccountRoutes } = require("./enterprise_account_routes");
+registerEnterpriseAccountRoutes({
+  app,
+  authClient: admin.auth(),
+  firestoreDb: db,
 });
 
 const PORT = process.env.PORT || 3000;

@@ -1,4 +1,4 @@
-﻿import '../../features/ai_center/domain/document_permissions.dart';
+import '../../features/ai_center/domain/document_permissions.dart';
 import '../constants/bos_architecture.dart';
 import '../constants/business_types.dart';
 import 'tmg_capability_registry.dart';
@@ -55,8 +55,9 @@ abstract final class CapabilityAvailabilityResolver {
         ? capability.id.replaceFirst('operations.industry.', '')
         : null;
     if (sectorPrefix != null) {
-      final normalizedModule =
-          sectorPrefix == 'services' ? 'service' : sectorPrefix;
+      final normalizedModule = sectorPrefix == 'services'
+          ? 'service'
+          : sectorPrefix;
       if (!BosGovernanceGuard.isModuleAllowed(
         industry,
         normalizedModule,
@@ -106,8 +107,9 @@ abstract final class CapabilityAvailabilityResolver {
     const privilegedRoles = {'ADMIN', 'BOSS', 'OWNER', 'MANAGER'};
     if (capability.requiredPermissions.isNotEmpty &&
         !privilegedRoles.contains(normalizedRole)) {
-      final isReadOnly =
-          capability.requiredPermissions.every((p) => p.endsWith('.read'));
+      final isReadOnly = capability.requiredPermissions.every(
+        (p) => p.endsWith('.read'),
+      );
       if (!isReadOnly) {
         return CapabilityAvailability(
           available: false,
@@ -119,11 +121,14 @@ abstract final class CapabilityAvailabilityResolver {
     }
 
     // 6. Connectivity check
-    if (!isOnline && capability.requiresOnline && !capability.supportsOfflineQueue) {
+    if (!isOnline &&
+        capability.requiresOnline &&
+        !capability.supportsOfflineQueue) {
       return CapabilityAvailability(
         available: false,
         reason: CapabilityAvailabilityReason.unavailableOffline,
-        explanation: '${capability.name} requires an active internet connection.',
+        explanation:
+            '${capability.name} requires an active internet connection.',
       );
     }
 
@@ -151,7 +156,8 @@ abstract final class CapabilityAvailabilityResolver {
         return CapabilityAvailability(
           available: false,
           reason: CapabilityAvailabilityReason.dependencyUnavailable,
-          explanation: 'Dependency ${dep.name} unavailable: ${depResult.explanation}',
+          explanation:
+              'Dependency ${dep.name} unavailable: ${depResult.explanation}',
         );
       }
     }

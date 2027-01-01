@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/services/exports/ai_document_docx_service.dart';
 import 'package:tmg_app/services/exports/docx_validator.dart';
@@ -50,7 +51,8 @@ Revenue increasing across Doha & Kampala.
     });
 
     test('2. Strips HTML Tags & Entities Before Building DOCX XML', () {
-      const dirtyHtml = '<ul class="___14cu5j8"><li>Clause 1 &amp; Terms&nbsp;Here</li></ul>';
+      const dirtyHtml =
+          '<ul class="___14cu5j8"><li>Clause 1 &amp; Terms&nbsp;Here</li></ul>';
       final bytes = AiDocumentDocxService.buildDocxBytes(
         title: 'Contract & NDA',
         content: dirtyHtml,
@@ -65,15 +67,14 @@ Revenue increasing across Doha & Kampala.
       expect(xml, isNot(contains('&nbsp;')));
     });
 
-    test('3. Validator Rejects Corrupt / Truncated Bytes With ZIP_PARSE_FAILED', () {
-      final corrupt = Uint8List(4);
-      final res = DocxValidator.validate(corrupt);
-      expect(res.valid, isFalse);
-      expect(res.errors, contains('ZIP_PARSE_FAILED'));
-    });
+    test(
+      '3. Validator Rejects Corrupt / Truncated Bytes With ZIP_PARSE_FAILED',
+      () {
+        final corrupt = Uint8List(4);
+        final res = DocxValidator.validate(corrupt);
+        expect(res.valid, isFalse);
+        expect(res.errors, contains('ZIP_PARSE_FAILED'));
+      },
+    );
   });
 }
-
-
-
-

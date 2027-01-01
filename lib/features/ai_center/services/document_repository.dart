@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -11,11 +11,7 @@ import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
 import 'document_audit_service.dart';
 
-enum PersistenceOutcome {
-  committed,
-  queuedOffline,
-  failed,
-}
+enum PersistenceOutcome { committed, queuedOffline, failed }
 
 class DocumentRepository extends ChangeNotifier {
   static final DocumentRepository instance = DocumentRepository._();
@@ -537,7 +533,9 @@ class DocumentRepository extends ChangeNotifier {
     required String changeSummary,
     bool majorBump = false,
   }) {
-    if (!user.hasVerifiedIdentity) { return 'Authorization denied: Unverified actor identity.'; }
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.editDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot edit documents.';
     }
@@ -597,7 +595,9 @@ class DocumentRepository extends ChangeNotifier {
     required String documentId,
     required DocumentVersion versionToRestore,
   }) {
-    if (!user.hasVerifiedIdentity) { return 'Authorization denied: Unverified actor identity.'; }
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.editDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot restore versions.';
     }
@@ -639,7 +639,9 @@ class DocumentRepository extends ChangeNotifier {
     required TmgUserContext user,
     required String documentId,
   }) {
-    if (!user.hasVerifiedIdentity) { return 'Authorization denied: Unverified actor identity.'; }
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot delete documents.';
     }
@@ -661,7 +663,9 @@ class DocumentRepository extends ChangeNotifier {
     required TmgUserContext user,
     required String documentId,
   }) {
-    if (!user.hasVerifiedIdentity) { return 'Authorization denied: Unverified actor identity.'; }
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot restore deleted documents.';
     }
@@ -725,4 +729,3 @@ class DocumentRepository extends ChangeNotifier {
     return null;
   }
 }
-

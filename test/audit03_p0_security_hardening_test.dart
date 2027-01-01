@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
@@ -36,7 +37,10 @@ void main() {
         businessId: 'biz_target',
       );
       expect(forgedBoss.hasVerifiedIdentity, isFalse);
-      expect(forgedBoss.hasPermission(DocumentPermission.approveDocuments), isFalse);
+      expect(
+        forgedBoss.hasPermission(DocumentPermission.approveDocuments),
+        isFalse,
+      );
 
       final tpl = EnterpriseDocumentCenterService.complianceTemplates.first;
       await expectLater(
@@ -48,28 +52,37 @@ void main() {
       );
     });
 
-    test('2. Constructor-injected permissions cannot escalate a WORKER role', () {
-      final workerWithEscalatedCtor = TmgUserContext.verified(
-        userId: 'usr_w1',
-        userName: 'Cashier',
-        roleCode: 'WORKER',
-        businessId: 'biz_1',
-      );
-      final rawEscalated = TmgUserContext(
-        userId: 'usr_w1',
-        userName: 'Cashier',
-        roleCode: 'WORKER',
-        businessId: 'biz_1',
-        authorizationLease: workerWithEscalatedCtor.authorizationLease,
-        permissions: {
-          DocumentPermission.approveDocuments,
-          DocumentPermission.deleteDocuments,
-        },
-      );
-      expect(rawEscalated.hasVerifiedIdentity, isTrue);
-      expect(rawEscalated.hasPermission(DocumentPermission.approveDocuments), isFalse);
-      expect(rawEscalated.hasPermission(DocumentPermission.deleteDocuments), isFalse);
-    });
+    test(
+      '2. Constructor-injected permissions cannot escalate a WORKER role',
+      () {
+        final workerWithEscalatedCtor = TmgUserContext.verified(
+          userId: 'usr_w1',
+          userName: 'Cashier',
+          roleCode: 'WORKER',
+          businessId: 'biz_1',
+        );
+        final rawEscalated = TmgUserContext(
+          userId: 'usr_w1',
+          userName: 'Cashier',
+          roleCode: 'WORKER',
+          businessId: 'biz_1',
+          authorizationLease: workerWithEscalatedCtor.authorizationLease,
+          permissions: {
+            DocumentPermission.approveDocuments,
+            DocumentPermission.deleteDocuments,
+          },
+        );
+        expect(rawEscalated.hasVerifiedIdentity, isTrue);
+        expect(
+          rawEscalated.hasPermission(DocumentPermission.approveDocuments),
+          isFalse,
+        );
+        expect(
+          rawEscalated.hasPermission(DocumentPermission.deleteDocuments),
+          isFalse,
+        );
+      },
+    );
 
     test('3. Expired TmgAuthorizationLease is rejected', () {
       final expiredActor = TmgUserContext.verified(
@@ -82,28 +95,31 @@ void main() {
       expect(expiredActor.hasVerifiedIdentity, isFalse);
     });
 
-    test('4. EnterpriseTaskApprovalEngine denies missing actor (actor == null)', () async {
-      await expectLater(
-        () => EnterpriseTaskApprovalEngine.assignTask(
-          businessId: 'biz_missing_actor',
-          title: 'Unauthorized Task',
-          assigneeName: 'Worker',
-          dueAtUtc: DateTime.now().toUtc().add(const Duration(hours: 2)),
-          assignedBy: 'Forged Name',
-          actor: null,
-        ),
-        throwsStateError,
-      );
+    test(
+      '4. EnterpriseTaskApprovalEngine denies missing actor (actor == null)',
+      () async {
+        await expectLater(
+          () => EnterpriseTaskApprovalEngine.assignTask(
+            businessId: 'biz_missing_actor',
+            title: 'Unauthorized Task',
+            assigneeName: 'Worker',
+            dueAtUtc: DateTime.now().toUtc().add(const Duration(hours: 2)),
+            assignedBy: 'Forged Name',
+            actor: null,
+          ),
+          throwsStateError,
+        );
 
-      final approved = await EnterpriseTaskApprovalEngine.decideApproval(
-        businessId: 'biz_missing_actor',
-        requestId: 'APR-NONE',
-        approve: true,
-        decidedBy: 'Forged Boss',
-        actor: null,
-      );
-      expect(approved, isFalse);
-    });
+        final approved = await EnterpriseTaskApprovalEngine.decideApproval(
+          businessId: 'biz_missing_actor',
+          requestId: 'APR-NONE',
+          approve: true,
+          decidedBy: 'Forged Boss',
+          actor: null,
+        );
+        expect(approved, isFalse);
+      },
+    );
 
     test('5. ApprovalWorkflowEngine enforces tenant isolation, prevents duplicates & defaults currency to USD', () {
       final deserialized = GovernanceApprovalRequest.fromMap({
@@ -153,24 +169,23 @@ void main() {
 
       DocumentRepository.simulatePersistenceFailureForTest = true;
 
-      final approveSignErr = await EnterpriseDocumentCenterService.approveAndSign(
-        user: boss,
-        documentId: doc.id,
-      );
+      final approveSignErr =
+          await EnterpriseDocumentCenterService.approveAndSign(
+            user: boss,
+            documentId: doc.id,
+          );
       expect(approveSignErr, isNotNull);
       expect(approveSignErr, contains('Persistence failure'));
       expect(doc.documentStatus, DocumentWorkflowStatus.inReview);
-      expect(DocumentGovernanceService.instance.recordFor(doc.id).signatures, isEmpty);
-
-      final directApprovalErr = await DocumentApprovalService.instance.decideApprovalAsync(
-        user: boss,
-        documentId: doc.id,
-        approve: true,
+      expect(
+        DocumentGovernanceService.instance.recordFor(doc.id).signatures,
+        isEmpty,
       );
+
+      final directApprovalErr = await DocumentApprovalService.instance
+          .decideApprovalAsync(user: boss, documentId: doc.id, approve: true);
       expect(directApprovalErr, isNotNull);
       expect(doc.documentStatus, DocumentWorkflowStatus.inReview);
     });
   });
 }
-
-

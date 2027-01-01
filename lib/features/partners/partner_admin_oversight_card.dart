@@ -359,53 +359,85 @@ class PartnerAdminOversightCard extends StatelessWidget {
                             if (w.status == PartnerWithdrawalStatus.pending)
                               Expanded(
                                 child: OutlinedButton(
-                                  onPressed: () =>
-                                      store.approvePartnerWithdrawal(
-                                        requestId: w.requestId,
-                                      ),
+                                  onPressed: () {
+                                    final approver = store
+                                        .activeBusiness
+                                        .bossName
+                                        .trim();
+                                    final err = store.approvePartnerWithdrawal(
+                                      requestId: w.requestId,
+                                      approvedBy: approver.isEmpty
+                                          ? 'Executive Approver'
+                                          : approver,
+                                      approverUserId:
+                                          'usr_${store.activeBusiness.id}_approver',
+                                    );
+                                    if (err != null && context.mounted) {
+                                      TmgMessenger.info(context, err);
+                                    }
+                                  },
                                   child: const Text('Approve'),
                                 ),
                               ),
-                            if (w.status == PartnerWithdrawalStatus.pending)
-                              const SizedBox(width: 8),
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: TmgColors.statusGreen,
-                                  foregroundColor: TmgColors.onBrand,
+                            if (w.status == PartnerWithdrawalStatus.approved)
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TmgColors.statusGreen,
+                                    foregroundColor: TmgColors.onBrand,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.bolt_rounded,
+                                    size: 16,
+                                  ),
+                                  onPressed: () async {
+                                    final approver = store
+                                        .activeBusiness
+                                        .bossName
+                                        .trim();
+                                    final rail =
+                                        PartnerPaymentGatewayService.resolveRail(
+                                          payoutMethod: w.payoutMethod,
+                                          currencyCode: w.currencyCode,
+                                        );
+                                    final err = await store
+                                        .executeAutomatedPartnerPayout(
+                                          requestId: w.requestId,
+                                          overrideRail: rail,
+                                          processedBy: approver.isEmpty
+                                              ? 'Executive Approver'
+                                              : approver,
+                                        );
+                                    if (!context.mounted) return;
+                                    TmgMessenger.info(
+                                      context,
+                                      err == null
+                                          ? 'Disbursed ${w.currencyCode} ${w.amount.toStringAsFixed(2)} via ${rail.code}'
+                                          : 'Gateway error: $err',
+                                    );
+                                  },
+                                  label: const Text('Auto-Disburse'),
                                 ),
-                                icon: const Icon(Icons.bolt_rounded, size: 16),
-                                onPressed: () async {
-                                  final rail =
-                                      PartnerPaymentGatewayService.resolveRail(
-                                        payoutMethod: w.payoutMethod,
-                                        currencyCode: w.currencyCode,
-                                      );
-                                  final err = await store
-                                      .executeAutomatedPartnerPayout(
-                                        requestId: w.requestId,
-                                        overrideRail: rail,
-                                      );
-                                  if (!context.mounted) return;
-                                  TmgMessenger.info(
-                                    context,
-                                    err == null
-                                        ? 'Disbursed ${w.currencyCode} ${w.amount.toStringAsFixed(2)} via ${rail.code}'
-                                        : 'Gateway error: $err',
-                                  );
-                                },
-                                label: const Text('Auto-Disburse'),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            OutlinedButton(
-                              onPressed: () => store.markPartnerWithdrawalPaid(
-                                requestId: w.requestId,
-                                referenceCode:
-                                    'PAY-${DateTime.now().millisecondsSinceEpoch}',
+                            if (w.status ==
+                                PartnerWithdrawalStatus.approved) ...[
+                              const SizedBox(width: 6),
+                              OutlinedButton(
+                                onPressed: () => store.markPartnerWithdrawalPaid(
+                                  requestId: w.requestId,
+                                  referenceCode:
+                                      'BANK-SETTLE-${DateTime.now().millisecondsSinceEpoch}',
+                                  paidBy:
+                                      store.activeBusiness.bossName
+                                          .trim()
+                                          .isEmpty
+                                      ? 'Executive Approver'
+                                      : store.activeBusiness.bossName.trim(),
+                                  providerSettlementConfirmed: true,
+                                ),
+                                child: const Text('Manual Paid'),
                               ),
-                              child: const Text('Manual Paid'),
-                            ),
+                            ],
                             const SizedBox(width: 8),
                             OutlinedButton(
                               style: OutlinedButton.styleFrom(

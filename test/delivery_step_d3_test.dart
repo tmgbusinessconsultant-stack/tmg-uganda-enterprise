@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/supplier_order.dart';
@@ -14,7 +15,11 @@ void main() {
   test('Step D3: Investor Delivery KPIs compute On-Time Rate, In-Transit & SLA Delayed counts accurately', () {
     final store = TmgStore();
     store.allSupplierOrders.clear();
-    store.addSupplier(name: 'Gulf Cold Chain', phone: '+97470454451', initialPin: '739164');
+    store.addSupplier(
+      name: 'Gulf Cold Chain',
+      phone: '+97470454451',
+      initialPin: '739164',
+    );
     final sup = store.suppliers.last;
     final br = store.activeBusiness.branches.first;
     final baseTime = DateTime.now();
@@ -23,21 +28,37 @@ void main() {
     store.createSupplierOrder(
       supplierId: sup.id,
       branchId: br.id,
-      items: const [OrderItem(name: 'Fresh Milk 1L', qty: 50, expectedPrice: 4)],
+      items: const [
+        OrderItem(name: 'Fresh Milk 1L', qty: 50, expectedPrice: 4),
+      ],
       neededBy: baseTime.add(const Duration(hours: 4)),
     );
     final o1 = store.allSupplierOrders.last;
     store.loginAsSupplier(phoneOrCode: sup.supplierCode, plainPin: '739164');
-    store.updateSupplierOrderStatus(orderId: o1.id, newStatus: SupplierOrderStatus.accepted);
-    store.updateSupplierOrderStatus(orderId: o1.id, newStatus: SupplierOrderStatus.preparing);
-    store.updateSupplierOrderStatus(orderId: o1.id, newStatus: SupplierOrderStatus.onTheWay);
-    store.verifyAndCompleteDeliveryWithOtp(orderId: o1.id, enteredOtp: o1.handoverOtp);
+    store.updateSupplierOrderStatus(
+      orderId: o1.id,
+      newStatus: SupplierOrderStatus.accepted,
+    );
+    store.updateSupplierOrderStatus(
+      orderId: o1.id,
+      newStatus: SupplierOrderStatus.preparing,
+    );
+    store.updateSupplierOrderStatus(
+      orderId: o1.id,
+      newStatus: SupplierOrderStatus.onTheWay,
+    );
+    store.verifyAndCompleteDeliveryWithOtp(
+      orderId: o1.id,
+      enteredOtp: o1.handoverOtp,
+    );
 
     // Order 2: Pending past 30-minute SLA window -> flagged as SLA Delayed
     store.createSupplierOrder(
       supplierId: sup.id,
       branchId: br.id,
-      items: const [OrderItem(name: 'Bottled Water 500ml', qty: 100, expectedPrice: 1)],
+      items: const [
+        OrderItem(name: 'Bottled Water 500ml', qty: 100, expectedPrice: 1),
+      ],
       neededBy: baseTime.add(const Duration(hours: 2)),
     );
     final o2 = store.allSupplierOrders.last;

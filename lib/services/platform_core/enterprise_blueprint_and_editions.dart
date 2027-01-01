@@ -444,13 +444,12 @@ class IndustryBlueprintRegistry {
     final existingTitles = EnterpriseDocumentCenterService.documentsForBusiness(
       cleanBiz,
     ).map((d) => d.title).toSet();
-    final user = TmgUserContext(
-      userId: '${cleanBiz}_BOSS',
+    final user = TmgUserContext.verified(
+      userId: 'sys_${cleanBiz}_blueprint_pack',
       userName: bossName,
-      roleCode: 'BOSS',
+      roleCode: 'SUPERVISOR',
       businessId: cleanBiz,
       branchId: 'MAIN',
-      permissions: Set<DocumentPermission>.from(DocumentPermission.values),
     );
     int createdDocs = 0;
     for (final docTitle in bp.requiredDocuments) {

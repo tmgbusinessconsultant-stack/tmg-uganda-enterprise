@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -35,7 +36,11 @@ void main() {
     ApprovalWorkflowEngine.clearForTest();
   });
 
-  TmgUserContext actorCtx({required String bizId, required String role, required String name}) {
+  TmgUserContext actorCtx({
+    required String bizId,
+    required String role,
+    required String name,
+  }) {
     return TmgUserContext.verified(
       userId: '${bizId}_${role}_${name.toLowerCase().replaceAll(' ', '_')}',
       userName: name,
@@ -49,7 +54,11 @@ void main() {
       const bizA = 'biz_sec_doc_a';
       const bizB = 'biz_sec_doc_b';
       final bossA = actorCtx(bizId: bizA, role: 'BOSS', name: 'Boss A');
-      final workerA = actorCtx(bizId: bizA, role: 'WORKER', name: 'Cashier Bob');
+      final workerA = actorCtx(
+        bizId: bizA,
+        role: 'WORKER',
+        name: 'Cashier Bob',
+      );
       final bossB = actorCtx(bizId: bizB, role: 'BOSS', name: 'Boss B');
       final tpl = EnterpriseDocumentCenterService.complianceTemplates.first;
 
@@ -91,10 +100,11 @@ void main() {
       expect(workerErr, isNotNull);
       expect(doc.documentStatus, DocumentWorkflowStatus.inReview);
 
-      final crossTenantErr = await EnterpriseDocumentCenterService.approveAndSign(
-        user: bossB,
-        documentId: doc.id,
-      );
+      final crossTenantErr =
+          await EnterpriseDocumentCenterService.approveAndSign(
+            user: bossB,
+            documentId: doc.id,
+          );
       expect(crossTenantErr, isNotNull);
       expect(doc.documentStatus, DocumentWorkflowStatus.inReview);
     });
@@ -280,14 +290,8 @@ void main() {
           find.byKey(ValueKey('approve_sign_doc_btn_${doc!.id}')),
           findsNothing,
         );
-        expect(
-          find.byKey(ValueKey('revise_doc_btn_${doc.id}')),
-          findsNothing,
-        );
+        expect(find.byKey(ValueKey('revise_doc_btn_${doc.id}')), findsNothing);
       },
     );
   });
 }
-
-
-

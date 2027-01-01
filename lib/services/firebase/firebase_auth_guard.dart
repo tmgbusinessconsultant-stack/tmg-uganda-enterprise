@@ -1,4 +1,4 @@
-﻿import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
@@ -144,7 +144,10 @@ class FirebaseAuthGuard {
       final role = (claims['role'] ?? '').toString().trim().toUpperCase();
       final branchId = (claims['branchId'] ?? '').toString().trim();
       final deviceId = (claims['deviceId'] ?? '').toString().trim();
-      if (bizId.isEmpty || role.isEmpty || branchId.isEmpty || deviceId.isEmpty) {
+      if (bizId.isEmpty ||
+          role.isEmpty ||
+          branchId.isEmpty ||
+          deviceId.isEmpty) {
         return null;
       }
       if (expectedBusinessId != null &&
@@ -152,6 +155,24 @@ class FirebaseAuthGuard {
           bizId != expectedBusinessId.trim()) {
         return null;
       }
+
+      // Permissions originate from the authenticated Firebase actor session.
+      // Missing or malformed permissions never grant default authority.
+      final rawPermissions = claims['permissions'];
+      if (rawPermissions != null && rawPermissions is! List) {
+        return null;
+      }
+
+      final permissions = <String>{};
+      if (rawPermissions is List) {
+        for (final permission in rawPermissions) {
+          if (permission is! String || permission.trim().isEmpty) {
+            return null;
+          }
+          permissions.add(permission.trim());
+        }
+      }
+
       return <String, dynamic>{
         'uid': user.uid,
         'email': user.email,
@@ -159,6 +180,7 @@ class FirebaseAuthGuard {
         'role': role,
         'branchId': branchId,
         'deviceId': deviceId,
+        'permissions': permissions.toList(growable: false),
       };
     } catch (_) {
       return null;

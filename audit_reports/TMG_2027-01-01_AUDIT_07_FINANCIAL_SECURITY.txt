@@ -1,0 +1,354 @@
+﻿TMG ENTERPRISE
+MASTER ARCHITECTURE AUDIT 07
+FINANCIAL AUTHORIZATION AND TENANT ISOLATION
+Audit Record Date: 2027-01-01
+Mode: READ ONLY
+
+GIT BASELINE
+Branch: feat/enterprise-modernization
+Commit: 23343d8
+
+========================================
+01 ACTOR AUTHENTICATION
+========================================
+TOTAL MATCHES: 361
+lib\core\capabilities\capability_actor_trust_policy.dart:10 | /// These flags must come from trusted authentication/session services.
+lib\core\capabilities\capability_actor_trust_policy.dart:11 | /// Caller-supplied booleans are not independent proof of identity.
+lib\core\capabilities\capability_actor_trust_policy.dart:13 | final bool localSessionAuthenticated;
+lib\core\capabilities\capability_actor_trust_policy.dart:14 | final bool sessionExpired;
+lib\core\capabilities\capability_actor_trust_policy.dart:15 | final bool sessionRevoked;
+lib\core\capabilities\capability_actor_trust_policy.dart:27 | this.localSessionAuthenticated = false,
+lib\core\capabilities\capability_actor_trust_policy.dart:28 | this.sessionExpired = false,
+lib\core\capabilities\capability_actor_trust_policy.dart:29 | this.sessionRevoked = false,
+lib\core\capabilities\capability_actor_trust_policy.dart:58 | /// This policy is deliberately separate from TmgUserContext.hasVerifiedIdentity
+lib\core\capabilities\capability_actor_trust_policy.dart:77 | if (evidence.sessionExpired || evidence.sessionRevoked) {
+lib\core\capabilities\capability_actor_trust_policy.dart:125 | if (evidence.localSessionAuthenticated && actor.hasVerifiedIdentity) {
+lib\core\capabilities\capability_actor_trust_policy.dart:129 | 'Authenticated local session with restricted offline trust.',
+lib\core\capabilities\capability_rbac_adapter.dart:68 | if (!actor.hasVerifiedIdentity) {
+lib\core\capabilities\capability_rbac_adapter.dart:71 | explanation: 'Verified actor identity required.',
+lib\features\ai_center\domain\document_permissions.dart:22 | /// verified local session entry points (PIN/Biometric/Store session).
+lib\features\ai_center\domain\document_permissions.dart:130 | final String? authenticatedUid;
+lib\features\ai_center\domain\document_permissions.dart:142 | this.authenticatedUid,
+lib\features\ai_center\domain\document_permissions.dart:152 | hasVerifiedIdentity && _permissions.contains(permission);
+lib\features\ai_center\domain\document_permissions.dart:154 | bool get isPlatformWide => hasVerifiedIdentity && roleCode == 'ADMIN';
+lib\features\ai_center\domain\document_permissions.dart:157 | /// 1. A live non-anonymous Firebase Auth UID matching [authenticatedUid], OR
+lib\features\ai_center\domain\document_permissions.dart:160 | bool get hasVerifiedIdentity {
+lib\features\ai_center\domain\document_permissions.dart:168 | final claimedUid = (authenticatedUid ?? '').trim();
+lib\features\ai_center\domain\document_permissions.dart:223 | String? authenticatedUid,
+lib\features\ai_center\domain\document_permissions.dart:246 | authenticatedUid: authenticatedUid,
+lib\features\ai_center\domain\document_permissions.dart:268 | /// Resolves an authoritative actor from the active [TmgStore] session and
+lib\features\ai_center\domain\document_permissions.dart:275 | userName: 'Unauthenticated Session',
+lib\features\ai_center\domain\document_permissions.dart:283 | userName: 'Suspended Session',
+lib\features\ai_center\domain\document_permissions.dart:313 | authenticatedUid: verifiedUid.isEmpty ? null : verifiedUid,
+lib\features\ai_center\domain\document_permissions.dart:330 | userName: 'Unverified Firebase Session',
+lib\features\ai_center\domain\document_permissions.dart:351 | authenticatedUid: uid,
+lib\features\ai_center\services\document_governance_service.dart:173 | if (!user.hasVerifiedIdentity) {
+lib\features\ai_center\services\document_governance_service.dart:174 | return 'Signature denied: Unverified signer identity.';
+lib\features\dashboard\widgets\enterprise_security_mfa_card.dart:88 | 'Session Timeout',
+lib\features\dashboard\widgets\enterprise_security_mfa_card.dart:89 | '${policy.sessionTimeoutMinutes}m',
+lib\models\document_governance_models.dart:256 | /// MVP Signature Stamp: Tamper-evident stamp with signer identity, timestamp & SHA-256 hash.
+lib\services\developer\developer_authorization_service.dart:1 | import '../../models/developer/developer_identity_model.dart';
+lib\services\developer\developer_authorization_service.dart:6 | required DeveloperIdentity session,
+lib\services\developer\developer_authorization_service.dart:9 | if (!session.isActiveSession) {
+lib\services\developer\developer_authorization_service.dart:10 | throw StateError('Developer session is suspended or inactive.');
+lib\services\developer\developer_authorization_service.dart:12 | if (session.developerId != targetDeveloperId) {
+lib\services\developer\developer_authorization_service.dart:14 | 'Ownership violation: developer ${session.developerId} cannot act on $targetDeveloperId.',
+lib\services\governance\approval_workflow_engine.dart:125 | reason: 'Owner session pre-authorized.',
+lib\services\governance\approval_workflow_engine.dart:218 | if (!actor.hasVerifiedIdentity) {
+lib\services\governance\approval_workflow_engine.dart:219 | return 'Authorization denied: Unverified actor session.';
+lib\services\governance\compliance_operations_service.dart:6 | import '../../models/auth_session_context.dart';
+ADDITIONAL MATCHES OMITTED
+
+========================================
+02 TENANT ISOLATION
+========================================
+TOTAL MATCHES: 664
+lib\core\capabilities\capability_actor_trust_policy.dart:7 | final String expectedBusinessId;
+lib\core\capabilities\capability_actor_trust_policy.dart:19 | final String? verifiedFirebaseBusinessId;
+lib\core\capabilities\capability_actor_trust_policy.dart:24 | required this.expectedBusinessId,
+lib\core\capabilities\capability_actor_trust_policy.dart:32 | this.verifiedFirebaseBusinessId,
+lib\core\capabilities\capability_actor_trust_policy.dart:60 | /// server-verified tenant membership.
+lib\core\capabilities\capability_actor_trust_policy.dart:71 | final expectedBusinessId = evidence.expectedBusinessId.trim();
+lib\core\capabilities\capability_actor_trust_policy.dart:72 | if (expectedBusinessId.isEmpty ||
+lib\core\capabilities\capability_actor_trust_policy.dart:73 | actor.businessId.trim() != expectedBusinessId) {
+lib\core\capabilities\capability_actor_trust_policy.dart:100 | final biz = (evidence.verifiedFirebaseBusinessId ?? '').trim();
+lib\core\capabilities\capability_actor_trust_policy.dart:105 | biz != expectedBusinessId ||
+lib\core\capabilities\capability_rbac_adapter.dart:56 | required String businessId,
+lib\core\capabilities\capability_rbac_adapter.dart:58 | final expectedBusinessId = businessId.trim();
+lib\core\capabilities\capability_rbac_adapter.dart:60 | if (expectedBusinessId.isEmpty ||
+lib\core\capabilities\capability_rbac_adapter.dart:61 | actor.businessId.trim() != expectedBusinessId) {
+lib\core\capabilities\capability_rbac_adapter.dart:94 | businessId: expectedBusinessId,
+lib\core\capabilities\capability_rbac_adapter.dart:116 | required String businessId,
+lib\core\capabilities\capability_rbac_adapter.dart:138 | businessId: businessId,
+lib\core\governance\tenant_data_context.dart:55 | final String businessId;
+lib\core\governance\tenant_data_context.dart:65 | required this.businessId,
+lib\core\governance\tenant_data_context.dart:75 | if (businessId.trim().isEmpty || workspaceId.trim().isEmpty) {
+lib\core\governance\tenant_data_context.dart:77 | 'Layer 0 Security Violation: TenantDataContext requires non-empty businessId and workspaceId.',
+lib\core\localization\language_governance_engine.dart:315 | static SupportedLanguage defaultLanguageForBusiness(String businessId) =>
+lib\core\localization\language_governance_engine.dart:316 | _businessDefaults[businessId.trim()] ?? SupportedLanguage.english;
+lib\core\localization\language_governance_engine.dart:318 | static bool isStrictVerifiedOnly(String businessId) =>
+lib\core\localization\language_governance_engine.dart:319 | _strictVerifiedOnly[businessId.trim()] ?? true;
+lib\core\localization\language_governance_engine.dart:322 | required String businessId,
+lib\core\localization\language_governance_engine.dart:326 | final key = businessId.trim();
+lib\features\ai_center\domain\document_permissions.dart:28 | final String businessId;
+lib\features\ai_center\domain\document_permissions.dart:38 | required this.businessId,
+lib\features\ai_center\domain\document_permissions.dart:48 | required String businessId,
+lib\features\ai_center\domain\document_permissions.dart:57 | final cleanBiz = businessId.trim();
+lib\features\ai_center\domain\document_permissions.dart:64 | businessId: cleanBiz,
+lib\features\ai_center\domain\document_permissions.dart:73 | businessId: cleanBiz,
+lib\features\ai_center\domain\document_permissions.dart:85 | required String businessId,
+lib\features\ai_center\domain\document_permissions.dart:92 | '$_leaseSealSecret|$leaseId|$userId|$businessId|$branchId|$roleCode|${issuedAtUtc.toIso8601String()}|${expiresAtUtc.toIso8601String()}';
+lib\features\ai_center\domain\document_permissions.dart:98 | required String expectedBusinessId,
+lib\features\ai_center\domain\document_permissions.dart:107 | businessId != expectedBusinessId.trim() ||
+lib\features\ai_center\domain\document_permissions.dart:114 | businessId: businessId,
+lib\features\ai_center\domain\document_permissions.dart:128 | final String businessId;
+lib\features\ai_center\domain\document_permissions.dart:140 | required this.businessId,
+lib\features\ai_center\domain\document_permissions.dart:159 | ///    this actor's userId, businessId, and roleCode.
+lib\features\ai_center\domain\document_permissions.dart:163 | businessId.trim().isEmpty) {
+lib\features\ai_center\domain\document_permissions.dart:180 | expectedBusinessId: businessId,
+lib\features\ai_center\domain\document_permissions.dart:221 | required String businessId,
+lib\features\ai_center\domain\document_permissions.dart:227 | final cleanBiz = businessId.trim();
+ADDITIONAL MATCHES OMITTED
+
+========================================
+03 FINANCIAL PERMISSIONS
+========================================
+TOTAL MATCHES: 10
+lib\core\capabilities\capability_permission_policy.dart:10 | financeRead('finance.read'),
+lib\core\capabilities\capability_rbac_adapter.dart:93 | final allowed = EnterpriseRbacEngine.canPerform(
+lib\features\ai_center\domain\document_permissions.dart:151 | bool hasPermission(DocumentPermission permission) =>
+lib\features\ai_center\services\document_governance_service.dart:180 | if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:129 | final allowed = EnterpriseRbacEngine.canPerform(
+lib\services\governance\tenant_governance_repository.dart:531 | action: 'PermissionDenied',
+lib\services\governance\tenant_governance_repository.dart:562 | action: 'PermissionDenied',
+lib\services\security\enterprise_rbac_engine.dart:189 | static bool canPerform({
+lib\services\security\enterprise_rbac_engine.dart:208 | final allowed = canPerform(
+lib\services\security\enterprise_rbac_engine.dart:262 | if (canPerform(
+
+========================================
+04 PAYMENT APPROVAL
+========================================
+TOTAL MATCHES: 36
+lib\features\platform_v2\services\subscription_payment_service.dart:83 | Future<({String? error, String? paymentId, String? approvalUrl})>
+lib\features\platform_v2\services\subscription_payment_service.dart:111 | approvalUrl: null,
+lib\features\platform_v2\services\subscription_payment_service.dart:115 | final approvalUrl = (data['approvalUrl'] ?? '').toString();
+lib\features\platform_v2\services\subscription_payment_service.dart:128 | approvalUrl: approvalUrl,
+lib\features\platform_v2\services\subscription_payment_service.dart:134 | approvalUrl: null,
+lib\features\platform_v2\services\subscription_payment_service.dart:139 | Future<({String? error, String? paymentId, String? approvalUrl})>
+lib\features\platform_v2\services\subscription_payment_service.dart:168 | approvalUrl: null,
+lib\features\platform_v2\services\subscription_payment_service.dart:172 | final approvalUrl = (data['approvalUrl'] ?? '').toString();
+lib\features\platform_v2\services\subscription_payment_service.dart:185 | approvalUrl: approvalUrl,
+lib\features\platform_v2\services\subscription_payment_service.dart:191 | approvalUrl: null,
+lib\models\personal_finance_models.dart:330 | final String workflowStatus; // none, pending_approval, approved, archived
+lib\models\partners\partner_withdrawal_request.dart:13 | final String? processedBy;
+lib\models\partners\partner_withdrawal_request.dart:28 | this.processedBy,
+lib\models\partners\partner_withdrawal_request.dart:37 | String? processedBy,
+lib\models\partners\partner_withdrawal_request.dart:51 | processedBy: processedBy ?? this.processedBy,
+lib\models\partners\partner_withdrawal_request.dart:68 | 'processedBy': processedBy,
+lib\models\partners\partner_withdrawal_request.dart:90 | processedBy: json['processedBy']?.toString(),
+lib\services\procurement\enterprise_procurement_intelligence_service.dart:140 | : ProcurementStage.pendingApproval,
+lib\services\procurement\enterprise_procurement_intelligence_service.dart:141 | approvedBy: autoApprove ? requestedBy : null,
+lib\services\procurement\procurement_engine.dart:12 | pendingApproval,
+lib\services\procurement\procurement_engine.dart:32 | String? approvedBy;
+lib\services\procurement\procurement_engine.dart:50 | this.stage = ProcurementStage.pendingApproval,
+lib\services\procurement\procurement_engine.dart:51 | this.approvedBy,
+lib\services\procurement\procurement_engine.dart:75 | 'approvedBy': approvedBy,
+lib\services\procurement\procurement_engine.dart:101 | orElse: () => ProcurementStage.pendingApproval,
+lib\services\procurement\procurement_engine.dart:103 | approvedBy: m['approvedBy'] as String?,
+lib\services\procurement\procurement_engine.dart:137 | double approvalThreshold = 500000,
+lib\services\procurement\procurement_engine.dart:144 | final needsApproval = !isBoss || estTotal >= approvalThreshold;
+lib\services\procurement\procurement_engine.dart:158 | stage: needsApproval
+lib\services\procurement\procurement_engine.dart:159 | ? ProcurementStage.pendingApproval
+lib\services\procurement\procurement_engine.dart:161 | approvedBy: needsApproval ? null : biz.bossName,
+lib\services\procurement\procurement_engine.dart:162 | approvedAt: needsApproval ? null : DateTime.now(),
+lib\services\procurement\procurement_engine.dart:171 | title: needsApproval
+lib\services\procurement\procurement_engine.dart:172 | ? 'Approval Needed: ${req.id} (${CurrencyService.format(estTotal, biz.currencyCode)})'
+lib\services\procurement\procurement_engine.dart:190 | if (req.stage != ProcurementStage.pendingApproval) {
+lib\services\procurement\procurement_engine.dart:197 | req.approvedBy = store.loggedInUserName.isNotEmpty
+
+========================================
+05 PAYOUT DESTINATION SECURITY
+========================================
+TOTAL MATCHES: 16
+lib\models\partners\partner_withdrawal_request.dart:9 | final String payoutMethod;
+lib\models\partners\partner_withdrawal_request.dart:10 | final String payoutAccount;
+lib\models\partners\partner_withdrawal_request.dart:24 | required this.payoutMethod,
+lib\models\partners\partner_withdrawal_request.dart:25 | required this.payoutAccount,
+lib\models\partners\partner_withdrawal_request.dart:47 | payoutMethod: payoutMethod,
+lib\models\partners\partner_withdrawal_request.dart:48 | payoutAccount: payoutAccount,
+lib\models\partners\partner_withdrawal_request.dart:64 | 'payoutMethod': payoutMethod,
+lib\models\partners\partner_withdrawal_request.dart:65 | 'payoutAccount': payoutAccount,
+lib\models\partners\partner_withdrawal_request.dart:83 | payoutMethod: (json['payoutMethod'] ?? 'Mobile Money').toString(),
+lib\models\partners\partner_withdrawal_request.dart:84 | payoutAccount: (json['payoutAccount'] ?? '').toString(),
+lib\services\partners\partner_payment_gateway_service.dart:69 | /// Resolves the best regional payment rail from payoutMethod & currencyCode.
+lib\services\partners\partner_payment_gateway_service.dart:71 | required String payoutMethod,
+lib\services\partners\partner_payment_gateway_service.dart:74 | final m = payoutMethod.toLowerCase();
+lib\services\partners\partner_payment_gateway_service.dart:100 | payoutMethod: request.payoutMethod,
+lib\services\partners\partner_payment_gateway_service.dart:140 | 'payoutMethod': request.payoutMethod,
+lib\services\partners\partner_payment_gateway_service.dart:141 | 'payoutAccount': request.payoutAccount,
+
+========================================
+06 FRAUD AND TRANSACTION LIMITS
+========================================
+TOTAL MATCHES: 0
+
+========================================
+07 BACKEND PAYMENT AUTHORIZATION
+========================================
+TOTAL MATCHES: 282
+render-backend\server.js:36 | async function activateVerifiedSubscription({ eventId, provider, reference, uid, businessId, planId, billingCycle = "monthly", amount, currency, rawPayload }) {
+render-backend\server.js:47 | return db.runTransaction(async (tx) => {
+render-backend\server.js:50 | tx.set(webhookRef, { eventId: String(eventId), provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, processedAtUtc: now.toISOString(), rawPayload: rawPayload || {} });
+render-backend\server.js:51 | tx.set(paymentRef, { paymentId: `${provider}_${reference}`, provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), status: "VERIFIED", verifiedAtUtc: now.toISOString() }, { merge: true });
+render-backend\server.js:53 | if (businessId) tx.set(firestoreDb.collection("businesses").doc(String(businessId)), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.toISOString(), isBlocked: false }, { merge: true });
+render-backend\server.js:54 | tx.set(subRef, { uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, provider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expiresAtUtc: expiresAt.toISOString() }, { merge: true });
+render-backend\server.js:55 | tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_RENDER_WEBHOOK", provider, eventId: String(eventId), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), timestampUtc: now.toISOString() });
+render-backend\server.js:107 | const result = await activateVerifiedSubscription({ eventId: event.id || `stripe_${Date.now()}`, provider: "stripe", reference: obj.id || event.id, uid: meta.uid || obj.client_reference_id, businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: (obj.amount_total || obj.amount_paid || 0) / 100, currency: obj.currency || "USD", rawPayload: { type: event.type, id: event.id } });
+render-backend\server.js:134 | const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amountUsd = 10, returnUrl, cancelUrl, appUrl = "" } = req.body || {};
+render-backend\server.js:140 | const customId = [uid, businessId, planId, billingCycle].join("|").slice(0, 127);
+render-backend\server.js:244 | const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amount = 19, currency = "UGX", customerEmail = "", customerName = "", appUrl = "" } = req.body || {};
+render-backend\server.js:288 | businessId,
+render-backend\server.js:373 | const [uid, businessId, planId, billingCycle] = rawCustom.split("|");
+render-backend\server.js:374 | meta = { uid, businessId, planId, billingCycle };
+render-backend\server.js:381 | businessId: meta.businessId || "",
+render-backend\server.js:406 | const result = await activateVerifiedSubscription({ eventId: `flw_${data.id || Date.now()}`, provider: "flutterwave", reference: data.tx_ref || data.id, uid: meta.uid || "", businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: data.amount || 0, currency: data.currency || "USD", rawPayload: { event: payload.event, tx_ref: data.tx_ref } });
+render-backend\server.js:446 | const { phone, amount, currency, uid, businessId, planId, billingCycle } = req.body || {};
+render-backend\server.js:477 | await saveMomoPending(referenceId, { uid: uid || "", businessId: businessId || "", planId: planId || "business", billingCycle: billingCycle || "monthly", amount: Number(amount), currency: cur, phone: cleanPhone, referenceId });
+render-backend\server.js:507 | businessId: pending.businessId || "",
+render-backend\server.js:533 | const result = await activateVerifiedSubscription({ eventId: `momo_${body.transactionId || body.reference || Date.now()}`, provider: "mobile_money", reference: body.reference || body.transactionId, uid: body.uid || "", businessId: body.businessId || "", planId: body.planId || "business", billingCycle: body.billingCycle || "monthly", amount: body.amount || 0, currency: body.currency || "UGX", rawPayload: { transactionId: body.transactionId, network: body.network || "MOMO" } });
+render-backend\server.js:570 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:576 | businessId,
+render-backend\server.js:583 | const cleanBizId = String(businessId || "").trim();
+render-backend\server.js:585 | return res.status(400).json({ error: "Valid businessId is required" });
+render-backend\server.js:622 | const claimBiz = String(decoded.businessId || "").trim();
+render-backend\server.js:651 | const quotaAllowed = await firestoreDb.runTransaction(async (tx) => {
+render-backend\server.js:658 | businessId: cleanBizId,
+render-backend\server.js:730 | businessId: cleanBizId,
+render-backend\server.js:741 | businessId: cleanBizId,
+render-backend\server.js:768 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:773 | // Strict server-managed Super Admin authorization (custom claim OR explicit SUPER_ADMIN doc)
+render-backend\server.js:775 | const adminDoc = uid ? await firestoreDb.collection("platform_admins").doc(uid).get() : { exists: false };
+render-backend\server.js:779 | (adminDoc.exists && adminData.active === true && String(adminData.role || "").toUpperCase() === "SUPER_ADMIN");
+render-backend\server.js:992 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:998 | const adminDoc = adminUid ? await firestoreDb.collection("platform_admins").doc(adminUid).get() : { exists: false };
+render-backend\server.js:1002 | (adminDoc.exists && adminData.active === true && String(adminData.role || "").toUpperCase() === "SUPER_ADMIN");
+render-backend\server.js:1032 | const businessId = String(payData.businessId || "").trim();
+render-backend\server.js:1112 | const txResult = await firestoreDb.runTransaction(async (tx) => {
+render-backend\server.js:1134 | businessId,
+render-backend\server.js:1162 | if (businessId) {
+render-backend\server.js:1163 | tx.set(firestoreDb.collection("businesses").doc(businessId), {
+render-backend\server.js:1172 | businessId,
+render-backend\server.js:1184 | action: "SUBSCRIPTION_VERIFIED_BY_SUPER_ADMIN",
+render-backend\server.js:1189 | businessId,
+render-backend\server.js:1234 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:1242 | const businessId = String((req.body || {}).businessId || "").trim();
+render-backend\server.js:1243 | if (!businessId) return res.status(400).json({ error: "businessId is required" });
+render-backend\server.js:1246 | const tenantRef = firestoreDb.collection("businesses").doc(businessId);
+render-backend\server.js:1299 | const licenseId = `lic_${businessId}_${Date.now()}`;
+render-backend\server.js:1301 | const canonical = `${licenseId}|${businessId}|${uid}|${planId}|${issuedAtUtc}|${expiresAtUtc}|${offlineGraceDays}|${maxMonthlyReceipts}`;
+render-backend\server.js:1308 | tenantId: businessId,
+render-backend\server.js:1335 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+render-backend\server.js:1344 | const businessId = String(body.businessId || "").trim();
+render-backend\server.js:1346 | if (!/^[a-zA-Z0-9_-]{4,128}$/.test(businessId)) {
+render-backend\server.js:1347 | return res.status(400).json({ error: "A valid businessId is required" });
+render-backend\server.js:1354 | const tenantRef = db.collection("businesses").doc(businessId);
+render-backend\server.js:1367 | const txOutcome = await db.runTransaction(async (tx) => {
+render-backend\server.js:1379 | id: businessId,
+render-backend\server.js:1405 | tenantId: businessId,
+render-backend\server.js:1420 | businessId,
+render-backend\server.js:1443 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+render-backend\server.js:1517 | // PHASE 4A & 4B: RENDER BACKEND FCM PUSH WORKER, PAYOUTS & ESCROW WEBHOOKS
+render-backend\server.js:1537 | return await admin.auth().verifyIdToken(idToken);
+render-backend\server.js:1565 | async function collectRenderBusinessTokens(businessId) {
+render-backend\server.js:1566 | if (!businessId) return [];
+ADDITIONAL MATCHES OMITTED
+
+========================================
+08 FINANCIAL AUDIT ATTRIBUTION
+========================================
+TOTAL MATCHES: 48
+lib\features\platform_v2\services\marketplace_procurement_bridge.dart:145 | await AuditLogService.record(
+lib\features\platform_v2\services\marketplace_procurement_bridge.dart:146 | actorRole: store.isOwnerRole ? 'BOSS' : 'BUYER_STAFF',
+lib\features\platform_v2\services\marketplace_procurement_bridge.dart:147 | actorName: store.loggedInUserName.isNotEmpty
+lib\features\platform_v2\services\subscription_payment_service.dart:487 | item['verifiedBy'] = adminName;
+lib\models\partners\partner_withdrawal_request.dart:13 | final String? processedBy;
+lib\models\partners\partner_withdrawal_request.dart:28 | this.processedBy,
+lib\models\partners\partner_withdrawal_request.dart:37 | String? processedBy,
+lib\models\partners\partner_withdrawal_request.dart:51 | processedBy: processedBy ?? this.processedBy,
+lib\models\partners\partner_withdrawal_request.dart:68 | 'processedBy': processedBy,
+lib\models\partners\partner_withdrawal_request.dart:90 | processedBy: json['processedBy']?.toString(),
+lib\services\accounting\enterprise_accounting_engine.dart:354 | await AuditLogService.record(
+lib\services\accounting\enterprise_accounting_engine.dart:356 | actorName: postedBy,
+lib\services\accounting\enterprise_accounting_engine.dart:357 | actorRole: 'ACCOUNTANT',
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:130 | required String actorName,
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:135 | AuditLogService.record(
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:137 | actorName: actorName,
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:138 | actorRole: 'FINANCE',
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:169 | required String actorName,
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:177 | AuditLogService.record(
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:179 | actorName: actorName,
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:180 | actorRole: 'FINANCE',
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:221 | required String actorName,
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:236 | AuditLogService.record(
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:238 | actorName: actorName,
+lib\services\finance\statutory_tax_and_reconciliation_engine.dart:239 | actorRole: 'FINANCE',
+lib\services\payments\payment_verification_service.dart:24 | final String verifiedBy;
+lib\services\payments\payment_verification_service.dart:35 | required this.verifiedBy,
+lib\services\payments\payment_verification_service.dart:47 | 'verifiedBy': verifiedBy,
+lib\services\payments\payment_verification_service.dart:60 | verifiedBy: (json['verifiedBy'] ?? 'SYSTEM').toString(),
+lib\services\payments\payment_verification_service.dart:229 | verifiedBy: 'WEBHOOK:${gateway.name.toUpperCase()}',
+lib\services\payments\payment_verification_service.dart:243 | required String verifiedBy,
+lib\services\payments\payment_verification_service.dart:321 | verifiedBy: verifiedBy,
+lib\services\payments\payment_verification_service.dart:326 | AuditLogService.record(
+lib\services\payments\payment_verification_service.dart:327 | actorRole: 'BILLING_AUTHORITY',
+lib\services\payments\payment_verification_service.dart:328 | actorName: verifiedBy,
+lib\services\procurement\enterprise_procurement_intelligence_service.dart:141 | approvedBy: autoApprove ? requestedBy : null,
+lib\services\procurement\enterprise_procurement_intelligence_service.dart:221 | await AuditLogService.record(
+lib\services\procurement\enterprise_procurement_intelligence_service.dart:223 | actorName: receivedBy,
+lib\services\procurement\enterprise_procurement_intelligence_service.dart:224 | actorRole: 'PROCUREMENT',
+lib\services\procurement\procurement_engine.dart:32 | String? approvedBy;
+lib\services\procurement\procurement_engine.dart:51 | this.approvedBy,
+lib\services\procurement\procurement_engine.dart:75 | 'approvedBy': approvedBy,
+lib\services\procurement\procurement_engine.dart:103 | approvedBy: m['approvedBy'] as String?,
+lib\services\procurement\procurement_engine.dart:161 | approvedBy: needsApproval ? null : biz.bossName,
+lib\services\procurement\procurement_engine.dart:197 | req.approvedBy = store.loggedInUserName.isNotEmpty
+lib\services\procurement\procurement_engine.dart:340 | AuditLogService.record(
+lib\services\procurement\procurement_engine.dart:342 | actorRole: store.currentUserRole ?? 'BOSS',
+lib\services\procurement\procurement_engine.dart:343 | actorName: store.loggedInUserName.isEmpty
+
+========================================
+09 SECURITY TEST INVENTORY
+========================================
+test\ai_marketing_studio_phase0_security_test.dart
+test\ai_marketing_studio_sprint4a_security_test.dart
+test\audit03_p0_security_hardening_test.dart
+test\audit04_sector_tenant_currency_test.dart
+test\device_intelligence_rbac_test.dart
+test\enterprise_security_backup_test.dart
+test\p4_step2_authorization_and_comments_test.dart
+test\p5_1_identity_tenant_persistence_test.dart
+test\p5_2_security_hardening_test.dart
+test\phase111_enterprise_rbac_matrix_test.dart
+test\phase114_security_mfa_multitenant_isolation_test.dart
+test\phase124_v44_v45_tenant_health_and_role_routing_test.dart
+test\phase1_p0_security_authorization_test.dart
+test\phase3d_payment_gateway_payouts_test.dart
+test\phase3_credential_security_regression_test.dart
+test\phase4_ai_gateway_security_test.dart
+test\phase4_production_fcm_payouts_deposits_test.dart
+test\pos_refund_security_test.dart
+test\sprint1_rbac_branch_cost_isolation_test.dart
+test\stage2_domain_security_migration_test.dart
+test\supplier_rbac_isolation_test.dart
+test\capabilities\capability_offline_authorization_test.dart
+test\capabilities\capability_permission_policy_test.dart
+test\capabilities\capability_rbac_adapter_test.dart
+test\messaging\conversation_authorization_test.dart
+test\security\workspace_authorization_test.dart
+
+AUDIT LIMITATIONS
+Keyword matches do not establish effective authorization.
+Client-side role checks do not replace backend security.
+Test filenames do not prove tests passed.
+Provider and bank ownership verification require separate evidence.
+No production source files modified.

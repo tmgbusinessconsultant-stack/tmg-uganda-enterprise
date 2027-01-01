@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/capabilities/capability_registry_validator.dart';
 import 'package:tmg_app/core/capabilities/tmg_capability_registry.dart';
 import 'package:tmg_app/core/constants/bos_architecture.dart';
@@ -6,11 +6,14 @@ import 'package:tmg_app/core/constants/business_types.dart';
 
 void main() {
   group('Global Capability Registry v1.0 Schema & Integrity', () {
-    test('1. Registry validates with zero structural or route-pillar errors', () {
-      final result = CapabilityRegistryValidator.validate();
-      expect(result.errors, isEmpty);
-      expect(result.isValid, isTrue);
-    });
+    test(
+      '1. Registry validates with zero structural or route-pillar errors',
+      () {
+        final result = CapabilityRegistryValidator.validate();
+        expect(result.errors, isEmpty);
+        expect(result.isValid, isTrue);
+      },
+    );
 
     test('2. Every one of the 8 universal BOS pillars has at least one capability', () {
       for (final pillar in BosModule.values) {
@@ -18,7 +21,8 @@ void main() {
         expect(
           caps,
           isNotEmpty,
-          reason: 'Expected at least one capability for BOS pillar ${pillar.name}',
+          reason:
+              'Expected at least one capability for BOS pillar ${pillar.name}',
         );
       }
     });

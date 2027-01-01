@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -16,18 +17,31 @@ void main() {
   });
 
   test('1. PinSecurityService hashes and verifies PINs using PBKDF2-HMAC-SHA256 with versioned metadata', () {
-    final cred = PinSecurityService.createCredential('4829', iterations: PinSecurityService.testFastIterations);
+    final cred = PinSecurityService.createCredential(
+      '4829',
+      iterations: PinSecurityService.testFastIterations,
+    );
     expect(cred.algorithm, PinSecurityService.defaultAlgorithm);
     expect(cred.algorithmVersion, PinSecurityService.currentAlgorithmVersion);
     expect(cred.salt.length, 32);
     expect(cred.hash.length, 64);
 
     expect(
-      PinSecurityService.verifyPin('4829', hash: cred.hash, salt: cred.salt, iterations: cred.iterations),
+      PinSecurityService.verifyPin(
+        '4829',
+        hash: cred.hash,
+        salt: cred.salt,
+        iterations: cred.iterations,
+      ),
       isTrue,
     );
     expect(
-      PinSecurityService.verifyPin('9999', hash: cred.hash, salt: cred.salt, iterations: cred.iterations),
+      PinSecurityService.verifyPin(
+        '9999',
+        hash: cred.hash,
+        salt: cred.salt,
+        iterations: cred.iterations,
+      ),
       isFalse,
     );
   });
@@ -79,7 +93,12 @@ void main() {
           'openTime': '08:00',
           'closeTime': '18:00',
           'workers': [
-            {'id': 'w_1', 'name': 'Cashier A', 'branchId': 'br_1', 'pin': '7364'},
+            {
+              'id': 'w_1',
+              'name': 'Cashier A',
+              'branchId': 'br_1',
+              'pin': '7364',
+            },
           ],
         },
       ],

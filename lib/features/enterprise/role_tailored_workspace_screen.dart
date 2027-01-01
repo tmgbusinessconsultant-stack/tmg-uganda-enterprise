@@ -6,6 +6,7 @@ import '../../core/theme/tmg_components.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/platform_core/enterprise_tenant_health_and_routing.dart';
 import '../ai_center/domain/document_permissions.dart';
+import '../dashboard/widgets/enterprise_account_treasury_card.dart';
 import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
 import '../dashboard/widgets/enterprise_document_center_card.dart';
 import '../dashboard/widgets/enterprise_dr_and_field_ops_card.dart';
@@ -107,14 +108,25 @@ class _RoleTailoredWorkspaceScreenState
     final currency = _resolvedCurrency;
 
     final primaryRoleModule = switch (dest.destinationRoute) {
-      RoleWorkspaceRoute.financialController => EnterpriseAccountingLedgerCard(
-        businessId: cleanBizId,
-        bossName: actor.userName,
-        currencyCode: currency,
-        isDemo: widget.store?.activeBusiness.isDemo ?? false,
-        canManageAccounting:
-            (widget.store?.isOwnerRole ?? false) ||
-            (widget.store?.isSupervisorRole ?? false),
+      RoleWorkspaceRoute.financialController => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          EnterpriseAccountTreasuryCard(
+            tenantId: cleanBizId,
+            accountId: 'EA-$cleanBizId',
+            currencyCode: currency,
+          ),
+          const SizedBox(height: 12),
+          EnterpriseAccountingLedgerCard(
+            businessId: cleanBizId,
+            bossName: actor.userName,
+            currencyCode: currency,
+            isDemo: widget.store?.activeBusiness.isDemo ?? false,
+            canManageAccounting:
+                (widget.store?.isOwnerRole ?? false) ||
+                (widget.store?.isSupervisorRole ?? false),
+          ),
+        ],
       ),
       RoleWorkspaceRoute.hrWorkforce => EnterpriseHrWorkforceCard(
         businessId: cleanBizId,

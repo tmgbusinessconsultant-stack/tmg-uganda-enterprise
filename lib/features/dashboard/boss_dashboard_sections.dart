@@ -26,7 +26,11 @@ extension _BossSections on _BossDashboardScreenState {
               decoration: InputDecoration(labelText: 'Worker Full Name *'),
             ),
             const SizedBox(height: 8),
-            TmgPinField(controller: pinCtrl, label: 'New 4-Digit Worker PIN *', maxLength: 4),
+            TmgPinField(
+              controller: pinCtrl,
+              label: 'New 4-Digit Worker PIN *',
+              maxLength: 4,
+            ),
           ],
         ),
         actions: [
@@ -1337,7 +1341,11 @@ extension _BossSections on _BossDashboardScreenState {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  TmgPinField(controller: cashierPinCtrl, label: '4. Cashier POS 4-Digit PIN *', maxLength: 4),
+                  TmgPinField(
+                    controller: cashierPinCtrl,
+                    label: '4. Cashier POS 4-Digit PIN *',
+                    maxLength: 4,
+                  ),
                 ],
               ),
             ),

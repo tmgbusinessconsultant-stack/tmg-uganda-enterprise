@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/material.dart' as mui;
 
 /// Standardized test wrapper providing Material, Scaffold, and both Flutter &
@@ -19,4 +19,3 @@ Widget wrapTestableWidget(
     home: wrapInScaffold ? Scaffold(body: child) : child,
   );
 }
-

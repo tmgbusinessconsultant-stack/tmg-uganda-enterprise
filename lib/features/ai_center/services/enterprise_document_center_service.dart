@@ -1,4 +1,7 @@
-﻿import '../../platform_v2/domain/platform_v2_models.dart';
+import '../../platform_v2/domain/platform_v2_models.dart';
+import '../../../core/capabilities/trusted_execution_policy.dart';
+import '../../../core/capabilities/trusted_execution_resolver.dart';
+import '../../../services/firebase/firebase_auth_guard.dart';
 import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
 import 'document_approval_service.dart';
@@ -183,6 +186,18 @@ class EnterpriseDocumentCenterService {
     String? customTitle,
   }) async {
     _assertAuthorized(user, DocumentPermission.createDocuments);
+    if (FirebaseAuthGuard.isFirebaseReady ||
+        TrustedExecutionResolver.hasActiveTestOverride) {
+      final trusted = await TrustedExecutionResolver.authorize(
+        action: TrustedExecutionAction.documentCreate,
+        expectedActorUid: user.userId,
+        businessId: user.businessId,
+        branchId: user.branchId ?? 'MAIN',
+      );
+      if (!trusted.allowed) {
+        throw StateError('Authorization denied: ${trusted.reason}');
+      }
+    }
 
     final nowUtc = DateTime.now().toUtc();
     final docId = 'doc_${template.id}_${nowUtc.microsecondsSinceEpoch}';
@@ -201,7 +216,7 @@ class EnterpriseDocumentCenterService {
       templateId: template.id,
       ownerId: user.userId,
       businessId: user.businessId,
-      branchId: user.branchId,
+      branchId: user.branchId ?? 'MAIN',
       createdBy: user.userName,
       createdAtUtc: nowUtc,
       updatedAtUtc: nowUtc,
@@ -228,7 +243,8 @@ class EnterpriseDocumentCenterService {
       user: user,
       document: doc,
       action: 'CreatedFromTemplate',
-      details: '${user.userName} (${user.roleCode}) created ${doc.title} (${doc.version})',
+      details:
+          '${user.userName} (${user.roleCode}) created ${doc.title} (${doc.version})',
     );
 
     await DocumentRepository.instance.saveAndSync(doc);
@@ -249,6 +265,30 @@ class EnterpriseDocumentCenterService {
     required String changeSummary,
   }) async {
     _assertAuthorized(user, DocumentPermission.editDocuments);
+    if (FirebaseAuthGuard.isFirebaseReady ||
+        TrustedExecutionResolver.hasActiveTestOverride) {
+      final trusted = await TrustedExecutionResolver.authorize(
+        action: TrustedExecutionAction.documentEdit,
+        expectedActorUid: user.userId,
+        businessId: user.businessId,
+        branchId: user.branchId ?? 'MAIN',
+      );
+      if (!trusted.allowed) {
+        throw StateError('Authorization denied: ${trusted.reason}');
+      }
+    }
+    if (FirebaseAuthGuard.isFirebaseReady ||
+        TrustedExecutionResolver.hasActiveTestOverride) {
+      final trusted = await TrustedExecutionResolver.authorize(
+        action: TrustedExecutionAction.documentEdit,
+        expectedActorUid: user.userId,
+        businessId: user.businessId,
+        branchId: user.branchId ?? 'MAIN',
+      );
+      if (!trusted.allowed) {
+        throw StateError('Authorization denied: ${trusted.reason}');
+      }
+    }
 
     final doc = DocumentRepository.instance.findByIdForTenant(
       user.businessId,
@@ -297,7 +337,8 @@ class EnterpriseDocumentCenterService {
       user: user,
       document: doc,
       action: 'VersionCommitted',
-      details: '${user.userName} (${user.roleCode}) committed $nextLabel: $changeSummary',
+      details:
+          '${user.userName} (${user.roleCode}) committed $nextLabel: $changeSummary',
     );
 
     await DocumentRepository.instance.saveAndSync(doc);
@@ -341,6 +382,30 @@ class EnterpriseDocumentCenterService {
     if (!user.hasVerifiedIdentity) {
       return 'Authorization denied: Unverified signer identity.';
     }
+    if (FirebaseAuthGuard.isFirebaseReady ||
+        TrustedExecutionResolver.hasActiveTestOverride) {
+      final trusted = await TrustedExecutionResolver.authorize(
+        action: TrustedExecutionAction.documentApprove,
+        expectedActorUid: user.userId,
+        businessId: user.businessId,
+        branchId: user.branchId ?? 'MAIN',
+      );
+      if (!trusted.allowed) {
+        return 'Authorization denied: ${trusted.reason}';
+      }
+    }
+    if (FirebaseAuthGuard.isFirebaseReady ||
+        TrustedExecutionResolver.hasActiveTestOverride) {
+      final trusted = await TrustedExecutionResolver.authorize(
+        action: TrustedExecutionAction.documentApprove,
+        expectedActorUid: user.userId,
+        businessId: user.businessId,
+        branchId: user.branchId ?? 'MAIN',
+      );
+      if (!trusted.allowed) {
+        return 'Authorization denied: ${trusted.reason}';
+      }
+    }
     if (!user.hasPermission(DocumentPermission.approveDocuments)) {
       return 'Permission denied: ${user.roleCode} is not authorized to approve or sign documents.';
     }
@@ -357,12 +422,13 @@ class EnterpriseDocumentCenterService {
       return 'Document cannot be signed while in ${gov.lifecycleState.name} state.';
     }
 
-    final approvalErr = await DocumentApprovalService.instance.decideApprovalAsync(
-      user: user,
-      documentId: documentId,
-      approve: true,
-      reviewNote: signatureNote,
-    );
+    final approvalErr = await DocumentApprovalService.instance
+        .decideApprovalAsync(
+          user: user,
+          documentId: documentId,
+          approve: true,
+          reviewNote: signatureNote,
+        );
     if (approvalErr != null) return approvalErr;
 
     final signErr = await DocumentGovernanceService.instance.signDocumentAsync(
@@ -377,4 +443,3 @@ class EnterpriseDocumentCenterService {
     return null;
   }
 }
-

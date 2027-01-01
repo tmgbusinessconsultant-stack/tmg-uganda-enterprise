@@ -897,6 +897,35 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Production Step 4: Server-Authoritative Enterprise Accounts & Payment Receipts
+    // Clients may read their tenant's Enterprise Account balances/movements with finance.read,
+    // but ALL writes must execute transactionally via the authenticated Render backend.
+    match /businesses/{businessId}/enterprise_accounts/{accountId} {
+      allow read: if isPlatformAdmin() ||
+        hasTenantPermission(businessId, 'finance.read');
+      allow create, update, delete: if false;
+
+      match /ledger_movements/{movementId} {
+        allow read: if isPlatformAdmin() ||
+          hasTenantPermission(businessId, 'finance.read');
+        allow create, update, delete: if false;
+      }
+
+      match /idempotency_keys/{key} {
+        allow read, write: if false;
+      }
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isPlatformAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /billing_webhook_events/{eventId} {
+      allow read: if isPlatformAdmin();
+      allow create, update, delete: if false;
+    }
+
     // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;

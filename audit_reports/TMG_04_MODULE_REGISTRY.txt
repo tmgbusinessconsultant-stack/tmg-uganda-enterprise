@@ -1,0 +1,2730 @@
+﻿TMG ENTERPRISE
+AUDIT 04A: GLOBAL MODULE REGISTRY
+Generated: 12/31/2026 10:33:19
+Mode: READ ONLY
+
+
+====================================
+REGISTRY: lib/core/constants/bos_architecture.dart
+====================================
+TOTAL LINES: 554
+    1: import 'business_types.dart';
+    2: 
+    3: /// The 8 universal Business Operating System (BOS) pillars across every sector.
+    4: enum BosModule {
+    5:   operations,
+    6:   customers,
+    7:   finance,
+    8:   staff,
+    9:   marketplace,
+   10:   documents,
+   11:   inspectorAi,
+   12:   settings,
+   13: }
+   14: 
+   15: class BosModuleMeta {
+   16:   final BosModule module;
+   17:   final String key;
+   18:   final String defaultTitle;
+   19:   const BosModuleMeta({
+   20:     required this.module,
+   21:     required this.key,
+   22:     required this.defaultTitle,
+   23:   });
+   24: 
+   25:   static const List<BosModuleMeta> shell = [
+   26:     BosModuleMeta(
+   27:       module: BosModule.operations,
+   28:       key: 'operations',
+   29:       defaultTitle: 'Operations',
+   30:     ),
+   31:     BosModuleMeta(
+   32:       module: BosModule.customers,
+   33:       key: 'customers',
+   34:       defaultTitle: 'Customers',
+   35:     ),
+   36:     BosModuleMeta(
+   37:       module: BosModule.finance,
+   38:       key: 'finance',
+   39:       defaultTitle: 'Finance',
+   40:     ),
+   41:     BosModuleMeta(module: BosModule.staff, key: 'staff', defaultTitle: 'Staff'),
+   42:     BosModuleMeta(
+   43:       module: BosModule.marketplace,
+   44:       key: 'marketplace',
+   45:       defaultTitle: 'Marketplace',
+   46:     ),
+   47:     BosModuleMeta(
+   48:       module: BosModule.documents,
+   49:       key: 'documents',
+   50:       defaultTitle: 'Documents',
+   51:     ),
+   52:     BosModuleMeta(
+   53:       module: BosModule.inspectorAi,
+   54:       key: 'inspector_ai',
+   55:       defaultTitle: 'Inspector AI',
+   56:     ),
+   57:     BosModuleMeta(
+   58:       module: BosModule.settings,
+   59:       key: 'settings',
+   60:       defaultTitle: 'Settings',
+   61:     ),
+   62:   ];
+   63: }
+   64: 
+   65: /// International rollout phases: East Africa -> GCC -> India -> Global.
+   66: enum TmgExpansionPhase {
+   67:   phase1EastAfrica,
+   68:   phase2Gcc,
+   69:   phase3India,
+   70:   phase4Global,
+   71: }
+   72: 
+   73: class RegionalExpansionSpec {
+   74:   final TmgExpansionPhase phase;
+   75:   final String label;
+   76:   final List<String> countryCodes;
+   77:   final String defaultCurrency;
+   78:   final String primaryPaymentRails;
+   79:   final String taxComplianceLabel;
+   80:   final List<String> communicationChannels;
+   81: 
+   82:   const RegionalExpansionSpec({
+   83:     required this.phase,
+   84:     required this.label,
+   85:     required this.countryCodes,
+   86:     required this.defaultCurrency,
+   87:     required this.primaryPaymentRails,
+   88:     required this.taxComplianceLabel,
+   89:     required this.communicationChannels,
+   90:   });
+   91: 
+   92:   static const List<RegionalExpansionSpec> phases = [
+   93:     RegionalExpansionSpec(
+   94:       phase: TmgExpansionPhase.phase1EastAfrica,
+   95:       label: 'Phase 1: East Africa',
+   96:       countryCodes: ['UG', 'KE', 'TZ', 'RW'],
+   97:       defaultCurrency: 'UGX',
+   98:       primaryPaymentRails: 'MTN MoMo â€¢ Airtel Money â€¢ M-Pesa â€¢ Bank â€¢ Cash',
+   99:       taxComplianceLabel: 'TIN / EFRIS / eTIMS Ready',
+  100:       communicationChannels: ['WhatsApp Business', 'SMS', 'Phone'],
+  101:     ),
+  102:     RegionalExpansionSpec(
+  103:       phase: TmgExpansionPhase.phase2Gcc,
+  104:       label: 'Phase 2: GCC & Middle East',
+  105:       countryCodes: ['QA', 'AE', 'SA'],
+  106:       defaultCurrency: 'QAR',
+  107:       primaryPaymentRails: 'Card POS â€¢ Bank Transfer â€¢ Payment Link â€¢ Cash',
+  108:       taxComplianceLabel: 'CR Number & GCC VAT Ready',
+  109:       communicationChannels: [
+  110:         'WhatsApp Business',
+  111:         'SMS',
+  112:         'Bilingual EN/AR Receipt',
+  113:       ],
+  114:     ),
+  115:     RegionalExpansionSpec(
+  116:       phase: TmgExpansionPhase.phase3India,
+  117:       label: 'Phase 3: India',
+  118:       countryCodes: ['IN'],
+  119:       defaultCurrency: 'INR',
+  120:       primaryPaymentRails: 'UPI QR / Link â€¢ NEFT/IMPS â€¢ Card â€¢ Cash',
+  121:       taxComplianceLabel: 'GSTIN & HSN/SAC Tax Invoice',
+  122:       communicationChannels: ['WhatsApp Business', 'DLT SMS', 'Voice Call'],
+  123:     ),
+  124:     RegionalExpansionSpec(
+  125:       phase: TmgExpansionPhase.phase4Global,
+  126:       label: 'Phase 4: Global Worldwide',
+  127:       countryCodes: ['US', 'GB', 'EU', 'GLOBAL'],
+  128:       defaultCurrency: 'USD',
+  129:       primaryPaymentRails: 'Stripe â€¢ PayPal â€¢ Visa/Mastercard â€¢ Bank Wire',
+  130:       taxComplianceLabel: 'Standard Tax / VAT Invoice',
+  131:       communicationChannels: ['WhatsApp Business', 'Email', 'SMS'],
+  132:     ),
+  133:   ];
+  134: 
+  135:   static RegionalExpansionSpec forCountryOrCurrency({
+  136:     String? countryCode,
+  137:     String? currencyCode,
+  138:   }) {
+  139:     final cc = (countryCode ?? '').trim().toUpperCase();
+  140:     final curr = (currencyCode ?? '').trim().toUpperCase();
+  141:     if (cc == 'IN' || curr == 'INR') return phases[2];
+  142:     if (['QA', 'AE', 'SA'].contains(cc) ||
+  143:         ['QAR', 'AED', 'SAR'].contains(curr)) {
+  144:       return phases[1];
+  145:     }
+  146:     if (['UG', 'KE', 'TZ', 'RW', 'BI', 'SS'].contains(cc) ||
+  147:         ['UGX', 'KES', 'TZS', 'RWF'].contains(curr)) {
+  148:       return phases[0];
+  149:     }
+  150:     return phases[3];
+  151:   }
+  152: }
+  153: 
+  154: /// Priority 2: Sub-Sector Profile ensuring 100% strict sector isolation (zero cross-sector clutter).
+  155: class SubSectorProfile {
+  156:   final String id;
+  157:   final BusinessType sector;
+  158:   final String title;
+  159:   final String subtitle;
+  160:   final String operationsTabLabel;
+  161:   final List<String> enabledCapabilities;
+  162:   final List<String> blockedSectorModules;
+  163: 
+  164:   const SubSectorProfile({
+  165:     required this.id,
+  166:     required this.sector,
+  167:     required this.title,
+  168:     required this.subtitle,
+  169:     required this.operationsTabLabel,
+  170:     required this.enabledCapabilities,
+  171:     required this.blockedSectorModules,
+  172:   });
+  173: 
+  174:   bool isModuleBlocked(String moduleKey) =>
+  175:       blockedSectorModules.contains(moduleKey);
+  176: 
+  177:   static const List<SubSectorProfile> allProfiles = [
+  178:     // Hardware Sub-Sectors
+  179:     SubSectorProfile(
+  180:       id: 'hardware_retail',
+  181:       sector: BusinessType.hardware,
+  182:       title: 'Retail Hardware Shop',
+  183:       subtitle:
+  184:           'Counter POS, box-to-piece unit conversion & fast reorder alerts',
+  185:       operationsTabLabel: 'Counter & Unit POS',
+  186:       enabledCapabilities: ['pos', 'unit_conversion', 'low_stock_alerts'],
+  187:       blockedSectorModules: [
+  188:         'water',
+  189:         'sacco',
+  190:         'pharmacy',
+  191:         'restaurant',
+  192:         'school',
+  193:         'rentals',
+  194:         'fuel',
+  195:       ],
+  196:     ),
+  197:     SubSectorProfile(
+  198:       id: 'hardware_depot',
+  199:       sector: BusinessType.hardware,
+  200:       title: 'Building Materials Yard Depot',
+  201:       subtitle: 'Heavy yard stock (cement, steel, timber), delivery gate passes & breakage log',
+  202:       operationsTabLabel: 'Yard & Gate Pass',
+  203:       enabledCapabilities: [
+  204:         'pos',
+  205:         'delivery_notes',
+  206:         'breakage_log',
+  207:         'bulk_stock',
+  208:       ],
+  209:       blockedSectorModules: [
+  210:         'water',
+  211:         'sacco',
+  212:         'pharmacy',
+  213:         'restaurant',
+  214:         'school',
+  215:         'rentals',
+  216:         'fuel',
+  217:       ],
+  218:     ),
+  219:     SubSectorProfile(
+  220:       id: 'hardware_contractor',
+  221:       sector: BusinessType.hardware,
+  222:       title: 'Wholesale & Contractor Supply',
+  223:       subtitle: 'Tiered pricing (Retail/Fundi/Wholesale), proforma LPOs & 30-day contractor credit',
+  224:       operationsTabLabel: 'Contractor & LPO Desk',
+  225:       enabledCapabilities: [
+  226:         'pos',
+  227:         'tiered_pricing',
+  228:         'contractor_credit',
+  229:         'proforma_lpo',
+  230:       ],
+  231:       blockedSectorModules: [
+  232:         'water',
+  233:         'sacco',
+  234:         'pharmacy',
+  235:         'restaurant',
+  236:         'school',
+  237:         'rentals',
+  238:         'fuel',
+  239:       ],
+  240:     ),
+  241: 
+  242:     // Restaurant Sub-Sectors
+  243:     SubSectorProfile(
+  244:       id: 'restaurant_fastfood',
+  245:       sector: BusinessType.restaurant,
+  246:       title: 'Fast Food, Cafe & Takeaway',
+  247:       subtitle:
+  248:           '1-tap counter queue, takeaway/delivery tickets & sold-out toggle',
+  249:       operationsTabLabel: 'Quick Counter & Queue',
+  250:       enabledCapabilities: [
+  251:         'pos',
+  252:         'kitchen_tickets',
+  253:         'void_pin_guard',
+  254:         'wastage_log',
+  255:       ],
+  256:       blockedSectorModules: [
+  257:         'water',
+  258:         'sacco',
+  259:         'pharmacy',
+  260:         'hardware_yard',
+  261:         'school',
+  262:         'rentals',
+  263:         'fuel',
+  264:       ],
+  265:     ),
+  266:     SubSectorProfile(
+  267:       id: 'restaurant_sitdown',
+  268:       sector: BusinessType.restaurant,
+  269:       title: 'Sit-Down Restaurant & Bar',
+  270:       subtitle: 'Table numbers, open bar tabs, kitchen/bar routing & waiter PIN audit',
+  271:       operationsTabLabel: 'Tables & Kitchen/Bar',
+  272:       enabledCapabilities: [
+  273:         'pos',
+  274:         'table_service',
+  275:         'kitchen_tickets',
+  276:         'void_pin_guard',
+  277:         'wastage_log',
+  278:       ],
+  279:       blockedSectorModules: [
+  280:         'water',
+  281:         'sacco',
+  282:         'pharmacy',
+  283:         'hardware_yard',
+  284:         'school',
+  285:         'rentals',
+  286:         'fuel',
+  287:       ],
+  288:     ),
+  289:     SubSectorProfile(
+  290:       id: 'restaurant_catering',
+  291:       sector: BusinessType.restaurant,
+  292:       title: 'Catering, Bakery & Cloud Kitchen',
+  293:       subtitle: 'Event pre-orders, client deposits, batch prep sheets & rider dispatch',
+  294:       operationsTabLabel: 'Orders & Batch Prep',
+  295:       enabledCapabilities: [
+  296:         'pos',
+  297:         'event_deposits',
+  298:         'batch_production',
+  299:         'wastage_log',
+  300:       ],
+  301:       blockedSectorModules: [
+  302:         'water',
+  303:         'sacco',
+  304:         'pharmacy',
+  305:         'hardware_yard',
+  306:         'school',
+  307:         'rentals',
+  308:         'fuel',
+  309:       ],
+  310:     ),
+  311:     // Agriculture Sub-Sectors
+  312:     SubSectorProfile(
+  313:       id: 'agri_crop',
+  314:       sector: BusinessType.agriculture,
+  315:       title: 'Crop & Horticulture Farm',
+  316:       subtitle: 'Plot/acreage tracking, seed & fertilizer inputs, harvest yield & buyer sales',
+  317:       operationsTabLabel: 'Plots & Harvest Log',
+  318:       enabledCapabilities: ['plot_tracking', 'input_cost_log', 'harvest_sales'],
+  319:       blockedSectorModules: [
+  320:         'water',
+  321:         'sacco',
+  322:         'pharmacy',
+  323:         'restaurant',
+  324:         'school',
+  325:         'rentals',
+  326:         'fuel',
+  327:       ],
+  328:     ),
+  329:     SubSectorProfile(
+  330:       id: 'agri_livestock',
+  331:       sector: BusinessType.agriculture,
+  332:       title: 'Livestock, Poultry & Dairy Farm',
+  333:       subtitle: 'Flock/herd counts, daily eggs/milk logs, feed conversion & mortality guard',
+  334:       operationsTabLabel: 'Herd, Milk & Eggs',
+  335:       enabledCapabilities: [
+  336:         'herd_tracking',
+  337:         'daily_yield_log',
+  338:         'feed_conversion',
+  339:         'mortality_log',
+  340:       ],
+  341:       blockedSectorModules: [
+  342:         'water',
+  343:         'sacco',
+  344:         'pharmacy',
+  345:         'restaurant',
+  346:         'school',
+  347:         'rentals',
+  348:         'fuel',
+  349:       ],
+  350:     ),
+  351:     SubSectorProfile(
+  352:       id: 'agri_trader',
+  353:       sector: BusinessType.agriculture,
+  354:       title: 'Agro-Input Shop & Produce Trader',
+  355:       subtitle: 'Agro-dealer counter POS, grain weighing & farmer input-advance recovery',
+  356:       operationsTabLabel: 'Agro POS & Weighbridge',
+  357:       enabledCapabilities: ['pos', 'produce_weighing', 'farmer_advances'],
+  358:       blockedSectorModules: [
+  359:         'water',
+  360:         'sacco',
+  361:         'pharmacy',
+  362:         'restaurant',
+  363:         'school',
+  364:         'rentals',
+  365:         'fuel',
+  366:       ],
+  367:     ),
+  368:     // Water Sub-Sectors
+  369:     SubSectorProfile(
+  370:       id: 'water_utility',
+  371:       sector: BusinessType.water,
+  372:       title: 'Piped Water Supply Utility',
+  373:       subtitle: 'Meter QR scanning, cubic-meter tariffs, zone collection & leak repair tickets',
+  374:       operationsTabLabel: 'Meters & Water Billing',
+  375:       enabledCapabilities: [
+  376:         'water',
+  377:         'meter_qr',
+  378:         'leak_tickets',
+  379:         'non_revenue_water',
+  380:       ],
+  381:       blockedSectorModules: [
+  382:         'sacco',
+  383:         'pharmacy',
+  384:         'restaurant',
+  385:         'school',
+  386:         'rentals',
+  387:         'fuel',
+  388:       ],
+  389:     ),
+  390:     SubSectorProfile(
+  391:       id: 'water_borehole',
+  392:       sector: BusinessType.water,
+  393:       title: 'Borehole & Bulk Water Station',
+  394:       subtitle: 'Daily pump volume, jerrycan/tanker sales & station attendant cash sheet',
+  395:       operationsTabLabel: 'Pump & Bulk Water',
+  396:       enabledCapabilities: [
+  397:         'water',
+  398:         'bulk_water_dispense',
+  399:         'attendant_cash_sheet',
+  400:       ],
+  401:       blockedSectorModules: [
+  402:         'sacco',
+  403:         'pharmacy',
+  404:         'restaurant',
+  405:         'school',
+  406:         'rentals',
+  407:         'fuel',
+  408:       ],
+  409:     ),
+  410:     SubSectorProfile(
+  411:       id: 'water_utility_credit',
+  412:       sector: BusinessType.water,
+  413:       title: 'Water Utility + Connection Loans (Opt-In)',
+  414:       subtitle: 'Full water meter billing plus installment repayment plans for new pipe connections',
+  415:       operationsTabLabel: 'Water & Connection Loans',
+  416:       enabledCapabilities: [
+  417:         'water',
+  418:         'meter_qr',
+  419:         'connection_installment_loans',
+  420:       ],
+  421:       blockedSectorModules: [
+  422:         'pharmacy',
+  423:         'restaurant',
+  424:         'school',
+  425:         'rentals',
+  426:         'fuel',
+  427:       ],
+  428:     ),
+  429:   ];
+  430:   static List<SubSectorProfile> profilesForSector(BusinessType sector) {
+  431:     final matches = allProfiles.where((p) => p.sector == sector).toList();
+  432:     if (matches.isNotEmpty) return matches;
+  433:     final cfg =
+  434:         BusinessTypeConfig.configs[sector] ??
+  435:         BusinessTypeConfig.configs[BusinessType.retail]!;
+  436:     final allOtherSectorKeys = BusinessType.values
+  437:         .where((t) => t != sector && t != BusinessType.custom)
+  438:         .map((t) => t.name)
+  439:         .toList();
+  440:     return [
+  441:       SubSectorProfile(
+  442:         id: '${sector.name}_standard',
+  443:         sector: sector,
+  444:         title: cfg.title,
+  445:         subtitle: cfg.subtitle,
+  446:         operationsTabLabel: cfg.primaryActionLabel,
+  447:         enabledCapabilities: [cfg.primaryModuleKey],
+  448:         blockedSectorModules: allOtherSectorKeys,
+  449:       ),
+  450:     ];
+  451:   }
+  452: }
+  453: 
+  454: /// Phase A & B Governance Lock: Maps every route to 1 of the 8 BOS Pillars
+  455: /// and enforces strict cross-sector isolation across all 12 sectors.
+  456: class BosGovernanceGuard {
+  457:   static const Map<String, BosModule> routePillarRegistry = {
+  458:     'worker_pos': BosModule.operations,
+  459:     'business_operations': BosModule.operations,
+  460:     'asset_registry': BosModule.operations,
+  461:     'maintenance_tickets': BosModule.operations,
+  462:     'water_utility': BosModule.operations,
+  463:     'sacco_ledger': BosModule.operations,
+  464:     'rental_management': BosModule.operations,
+  465:     'pharmacy_rx': BosModule.operations,
+  466:     'school_fees': BosModule.operations,
+  467:     'restaurant_kitchen': BosModule.operations,
+  468:     'customer_service_hub': BosModule.customers,
+  469:     'crm_pipeline': BosModule.customers,
+  470:     'receipts_and_clients': BosModule.customers,
+  471:     'power_bi_finance': BosModule.finance,
+  472:     'staff_and_branches': BosModule.staff,
+  473:     'multi_branch_command': BosModule.staff,
+  474:     'tmg_marketplace': BosModule.marketplace,
+  475:     'procurement_engine': BosModule.marketplace,
+  476:     'consulting_exports': BosModule.documents,
+  477:     'document_vault': BosModule.documents,
+  478:     'performance_inspector': BosModule.inspectorAi,
+  479:     'admin_settings': BosModule.settings,
+  480:     'approval_workflow': BosModule.settings,
+  481:     'executive_governance': BosModule.settings,
+  482:     'audit_compliance': BosModule.settings,
+  483:     'enterprise_reporting_hub': BosModule.documents,
+  484:     'ai_executive_copilot': BosModule.inspectorAi,
+  485:     'scheduled_executive_digests': BosModule.documents,
+  486:     'external_api_webhooks': BosModule.settings,
+  487:     'advanced_role_delegation': BosModule.staff,
+  488:     'enterprise_forecasting': BosModule.finance,
+  489:     'release_packaging': BosModule.settings,
+  490:     'enterprise_sso': BosModule.settings,
+  491:   };
+  492: 
+  493:   static BosModule pillarForRoute(String routeKey) =>
+  494:       routePillarRegistry[routeKey] ?? BosModule.operations;
+  495: 
+  496:   static Set<String> allowedModulesForSector(
+  497:     BusinessType sector, {
+  498:     bool enableConnectionLoans = false,
+  499:   }) {
+  500:     switch (sector) {
+  501:       case BusinessType.water:
+  502:         return {'water', if (enableConnectionLoans) 'sacco'};
+  503:       case BusinessType.sacco:
+  504:         return {'sacco'};
+  505:       case BusinessType.rentals:
+  506:         return {'rentals'};
+  507:       case BusinessType.pharmacy:
+  508:         return {'pharmacy', 'pos'};
+  509:       case BusinessType.school:
+  510:         return {'school', 'pos'};
+  511:       case BusinessType.restaurant:
+  512:         return {'restaurant', 'pos'};
+  513:       case BusinessType.hardware:
+  514:         return {'hardware', 'pos'};
+  515:       case BusinessType.agriculture:
+  516:         return {'agriculture', 'pos'};
+  517:       case BusinessType.fuel:
+  518:         return {'fuel', 'pos'};
+  519:       case BusinessType.logistics:
+  520:         return {'logistics', 'pos'};
+  521:       case BusinessType.retail:
+  522:         return {'retail', 'pos'};
+  523:       case BusinessType.service:
+  524:         return {'service', 'pos'};
+  525:       case BusinessType.custom:
+  526:         return {
+  527:           'retail',
+  528:           'pos',
+  529:           'water',
+  530:           'sacco',
+  531:           'rentals',
+  532:           'pharmacy',
+  533:           'school',
+  534:           'restaurant',
+  535:           'hardware',
+  536:           'agriculture',
+  537:           'fuel',
+  538:           'logistics',
+  539:           'service',
+  540:         };
+  541:     }
+  542:   }
+  543: 
+  544:   static bool isModuleAllowed(
+  545:     BusinessType sector,
+  546:     String moduleKey, {
+  547:     bool enableConnectionLoans = false,
+  548:   }) {
+  549:     return allowedModulesForSector(
+  550:       sector,
+  551:       enableConnectionLoans: enableConnectionLoans,
+  552:     ).contains(moduleKey);
+  553:   }
+  554: }
+
+====================================
+REGISTRY: lib/core/constants/industry_dashboard_registry.dart
+====================================
+TOTAL LINES: 47
+    1: import 'business_types.dart';
+    2: import '../forms/industry_form_metadata.dart';
+    3: 
+    4: class IndustryDashboardProfile {
+    5:   final BusinessType sector;
+    6:   final String executiveHeadline;
+    7:   final List<String> primaryKpis;
+    8:   final List<String> priorityAlerts;
+    9:   final List<String> recommendedReports;
+   10:   const IndustryDashboardProfile({
+   11:     required this.sector,
+   12:     required this.executiveHeadline,
+   13:     required this.primaryKpis,
+   14:     required this.priorityAlerts,
+   15:     required this.recommendedReports,
+   16:   });
+   17: }
+   18: 
+   19: class IndustryDashboardRegistry {
+   20:   static IndustryDashboardProfile profileFor(BusinessType sector) {
+   21:     final cfg =
+   22:         BusinessTypeConfig.configs[sector] ??
+   23:         BusinessTypeConfig.configs[BusinessType.retail]!;
+   24:     final formSchema = IndustryFormMetadataRegistry.schemaFor(sector);
+   25:     final alerts = <String>[
+   26:       if (cfg.trackExpiry) '30/7/1-Day Expiry Risk Monitor',
+   27:       if (cfg.trackBatchNumber) 'Batch & Lot Traceability Audit',
+   28:       if (cfg.defaultTrackStock) 'Low-Stock & Dead-Stock Velocity',
+   29:       if (cfg.trackWorkerCommission) 'Staff Commission & Utilization',
+   30:       'Net Margin vs. Sector Median Benchmark',
+   31:     ];
+   32:     final reports = <String>[
+   33:       '${cfg.title} Executive P&L Statement',
+   34:       '${cfg.itemLabel} Velocity & Margin Matrix',
+   35:       if (formSchema.complianceFields.isNotEmpty)
+   36:         'Sector Regulatory & Compliance Audit',
+   37:       'Power BI & Multi-Branch Export Pack',
+   38:     ];
+   39:     return IndustryDashboardProfile(
+   40:       sector: sector,
+   41:       executiveHeadline: '${cfg.title} Command Center',
+   42:       primaryKpis: List<String>.from(cfg.consultingKPIs),
+   43:       priorityAlerts: alerts,
+   44:       recommendedReports: reports,
+   45:     );
+   46:   }
+   47: }
+
+====================================
+REGISTRY: lib/features/sectors/industry_modules_screen.dart
+====================================
+TOTAL LINES: 940
+    1: // F9 family: docs/families/F9.md
+    2: import 'package:url_launcher/url_launcher.dart';
+    3: import 'package:flutter/material.dart';
+    4: import '../../widgets/country_phone_field.dart';
+    5: 
+    6: import '../../core/constants/business_types.dart';
+    7: import '../../core/theme/app_theme.dart';
+    8: import '../../models/v4_sectors_model.dart';
+    9: import '../../services/offline/tmg_store.dart';
+   10: 
+   11: import '../../widgets/tmg_messenger.dart';
+   12: 
+   13: class IndustryModulesScreen extends StatefulWidget {
+   14:   final TmgStore store;
+   15:   const IndustryModulesScreen({super.key, required this.store});
+   16: 
+   17:   @override
+   18:   State<IndustryModulesScreen> createState() => _IndustryModulesScreenState();
+   19: }
+   20: 
+   21: class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
+   22:   late int _tab = _initialTabForSector();
+   23: 
+   24:   int _initialTabForSector() {
+   25:     final t = widget.store.activeBusiness.businessType;
+   26:     if (t == BusinessType.pharmacy) return 0;
+   27:     if (t.name.contains('school') || t.name.contains('edu')) return 1;
+   28:     if (t == BusinessType.restaurant) return 2;
+   29:     return 0;
+   30:   }
+   31: 
+   32:   Future<void> _notifyParentWhatsApp(dynamic s) async {
+   33:     final digits = s.guardianPhone.toString().replaceAll(RegExp(r'[^0-9]'), '');
+   34:     final msg =
+   35:         'TMG School Fee Statement\n'
+   36:         'Student: ${s.studentName} (${s.admissionNumber})\n'
+   37:         'Class: ${s.className}\n'
+   38:         'Term Billed: ${widget.store.formatMoney(s.termFeesBilledUGX)}\n'
+   39:         'Paid: ${widget.store.formatMoney(s.termFeesPaidUGX)}\n'
+   40:         'Balance Due: ${widget.store.formatMoney(s.feeBalanceUGX)}';
+   41:     final uri = Uri(
+   42:       scheme: 'https',
+   43:       host: 'wa.me',
+   44:       path: digits.isEmpty ? '' : '/$digits',
+   45:       queryParameters: {'text': msg},
+   46:     );
+   47:     if (await canLaunchUrl(uri)) {
+   48:       await launchUrl(uri, mode: LaunchMode.externalApplication);
+   49:     } else if (mounted) {
+   50:       TmgMessenger.info(
+   51:         context,
+   52:         'Prepared parent fee notice for ${s.studentName}',
+   53:       );
+   54:     }
+   55:   }
+   56: 
+   57:   Future<void> _notifyOrderCustomerWhatsApp(dynamic o) async {
+   58:     final msg =
+   59:         'TMG Restaurant & Kitchen Update\n'
+   60:         'Order: ${o.orderNumber} (${o.orderType})\n'
+   61:         'Customer / Table: ${o.tableOrCustomer}\n'
+   62:         'Items: ${o.itemsSummary}\n'
+   63:         'Total: ${widget.store.formatMoney(o.totalUGX)}\n'
+   64:         'Status: ${o.status.toUpperCase()}';
+   65:     final uri = Uri(
+   66:       scheme: 'https',
+   67:       host: 'wa.me',
+   68:       queryParameters: {'text': msg},
+   69:     );
+   70:     if (await canLaunchUrl(uri)) {
+   71:       await launchUrl(uri, mode: LaunchMode.externalApplication);
+   72:     } else if (mounted) {
+   73:       TmgMessenger.info(
+   74:         context,
+   75:         'Prepared order alert for ${o.orderNumber} (${o.tableOrCustomer})',
+   76:       );
+   77:     }
+   78:   }
+   79: 
+   80:   Future<void> _notifyPatientWhatsApp(dynamic rx) async {
+   81:     final msg =
+   82:         'TMG Pharmacy & Clinic Notice\n'
+   83:         'Patient: ${rx.patientName}\n'
+   84:         'Medication: ${rx.medicinesSummary}\n'
+   85:         'Dosage: ${rx.dosageInstructions}\n'
+   86:         'Status: ${rx.isDispensed ? "Dispensed & Ready" : "In Preparation"}';
+   87:     final uri = Uri(
+   88:       scheme: 'https',
+   89:       host: 'wa.me',
+   90:       queryParameters: {'text': msg},
+   91:     );
+   92:     if (await canLaunchUrl(uri)) {
+   93:       await launchUrl(uri, mode: LaunchMode.externalApplication);
+   94:     } else if (mounted) {
+   95:       TmgMessenger.info(
+   96:         context,
+   97:         'Prepared patient notice for ${rx.patientName}',
+   98:       );
+   99:     }
+  100:   }
+  101: 
+  102:   @override
+  103:   Widget build(BuildContext context) {
+  104:     final activeSector = widget.store.activeBusiness.businessType;
+  105:     final isCustomMulti = activeSector == BusinessType.custom;
+  106:     final rxList = widget.store.prescriptions;
+  107:     final students = widget.store.schoolStudents;
+  108:     final orders = widget.store.restaurantOrders;
+  109: 
+  110:     return Scaffold(
+  111:       appBar: AppBar(
+  112:         backgroundColor: TmgColors.primaryNavy,
+  113:         foregroundColor: TmgColors.onBrand,
+  114:         title: Text(
+  115:           activeSector == BusinessType.pharmacy
+  116:               ? 'Pharmacy & Clinic Operations'
+  117:               : activeSector == BusinessType.school
+  118:               ? 'School Fees & Admissions'
+  119:               : activeSector == BusinessType.restaurant
+  120:               ? 'Restaurant & Kitchen Operations'
+  121:               : 'Sector Modules: Pharmacy, School & Kitchen',
+  122:           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+  123:         ),
+  124:       ),
+  125:       body: Column(
+  126:         children: [
+  127:           if (isCustomMulti)
+  128:             Container(
+  129:               color: TmgColors.onBrand,
+  130:               padding: const EdgeInsets.all(10),
+  131:               child: SingleChildScrollView(
+  132:                 scrollDirection: Axis.horizontal,
+  133:                 child: SegmentedButton<int>(
+  134:                   segments: [
+  135:                     ButtonSegment(
+  136:                       value: 0,
+  137:                       icon: const Icon(Icons.local_pharmacy, size: 16),
+  138:                       label: Text('Pharmacy (${rxList.length})'),
+  139:                     ),
+  140:                     ButtonSegment(
+  141:                       value: 1,
+  142:                       icon: const Icon(Icons.school, size: 16),
+  143:                       label: Text('School (${students.length})'),
+  144:                     ),
+  145:                     ButtonSegment(
+  146:                       value: 2,
+  147:                       icon: const Icon(Icons.restaurant, size: 16),
+  148:                       label: Text('Kitchen (${orders.length})'),
+  149:                     ),
+  150:                   ],
+  151:                   selected: {_tab},
+  152:                   onSelectionChanged: (s) => setState(() => _tab = s.first),
+  153:                 ),
+  154:               ),
+  155:             ),
+  156:           Expanded(
+  157:             child: ListView(
+  158:               padding: const EdgeInsets.all(14),
+  159:               children: [
+  160:                 // =============================================================
+  161:                 // TAB 0: PHARMACY & CLINIC PRESCRIPTIONS
+  162:                 // =============================================================
+  163:                 if (_tab == 0) ...[
+  164:                   Card(
+  165:                     color: TmgColors.activeSurface,
+  166:                     child: Padding(
+  167:                       padding: const EdgeInsets.all(14),
+  168:                       child: Row(
+  169:                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  170:                         children: [
+  171:                           Expanded(
+  172:                             child: Column(
+  173:                               crossAxisAlignment: CrossAxisAlignment.start,
+  174:                               children: [
+  175:                                 const Text(
+  176:                                   'PHARMACY & CLINIC DISPENSING',
+  177:                                   style: TextStyle(
+  178:                                     fontSize: 11,
+  179:                                     fontWeight: FontWeight.w700,
+  180:                                     color: TmgColors.textSecondary,
+  181:                                   ),
+  182:                                 ),
+  183:                                 const SizedBox(height: 4),
+  184:                                 Text(
+  185:                                   '${rxList.where((r) => !r.isDispensed).length} Pending \u2022 ${rxList.where((r) => r.isDispensed).length} Dispensed',
+  186:                                   style: const TextStyle(
+  187:                                     fontSize: 16,
+  188:                                     fontWeight: FontWeight.w800,
+  189:                                     color: TmgColors.primaryNavy,
+  190:                                   ),
+  191:                                 ),
+  192:                               ],
+  193:                             ),
+  194:                           ),
+  195:                           const SizedBox(width: 8),
+  196:                           ElevatedButton.icon(
+  197:                             style: ElevatedButton.styleFrom(
+  198:                               backgroundColor: TmgColors.primaryNavy,
+  199:                               foregroundColor: TmgColors.onBrand,
+  200:                             ),
+  201:                             onPressed: () =>
+  202:                                 _showNewPrescriptionDialog(context),
+  203:                             icon: const Icon(Icons.medical_services, size: 20),
+  204:                             label: const Text('New Rx'),
+  205:                           ),
+  206:                         ],
+  207:                       ),
+  208:                     ),
+  209:                   ),
+  210:                   const SizedBox(height: 10),
+  211:                   if (rxList.isEmpty)
+  212:                     const Card(
+  213:                       child: Padding(
+  214:                         padding: EdgeInsets.all(16),
+  215:                         child: Text(
+  216:                           'No patient prescriptions logged yet. Tap "+ New Rx" to record patient details, allergies, dosage & dispensing status.',
+  217:                         ),
+  218:                       ),
+  219:                     )
+  220:                   else
+  221:                     ...rxList.map(
+  222:                       (rx) => Card(
+  223:                         child: Padding(
+  224:                           padding: const EdgeInsets.all(12),
+  225:                           child: Column(
+  226:                             crossAxisAlignment: CrossAxisAlignment.start,
+  227:                             children: [
+  228:                               Row(
+  229:                                 children: [
+  230:                                   Icon(
+  231:                                     rx.isDispensed
+  232:                                         ? Icons.check_circle
+  233:                                         : Icons.medication,
+  234:                                     color: rx.isDispensed
+  235:                                         ? TmgColors.statusGreen
+  236:                                         : TmgColors.warning,
+  237:                                   ),
+  238:                                   const SizedBox(width: 8),
+  239:                                   Expanded(
+  240:                                     child: Text(
+  241:                                       '${rx.patientName} \u2022 ${rx.medicinesSummary}',
+  242:                                       style: const TextStyle(
+  243:                                         fontWeight: FontWeight.w700,
+  244:                                         fontSize: 13,
+  245:                                       ),
+  246:                                     ),
+  247:                                   ),
+  248:                                 ],
+  249:                               ),
+  250:                               const SizedBox(height: 4),
+  251:                               Text(
+  252:                                 'Dosage: ${rx.dosageInstructions} \u2022 Dr. ${rx.doctorName}\n'
+  253:                                 'Fee: ${widget.store.formatMoney(rx.totalFeeUGX)}${rx.allergiesOrNotes.isNotEmpty ? " \u2022 Notes: ${rx.allergiesOrNotes}" : ""}',
+  254:                                 style: const TextStyle(fontSize: 12),
+  255:                               ),
+  256:                               const SizedBox(height: 8),
+  257:                               Wrap(
+  258:                                 spacing: 8,
+  259:                                 runSpacing: 6,
+  260:                                 children: [
+  261:                                   if (rx.isDispensed)
+  262:                                     const Chip(
+  263:                                       label: Text(
+  264:                                         'DISPENSED',
+  265:                                         style: TextStyle(fontSize: 11),
+  266:                                       ),
+  267:                                     )
+  268:                                   else
+  269:                                     ElevatedButton(
+  270:                                       style: ElevatedButton.styleFrom(
+  271:                                         backgroundColor: TmgColors.statusGreen,
+  272:                                         foregroundColor: TmgColors.onBrand,
+  273:                                       ),
+  274:                                       onPressed: () {
+  275:                                         widget.store.dispensePrescription(
+  276:                                           rx.id,
+  277:                                         );
+  278:                                         setState(() {});
+  279:                                       },
+  280:                                       child: const Text(
+  281:                                         'Dispense',
+  282:                                         style: TextStyle(fontSize: 12),
+  283:                                       ),
+  284:                                     ),
+  285:                                   OutlinedButton.icon(
+  286:                                     onPressed: () => _notifyPatientWhatsApp(rx),
+  287:                                     icon: const Icon(
+  288:                                       Icons.chat,
+  289:                                       size: 16,
+  290:                                       color: TmgColors.statusGreen,
+  291:                                     ),
+  292:                                     label: const Text(
+  293:                                       'Notify Patient',
+  294:                                       style: TextStyle(fontSize: 12),
+  295:                                     ),
+  296:                                   ),
+  297:                                 ],
+  298:                               ),
+  299:                             ],
+  300:                           ),
+  301:                         ),
+  302:                       ),
+  303:                     ),
+  304:                 ],
+  305: 
+  306:                 // =============================================================
+  307:                 // TAB 1: SCHOOL STUDENTS & TERM FEES
+  308:                 // =============================================================
+  309:                 if (_tab == 1) ...[
+  310:                   Card(
+  311:                     color: TmgColors.infoSurface,
+  312:                     child: Padding(
+  313:                       padding: const EdgeInsets.all(14),
+  314:                       child: Row(
+  315:                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  316:                         children: [
+  317:                           Expanded(
+  318:                             child: Column(
+  319:                               crossAxisAlignment: CrossAxisAlignment.start,
+  320:                               children: [
+  321:                                 const Text(
+  322:                                   'TERM FEES COLLECTED / UNPAID BALANCE',
+  323:                                   style: TextStyle(
+  324:                                     fontSize: 11,
+  325:                                     fontWeight: FontWeight.w700,
+  326:                                     color: TmgColors.textSecondary,
+  327:                                   ),
+  328:                                 ),
+  329:                                 const SizedBox(height: 4),
+  330:                                 Text(
+  331:                                   'Paid: ${widget.store.formatMoney(widget.store.totalSchoolFeesCollectedUGX)} \u2022 Bal: ${widget.store.formatMoney(widget.store.totalSchoolFeesBalanceUGX)}',
+  332:                                   style: const TextStyle(
+  333:                                     fontSize: 14,
+  334:                                     fontWeight: FontWeight.w800,
+  335:                                     color: TmgColors.primaryNavy,
+  336:                                   ),
+  337:                                 ),
+  338:                               ],
+  339:                             ),
+  340:                           ),
+  341:                           const SizedBox(width: 8),
+  342:                           ElevatedButton.icon(
+  343:                             style: ElevatedButton.styleFrom(
+  344:                               backgroundColor: TmgColors.primaryNavy,
+  345:                               foregroundColor: TmgColors.onBrand,
+  346:                             ),
+  347:                             onPressed: () => _showAddStudentDialog(context),
+  348:                             icon: const Icon(Icons.person_add, size: 20),
+  349:                             label: const Text('Admit Student'),
+  350:                           ),
+  351:                         ],
+  352:                       ),
+  353:                     ),
+  354:                   ),
+  355:                   const SizedBox(height: 10),
+  356:                   if (students.isEmpty)
+  357:                     const Card(
+  358:                       child: Padding(
+  359:                         padding: EdgeInsets.all(16),
+  360:                         child: Text(
+  361:                           'No students admitted yet. Tap "+ Admit Student" to enroll students and track school fees & parent balances.',
+  362:                         ),
+  363:                       ),
+  364:                     )
+  365:                   else
+  366:                     ...students.map(
+  367:                       (s) => Card(
+  368:                         child: Padding(
+  369:                           padding: const EdgeInsets.all(12),
+  370:                           child: Column(
+  371:                             crossAxisAlignment: CrossAxisAlignment.start,
+  372:                             children: [
+  373:                               Row(
+  374:                                 children: [
+  375:                                   CircleAvatar(
+  376:                                     radius: 16,
+  377:                                     backgroundColor: TmgColors.primaryNavy,
+  378:                                     child: Text(
+  379:                                       s.className,
+  380:                                       style: const TextStyle(
+  381:                                         color: TmgColors.accentGold,
+  382:                                         fontSize: 11,
+  383:                                         fontWeight: FontWeight.w700,
+  384:                                       ),
+  385:                                     ),
+  386:                                   ),
+  387:                                   const SizedBox(width: 8),
+  388:                                   Expanded(
+  389:                                     child: Text(
+  390:                                       '${s.studentName} (${s.admissionNumber})',
+  391:                                       style: const TextStyle(
+  392:                                         fontWeight: FontWeight.w700,
+  393:                                         fontSize: 13,
+  394:                                       ),
+  395:                                     ),
+  396:                                   ),
+  397:                                 ],
+  398:                               ),
+  399:                               const SizedBox(height: 6),
+  400:                               Text(
+  401:                                 'Parent: ${s.guardianPhone.isEmpty ? "N/A" : s.guardianPhone}\n'
+  402:                                 'Billed: ${widget.store.formatMoney(s.termFeesBilledUGX)} \u2022 Paid: ${widget.store.formatMoney(s.termFeesPaidUGX)} \u2022 Balance: ${widget.store.formatMoney(s.feeBalanceUGX)}',
+  403:                                 style: TextStyle(
+  404:                                   fontSize: 12,
+  405:                                   color: s.feeBalanceUGX > 0
+  406:                                       ? TmgColors.statusRed
+  407:                                       : TmgColors.statusGreen,
+  408:                                   fontWeight: s.feeBalanceUGX > 0
+  409:                                       ? FontWeight.w700
+  410:                                       : FontWeight.w400,
+  411:                                 ),
+  412:                               ),
+  413:                               const SizedBox(height: 8),
+  414:                               Wrap(
+  415:                                 spacing: 8,
+  416:                                 runSpacing: 6,
+  417:                                 children: [
+  418:                                   ElevatedButton.icon(
+  419:                                     style: ElevatedButton.styleFrom(
+  420:                                       backgroundColor: TmgColors.statusGreen,
+  421:                                       foregroundColor: TmgColors.onBrand,
+  422:                                     ),
+  423:                                     onPressed: () =>
+  424:                                         _showPaySchoolFeeDialog(context, s),
+  425:                                     icon: const Icon(Icons.payments, size: 16),
+  426:                                     label: const Text(
+  427:                                       'Record Fee',
+  428:                                       style: TextStyle(fontSize: 12),
+  429:                                     ),
+  430:                                   ),
+  431:                                   OutlinedButton.icon(
+  432:                                     onPressed: () => _notifyParentWhatsApp(s),
+  433:                                     icon: const Icon(
+  434:                                       Icons.chat,
+  435:                                       size: 16,
+  436:                                       color: TmgColors.statusGreen,
+  437:                                     ),
+  438:                                     label: const Text(
+  439:                                       'Notify Parent',
+  440:                                       style: TextStyle(fontSize: 12),
+  441:                                     ),
+  442:                                   ),
+  443:                                 ],
+  444:                               ),
+  445:                             ],
+  446:                           ),
+  447:                         ),
+  448:                       ),
+  449:                     ),
+  450:                 ],
+  451:                 // =============================================================
+  452:                 // TAB 2: RESTAURANT & CAFE KITCHEN QUEUE
+  453:                 // =============================================================
+  454:                 if (_tab == 2) ...[
+  455:                   Card(
+  456:                     color: TmgColors.warningSurface,
+  457:                     child: Padding(
+  458:                       padding: const EdgeInsets.all(14),
+  459:                       child: Row(
+  460:                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  461:                         children: [
+  462:                           Expanded(
+  463:                             child: Column(
+  464:                               crossAxisAlignment: CrossAxisAlignment.start,
+  465:                               children: [
+  466:                                 const Text(
+  467:                                   'LIVE KITCHEN & TABLE ORDERS',
+  468:                                   style: TextStyle(
+  469:                                     fontSize: 11,
+  470:                                     fontWeight: FontWeight.w700,
+  471:                                     color: TmgColors.textSecondary,
+  472:                                   ),
+  473:                                 ),
+  474:                                 const SizedBox(height: 4),
+  475:                                 Text(
+  476:                                   '${orders.where((o) => o.status != "Served").length} Active Tickets \u2022 ${orders.length} Total',
+  477:                                   style: const TextStyle(
+  478:                                     fontSize: 16,
+  479:                                     fontWeight: FontWeight.w800,
+  480:                                     color: TmgColors.primaryNavy,
+  481:                                   ),
+  482:                                 ),
+  483:                               ],
+  484:                             ),
+  485:                           ),
+  486:                           const SizedBox(width: 8),
+  487:                           ElevatedButton.icon(
+  488:                             style: ElevatedButton.styleFrom(
+  489:                               backgroundColor: TmgColors.statusGreen,
+  490:                               foregroundColor: TmgColors.onBrand,
+  491:                             ),
+  492:                             onPressed: () => _showNewOrderDialog(context),
+  493:                             icon: const Icon(Icons.add_shopping_cart, size: 20),
+  494:                             label: const Text('New Order'),
+  495:                           ),
+  496:                         ],
+  497:                       ),
+  498:                     ),
+  499:                   ),
+  500:                   const SizedBox(height: 10),
+  501:                   if (orders.isEmpty)
+  502:                     const Card(
+  503:                       child: Padding(
+  504:                         padding: EdgeInsets.all(16),
+  505:                         child: Text(
+  506:                           'No kitchen tickets yet. Tap "+ New Order" to send Dine-In, Takeaway, or Delivery tickets to the kitchen.',
+  507:                         ),
+  508:                       ),
+  509:                     )
+  510:                   else
+  511:                     ...orders.map(
+  512:                       (o) => Card(
+  513:                         child: Padding(
+  514:                           padding: const EdgeInsets.all(12),
+  515:                           child: Column(
+  516:                             crossAxisAlignment: CrossAxisAlignment.start,
+  517:                             children: [
+  518:                               Row(
+  519:                                 children: [
+  520:                                   CircleAvatar(
+  521:                                     radius: 16,
+  522:                                     backgroundColor: o.status == 'Served'
+  523:                                         ? TmgColors.statusGreen
+  524:                                         : (o.status == 'Ready'
+  525:                                               ? TmgColors.info
+  526:                                               : TmgColors.warning),
+  527:                                     child: const Icon(
+  528:                                       Icons.restaurant_menu,
+  529:                                       color: TmgColors.onBrand,
+  530:                                       size: 16,
+  531:                                     ),
+  532:                                   ),
+  533:                                   const SizedBox(width: 8),
+  534:                                   Expanded(
+  535:                                     child: Text(
+  536:                                       '${o.orderNumber} \u2022 ${o.orderType} (${o.tableOrCustomer})',
+  537:                                       style: const TextStyle(
+  538:                                         fontWeight: FontWeight.w700,
+  539:                                         fontSize: 13,
+  540:                                       ),
+  541:                                     ),
+  542:                                   ),
+  543:                                 ],
+  544:                               ),
+  545:                               const SizedBox(height: 6),
+  546:                               Text(
+  547:                                 'Items: ${o.itemsSummary}\n'
+  548:                                 'Total: ${widget.store.formatMoney(o.totalUGX)} \u2022 Status: ${o.status.toUpperCase()}',
+  549:                                 style: const TextStyle(fontSize: 12),
+  550:                               ),
+  551:                               const SizedBox(height: 8),
+  552:                               Wrap(
+  553:                                 spacing: 8,
+  554:                                 runSpacing: 6,
+  555:                                 children: [
+  556:                                   if (o.status == 'Served')
+  557:                                     const Chip(
+  558:                                       label: Text(
+  559:                                         'SERVED',
+  560:                                         style: TextStyle(fontSize: 11),
+  561:                                       ),
+  562:                                     )
+  563:                                   else
+  564:                                     ElevatedButton(
+  565:                                       style: ElevatedButton.styleFrom(
+  566:                                         backgroundColor: TmgColors.primaryNavy,
+  567:                                         foregroundColor: TmgColors.onBrand,
+  568:                                       ),
+  569:                                       onPressed: () {
+  570:                                         widget.store
+  571:                                             .advanceRestaurantOrderStatus(o.id);
+  572:                                         setState(() {});
+  573:                                       },
+  574:                                       child: const Text(
+  575:                                         'Next Stage',
+  576:                                         style: TextStyle(fontSize: 11),
+  577:                                       ),
+  578:                                     ),
+  579:                                   OutlinedButton.icon(
+  580:                                     onPressed: () =>
+  581:                                         _notifyOrderCustomerWhatsApp(o),
+  582:                                     icon: const Icon(
+  583:                                       Icons.chat,
+  584:                                       size: 16,
+  585:                                       color: TmgColors.statusGreen,
+  586:                                     ),
+  587:                                     label: const Text(
+  588:                                       'Order Ready Alert',
+  589:                                       style: TextStyle(fontSize: 12),
+  590:                                     ),
+  591:                                   ),
+  592:                                 ],
+  593:                               ),
+  594:                             ],
+  595:                           ),
+  596:                         ),
+  597:                       ),
+  598:                     ),
+  599:                 ],
+  600:               ],
+  601:             ),
+  602:           ),
+  603:         ],
+  604:       ),
+  605:     );
+  606:   }
+  607: 
+  608:   void _showNewPrescriptionDialog(BuildContext context) {
+  609:     final patCtrl = TextEditingController();
+  610:     final phoneCtrl = TextEditingController();
+  611:     final docCtrl = TextEditingController(text: 'Duty Clinician');
+  612:     final medsCtrl = TextEditingController();
+  613:     final doseCtrl = TextEditingController(text: '1x2 for 5 days');
+  614:     final noteCtrl = TextEditingController();
+  615:     final feeCtrl = TextEditingController();
+  616:     showDialog(
+  617:       context: context,
+  618:       builder: (ctx) => AlertDialog(
+  619:         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+  620:         scrollable: true,
+  621:         title: const Text('+ New Patient Prescription'),
+  622:         content: Column(
+  623:           mainAxisSize: MainAxisSize.min,
+  624:           children: [
+  625:             TextField(
+  626:               controller: patCtrl,
+  627:               decoration: const InputDecoration(
+  628:                 labelText: 'Patient Full Name *',
+  629:                 border: OutlineInputBorder(),
+  630:                 isDense: true,
+  631:               ),
+  632:             ),
+  633:             const SizedBox(height: 8),
+  634:             CountryPhoneField(controller: phoneCtrl, labelText: 'Patient Phone (...)'),
+  635:             const SizedBox(height: 8),
+  636:             TextField(
+  637:               controller: medsCtrl,
+  638:               decoration: const InputDecoration(
+  639:                 labelText: 'Medicines Prescribed *',
+  640:                 border: OutlineInputBorder(),
+  641:                 isDense: true,
+  642:               ),
+  643:             ),
+  644:             const SizedBox(height: 8),
+  645:             TextField(
+  646:               controller: doseCtrl,
+  647:               decoration: const InputDecoration(
+  648:                 labelText: 'Dosage Instructions',
+  649:                 border: OutlineInputBorder(),
+  650:                 isDense: true,
+  651:               ),
+  652:             ),
+  653:             const SizedBox(height: 8),
+  654:             TextField(
+  655:               controller: docCtrl,
+  656:               decoration: const InputDecoration(
+  657:                 labelText: 'Prescribing Doctor',
+  658:                 border: OutlineInputBorder(),
+  659:                 isDense: true,
+  660:               ),
+  661:             ),
+  662:             const SizedBox(height: 8),
+  663:             TextField(
+  664:               controller: noteCtrl,
+  665:               decoration: const InputDecoration(
+  666:                 labelText: 'Allergies / Clinical Notes',
+  667:                 border: OutlineInputBorder(),
+  668:                 isDense: true,
+  669:               ),
+  670:             ),
+  671:             const SizedBox(height: 8),
+  672:             TextField(
+  673:               controller: feeCtrl,
+  674:               keyboardType: TextInputType.number,
+  675:               decoration: const InputDecoration(
+  676:                 labelText: 'Total Bill (UGX)',
+  677:                 border: OutlineInputBorder(),
+  678:                 isDense: true,
+  679:               ),
+  680:             ),
+  681:           ],
+  682:         ),
+  683:         actions: [
+  684:           TextButton(
+  685:             onPressed: () => Navigator.pop(ctx),
+  686:             child: const Text('Cancel'),
+  687:           ),
+  688:           ElevatedButton(
+  689:             style: ElevatedButton.styleFrom(
+  690:               backgroundColor: TmgColors.primaryNavy,
+  691:               foregroundColor: TmgColors.onBrand,
+  692:             ),
+  693:             onPressed: () {
+  694:               if (patCtrl.text.trim().isEmpty || medsCtrl.text.trim().isEmpty) {
+  695:                 return;
+  696:               }
+  697:               widget.store.addPharmacyPrescription(
+  698:                 patientName: patCtrl.text,
+  699:                 patientPhone: phoneCtrl.text,
+  700:                 doctorName: docCtrl.text,
+  701:                 medicinesSummary: medsCtrl.text,
+  702:                 dosageInstructions: doseCtrl.text,
+  703:                 allergiesOrNotes: noteCtrl.text,
+  704:                 totalFeeUGX: double.tryParse(feeCtrl.text) ?? 0,
+  705:               );
+  706:               setState(() {});
+  707:               Navigator.pop(ctx);
+  708:             },
+  709:             child: const Text('Save Rx'),
+  710:           ),
+  711:         ],
+  712:       ),
+  713:     );
+  714:   }
+  715: 
+  716:   void _showAddStudentDialog(BuildContext context) {
+  717:     final nameCtrl = TextEditingController();
+  718:     final classCtrl = TextEditingController(text: 'P.5');
+  719:     final phoneCtrl = TextEditingController();
+  720:     final billCtrl = TextEditingController();
+  721:     final paidCtrl = TextEditingController(text: '0');
+  722:     showDialog(
+  723:       context: context,
+  724:       builder: (ctx) => AlertDialog(
+  725:         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+  726:         scrollable: true,
+  727:         title: const Text('+ Admit Student'),
+  728:         content: Column(
+  729:           mainAxisSize: MainAxisSize.min,
+  730:           children: [
+  731:             TextField(
+  732:               controller: nameCtrl,
+  733:               decoration: const InputDecoration(
+  734:                 labelText: 'Student Full Name *',
+  735:                 border: OutlineInputBorder(),
+  736:                 isDense: true,
+  737:               ),
+  738:             ),
+  739:             const SizedBox(height: 8),
+  740:             TextField(
+  741:               controller: classCtrl,
+  742:               decoration: const InputDecoration(
+  743:                 labelText: 'Class / Grade (e.g. P.5, S.2) *',
+  744:                 border: OutlineInputBorder(),
+  745:                 isDense: true,
+  746:               ),
+  747:             ),
+  748:             const SizedBox(height: 8),
+  749:             CountryPhoneField(controller: phoneCtrl, labelText: 'Guardian Phone (...)'),
+  750:             const SizedBox(height: 8),
+  751:             TextField(
+  752:               controller: billCtrl,
+  753:               keyboardType: TextInputType.number,
+  754:               decoration: const InputDecoration(
+  755:                 labelText: 'Term School Fees Billed (UGX) *',
+  756:                 border: OutlineInputBorder(),
+  757:                 isDense: true,
+  758:               ),
+  759:             ),
+  760:             const SizedBox(height: 8),
+  761:             TextField(
+  762:               controller: paidCtrl,
+  763:               keyboardType: TextInputType.number,
+  764:               decoration: const InputDecoration(
+  765:                 labelText: 'Initial Fees Paid (UGX)',
+  766:                 border: OutlineInputBorder(),
+  767:                 isDense: true,
+  768:               ),
+  769:             ),
+  770:           ],
+  771:         ),
+  772:         actions: [
+  773:           TextButton(
+  774:             onPressed: () => Navigator.pop(ctx),
+  775:             child: const Text('Cancel'),
+  776:           ),
+  777:           ElevatedButton(
+  778:             style: ElevatedButton.styleFrom(
+  779:               backgroundColor: TmgColors.primaryNavy,
+  780:               foregroundColor: TmgColors.onBrand,
+  781:             ),
+  782:             onPressed: () {
+  783:               final bill = double.tryParse(billCtrl.text) ?? 0;
+  784:               if (nameCtrl.text.trim().isEmpty || bill <= 0) return;
+  785:               widget.store.addSchoolStudent(
+  786:                 studentName: nameCtrl.text,
+  787:                 className: classCtrl.text,
+  788:                 guardianPhone: phoneCtrl.text,
+  789:                 termFeesBilledUGX: bill,
+  790:                 initialPaidUGX: double.tryParse(paidCtrl.text) ?? 0,
+  791:               );
+  792:               setState(() {});
+  793:               Navigator.pop(ctx);
+  794:             },
+  795:             child: const Text('Enroll Student'),
+  796:           ),
+  797:         ],
+  798:       ),
+  799:     );
+  800:   }
+  801: 
+  802:   void _showPaySchoolFeeDialog(
+  803:     BuildContext context,
+  804:     SchoolStudentModel student,
+  805:   ) {
+  806:     final payCtrl = TextEditingController();
+  807:     showDialog(
+  808:       context: context,
+  809:       builder: (ctx) => AlertDialog(
+  810:         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+  811:         scrollable: true,
+  812:         title: Text('School Fees: ${student.studentName}'),
+  813:         content: TextField(
+  814:           controller: payCtrl,
+  815:           keyboardType: TextInputType.number,
+  816:           decoration: InputDecoration(
+  817:             labelText: 'Fee Payment Amount (${widget.store.currencyCode}) *',
+  818:             border: const OutlineInputBorder(),
+  819:             isDense: true,
+  820:           ),
+  821:         ),
+  822:         actions: [
+  823:           TextButton(
+  824:             onPressed: () => Navigator.pop(ctx),
+  825:             child: const Text('Cancel'),
+  826:           ),
+  827:           ElevatedButton(
+  828:             style: ElevatedButton.styleFrom(
+  829:               backgroundColor: TmgColors.statusGreen,
+  830:               foregroundColor: TmgColors.onBrand,
+  831:             ),
+  832:             onPressed: () {
+  833:               final err = widget.store.recordSchoolFeePayment(
+  834:                 studentId: student.id,
+  835:                 paymentUGX: double.tryParse(payCtrl.text) ?? 0,
+  836:               );
+  837:               if (err != null) {
+  838:                 TmgMessenger.error(context, err);
+  839:                 return;
+  840:               }
+  841:               setState(() {});
+  842:               Navigator.pop(ctx);
+  843:             },
+  844:             child: const Text('Record Payment'),
+  845:           ),
+  846:         ],
+  847:       ),
+  848:     );
+  849:   }
+  850: 
+  851:   void _showNewOrderDialog(BuildContext context) {
+  852:     String orderType = 'Dine In';
+  853:     final tableCtrl = TextEditingController(text: 'Table 4');
+  854:     final itemsCtrl = TextEditingController();
+  855:     final totalCtrl = TextEditingController();
+  856:     showDialog(
+  857:       context: context,
+  858:       builder: (ctx) => AlertDialog(
+  859:         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+  860:         scrollable: true,
+  861:         title: const Text('+ Send Order to Kitchen'),
+  862:         content: Column(
+  863:           mainAxisSize: MainAxisSize.min,
+  864:           children: [
+  865:             DropdownButtonFormField(
+  866:               isExpanded: true,
+  867:               initialValue: orderType,
+  868:               decoration: const InputDecoration(
+  869:                 labelText: 'Order Type',
+  870:                 border: OutlineInputBorder(),
+  871:                 isDense: true,
+  872:               ),
+  873:               items: const [
+  874:                 'Dine In',
+  875:                 'Takeaway',
+  876:                 'Delivery',
+  877:               ].map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+  878:               onChanged: (v) {
+  879:                 if (v != null) orderType = v;
+  880:               },
+  881:             ),
+  882:             const SizedBox(height: 8),
+  883:             TextField(
+  884:               controller: tableCtrl,
+  885:               decoration: const InputDecoration(
+  886:                 labelText: 'Table # or Customer Name *',
+  887:                 border: OutlineInputBorder(),
+  888:                 isDense: true,
+  889:               ),
+  890:             ),
+  891:             const SizedBox(height: 8),
+  892:             TextField(
+  893:               controller: itemsCtrl,
+  894:               decoration: const InputDecoration(
+  895:                 labelText: 'Order Items (e.g. 2x Tilapia + Chips) *',
+  896:                 border: OutlineInputBorder(),
+  897:                 isDense: true,
+  898:               ),
+  899:             ),
+  900:             const SizedBox(height: 8),
+  901:             TextField(
+  902:               controller: totalCtrl,
+  903:               keyboardType: TextInputType.number,
+  904:               decoration: InputDecoration(
+  905:                 labelText: 'Order Total (${widget.store.currencyCode}) *',
+  906:                 border: const OutlineInputBorder(),
+  907:                 isDense: true,
+  908:               ),
+  909:             ),
+  910:           ],
+  911:         ),
+  912:         actions: [
+  913:           TextButton(
+  914:             onPressed: () => Navigator.pop(ctx),
+  915:             child: const Text('Cancel'),
+  916:           ),
+  917:           ElevatedButton(
+  918:             style: ElevatedButton.styleFrom(
+  919:               backgroundColor: TmgColors.statusGreen,
+  920:               foregroundColor: TmgColors.onBrand,
+  921:             ),
+  922:             onPressed: () {
+  923:               final total = double.tryParse(totalCtrl.text) ?? 0;
+  924:               if (itemsCtrl.text.trim().isEmpty || total <= 0) return;
+  925:               widget.store.createRestaurantOrder(
+  926:                 orderType: orderType,
+  927:                 tableOrCustomer: tableCtrl.text,
+  928:                 itemsSummary: itemsCtrl.text,
+  929:                 totalUGX: total,
+  930:               );
+  931:               setState(() {});
+  932:               Navigator.pop(ctx);
+  933:             },
+  934:             child: const Text('Send to Kitchen'),
+  935:           ),
+  936:         ],
+  937:       ),
+  938:     );
+  939:   }
+  940: }
+
+====================================
+REGISTRY: lib/models/v4_sectors_model.dart
+====================================
+TOTAL LINES: 954
+    1: class PharmacyRxLine {
+    2:   final String catalogItemId;
+    3:   final String prescribedText;
+    4:   final String dispensedName;
+    5:   final int qtyPrescribed;
+    6:   int qtyDispensed;
+    7:   final String batchNumber;
+    8:   final DateTime? expiryDate;
+    9:   final double unitPrice;
+   10:   final String directions;
+   11:   final bool isControlled;
+   12:   PharmacyRxLine({
+   13:     this.catalogItemId = '',
+   14:     required this.prescribedText,
+   15:     this.dispensedName = '',
+   16:     required this.qtyPrescribed,
+   17:     this.qtyDispensed = 0,
+   18:     this.batchNumber = '',
+   19:     this.expiryDate,
+   20:     this.unitPrice = 0,
+   21:     this.directions = '',
+   22:     this.isControlled = false,
+   23:   });
+   24:   double get lineTotal => qtyDispensed * unitPrice;
+   25:   bool get isComplete => qtyDispensed >= qtyPrescribed;
+   26:   Map<String, dynamic> toMap() => {
+   27:     'catalogItemId': catalogItemId,
+   28:     'prescribedText': prescribedText,
+   29:     'dispensedName': dispensedName,
+   30:     'qtyPrescribed': qtyPrescribed,
+   31:     'qtyDispensed': qtyDispensed,
+   32:     'batchNumber': batchNumber,
+   33:     'expiryDate': expiryDate?.toIso8601String(),
+   34:     'unitPrice': unitPrice,
+   35:     'directions': directions,
+   36:     'isControlled': isControlled,
+   37:   };
+   38:   factory PharmacyRxLine.fromMap(Map<String, dynamic> m) => PharmacyRxLine(
+   39:     catalogItemId: (m['catalogItemId'] as String?) ?? '',
+   40:     prescribedText: (m['prescribedText'] as String?) ?? '',
+   41:     dispensedName: (m['dispensedName'] as String?) ?? '',
+   42:     qtyPrescribed: (m['qtyPrescribed'] as num?)?.toInt() ?? 0,
+   43:     qtyDispensed: (m['qtyDispensed'] as num?)?.toInt() ?? 0,
+   44:     batchNumber: (m['batchNumber'] as String?) ?? '',
+   45:     expiryDate: m['expiryDate'] != null
+   46:         ? DateTime.tryParse(m['expiryDate'] as String)
+   47:         : null,
+   48:     unitPrice: (m['unitPrice'] as num?)?.toDouble() ?? 0,
+   49:     directions: (m['directions'] as String?) ?? '',
+   50:     isControlled: (m['isControlled'] as bool?) ?? false,
+   51:   );
+   52: }
+   53: 
+   54: enum RxStatus {
+   55:   received,
+   56:   verified,
+   57:   prepared,
+   58:   checked,
+   59:   dispensed,
+   60:   partial,
+   61:   unfilled,
+   62:   cancelled,
+   63: }
+   64: 
+   65: class PharmacyPrescriptionModel {
+   66:   final String id;
+   67:   final String businessId;
+   68:   final String patientName;
+   69:   final String patientPhone;
+   70:   final String allergiesOrNotes;
+   71:   final String doctorName;
+   72:   final String medicinesSummary;
+   73:   final String dosageInstructions;
+   74:   final double totalFeeUGX;
+   75:   final String currencyCode;
+   76:   bool isDispensed;
+   77:   final DateTime createdAt;
+   78:   String status;
+   79:   final String prescriberRegNo;
+   80:   final String facility;
+   81:   final int? patientAge;
+   82:   final String patientSex;
+   83:   final DateTime? rxDate;
+   84:   final String payer;
+   85:   final String memberNo;
+   86:   double amountPaid;
+   87:   String dispenserName;
+   88:   String checkerName;
+   89:   bool counselled;
+   90:   String cancelReason;
+   91:   final List<PharmacyRxLine> lines;
+   92:   RxStatus get rxStatus => RxStatus.values.firstWhere(
+   93:     (e) => e.name == status,
+   94:     orElse: () => isDispensed ? RxStatus.dispensed : RxStatus.received,
+   95:   );
+   96:   bool get rxExpired =>
+   97:       rxDate != null && DateTime.now().difference(rxDate!).inDays > 7;
+   98:   double get balance => totalFeeUGX - amountPaid;
+   99:   bool get hasControlled => lines.any((l) => l.isControlled);
+  100: 
+  101:   PharmacyPrescriptionModel({
+  102:     required this.id,
+  103:     this.businessId = 'biz_001',
+  104:     required this.patientName,
+  105:     this.patientPhone = '',
+  106:     this.allergiesOrNotes = '',
+  107:     this.doctorName = 'Duty Clinician',
+  108:     required this.medicinesSummary,
+  109:     this.dosageInstructions = '1x2 after meals',
+  110:     required this.totalFeeUGX,
+  111:     this.currencyCode = 'USD',
+  112:     this.isDispensed = false,
+  113:     DateTime? createdAt,
+  114:     this.status = '',
+  115:     this.prescriberRegNo = '',
+  116:     this.facility = '',
+  117:     this.patientAge,
+  118:     this.patientSex = '',
+  119:     this.rxDate,
+  120:     this.payer = 'cash',
+  121:     this.memberNo = '',
+  122:     this.amountPaid = 0,
+  123:     this.dispenserName = '',
+  124:     this.checkerName = '',
+  125:     this.counselled = false,
+  126:     this.cancelReason = '',
+  127:     List<PharmacyRxLine>? lines,
+  128:   }) : createdAt = createdAt ?? DateTime.now(),
+  129:        lines = lines ?? [];
+  130: 
+  131:   Map<String, dynamic> toMap() => {
+  132:     'id': id,
+  133:     'businessId': businessId,
+  134:     'patientName': patientName,
+  135:     'patientPhone': patientPhone,
+  136:     'allergiesOrNotes': allergiesOrNotes,
+  137:     'doctorName': doctorName,
+  138:     'medicinesSummary': medicinesSummary,
+  139:     'dosageInstructions': dosageInstructions,
+  140:     'totalFeeUGX': totalFeeUGX,
+  141:     'currencyCode': currencyCode,
+  142:     'isDispensed': isDispensed,
+  143:     'createdAt': createdAt.toIso8601String(),
+  144:     'status': status,
+  145:     'prescriberRegNo': prescriberRegNo,
+  146:     'facility': facility,
+  147:     'patientAge': patientAge,
+  148:     'patientSex': patientSex,
+  149:     'rxDate': rxDate?.toIso8601String(),
+  150:     'payer': payer,
+  151:     'memberNo': memberNo,
+  152:     'amountPaid': amountPaid,
+  153:     'dispenserName': dispenserName,
+  154:     'checkerName': checkerName,
+  155:     'counselled': counselled,
+  156:     'cancelReason': cancelReason,
+  157:     'lines': lines.map((l) => l.toMap()).toList(),
+  158:   };
+  159: 
+  160:   factory PharmacyPrescriptionModel.fromMap(Map<String, dynamic> m) =>
+  161:       PharmacyPrescriptionModel(
+  162:         id: m['id'] as String,
+  163:         businessId: (m['businessId'] as String?) ?? 'biz_001',
+  164:         patientName: (m['patientName'] as String?) ?? 'Patient',
+  165:         patientPhone: (m['patientPhone'] as String?) ?? '',
+  166:         allergiesOrNotes: (m['allergiesOrNotes'] as String?) ?? '',
+  167:         doctorName: (m['doctorName'] as String?) ?? 'Duty Clinician',
+  168:         medicinesSummary: (m['medicinesSummary'] as String?) ?? '',
+  169:         dosageInstructions: (m['dosageInstructions'] as String?) ?? '',
+  170:         totalFeeUGX: (m['totalFeeUGX'] as num?)?.toDouble() ?? 0,
+  171:         currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+  172:         isDispensed: (m['isDispensed'] as bool?) ?? false,
+  173:         createdAt: m['createdAt'] != null
+  174:             ? DateTime.tryParse(m['createdAt'] as String)
+  175:             : null,
+  176:         status: (m['status'] as String?) ?? '',
+  177:         prescriberRegNo: (m['prescriberRegNo'] as String?) ?? '',
+  178:         facility: (m['facility'] as String?) ?? '',
+  179:         patientAge: (m['patientAge'] as num?)?.toInt(),
+  180:         patientSex: (m['patientSex'] as String?) ?? '',
+  181:         rxDate: m['rxDate'] != null
+  182:             ? DateTime.tryParse(m['rxDate'] as String)
+  183:             : null,
+  184:         payer: (m['payer'] as String?) ?? 'cash',
+  185:         memberNo: (m['memberNo'] as String?) ?? '',
+  186:         amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+  187:         dispenserName: (m['dispenserName'] as String?) ?? '',
+  188:         checkerName: (m['checkerName'] as String?) ?? '',
+  189:         counselled: (m['counselled'] as bool?) ?? false,
+  190:         cancelReason: (m['cancelReason'] as String?) ?? '',
+  191:         lines: ((m['lines'] as List?) ?? [])
+  192:             .map(
+  193:               (e) =>
+  194:                   PharmacyRxLine.fromMap(Map<String, dynamic>.from(e as Map)),
+  195:             )
+  196:             .toList(),
+  197:       );
+  198: }
+  199: 
+  200: class SchoolFeeCharge {
+  201:   final String term;
+  202:   final String label;
+  203:   final double amount;
+  204:   final DateTime chargedAt;
+  205:   SchoolFeeCharge({
+  206:     required this.term,
+  207:     required this.label,
+  208:     required this.amount,
+  209:     DateTime? chargedAt,
+  210:   }) : chargedAt = chargedAt ?? DateTime.now();
+  211:   Map<String, dynamic> toMap() => {
+  212:     'term': term,
+  213:     'label': label,
+  214:     'amount': amount,
+  215:     'chargedAt': chargedAt.toIso8601String(),
+  216:   };
+  217:   factory SchoolFeeCharge.fromMap(Map<String, dynamic> m) => SchoolFeeCharge(
+  218:     term: (m['term'] as String?) ?? '',
+  219:     label: (m['label'] as String?) ?? '',
+  220:     amount: (m['amount'] as num?)?.toDouble() ?? 0,
+  221:     chargedAt: m['chargedAt'] != null
+  222:         ? DateTime.tryParse(m['chargedAt'] as String)
+  223:         : null,
+  224:   );
+  225: }
+  226: 
+  227: class SchoolFeePayment {
+  228:   final double amount;
+  229:   final String method;
+  230:   final String reference;
+  231:   final String receiptNo;
+  232:   final DateTime paidAt;
+  233:   SchoolFeePayment({
+  234:     required this.amount,
+  235:     this.method = 'cash',
+  236:     this.reference = '',
+  237:     this.receiptNo = '',
+  238:     DateTime? paidAt,
+  239:   }) : paidAt = paidAt ?? DateTime.now();
+  240:   Map<String, dynamic> toMap() => {
+  241:     'amount': amount,
+  242:     'method': method,
+  243:     'reference': reference,
+  244:     'receiptNo': receiptNo,
+  245:     'paidAt': paidAt.toIso8601String(),
+  246:   };
+  247:   factory SchoolFeePayment.fromMap(Map<String, dynamic> m) => SchoolFeePayment(
+  248:     amount: (m['amount'] as num?)?.toDouble() ?? 0,
+  249:     method: (m['method'] as String?) ?? 'cash',
+  250:     reference: (m['reference'] as String?) ?? '',
+  251:     receiptNo: (m['receiptNo'] as String?) ?? '',
+  252:     paidAt: m['paidAt'] != null
+  253:         ? DateTime.tryParse(m['paidAt'] as String)
+  254:         : null,
+  255:   );
+  256: }
+  257: 
+  258: class SchoolStudentModel {
+  259:   final String id;
+  260:   final String businessId;
+  261:   final String admissionNumber;
+  262:   final String studentName;
+  263:   final String className;
+  264:   final String guardianPhone;
+  265:   double termFeesBilledUGX;
+  266:   double termFeesPaidUGX;
+  267:   final String currencyCode;
+  268:   final DateTime enrolledAt;
+  269:   final String guardianName;
+  270:   final String gender;
+  271:   final String stream;
+  272:   final bool isBoarding;
+  273:   String studentStatus;
+  274:   double bursaryUGX;
+  275:   final List<SchoolFeeCharge> charges;
+  276:   final List<SchoolFeePayment> payments;
+  277:   double get netBilledUGX =>
+  278:       (termFeesBilledUGX - bursaryUGX).clamp(0, double.infinity);
+  279:   double get collectionPct => netBilledUGX <= 0
+  280:       ? 100
+  281:       : (termFeesPaidUGX / netBilledUGX * 100).clamp(0, 100);
+  282: 
+  283:   SchoolStudentModel({
+  284:     required this.id,
+  285:     this.businessId = 'biz_001',
+  286:     required this.admissionNumber,
+  287:     required this.studentName,
+  288:     required this.className,
+  289:     this.guardianPhone = '',
+  290:     required this.termFeesBilledUGX,
+  291:     this.termFeesPaidUGX = 0,
+  292:     this.currencyCode = 'USD',
+  293:     DateTime? enrolledAt,
+  294:     this.guardianName = '',
+  295:     this.gender = '',
+  296:     this.stream = '',
+  297:     this.isBoarding = false,
+  298:     this.studentStatus = 'active',
+  299:     this.bursaryUGX = 0,
+  300:     List<SchoolFeeCharge>? charges,
+  301:     List<SchoolFeePayment>? payments,
+  302:   }) : enrolledAt = enrolledAt ?? DateTime.now(),
+  303:        charges = charges ?? [],
+  304:        payments = payments ?? [];
+  305: 
+  306:   double get feeBalanceUGX =>
+  307:       (netBilledUGX - termFeesPaidUGX).clamp(0, double.infinity);
+  308: 
+  309:   Map<String, dynamic> toMap() => {
+  310:     'id': id,
+  311:     'businessId': businessId,
+  312:     'admissionNumber': admissionNumber,
+  313:     'studentName': studentName,
+  314:     'className': className,
+  315:     'guardianPhone': guardianPhone,
+  316:     'termFeesBilledUGX': termFeesBilledUGX,
+  317:     'termFeesPaidUGX': termFeesPaidUGX,
+  318:     'currencyCode': currencyCode,
+  319:     'enrolledAt': enrolledAt.toIso8601String(),
+  320:     'guardianName': guardianName,
+  321:     'gender': gender,
+  322:     'stream': stream,
+  323:     'isBoarding': isBoarding,
+  324:     'studentStatus': studentStatus,
+  325:     'bursaryUGX': bursaryUGX,
+  326:     'charges': charges.map((c) => c.toMap()).toList(),
+  327:     'payments': payments.map((c) => c.toMap()).toList(),
+  328:   };
+  329: 
+  330:   factory SchoolStudentModel.fromMap(Map<String, dynamic> m) =>
+  331:       SchoolStudentModel(
+  332:         id: m['id'] as String,
+  333:         businessId: (m['businessId'] as String?) ?? 'biz_001',
+  334:         admissionNumber: (m['admissionNumber'] as String?) ?? 'STD-001',
+  335:         studentName: (m['studentName'] as String?) ?? 'Student',
+  336:         className: (m['className'] as String?) ?? 'P.1',
+  337:         guardianPhone: (m['guardianPhone'] as String?) ?? '',
+  338:         termFeesBilledUGX: (m['termFeesBilledUGX'] as num?)?.toDouble() ?? 0,
+  339:         termFeesPaidUGX: (m['termFeesPaidUGX'] as num?)?.toDouble() ?? 0,
+  340:         currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+  341:         enrolledAt: m['enrolledAt'] != null
+  342:             ? DateTime.tryParse(m['enrolledAt'] as String)
+  343:             : null,
+  344:         guardianName: (m['guardianName'] as String?) ?? '',
+  345:         gender: (m['gender'] as String?) ?? '',
+  346:         stream: (m['stream'] as String?) ?? '',
+  347:         isBoarding: (m['isBoarding'] as bool?) ?? false,
+  348:         studentStatus: (m['studentStatus'] as String?) ?? 'active',
+  349:         bursaryUGX: (m['bursaryUGX'] as num?)?.toDouble() ?? 0,
+  350:         charges: ((m['charges'] as List?) ?? [])
+  351:             .map(
+  352:               (e) =>
+  353:                   SchoolFeeCharge.fromMap(Map<String, dynamic>.from(e as Map)),
+  354:             )
+  355:             .toList(),
+  356:         payments: ((m['payments'] as List?) ?? [])
+  357:             .map(
+  358:               (e) =>
+  359:                   SchoolFeePayment.fromMap(Map<String, dynamic>.from(e as Map)),
+  360:             )
+  361:             .toList(),
+  362:       );
+  363: }
+  364: 
+  365: class RestaurantOrderLine {
+  366:   final String catalogItemId;
+  367:   final String name;
+  368:   int qty;
+  369:   final double unitPrice;
+  370:   final String modifiers;
+  371:   final double modifierDelta;
+  372:   final String note;
+  373:   final String course;
+  374:   final String station;
+  375:   String lineStatus;
+  376:   DateTime? firedAt;
+  377:   RestaurantOrderLine({
+  378:     this.catalogItemId = '',
+  379:     required this.name,
+  380:     this.qty = 1,
+  381:     required this.unitPrice,
+  382:     this.modifiers = '',
+  383:     this.modifierDelta = 0,
+  384:     this.note = '',
+  385:     this.course = 'main',
+  386:     this.station = 'kitchen',
+  387:     this.lineStatus = 'held',
+  388:     this.firedAt,
+  389:   });
+  390:   double get lineTotal => qty * (unitPrice + modifierDelta);
+  391:   Map<String, dynamic> toMap() => {
+  392:     'catalogItemId': catalogItemId,
+  393:     'name': name,
+  394:     'qty': qty,
+  395:     'unitPrice': unitPrice,
+  396:     'modifiers': modifiers,
+  397:     'modifierDelta': modifierDelta,
+  398:     'note': note,
+  399:     'course': course,
+  400:     'station': station,
+  401:     'lineStatus': lineStatus,
+  402:     'firedAt': firedAt?.toIso8601String(),
+  403:   };
+  404:   factory RestaurantOrderLine.fromMap(Map<String, dynamic> m) =>
+  405:       RestaurantOrderLine(
+  406:         catalogItemId: (m['catalogItemId'] as String?) ?? '',
+  407:         name: (m['name'] as String?) ?? '',
+  408:         qty: (m['qty'] as num?)?.toInt() ?? 1,
+  409:         unitPrice: (m['unitPrice'] as num?)?.toDouble() ?? 0,
+  410:         modifiers: (m['modifiers'] as String?) ?? '',
+  411:         modifierDelta: (m['modifierDelta'] as num?)?.toDouble() ?? 0,
+  412:         note: (m['note'] as String?) ?? '',
+  413:         course: (m['course'] as String?) ?? 'main',
+  414:         station: (m['station'] as String?) ?? 'kitchen',
+  415:         lineStatus: (m['lineStatus'] as String?) ?? 'held',
+  416:         firedAt: m['firedAt'] != null
+  417:             ? DateTime.tryParse(m['firedAt'] as String)
+  418:             : null,
+  419:       );
+  420: }
+  421: 
+  422: class RestaurantOrderModel {
+  423:   final String id;
+  424:   final String businessId;
+  425:   final String orderNumber;
+  426:   final String orderType; // Dine In, Takeaway, Delivery
+  427:   final String tableOrCustomer;
+  428:   final String itemsSummary;
+  429:   final double totalUGX;
+  430:   final String currencyCode;
+  431:   String status; // Pending, Preparing, Ready, Served
+  432:   final DateTime createdAt;
+  433:   final int covers;
+  434:   final String serverName;
+  435:   final String channel;
+  436:   final String customerPhone;
+  437:   double amountPaid;
+  438:   double discount;
+  439:   double serviceChargePct;
+  440:   double tip;
+  441:   String voidReason;
+  442:   final List<RestaurantOrderLine> lines;
+  443:   double get linesTotal => lines
+  444:       .where((l) => l.lineStatus != 'void')
+  445:       .fold(0.0, (a, l) => a + l.lineTotal);
+  446:   double get grandTotal =>
+  447:       (lines.isEmpty ? totalUGX : linesTotal) -
+  448:       discount +
+  449:       (lines.isEmpty ? totalUGX : linesTotal) * serviceChargePct / 100 +
+  450:       tip;
+  451:   double get balance => grandTotal - amountPaid;
+  452:   bool get isOpen => !['Settled', 'Void', 'Served'].contains(status);
+  453: 
+  454:   RestaurantOrderModel({
+  455:     required this.id,
+  456:     this.businessId = 'biz_001',
+  457:     required this.orderNumber,
+  458:     this.orderType = 'Dine In',
+  459:     required this.tableOrCustomer,
+  460:     required this.itemsSummary,
+  461:     required this.totalUGX,
+  462:     this.currencyCode = 'USD',
+  463:     this.status = 'Pending',
+  464:     DateTime? createdAt,
+  465:     this.covers = 1,
+  466:     this.serverName = '',
+  467:     this.channel = 'walk-in',
+  468:     this.customerPhone = '',
+  469:     this.amountPaid = 0,
+  470:     this.discount = 0,
+  471:     this.serviceChargePct = 0,
+  472:     this.tip = 0,
+  473:     this.voidReason = '',
+  474:     List<RestaurantOrderLine>? lines,
+  475:   }) : createdAt = createdAt ?? DateTime.now(),
+  476:        lines = lines ?? [];
+  477: 
+  478:   Map<String, dynamic> toMap() => {
+  479:     'id': id,
+  480:     'businessId': businessId,
+  481:     'orderNumber': orderNumber,
+  482:     'orderType': orderType,
+  483:     'tableOrCustomer': tableOrCustomer,
+  484:     'itemsSummary': itemsSummary,
+  485:     'totalUGX': totalUGX,
+  486:     'currencyCode': currencyCode,
+  487:     'status': status,
+  488:     'createdAt': createdAt.toIso8601String(),
+  489:     'covers': covers,
+  490:     'serverName': serverName,
+  491:     'channel': channel,
+  492:     'customerPhone': customerPhone,
+  493:     'amountPaid': amountPaid,
+  494:     'discount': discount,
+  495:     'serviceChargePct': serviceChargePct,
+  496:     'tip': tip,
+  497:     'voidReason': voidReason,
+  498:     'lines': lines.map((l) => l.toMap()).toList(),
+  499:   };
+  500: 
+  501:   factory RestaurantOrderModel.fromMap(Map<String, dynamic> m) =>
+  502:       RestaurantOrderModel(
+  503:         id: m['id'] as String,
+  504:         businessId: (m['businessId'] as String?) ?? 'biz_001',
+  505:         orderNumber: (m['orderNumber'] as String?) ?? 'ORD-001',
+  506:         orderType: (m['orderType'] as String?) ?? 'Dine In',
+  507:         tableOrCustomer: (m['tableOrCustomer'] as String?) ?? 'Table 1',
+  508:         itemsSummary: (m['itemsSummary'] as String?) ?? '',
+  509:         totalUGX: (m['totalUGX'] as num?)?.toDouble() ?? 0,
+  510:         currencyCode: (m['currencyCode'] as String?) ?? 'UGX',
+  511:         status: (m['status'] as String?) ?? 'Pending',
+  512:         createdAt: m['createdAt'] != null
+  513:             ? DateTime.tryParse(m['createdAt'] as String)
+  514:             : null,
+  515:         covers: (m['covers'] as num?)?.toInt() ?? 1,
+  516:         serverName: (m['serverName'] as String?) ?? '',
+  517:         channel: (m['channel'] as String?) ?? 'walk-in',
+  518:         customerPhone: (m['customerPhone'] as String?) ?? '',
+  519:         amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+  520:         discount: (m['discount'] as num?)?.toDouble() ?? 0,
+  521:         serviceChargePct: (m['serviceChargePct'] as num?)?.toDouble() ?? 0,
+  522:         tip: (m['tip'] as num?)?.toDouble() ?? 0,
+  523:         voidReason: (m['voidReason'] as String?) ?? '',
+  524:         lines: ((m['lines'] as List?) ?? [])
+  525:             .map(
+  526:               (e) => RestaurantOrderLine.fromMap(
+  527:                 Map<String, dynamic>.from(e as Map),
+  528:               ),
+  529:             )
+  530:             .toList(),
+  531:       );
+  532: }
+  533: 
+  534: class FuelPumpModel {
+  535:   final String id;
+  536:   final String businessId;
+  537:   String name;
+  538:   String product;
+  539:   double pricePerLitre;
+  540:   double currentMeter;
+  541:   double tankCapacityLitres;
+  542:   double tankLevelLitres;
+  543:   FuelPumpModel({
+  544:     required this.id,
+  545:     this.businessId = '',
+  546:     required this.name,
+  547:     this.product = 'Petrol',
+  548:     this.pricePerLitre = 0,
+  549:     this.currentMeter = 0,
+  550:     this.tankCapacityLitres = 0,
+  551:     this.tankLevelLitres = 0,
+  552:   });
+  553:   double get tankPct =>
+  554:       tankCapacityLitres <= 0 ? 0 : tankLevelLitres / tankCapacityLitres * 100;
+  555:   bool get isLowTank => tankCapacityLitres > 0 && tankPct < 15;
+  556:   Map<String, dynamic> toMap() => {
+  557:     'id': id,
+  558:     'businessId': businessId,
+  559:     'name': name,
+  560:     'product': product,
+  561:     'pricePerLitre': pricePerLitre,
+  562:     'currentMeter': currentMeter,
+  563:     'tankCapacityLitres': tankCapacityLitres,
+  564:     'tankLevelLitres': tankLevelLitres,
+  565:   };
+  566:   factory FuelPumpModel.fromMap(Map<String, dynamic> m) => FuelPumpModel(
+  567:     id: m['id']?.toString() ?? '',
+  568:     businessId: m['businessId']?.toString() ?? '',
+  569:     name: m['name']?.toString() ?? '',
+  570:     product: m['product']?.toString() ?? 'Petrol',
+  571:     pricePerLitre: (m['pricePerLitre'] as num?)?.toDouble() ?? 0,
+  572:     currentMeter: (m['currentMeter'] as num?)?.toDouble() ?? 0,
+  573:     tankCapacityLitres: (m['tankCapacityLitres'] as num?)?.toDouble() ?? 0,
+  574:     tankLevelLitres: (m['tankLevelLitres'] as num?)?.toDouble() ?? 0,
+  575:   );
+  576: }
+  577: 
+  578: class FuelShiftModel {
+  579:   final String id;
+  580:   final String businessId;
+  581:   final String pumpId;
+  582:   final String pumpName;
+  583:   final String product;
+  584:   final String attendant;
+  585:   final double openingMeter;
+  586:   final double closingMeter;
+  587:   final double pricePerLitre;
+  588:   final double cashCollected;
+  589:   final double mobileCollected;
+  590:   final double creditGiven;
+  591:   final DateTime createdAt;
+  592:   FuelShiftModel({
+  593:     required this.id,
+  594:     this.businessId = '',
+  595:     required this.pumpId,
+  596:     this.pumpName = '',
+  597:     this.product = 'Petrol',
+  598:     this.attendant = '',
+  599:     required this.openingMeter,
+  600:     required this.closingMeter,
+  601:     this.pricePerLitre = 0,
+  602:     this.cashCollected = 0,
+  603:     this.mobileCollected = 0,
+  604:     this.creditGiven = 0,
+  605:     DateTime? createdAt,
+  606:   }) : createdAt = createdAt ?? DateTime.now();
+  607:   double get litresSold =>
+  608:       closingMeter > openingMeter ? closingMeter - openingMeter : 0;
+  609:   double get expectedSales => litresSold * pricePerLitre;
+  610:   double get totalCollected => cashCollected + mobileCollected + creditGiven;
+  611:   double get variance => totalCollected - expectedSales;
+  612:   bool get isShort => variance < -0.01;
+  613:   Map<String, dynamic> toMap() => {
+  614:     'id': id,
+  615:     'businessId': businessId,
+  616:     'pumpId': pumpId,
+  617:     'pumpName': pumpName,
+  618:     'product': product,
+  619:     'attendant': attendant,
+  620:     'openingMeter': openingMeter,
+  621:     'closingMeter': closingMeter,
+  622:     'pricePerLitre': pricePerLitre,
+  623:     'cashCollected': cashCollected,
+  624:     'mobileCollected': mobileCollected,
+  625:     'creditGiven': creditGiven,
+  626:     'createdAt': createdAt.toIso8601String(),
+  627:   };
+  628:   factory FuelShiftModel.fromMap(Map<String, dynamic> m) => FuelShiftModel(
+  629:     id: m['id']?.toString() ?? '',
+  630:     businessId: m['businessId']?.toString() ?? '',
+  631:     pumpId: m['pumpId']?.toString() ?? '',
+  632:     pumpName: m['pumpName']?.toString() ?? '',
+  633:     product: m['product']?.toString() ?? 'Petrol',
+  634:     attendant: m['attendant']?.toString() ?? '',
+  635:     openingMeter: (m['openingMeter'] as num?)?.toDouble() ?? 0,
+  636:     closingMeter: (m['closingMeter'] as num?)?.toDouble() ?? 0,
+  637:     pricePerLitre: (m['pricePerLitre'] as num?)?.toDouble() ?? 0,
+  638:     cashCollected: (m['cashCollected'] as num?)?.toDouble() ?? 0,
+  639:     mobileCollected: (m['mobileCollected'] as num?)?.toDouble() ?? 0,
+  640:     creditGiven: (m['creditGiven'] as num?)?.toDouble() ?? 0,
+  641:     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  642:   );
+  643: }
+  644: 
+  645: class FarmPlotModel {
+  646:   final String id;
+  647:   final String businessId;
+  648:   String name;
+  649:   String crop;
+  650:   double acres;
+  651:   String plantedDate;
+  652:   String status;
+  653:   FarmPlotModel({
+  654:     required this.id,
+  655:     this.businessId = '',
+  656:     required this.name,
+  657:     this.crop = '',
+  658:     this.acres = 0,
+  659:     this.plantedDate = '',
+  660:     this.status = 'growing',
+  661:   });
+  662:   Map<String, dynamic> toMap() => {
+  663:     'id': id,
+  664:     'businessId': businessId,
+  665:     'name': name,
+  666:     'crop': crop,
+  667:     'acres': acres,
+  668:     'plantedDate': plantedDate,
+  669:     'status': status,
+  670:   };
+  671:   factory FarmPlotModel.fromMap(Map<String, dynamic> m) => FarmPlotModel(
+  672:     id: m['id']?.toString() ?? '',
+  673:     businessId: m['businessId']?.toString() ?? '',
+  674:     name: m['name']?.toString() ?? '',
+  675:     crop: m['crop']?.toString() ?? '',
+  676:     acres: (m['acres'] as num?)?.toDouble() ?? 0,
+  677:     plantedDate: m['plantedDate']?.toString() ?? '',
+  678:     status: m['status']?.toString() ?? 'growing',
+  679:   );
+  680: }
+  681: 
+  682: class FarmRecordModel {
+  683:   final String id;
+  684:   final String businessId;
+  685:   final String plotId;
+  686:   final String plotName;
+  687:   final String type;
+  688:   final double amount;
+  689:   final double qtyKg;
+  690:   final String note;
+  691:   final DateTime createdAt;
+  692:   FarmRecordModel({
+  693:     required this.id,
+  694:     this.businessId = '',
+  695:     required this.plotId,
+  696:     this.plotName = '',
+  697:     required this.type,
+  698:     this.amount = 0,
+  699:     this.qtyKg = 0,
+  700:     this.note = '',
+  701:     DateTime? createdAt,
+  702:   }) : createdAt = createdAt ?? DateTime.now();
+  703:   bool get isCost => type == 'input' || type == 'labour';
+  704:   Map<String, dynamic> toMap() => {
+  705:     'id': id,
+  706:     'businessId': businessId,
+  707:     'plotId': plotId,
+  708:     'plotName': plotName,
+  709:     'type': type,
+  710:     'amount': amount,
+  711:     'qtyKg': qtyKg,
+  712:     'note': note,
+  713:     'createdAt': createdAt.toIso8601String(),
+  714:   };
+  715:   factory FarmRecordModel.fromMap(Map<String, dynamic> m) => FarmRecordModel(
+  716:     id: m['id']?.toString() ?? '',
+  717:     businessId: m['businessId']?.toString() ?? '',
+  718:     plotId: m['plotId']?.toString() ?? '',
+  719:     plotName: m['plotName']?.toString() ?? '',
+  720:     type: m['type']?.toString() ?? 'input',
+  721:     amount: (m['amount'] as num?)?.toDouble() ?? 0,
+  722:     qtyKg: (m['qtyKg'] as num?)?.toDouble() ?? 0,
+  723:     note: m['note']?.toString() ?? '',
+  724:     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  725:   );
+  726: }
+  727: 
+  728: class FleetVehicleModel {
+  729:   final String id;
+  730:   final String businessId;
+  731:   String plate;
+  732:   String vehicleType;
+  733:   String driverName;
+  734:   String driverPhone;
+  735:   FleetVehicleModel({
+  736:     required this.id,
+  737:     this.businessId = '',
+  738:     required this.plate,
+  739:     this.vehicleType = 'Truck',
+  740:     this.driverName = '',
+  741:     this.driverPhone = '',
+  742:   });
+  743:   Map<String, dynamic> toMap() => {
+  744:     'id': id,
+  745:     'businessId': businessId,
+  746:     'plate': plate,
+  747:     'vehicleType': vehicleType,
+  748:     'driverName': driverName,
+  749:     'driverPhone': driverPhone,
+  750:   };
+  751:   factory FleetVehicleModel.fromMap(Map<String, dynamic> m) =>
+  752:       FleetVehicleModel(
+  753:         id: m['id']?.toString() ?? '',
+  754:         businessId: m['businessId']?.toString() ?? '',
+  755:         plate: m['plate']?.toString() ?? '',
+  756:         vehicleType: m['vehicleType']?.toString() ?? 'Truck',
+  757:         driverName: m['driverName']?.toString() ?? '',
+  758:         driverPhone: m['driverPhone']?.toString() ?? '',
+  759:       );
+  760: }
+  761: 
+  762: class TripModel {
+  763:   final String id;
+  764:   final String businessId;
+  765:   final String vehicleId;
+  766:   final String plate;
+  767:   final String fromPlace;
+  768:   final String toPlace;
+  769:   final String cargo;
+  770:   final String clientName;
+  771:   final String clientPhone;
+  772:   final double freightCharge;
+  773:   double fuelCost;
+  774:   double otherCost;
+  775:   double amountPaid;
+  776:   String status;
+  777:   final DateTime createdAt;
+  778:   TripModel({
+  779:     required this.id,
+  780:     this.businessId = '',
+  781:     this.vehicleId = '',
+  782:     this.plate = '',
+  783:     required this.fromPlace,
+  784:     required this.toPlace,
+  785:     this.cargo = '',
+  786:     this.clientName = '',
+  787:     this.clientPhone = '',
+  788:     this.freightCharge = 0,
+  789:     this.fuelCost = 0,
+  790:     this.otherCost = 0,
+  791:     this.amountPaid = 0,
+  792:     this.status = 'booked',
+  793:     DateTime? createdAt,
+  794:   }) : createdAt = createdAt ?? DateTime.now();
+  795:   double get profit => freightCharge - fuelCost - otherCost;
+  796:   double get balance => freightCharge - amountPaid;
+  797:   bool get isActive => status != 'delivered';
+  798:   Map<String, dynamic> toMap() => {
+  799:     'id': id,
+  800:     'businessId': businessId,
+  801:     'vehicleId': vehicleId,
+  802:     'plate': plate,
+  803:     'fromPlace': fromPlace,
+  804:     'toPlace': toPlace,
+  805:     'cargo': cargo,
+  806:     'clientName': clientName,
+  807:     'clientPhone': clientPhone,
+  808:     'freightCharge': freightCharge,
+  809:     'fuelCost': fuelCost,
+  810:     'otherCost': otherCost,
+  811:     'amountPaid': amountPaid,
+  812:     'status': status,
+  813:     'createdAt': createdAt.toIso8601String(),
+  814:   };
+  815:   factory TripModel.fromMap(Map<String, dynamic> m) => TripModel(
+  816:     id: m['id']?.toString() ?? '',
+  817:     businessId: m['businessId']?.toString() ?? '',
+  818:     vehicleId: m['vehicleId']?.toString() ?? '',
+  819:     plate: m['plate']?.toString() ?? '',
+  820:     fromPlace: m['fromPlace']?.toString() ?? '',
+  821:     toPlace: m['toPlace']?.toString() ?? '',
+  822:     cargo: m['cargo']?.toString() ?? '',
+  823:     clientName: m['clientName']?.toString() ?? '',
+  824:     clientPhone: m['clientPhone']?.toString() ?? '',
+  825:     freightCharge: (m['freightCharge'] as num?)?.toDouble() ?? 0,
+  826:     fuelCost: (m['fuelCost'] as num?)?.toDouble() ?? 0,
+  827:     otherCost: (m['otherCost'] as num?)?.toDouble() ?? 0,
+  828:     amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+  829:     status: m['status']?.toString() ?? 'booked',
+  830:     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  831:   );
+  832: }
+  833: 
+  834: class ServiceJobModel {
+  835:   final String id;
+  836:   final String businessId;
+  837:   final String jobNo;
+  838:   final String customerName;
+  839:   final String customerPhone;
+  840:   final String serviceName;
+  841:   final String itemDescription;
+  842:   final String technician;
+  843:   final double price;
+  844:   double amountPaid;
+  845:   String status;
+  846:   final String dueDate;
+  847:   final String note;
+  848:   final DateTime createdAt;
+  849:   ServiceJobModel({
+  850:     required this.id,
+  851:     this.businessId = '',
+  852:     this.jobNo = '',
+  853:     required this.customerName,
+  854:     this.customerPhone = '',
+  855:     required this.serviceName,
+  856:     this.itemDescription = '',
+  857:     this.technician = '',
+  858:     this.price = 0,
+  859:     this.amountPaid = 0,
+  860:     this.status = 'received',
+  861:     this.dueDate = '',
+  862:     this.note = '',
+  863:     DateTime? createdAt,
+  864:   }) : createdAt = createdAt ?? DateTime.now();
+  865:   double get balance => price - amountPaid;
+  866:   bool get isOpen => status != 'collected';
+  867:   Map<String, dynamic> toMap() => {
+  868:     'id': id,
+  869:     'businessId': businessId,
+  870:     'jobNo': jobNo,
+  871:     'customerName': customerName,
+  872:     'customerPhone': customerPhone,
+  873:     'serviceName': serviceName,
+  874:     'itemDescription': itemDescription,
+  875:     'technician': technician,
+  876:     'price': price,
+  877:     'amountPaid': amountPaid,
+  878:     'status': status,
+  879:     'dueDate': dueDate,
+  880:     'note': note,
+  881:     'createdAt': createdAt.toIso8601String(),
+  882:   };
+  883:   factory ServiceJobModel.fromMap(Map<String, dynamic> m) => ServiceJobModel(
+  884:     id: m['id']?.toString() ?? '',
+  885:     businessId: m['businessId']?.toString() ?? '',
+  886:     jobNo: m['jobNo']?.toString() ?? '',
+  887:     customerName: m['customerName']?.toString() ?? '',
+  888:     customerPhone: m['customerPhone']?.toString() ?? '',
+  889:     serviceName: m['serviceName']?.toString() ?? '',
+  890:     itemDescription: m['itemDescription']?.toString() ?? '',
+  891:     technician: m['technician']?.toString() ?? '',
+  892:     price: (m['price'] as num?)?.toDouble() ?? 0,
+  893:     amountPaid: (m['amountPaid'] as num?)?.toDouble() ?? 0,
+  894:     status: m['status']?.toString() ?? 'received',
+  895:     dueDate: m['dueDate']?.toString() ?? '',
+  896:     note: m['note']?.toString() ?? '',
+  897:     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  898:   );
+  899: }
+  900: 
+  901: class QuotationModel {
+  902:   final String id;
+  903:   final String businessId;
+  904:   final String quoteNo;
+  905:   final String customerName;
+  906:   final String customerPhone;
+  907:   final String itemsText;
+  908:   final double total;
+  909:   double depositPaid;
+  910:   String status;
+  911:   final String validUntil;
+  912:   final DateTime createdAt;
+  913:   QuotationModel({
+  914:     required this.id,
+  915:     this.businessId = '',
+  916:     this.quoteNo = '',
+  917:     required this.customerName,
+  918:     this.customerPhone = '',
+  919:     this.itemsText = '',
+  920:     this.total = 0,
+  921:     this.depositPaid = 0,
+  922:     this.status = 'draft',
+  923:     this.validUntil = '',
+  924:     DateTime? createdAt,
+  925:   }) : createdAt = createdAt ?? DateTime.now();
+  926:   double get balance => total - depositPaid;
+  927:   bool get isOpen => status == 'draft' || status == 'sent';
+  928:   Map<String, dynamic> toMap() => {
+  929:     'id': id,
+  930:     'businessId': businessId,
+  931:     'quoteNo': quoteNo,
+  932:     'customerName': customerName,
+  933:     'customerPhone': customerPhone,
+  934:     'itemsText': itemsText,
+  935:     'total': total,
+  936:     'depositPaid': depositPaid,
+  937:     'status': status,
+  938:     'validUntil': validUntil,
+  939:     'createdAt': createdAt.toIso8601String(),
+  940:   };
+  941:   factory QuotationModel.fromMap(Map<String, dynamic> m) => QuotationModel(
+  942:     id: m['id']?.toString() ?? '',
+  943:     businessId: m['businessId']?.toString() ?? '',
+  944:     quoteNo: m['quoteNo']?.toString() ?? '',
+  945:     customerName: m['customerName']?.toString() ?? '',
+  946:     customerPhone: m['customerPhone']?.toString() ?? '',
+  947:     itemsText: m['itemsText']?.toString() ?? '',
+  948:     total: (m['total'] as num?)?.toDouble() ?? 0,
+  949:     depositPaid: (m['depositPaid'] as num?)?.toDouble() ?? 0,
+  950:     status: m['status']?.toString() ?? 'draft',
+  951:     validUntil: m['validUntil']?.toString() ?? '',
+  952:     createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? ''),
+  953:   );
+  954: }
+
+========== POS and Sales ==========
+TOTAL MATCHES: 2245
+lib\byok_main.dart:14 | import 'features/ai_marketing_studio/data/repositories/marketing_repository.dart';
+lib\byok_main.dart:179 | void dispose() {
+lib\byok_main.dart:180 | _emailCtrl.dispose();
+lib\byok_main.dart:181 | _passCtrl.dispose();
+lib\byok_main.dart:182 | _bizCtrl.dispose();
+lib\byok_main.dart:183 | super.dispose();
+lib\byok_main.dart:290 | .post(
+lib\byok_main.dart:338 | await MarketingRepository(enableCloudSync: false)
+lib\main.dart:171 | title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
+lib\main.dart:738 | label: 'POS',
+lib\main.dart:757 | label: 'POS',
+lib\main.dart:779 | label: 'POS',
+
+========== Inventory ==========
+TOTAL MATCHES: 1303
+lib\main.dart:65 | import 'features/inventory/catalog_inventory_screen.dart';
+lib\main.dart:171 | title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
+lib\main.dart:691 | CatalogInventoryScreen(store: _store),
+lib\main.dart:710 | CatalogInventoryScreen(store: _store),
+lib\main.dart:716 | CatalogInventoryScreen(store: _store),
+lib\main.dart:731 | NavigationDestination(icon: Icon(Icons.inventory_2), label: 'Ops'),
+lib\main.dart:744 | icon: Icon(Icons.inventory_2),
+lib\main.dart:789 | icon: Icon(Icons.inventory_2),
+lib\main.dart:790 | label: 'Stock',
+lib\core\config\market_config.dart:113 | heroSubheadline: 'Manage sales, inventory, payroll, customer accounts, and business operations from one system. Built for East African businesses with offline-first technology and Mobile Money integration.',
+lib\core\constants\bos_architecture.dart:186 | enabledCapabilities: ['pos', 'unit_conversion', 'low_stock_alerts'],
+lib\core\constants\bos_architecture.dart:201 | subtitle: 'Heavy yard stock (cement, steel, timber), delivery gate passes & breakage log',
+
+========== Finance ==========
+TOTAL MATCHES: 1321
+lib\main.dart:677 | final isAccountant = role == 'ACCOUNTANT' || role == 'FINANCE';
+lib\main.dart:701 | initialSection: 'finance',
+lib\main.dart:764 | label: 'Ledger & Tax',
+lib\main.dart:817 | ? 'FINANCE & LEDGER'
+lib\main.dart:828 | ? 'FINANCE'
+lib\main.dart:830 | final paymentStatus = _store.activeBusiness.paymentStatusBadge;
+lib\main.dart:1042 | backgroundColor: _badgeColor(paymentStatus),
+lib\main.dart:1044 | paymentStatus,
+lib\main.dart:1069 | child: Text('Status: $paymentStatus'),
+lib\core\config\country_profile.dart:9 | final List<String> paymentRails;
+lib\core\config\country_profile.dart:17 | required this.paymentRails,
+lib\core\config\country_profile.dart:38 | rails: ['NAPS / Card POS', 'Bank Transfer', 'Payment Link', 'Cash'],
+
+========== Procurement ==========
+TOTAL MATCHES: 1480
+lib\main.dart:32 | import 'features/supplier/supplier_home_screen.dart';
+lib\main.dart:405 | if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
+lib\main.dart:407 | builder: (_) => SupplierHomeScreen(store: _store),
+lib\main.dart:547 | : role == 'SUPPLIER'
+lib\main.dart:548 | ? SupplierHomeScreen(store: _store)
+lib\core\constants\bos_architecture.dart:475 | 'procurement_engine': BosModule.marketplace,
+lib\core\constants\business_types.dart:159 | subtitle: 'Bulk units (bags, meters), supplier restocks & credit sales',
+lib\core\localization\tmg_doc_labels.dart:23 | supplier,
+lib\core\localization\tmg_doc_labels.dart:25 | supplierPaymentStatement,
+lib\core\localization\tmg_doc_labels.dart:35 | final String purchaseOrder,
+lib\core\localization\tmg_doc_labels.dart:79 | this.supplier,
+lib\core\localization\tmg_doc_labels.dart:81 | this.supplierPaymentStatement,
+
+========== CRM ==========
+TOTAL MATCHES: 1922
+lib\main.dart:1229 | leading: IconTheme(
+lib\main.dart:1264 | leading: const Icon(
+lib\main.dart:1280 | leading: const Icon(
+lib\core\config\market_config.dart:113 | heroSubheadline: 'Manage sales, inventory, payroll, customer accounts, and business operations from one system. Built for East African businesses with offline-first technology and Mobile Money integration.',
+lib\core\config\market_config.dart:133 | heroSubheadline: 'Manage sales, operations, customers, payroll, and business intelligence from anywhere in the world. Cloud-enabled, AI-powered, and built for growing businesses.',
+lib\core\constants\bos_architecture.dart:6 | customers,
+lib\core\constants\bos_architecture.dart:32 | module: BosModule.customers,
+lib\core\constants\bos_architecture.dart:33 | key: 'customers',
+lib\core\constants\bos_architecture.dart:34 | defaultTitle: 'Customers',
+lib\core\constants\bos_architecture.dart:468 | 'customer_service_hub': BosModule.customers,
+lib\core\constants\bos_architecture.dart:469 | 'crm_pipeline': BosModule.customers,
+lib\core\constants\bos_architecture.dart:470 | 'receipts_and_clients': BosModule.customers,
+
+========== HR ==========
+TOTAL MATCHES: 199
+lib\main.dart:171 | title: 'TMG Enterprise - POS, Inventory, Payroll & AI Consulting',
+lib\core\config\market_config.dart:113 | heroSubheadline: 'Manage sales, inventory, payroll, customer accounts, and business operations from one system. Built for East African businesses with offline-first technology and Mobile Money integration.',
+lib\core\config\market_config.dart:133 | heroSubheadline: 'Manage sales, operations, customers, payroll, and business intelligence from anywhere in the world. Cloud-enabled, AI-powered, and built for growing businesses.',
+lib\core\ontology\business_ontology.dart:7 | employee('Employee'),
+lib\core\ontology\business_ontology.dart:72 | employee(
+lib\core\ontology\business_ontology.dart:73 | 'Employee',
+lib\core\ontology\business_ontology.dart:74 | OntologyEntity.employee,
+lib\core\ontology\business_ontology.dart:221 | CanonicalField.employee: [
+lib\core\ontology\business_ontology.dart:222 | 'employee',
+lib\features\ai_center\services\document_repository.dart:391 | title: 'Employee Code of Conduct & PIN Security Policy',
+lib\features\ai_center\services\document_repository.dart:396 | 'EMPLOYEE CODE OF CONDUCT & PIN SECURITY\n\n'
+lib\features\ai_center\services\enterprise_document_center_service.dart:105 | id: 'tpl_hr_employee_contract',
+
+========== Assets ==========
+TOTAL MATCHES: 987
+lib\main.dart:589 | final maintenanceMode = data['maintenanceMode'] == true;
+lib\main.dart:600 | if (maintenanceMode ||
+lib\main.dart:610 | : (data['maintenanceMessage']?.toString().trim().isNotEmpty ==
+lib\main.dart:612 | ? data['maintenanceMessage'].toString().trim()
+lib\core\constants\bos_architecture.dart:460 | 'asset_registry': BosModule.operations,
+lib\core\constants\bos_architecture.dart:461 | 'maintenance_tickets': BosModule.operations,
+lib\core\constants\business_types.dart:203 | 'Repairs & Maintenance',
+lib\core\constants\business_types.dart:423 | subtitle: 'Waybills, cargo trips, fuel efficiency & fleet maintenance',
+lib\core\constants\business_types.dart:439 | 'Fleet Maintenance',
+lib\core\forms\industry_form_metadata.dart:357 | 'Asset / Title Collateral',
+lib\core\forms\industry_form_metadata.dart:507 | 'Operating division, asset/reference code & compliance tag',
+lib\core\forms\industry_form_metadata.dart:517 | label: 'Reference / Asset Code',
+
+========== Documents ==========
+TOTAL MATCHES: 2532
+lib\byok_main.dart:96 | isCustomActorSession && permissions.contains('documents.write');
+lib\byok_main.dart:99 | isCustomActorSession && permissions.contains('documents.approve');
+lib\main.dart:19 | import 'features/ai_center/domain/document_permissions.dart';
+lib\main.dart:141 | await Hive.openBox<AiHistoryItem>('ai_documents');
+lib\main.dart:579 | return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+lib\main.dart:682 | onDocumentCloned: () {},
+lib\main.dart:749 | label: 'Documents',
+lib\main.dart:772 | label: 'Documents',
+lib\core\constants\bos_architecture.dart:10 | documents,
+lib\core\constants\bos_architecture.dart:48 | module: BosModule.documents,
+lib\core\constants\bos_architecture.dart:49 | key: 'documents',
+lib\core\constants\bos_architecture.dart:50 | defaultTitle: 'Documents',
+
+========== Governance ==========
+TOTAL MATCHES: 1924
+lib\byok_main.dart:25 | Future<bool> evaluateBuyerAiGovernance({
+lib\byok_main.dart:39 | TmgAiGatewayClient.policyEvaluatorOverride = evaluateBuyerAiGovernance;
+lib\main.dart:3 | import 'core/localization/language_governance_engine.dart';
+lib\main.dart:5 | import 'services/analytics/p3_ai_governance_rag_engine.dart';
+lib\main.dart:17 | import 'services/governance/governance_automation_engine.dart';
+lib\main.dart:63 | import 'features/enterprise/executive_governance_center_screen.dart';
+lib\main.dart:64 | import 'services/governance/platform_governance_control_service.dart';
+lib\main.dart:89 | final res = await AiGovernancePolicyService.evaluateGatewayCall(
+lib\main.dart:134 | await GovernanceAutomationEngine.hydrateOnStartup(
+lib\main.dart:698 | ExecutiveGovernanceCenterScreen(
+lib\main.dart:1122 | valueListenable: PlatformGovernanceControlService.stateNotifier,
+lib\core\config\market_config.dart:261 | final String taxComplianceLabel;
+
+========== Marketplace ==========
+TOTAL MATCHES: 1161
+lib\main.dart:18 | import 'features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
+lib\main.dart:678 | final marketTab = P3MarketplaceGrowthTab(
+lib\main.dart:752 | icon: Icon(Icons.storefront),
+lib\main.dart:797 | icon: Icon(Icons.storefront),
+lib\core\config\market_config.dart:201 | path == '/marketplace' ||
+lib\core\config\market_config.dart:202 | path.startsWith('/marketplace/') ||
+lib\core\config\market_config.dart:204 | return 'marketplace';
+lib\core\constants\bos_architecture.dart:9 | marketplace,
+lib\core\constants\bos_architecture.dart:43 | module: BosModule.marketplace,
+lib\core\constants\bos_architecture.dart:44 | key: 'marketplace',
+lib\core\constants\bos_architecture.dart:45 | defaultTitle: 'Marketplace',
+lib\core\constants\bos_architecture.dart:474 | 'tmg_marketplace': BosModule.marketplace,
+
+========== Logistics ==========
+TOTAL MATCHES: 633
+lib\core\constants\bos_architecture.dart:201 | subtitle: 'Heavy yard stock (cement, steel, timber), delivery gate passes & breakage log',
+lib\core\constants\bos_architecture.dart:205 | 'delivery_notes',
+lib\core\constants\bos_architecture.dart:248 | '1-tap counter queue, takeaway/delivery tickets & sold-out toggle',
+lib\core\constants\bos_architecture.dart:293 | subtitle: 'Event pre-orders, client deposits, batch prep sheets & rider dispatch',
+lib\core\constants\business_types.dart:365 | 'Pump meter shifts, PMS/AGO/BIK liters, lubricants & fleet credit',
+lib\core\constants\business_types.dart:421 | title: 'Logistics / Fleet / Courier & Delivery',
+lib\core\constants\business_types.dart:423 | subtitle: 'Waybills, cargo trips, fuel efficiency & fleet maintenance',
+lib\core\constants\business_types.dart:429 | primaryActionLabel: 'Waybills & Fleet Dispatch',
+lib\core\constants\business_types.dart:437 | 'Boda / Van Delivery',
+lib\core\constants\business_types.dart:439 | 'Fleet Maintenance',
+lib\core\forms\industry_form_metadata.dart:211 | sectionTitle: 'Service Delivery, SLA & Commission Specs',
+lib\core\forms\industry_form_metadata.dart:231 | label: 'Delivery Mode',
+
+========== AI ==========
+TOTAL MATCHES: 446
+lib\main.dart:19 | import 'features/ai_center/domain/document_permissions.dart';
+lib\main.dart:26 | import 'features/ai_center/presentation/tmg_ai_center_screen.dart';
+lib\main.dart:58 | import 'widgets/tmg_ai_copilot_sheet.dart';
+lib\main.dart:850 | void openAiCopilot() => showModalBottomSheet(
+lib\main.dart:853 | builder: (_) => TmgAiCopilotSheet(store: _store),
+lib\main.dart:887 | tooltip: 'Ask AI Copilot',
+lib\main.dart:888 | onPressed: openAiCopilot,
+lib\main.dart:901 | onPressed: openAiCopilot,
+lib\main.dart:1276 | onTap: openAiCopilot,
+lib\core\config\market_config.dart:133 | heroSubheadline: 'Manage sales, operations, customers, payroll, and business intelligence from anywhere in the world. Cloud-enabled, AI-powered, and built for growing businesses.',
+lib\core\constants\bos_architecture.dart:484 | 'ai_executive_copilot': BosModule.inspectorAi,
+lib\core\governance\tenant_data_context.dart:1 | // TMG Intelligence Platform Blueprint v1.0 — Layer 0: Governance & Security Fabric
+
+========== Analytics ==========
+TOTAL MATCHES: 484
+lib\main.dart:62 | import 'features/dashboard/boss_dashboard_screen.dart';
+lib\main.dart:703 | BossDashboardScreen(store: _store),
+lib\main.dart:709 | BossDashboardScreen(store: _store),
+lib\main.dart:715 | BossDashboardScreen(store: _store),
+lib\core\constants\bos_architecture.dart:483 | 'enterprise_reporting_hub': BosModule.documents,
+lib\core\constants\bos_architecture.dart:488 | 'enterprise_forecasting': BosModule.finance,
+lib\core\constants\industry_dashboard_registry.dart:4 | class IndustryDashboardProfile {
+lib\core\constants\industry_dashboard_registry.dart:10 | const IndustryDashboardProfile({
+lib\core\constants\industry_dashboard_registry.dart:19 | class IndustryDashboardRegistry {
+lib\core\constants\industry_dashboard_registry.dart:20 | static IndustryDashboardProfile profileFor(BusinessType sector) {
+lib\core\constants\industry_dashboard_registry.dart:39 | return IndustryDashboardProfile(
+lib\core\governance\tenant_data_context.dart:13 | forecastEngine('forecast_engine', '30/60/90/365-Day Predictive Forecasting'),
+
+========== Administration ==========
+TOTAL MATCHES: 1096
+lib\main.dart:21 | import 'features/platform_v2/presentation/subscription_upgrade_dialog.dart';
+lib\main.dart:59 | import 'widgets/tmg_role_settings_sheet.dart';
+lib\main.dart:67 | import 'features/admin/admin_panel_screen.dart';
+lib\main.dart:386 | onGenerateRoute: (settings) {
+lib\main.dart:387 | final name = settings.name ?? '/';
+lib\main.dart:456 | showSubscriptionUpgradeDialog(
+lib\main.dart:575 | role == 'ADMIN') {
+lib\main.dart:609 | ? 'This workspace has been paused by TMG Global Platform Administration. Contact support@tmgbusinessconsulting.com.'
+lib\main.dart:630 | Icons.admin_panel_settings,
+lib\main.dart:674 | final isAdmin = role == 'ADMIN';
+lib\main.dart:706 | : isAdmin
+lib\main.dart:708 | TmgAdminPanelScreen(store: _store),

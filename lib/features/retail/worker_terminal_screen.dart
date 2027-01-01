@@ -1880,10 +1880,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
-                              style: const TextStyle(fontSize: 12),
+                            Expanded(
+                              child: Text(
+                                'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
+                                style: const TextStyle(fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               widget.store.formatMoney(taxBreakdown.taxAmount),
                               style: const TextStyle(fontSize: 12),

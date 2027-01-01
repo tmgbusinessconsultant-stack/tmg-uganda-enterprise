@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -297,26 +297,14 @@ class TmgStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color fg, Color bg) = switch (tone) {
-      TmgBadgeTone.positive => (
-        TmgColors.positive,
-        TmgColors.activeSurface,
-      ),
+      TmgBadgeTone.positive => (TmgColors.positive, TmgColors.activeSurface),
       TmgBadgeTone.warning => (
         const Color(0xFF92400E), // >= 7:1 contrast on warningSurface
         TmgColors.warningSurface,
       ),
-      TmgBadgeTone.negative => (
-        TmgColors.negative,
-        TmgColors.negativeSurface,
-      ),
-      TmgBadgeTone.info => (
-        TmgColors.info,
-        TmgColors.infoSurface,
-      ),
-      TmgBadgeTone.neutral => (
-        TmgColors.textPrimary,
-        const Color(0xFFF1F5F9),
-      ),
+      TmgBadgeTone.negative => (TmgColors.negative, TmgColors.negativeSurface),
+      TmgBadgeTone.info => (TmgColors.info, TmgColors.infoSurface),
+      TmgBadgeTone.neutral => (TmgColors.textPrimary, const Color(0xFFF1F5F9)),
     };
 
     return Semantics(
@@ -400,9 +388,12 @@ class TmgEnterprisePageHeader extends StatelessWidget {
                 Text(title, style: TmgType.headline),
                 if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(subtitle!, style: TmgType.bodySm.copyWith(
-                    color: TmgColors.textSecondary,
-                  )),
+                  Text(
+                    subtitle!,
+                    style: TmgType.bodySm.copyWith(
+                      color: TmgColors.textSecondary,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -551,7 +542,10 @@ class TmgRecordCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: TmgType.title.copyWith(fontSize: 15)),
+                        Text(
+                          title,
+                          style: TmgType.title.copyWith(fontSize: 15),
+                        ),
                         if (subtitle != null && subtitle!.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
@@ -595,7 +589,10 @@ class TmgRecordCard extends StatelessWidget {
 }
 
 class TmgLoadingState extends StatelessWidget {
-  const TmgLoadingState({super.key, this.message = 'Loading workspace data...'});
+  const TmgLoadingState({
+    super.key,
+    this.message = 'Loading workspace data...',
+  });
   final String message;
 
   @override
@@ -617,11 +614,7 @@ class TmgLoadingState extends StatelessWidget {
 }
 
 class TmgErrorState extends StatelessWidget {
-  const TmgErrorState({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const TmgErrorState({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;
@@ -707,10 +700,7 @@ class TmgAdaptiveShell extends StatelessWidget {
 
   Widget _withBadge(IconData iconData, int count) {
     if (count <= 0) return Icon(iconData);
-    return Badge(
-      label: Text('$count'),
-      child: Icon(iconData),
-    );
+    return Badge(label: Text('$count'), child: Icon(iconData));
   }
 
   @override
@@ -800,4 +790,3 @@ class TmgAdaptiveShell extends StatelessWidget {
     );
   }
 }
-

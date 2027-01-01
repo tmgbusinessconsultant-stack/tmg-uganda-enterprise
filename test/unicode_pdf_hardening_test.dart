@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:tmg_app/models/water_customer_model.dart';
@@ -23,10 +23,17 @@ void main() {
           build: (_) => pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('TMG Enterprise — Global Unicode PDF Verification',
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
+              pw.Text(
+                'TMG Enterprise — Global Unicode PDF Verification',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
               pw.Text(r'Currencies: UGX • USD $ • EUR € • GBP £ • INR ₹ • QAR'),
-              pw.Text('French & Swahili: Société Générale • Réception • Mteja Bora • Malipo Yamethibitishwa'),
+              pw.Text(
+                'French & Swahili: Société Générale • Réception • Mteja Bora • Malipo Yamethibitishwa',
+              ),
             ],
           ),
         ),

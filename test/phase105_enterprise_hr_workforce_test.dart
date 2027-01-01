@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -35,7 +36,10 @@ void main() {
 
       expect(out!.workedHours, 10.5);
       expect(out.overtimeHours, 2.5);
-      expect(EnterpriseHrWorkforceEngine.summarize(bizId).totalOvertimeHours, 2.5);
+      expect(
+        EnterpriseHrWorkforceEngine.summarize(bizId).totalOvertimeHours,
+        2.5,
+      );
     });
 
     test('2. Processes Employee Leave Requests, Performance Reviews & Training Certifications', () async {
@@ -47,7 +51,10 @@ void main() {
         leaveType: 'ANNUAL',
         daysRequested: 5,
       );
-      expect(EnterpriseHrWorkforceEngine.summarize(bizId).pendingLeavesCount, 1);
+      expect(
+        EnterpriseHrWorkforceEngine.summarize(bizId).pendingLeavesCount,
+        1,
+      );
 
       final approved = await EnterpriseHrWorkforceEngine.decideLeaveRequest(
         businessId: bizId,
@@ -57,7 +64,10 @@ void main() {
       );
       expect(approved, isTrue);
       expect(leave.status, 'APPROVED');
-      expect(EnterpriseHrWorkforceEngine.summarize(bizId).pendingLeavesCount, 0);
+      expect(
+        EnterpriseHrWorkforceEngine.summarize(bizId).pendingLeavesCount,
+        0,
+      );
 
       await EnterpriseHrWorkforceEngine.recordWorkforceEvent(
         businessId: bizId,
@@ -81,35 +91,44 @@ void main() {
       expect(summary.certifiedTrainingsCount, 1);
     });
 
-    testWidgets('3. EnterpriseHrWorkforceCard renders Attendance/Overtime, Training & Leave approval controls', (tester) async {
-      const bizId = 'biz_phase105_ui';
-      await tester.runAsync(() async {
-        await EnterpriseHrWorkforceEngine.submitLeaveRequest(
-          businessId: bizId,
-          workerId: 'W-30',
-          workerName: 'Amina',
-          leaveType: 'SICK',
-          daysRequested: 2,
-        );
-      });
+    testWidgets(
+      '3. EnterpriseHrWorkforceCard renders Attendance/Overtime, Training & Leave approval controls',
+      (tester) async {
+        const bizId = 'biz_phase105_ui';
+        await tester.runAsync(() async {
+          await EnterpriseHrWorkforceEngine.submitLeaveRequest(
+            businessId: bizId,
+            workerId: 'W-30',
+            workerName: 'Amina',
+            leaveType: 'SICK',
+            daysRequested: 2,
+          );
+        });
 
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseHrWorkforceCard(
-                businessId: bizId,
-                bossName: 'Boss Tariq',
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseHrWorkforceCard(
+                  businessId: bizId,
+                  bossName: 'Boss Tariq',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byKey(const Key('enterprise_hr_workforce_card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('log_sample_shift_overtime_btn')), findsOneWidget);
-      expect(find.textContaining('Amina — SICK (2d)'), findsOneWidget);
-    });
+        expect(
+          find.byKey(const Key('enterprise_hr_workforce_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('log_sample_shift_overtime_btn')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Amina — SICK (2d)'), findsOneWidget);
+      },
+    );
   });
 }

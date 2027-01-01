@@ -1,5 +1,7 @@
 import 'package:tmg_app/services/governance/enterprise_task_approval_engine.dart';
+
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -15,6 +17,7 @@ import 'package:tmg_app/services/hr/enterprise_hr_workforce_engine.dart';
 import 'package:tmg_app/services/platform_core/enterprise_architecture_core.dart';
 import 'package:tmg_app/services/platform_core/enterprise_blueprint_and_editions.dart';
 import 'package:tmg_app/services/procurement/enterprise_procurement_intelligence_service.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_v430_');
@@ -56,15 +59,25 @@ void main() {
         bossName: 'Director Tariq',
       );
       // Operational Layer: Asset + HR Training + Operational Task
-      await EnterpriseTaskApprovalEngine.assignTask(businessId: bizId, title: 'Verify PTW & LOTO Checklist', assigneeName: 'Lead Process Engineer', dueAtUtc: DateTime.now().toUtc().add(const Duration(days: 1)), assignedBy: 'Director Tariq');
+      await EnterpriseTaskApprovalEngine.assignTask(
+        businessId: bizId,
+        title: 'Verify PTW & LOTO Checklist',
+        assigneeName: 'Lead Process Engineer',
+        dueAtUtc: DateTime.now().toUtc().add(const Duration(days: 1)),
+        assignedBy: 'Director Tariq',
+      );
       await EnterpriseAssetLifecycleEngine.registerAsset(
         businessId: bizId,
         assetTag: 'PV-101',
         name: 'High-Pressure Reactor Vessel',
         category: 'Pressure Vessels',
         purchaseCost: 85000,
-        warrantyExpiryUtc: DateTime.now().toUtc().add(const Duration(days: 365)),
-        nextMaintenanceUtc: DateTime.now().toUtc().add(const Duration(days: 60)),
+        warrantyExpiryUtc: DateTime.now().toUtc().add(
+          const Duration(days: 365),
+        ),
+        nextMaintenanceUtc: DateTime.now().toUtc().add(
+          const Duration(days: 60),
+        ),
         registeredBy: 'Director Tariq',
         postCapitalizationToGl: false,
       );
@@ -85,13 +98,17 @@ void main() {
         branchId: 'MAIN',
         permissions: Set<DocumentPermission>.from(DocumentPermission.values),
       );
-      await EnterpriseDocumentCenterService.approveAndSign(user: user, documentId: docs.first.id);
-      final snap = await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
-        businessId: bizId,
-        label: 'Plant DR Checkpoint',
-        statePayload: const {'assets': 1},
-        triggeredBy: 'Director Tariq',
+      await EnterpriseDocumentCenterService.approveAndSign(
+        user: user,
+        documentId: docs.first.id,
       );
+      final snap =
+          await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
+            businessId: bizId,
+            label: 'Plant DR Checkpoint',
+            statePayload: const {'assets': 1},
+            triggeredBy: 'Director Tariq',
+          );
       await EnterpriseDisasterRecoveryEngine.runRecoveryDrill(
         businessId: bizId,
         snapshot: snap,
@@ -108,14 +125,21 @@ void main() {
           JournalLine(accountCode: '3000', credit: 50000),
         ],
       );
-      final po = EnterpriseProcurementIntelligenceService.createDirectRequisition(
-        businessId: bizId,
-        requestedBy: 'Procurement',
-        supplierId: 'SUP-CHEM-1',
-        supplierName: 'Qatar Industrial Gases',
-        currencyCode: 'QAR',
-        items: const [OrderItem(name: 'Safety Relief Valve', qty: 4, expectedPrice: 1200)],
-      );
+      final po =
+          EnterpriseProcurementIntelligenceService.createDirectRequisition(
+            businessId: bizId,
+            requestedBy: 'Procurement',
+            supplierId: 'SUP-CHEM-1',
+            supplierName: 'Qatar Industrial Gases',
+            currencyCode: 'QAR',
+            items: const [
+              OrderItem(
+                name: 'Safety Relief Valve',
+                qty: 4,
+                expectedPrice: 1200,
+              ),
+            ],
+          );
       await EnterpriseProcurementIntelligenceService.recordGoodsReceivedNote(
         requisition: po,
         receivedQuantity: 4,
@@ -140,25 +164,34 @@ void main() {
       expect(fullReport.adoptionReadinessPercent, 100);
       expect(fullReport.overallScorePercent, 100);
       expect(fullReport.isLaunchReady, isTrue);
-      expect(IndustryReadinessScoreEngine.evaluateAll12Sectors(bizId).length, 12);
+      expect(
+        IndustryReadinessScoreEngine.evaluateAll12Sectors(bizId).length,
+        12,
+      );
     });
-    testWidgets('3. EnterpriseBlueprintEditionsCard displays 4-Layer Readiness 2.0 breakdown', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseBlueprintEditionsCard(
-                businessId: 'biz_v43_ui',
-                bossName: 'Director Tariq',
+    testWidgets(
+      '3. EnterpriseBlueprintEditionsCard displays 4-Layer Readiness 2.0 breakdown',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseBlueprintEditionsCard(
+                  businessId: 'biz_v43_ui',
+                  bossName: 'Director Tariq',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('industry_readiness_score_panel')), findsOneWidget);
-      expect(find.textContaining('Blueprint 27%'), findsOneWidget);
-      expect(find.textContaining('Operational '), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const Key('industry_readiness_score_panel')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Blueprint 27%'), findsOneWidget);
+        expect(find.textContaining('Operational '), findsOneWidget);
+      },
+    );
   });
 }

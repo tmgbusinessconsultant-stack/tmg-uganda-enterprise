@@ -1,0 +1,1293 @@
+﻿TMG ENTERPRISE
+MASTER ARCHITECTURE AUDIT 03D
+BACKEND PAYMENT AUTHORITY AND ENTITLEMENTS
+Generated: 01/01/2027 04:46:30
+Mode: READ ONLY
+
+========== GIT BASELINE ==========
+Branch: feat/enterprise-modernization
+Commit: 23343d8
+
+========================================
+FILE: render-backend/server.js
+LINES: 900 through 1034
+========================================
+  900:     const isTimeout = err && err.name === "AbortError";
+  901:     return res.status(isTimeout ? 504 : 500).json({
+  902:       status: "FAILED",
+  903:       error: isTimeout ? "AI audit provider timed out" : "Internal audit execution error",
+  904:     });
+  905:   }
+  906: }; }
+  907: app.post("/api/admin/ai-system-audit", createAdminAuditHandler());
+  908: 
+  909: // === SUPER ADMIN PROVIDER-VERIFIED SUBSCRIPTION PAYMENT ACTIVATION ===
+  910: const CANONICAL_PLAN_PRICING_USD = {
+  911:   personal: { monthly: 9, yearly: 90 },
+  912:   business: { monthly: 29, yearly: 290 },
+  913:   enterprise: { monthly: 79, yearly: 790 },
+  914: };
+  915: 
+  916: const SUPPORTED_BILLING_FX_PER_USD = {
+  917:   USD: 1.0,
+  918:   UGX: 3700.0,
+  919:   KES: 129.0,
+  920:   TZS: 2650.0,
+  921:   RWF: 1380.0,
+  922:   ZAR: 18.2,
+  923:   EUR: 0.92,
+  924:   GBP: 0.79,
+  925:   AED: 3.6725,
+  926:   QAR: 3.64,
+  927:   SAR: 3.75,
+  928: };
+  929: 
+  930: async function defaultVerifyProviderEvidence({ firestoreDb, provider, providerReference, paymentId }) {
+  931:   const cleanProvider = String(provider || "").trim().toLowerCase();
+  932:   const cleanRef = String(providerReference || "").trim();
+  933:   if (!cleanProvider || !cleanRef) {
+  934:     return { verified: false, reason: "Missing provider or providerReference" };
+  935:   }
+  936:   const candidates = [
+  937:     `${cleanProvider}_${cleanRef}`,
+  938:     cleanRef,
+  939:     `${cleanProvider}_${paymentId}`,
+  940:   ];
+  941:   for (const docId of candidates) {
+  942:     const snap = await firestoreDb.collection("payment_webhooks").doc(docId).get();
+  943:     if (!snap.exists) continue;
+  944:     const w = snap.data() || {};
+  945:     // BILL-001: Never default missing status, provider, reference, amount, currency, or uid
+  946:     const wStatus = String(w.status || "").trim().toUpperCase();
+  947:     const wProvider = String(w.provider || "").trim().toLowerCase();
+  948:     const wReference = String(w.reference || "").trim();
+  949:     const wCurrency = String(w.currency || "").trim().toUpperCase();
+  950:     const wUid = String(w.uid || "").trim();
+  951:     const wAmount = Number(w.amount);
+  952:     const consumedBy = String(w.consumedByPaymentId || "").trim();
+  953: 
+  954:     if (!wStatus || !wProvider || !wReference || !wCurrency || !wUid || !Number.isFinite(wAmount) || wAmount <= 0) {
+  955:       return { verified: false, reason: "Incomplete provider settlement record (missing status, reference, amount, currency, or uid)" };
+  956:     }
+  957:     if (!["VERIFIED", "SUCCEEDED", "COMPLETED", "CAPTURED"].includes(wStatus)) {
+  958:       return { verified: false, reason: `Provider transaction status is not settled (${wStatus})` };
+  959:     }
+  960:     if (wProvider !== cleanProvider || wReference !== cleanRef) {
+  961:       return { verified: false, reason: "Provider or transaction reference does not match verified settlement record" };
+  962:     }
+  963:     if (consumedBy && consumedBy !== paymentId) {
+  964:       return { verified: false, reason: "Provider settlement evidence has already been consumed by another payment" };
+  965:     }
+  966:     return {
+  967:       verified: true,
+  968:       eventId: docId,
+  969:       provider: wProvider,
+  970:       reference: wReference,
+  971:       amount: wAmount,
+  972:       currency: wCurrency,
+  973:       uid: wUid,
+  974:     };
+  975:   }
+  976:   return { verified: false, reason: "No verified provider webhook or settlement confirmation found for reference" };
+  977: }
+  978: 
+  979: function createAdminPaymentVerifyHandler({
+  980:   authClient = admin.auth(),
+  981:   firestoreDb = db,
+  982:   verifyProviderEvidence = defaultVerifyProviderEvidence,
+  983: } = {}) {
+  984:   return async (req, res) => {
+  985:     try {
+  986:       const authHeader = String(req.headers.authorization || "");
+  987:       const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  988:       if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+  989: 
+  990:       let decoded;
+  991:       try {
+  992:         decoded = await authClient.verifyIdToken(idToken, true);
+  993:       } catch (_) {
+  994:         return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+  995:       }
+  996: 
+  997:       const adminUid = String(decoded.uid || "").trim();
+  998:       const adminDoc = adminUid ? await firestoreDb.collection("platform_admins").doc(adminUid).get() : { exists: false };
+  999:       const adminData = adminDoc.exists ? (adminDoc.data() || {}) : {};
+ 1000:       const isSuperAdmin =
+ 1001:         decoded.superAdmin === true ||
+ 1002:         (adminDoc.exists && adminData.active === true && String(adminData.role || "").toUpperCase() === "SUPER_ADMIN");
+ 1003: 
+ 1004:       if (!isSuperAdmin) {
+ 1005:         return res.status(403).json({ error: "Platform Super Admin authorization required" });
+ 1006:       }
+ 1007: 
+ 1008:       const body = req.body && typeof req.body === "object" ? req.body : {};
+ 1009:       const paymentId = String(body.paymentId || "").trim();
+ 1010:       const providerReference = String(body.providerReference || "").trim();
+ 1011:       if (!paymentId) return res.status(400).json({ error: "paymentId is required" });
+ 1012:       if (!providerReference) {
+ 1013:         return res.status(400).json({ error: "Trusted payment-provider reference is required before activation" });
+ 1014:       }
+ 1015: 
+ 1016:       const payRef = firestoreDb.collection("payments").doc(paymentId);
+ 1017:       const paySnap = await payRef.get();
+ 1018:       if (!paySnap.exists) {
+ 1019:         return res.status(404).json({ error: "Payment intent record not found" });
+ 1020:       }
+ 1021:       const payData = paySnap.data() || {};
+ 1022:       const currentStatus = String(payData.status || "").toUpperCase();
+ 1023:       if (currentStatus === "VERIFIED" || currentStatus === "ACTIVE") {
+ 1024:         return res.status(409).json({ error: "Payment intent already verified (idempotency guard)" });
+ 1025:       }
+ 1026:       if (currentStatus === "REJECTED") {
+ 1027:         return res.status(409).json({ error: "Rejected payment intent cannot be activated" });
+ 1028:       }
+ 1029: 
+ 1030:       const provider = String(payData.provider || "").trim().toLowerCase();
+ 1031:       const targetUid = String(payData.uid || "").trim();
+ 1032:       const businessId = String(payData.businessId || "").trim();
+ 1033:       const targetPlanId = String(payData.planId || "").trim().toLowerCase();
+ 1034:       const rawCycle = String(payData.billingCycle || "").trim().toLowerCase();
+
+========================================
+FILE: render-backend/server.js
+LINES: 1035 through 1219
+========================================
+ 1035:       const expectedCurrency = String(payData.currency || "").trim().toUpperCase();
+ 1036: 
+ 1037:       if (!provider || !targetUid) {
+ 1038:         return res.status(400).json({ error: "Payment record is missing provider or customer UID" });
+ 1039:       }
+ 1040:       if (rawCycle !== "monthly" && rawCycle !== "yearly") {
+ 1041:         return res.status(400).json({ error: `Unsupported billing cycle: ${rawCycle || "missing"}` });
+ 1042:       }
+ 1043:       const billingCycle = rawCycle;
+ 1044: 
+ 1045:       // BILL-002: Reject unsupported currencies before pricing calculation
+ 1046:       const fxRate = SUPPORTED_BILLING_FX_PER_USD[expectedCurrency];
+ 1047:       if (!fxRate || fxRate <= 0) {
+ 1048:         return res.status(400).json({ error: `Unsupported payment currency: ${expectedCurrency || "missing"}` });
+ 1049:       }
+ 1050: 
+ 1051:       // BILL-003: Reject unknown or disabled plans instead of falling back to another paid plan
+ 1052:       const planDoc = targetPlanId ? await firestoreDb.collection("tmg_plans").doc(targetPlanId).get() : { exists: false };
+ 1053:       const planData = planDoc.exists ? (planDoc.data() || {}) : {};
+ 1054:       const knownCanonical = Object.prototype.hasOwnProperty.call(CANONICAL_PLAN_PRICING_USD, targetPlanId);
+ 1055:       if (!planDoc.exists && !knownCanonical) {
+ 1056:         return res.status(400).json({ error: `Unknown subscription plan: ${targetPlanId || "missing"}` });
+ 1057:       }
+ 1058:       if (planData.isEnabled === false || planData.isArchived === true) {
+ 1059:         return res.status(400).json({ error: `Subscription plan ${targetPlanId} is disabled or archived` });
+ 1060:       }
+ 1061: 
+ 1062:       // 1. Independently verify payment with trusted provider evidence
+ 1063:       const evidence = await verifyProviderEvidence({
+ 1064:         firestoreDb,
+ 1065:         provider,
+ 1066:         providerReference,
+ 1067:         paymentId,
+ 1068:       });
+ 1069:       if (!evidence || evidence.verified !== true) {
+ 1070:         return res.status(400).json({
+ 1071:           error: (evidence && evidence.reason) || "Payment provider confirmation could not be verified",
+ 1072:         });
+ 1073:       }
+ 1074:       if (evidence.provider !== provider) {
+ 1075:         return res.status(400).json({ error: "Payment provider mismatch against verified provider record" });
+ 1076:       }
+ 1077:       if (evidence.currency !== expectedCurrency) {
+ 1078:         return res.status(400).json({ error: `Currency mismatch: expected ${expectedCurrency}, provider settled ${evidence.currency}` });
+ 1079:       }
+ 1080:       if (evidence.uid !== targetUid) {
+ 1081:         return res.status(400).json({ error: "Customer UID mismatch against verified provider record" });
+ 1082:       }
+ 1083: 
+ 1084:       // 2. Validate settled amount against authoritative server-side plan pricing in the settled currency
+ 1085:       const fallbackPlan = CANONICAL_PLAN_PRICING_USD[targetPlanId] || {};
+ 1086:       const canonicalPriceUsd = Number(
+ 1087:         billingCycle === "yearly"
+ 1088:           ? (planData.yearlyUsd ?? fallbackPlan.yearly ?? 0)
+ 1089:           : (planData.monthlyUsd ?? fallbackPlan.monthly ?? 0)
+ 1090:       );
+ 1091:       if (!Number.isFinite(canonicalPriceUsd) || canonicalPriceUsd <= 0) {
+ 1092:         return res.status(400).json({ error: `No valid server price configured for plan ${targetPlanId} (${billingCycle})` });
+ 1093:       }
+ 1094:       const requiredCanonicalAmount = Number((canonicalPriceUsd * fxRate).toFixed(2));
+ 1095:       const settledAmount = Number(evidence.amount || 0);
+ 1096:       if (settledAmount + 0.01 < requiredCanonicalAmount) {
+ 1097:         return res.status(400).json({
+ 1098:           error: `Settled amount (${settledAmount} ${expectedCurrency}) is below authoritative ${targetPlanId} ${billingCycle} price (${requiredCanonicalAmount} ${expectedCurrency})`,
+ 1099:         });
+ 1100:       }
+ 1101: 
+ 1102:       // 3. Atomic multi-document Firestore transaction (prevents partial writes & concurrent double-activation)
+ 1103:       const eventId = String(evidence.eventId || `${provider}_${providerReference}`);
+ 1104:       const webhookRef = firestoreDb.collection("payment_webhooks").doc(eventId);
+ 1105:       const userRef = firestoreDb.collection("users").doc(targetUid);
+ 1106:       const subRef = firestoreDb.collection("subscriptions").doc(targetUid);
+ 1107:       const auditRef = firestoreDb.collection("audit_logs").doc();
+ 1108:       const nowIso = new Date().toISOString();
+ 1109:       const days = billingCycle === "yearly" ? 365 : 30;
+ 1110:       const expiresIso = new Date(Date.now() + days * 86400 * 1000).toISOString();
+ 1111: 
+ 1112:       const txResult = await firestoreDb.runTransaction(async (tx) => {
+ 1113:         const [freshPay, freshWebhook, freshUser] = await Promise.all([
+ 1114:           tx.get(payRef),
+ 1115:           tx.get(webhookRef),
+ 1116:           tx.get(userRef),
+ 1117:         ]);
+ 1118:         if (!freshUser.exists) {
+ 1119:           return { missingCustomer: true };
+ 1120:         }
+ 1121:         const freshPayStatus = freshPay.exists ? String((freshPay.data() || {}).status || "").toUpperCase() : "";
+ 1122:         if (freshPayStatus === "VERIFIED" || freshPayStatus === "ACTIVE") {
+ 1123:           return { conflict: true };
+ 1124:         }
+ 1125:         if (freshWebhook.exists && String((freshWebhook.data() || {}).consumedByPaymentId || "").trim() !== "") {
+ 1126:           return { conflict: true };
+ 1127:         }
+ 1128: 
+ 1129:         tx.set(webhookRef, {
+ 1130:           eventId,
+ 1131:           provider,
+ 1132:           reference: providerReference,
+ 1133:           uid: targetUid,
+ 1134:           businessId,
+ 1135:           planId: targetPlanId,
+ 1136:           amount: settledAmount,
+ 1137:           currency: expectedCurrency,
+ 1138:           status: "VERIFIED",
+ 1139:           consumedByPaymentId: paymentId,
+ 1140:           verifiedByAdminUid: adminUid,
+ 1141:           processedAtUtc: nowIso,
+ 1142:         }, { merge: true });
+ 1143: 
+ 1144:         tx.set(payRef, {
+ 1145:           status: "VERIFIED",
+ 1146:           providerReference,
+ 1147:           settledAmount,
+ 1148:           currency: expectedCurrency,
+ 1149:           verifiedByUid: adminUid,
+ 1150:           verifiedByEmail: String(decoded.email || ""),
+ 1151:           verifiedAtUtc: nowIso,
+ 1152:           expiresAtUtc: expiresIso,
+ 1153:         }, { merge: true });
+ 1154: 
+ 1155:         tx.set(userRef, {
+ 1156:           subscriptionPlanId: targetPlanId,
+ 1157:           status: "ACTIVE",
+ 1158:           subscriptionUpdatedAtUtc: nowIso,
+ 1159:           subscriptionExpiresAtUtc: expiresIso,
+ 1160:         }, { merge: true });
+ 1161: 
+ 1162:         if (businessId) {
+ 1163:           tx.set(firestoreDb.collection("businesses").doc(businessId), {
+ 1164:             planName: targetPlanId.charAt(0).toUpperCase() + targetPlanId.slice(1),
+ 1165:             trialEndsAt: expiresIso,
+ 1166:             isBlocked: false,
+ 1167:           }, { merge: true });
+ 1168:         }
+ 1169: 
+ 1170:         tx.set(subRef, {
+ 1171:           uid: targetUid,
+ 1172:           businessId,
+ 1173:           planId: targetPlanId,
+ 1174:           billingCycle,
+ 1175:           provider,
+ 1176:           paymentId,
+ 1177:           providerReference,
+ 1178:           status: "ACTIVE",
+ 1179:           activatedAtUtc: nowIso,
+ 1180:           expiresAtUtc: expiresIso,
+ 1181:         }, { merge: true });
+ 1182: 
+ 1183:         tx.set(auditRef, {
+ 1184:           action: "SUBSCRIPTION_VERIFIED_BY_SUPER_ADMIN",
+ 1185:           paymentId,
+ 1186:           provider,
+ 1187:           providerReference,
+ 1188:           targetUid,
+ 1189:           businessId,
+ 1190:           planId: targetPlanId,
+ 1191:           settledAmount,
+ 1192:           currency: expectedCurrency,
+ 1193:           verifiedByUid: adminUid,
+ 1194:           timestampUtc: nowIso,
+ 1195:         });
+ 1196: 
+ 1197:         return { conflict: false, missingCustomer: false, expiresAtUtc: expiresIso };
+ 1198:       });
+ 1199: 
+ 1200:       if (txResult.missingCustomer) {
+ 1201:         return res.status(404).json({ error: "Target customer user record does not exist" });
+ 1202:       }
+ 1203:       if (txResult.conflict) {
+ 1204:         return res.status(409).json({ error: "Payment intent or provider settlement already processed (concurrent idempotency guard)" });
+ 1205:       }
+ 1206: 
+ 1207:       return res.status(200).json({
+ 1208:         status: "VERIFIED",
+ 1209:         paymentId,
+ 1210:         planId: targetPlanId,
+ 1211:         expiresAtUtc: txResult.expiresAtUtc,
+ 1212:       });
+ 1213:     } catch (err) {
+ 1214:       return res.status(500).json({ error: "Server payment verification failed" });
+ 1215:     }
+ 1216:   };
+ 1217: }
+ 1218: app.post("/api/admin/subscriptions/verify-payment", createAdminPaymentVerifyHandler());
+ 1219: 
+
+========================================
+FILE: render-backend/server.js
+LINES: 1220 through 1329
+========================================
+ 1220: // === SERVER-ISSUED RSA-SHA256 SIGNED OFFLINE WORKSPACE LICENSE ===
+ 1221: function createLicenseIssueHandler({
+ 1222:   authClient = admin.auth(),
+ 1223:   firestoreDb = db,
+ 1224:   getPrivateKey = () => (process.env.TMG_LICENSE_RSA_PRIVATE_KEY || "").replace(/\\n/g, "\n").trim(),
+ 1225: } = {}) {
+ 1226:   return async (req, res) => {
+ 1227:     try {
+ 1228:       const authHeader = String(req.headers.authorization || "");
+ 1229:       const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+ 1230:       if (!idToken) return res.status(401).json({ error: "Missing Firebase ID token" });
+ 1231: 
+ 1232:       let decoded;
+ 1233:       try {
+ 1234:         decoded = await authClient.verifyIdToken(idToken, true);
+ 1235:       } catch (_) {
+ 1236:         return res.status(401).json({ error: "Invalid or revoked Firebase ID token" });
+ 1237:       }
+ 1238:       if (!decoded.email_verified) {
+ 1239:         return res.status(403).json({ error: "Verified email identity required to issue workspace license" });
+ 1240:       }
+ 1241: 
+ 1242:       const businessId = String((req.body || {}).businessId || "").trim();
+ 1243:       if (!businessId) return res.status(400).json({ error: "businessId is required" });
+ 1244: 
+ 1245:       const uid = String(decoded.uid || "").trim();
+ 1246:       const tenantRef = firestoreDb.collection("businesses").doc(businessId);
+ 1247:       const subRef = firestoreDb.collection("subscriptions").doc(uid);
+ 1248:       const [tenantSnap, memberSnap, subSnap] = await Promise.all([
+ 1249:         tenantRef.get(),
+ 1250:         tenantRef.collection("members").doc(uid).get(),
+ 1251:         subRef.get(),
+ 1252:       ]);
+ 1253: 
+ 1254:       if (!tenantSnap.exists) return res.status(404).json({ error: "Workspace not found" });
+ 1255:       const tenantData = tenantSnap.data() || {};
+ 1256:       if (tenantData.isBlocked === true) {
+ 1257:         return res.status(403).json({ error: "Workspace is suspended" });
+ 1258:       }
+ 1259:       if (!memberSnap.exists || String((memberSnap.data() || {}).status || "active").toLowerCase() !== "active") {
+ 1260:         return res.status(403).json({ error: "Active tenant membership required" });
+ 1261:       }
+ 1262: 
+ 1263:       const subData = subSnap.exists ? (subSnap.data() || {}) : {};
+ 1264:       const subStatus = String(subData.status || tenantData.lifecycleState || "").toLowerCase();
+ 1265:       if (subStatus === "suspended" || subStatus === "cancelled" || subStatus === "expired") {
+ 1266:         return res.status(403).json({ error: "Authoritative subscription is inactive or expired" });
+ 1267:       }
+ 1268: 
+ 1269:       const planId = String(subData.planId || tenantData.planId || "").trim().toLowerCase();
+ 1270:       const validPlans = ["free", "trial", "starter", "personal", "business", "enterprise"];
+ 1271:       if (!validPlans.includes(planId)) {
+ 1272:         return res.status(403).json({ error: "No valid subscription plan found for workspace" });
+ 1273:       }
+ 1274: 
+ 1275:       const rawExpiry = subData.expiresAt || tenantData.trialEndsAt;
+ 1276:       let validUntilMs = NaN;
+ 1277:       if (rawExpiry && typeof rawExpiry._seconds === "number") {
+ 1278:         validUntilMs = rawExpiry._seconds * 1000;
+ 1279:       } else if (typeof rawExpiry === "string" && rawExpiry.trim()) {
+ 1280:         validUntilMs = Date.parse(rawExpiry);
+ 1281:       }
+ 1282: 
+ 1283:       const now = new Date();
+ 1284:       if (planId !== "free" && (!Number.isFinite(validUntilMs) || validUntilMs <= now.getTime())) {
+ 1285:         return res.status(403).json({ error: "Subscription or trial has expired; renewal required" });
+ 1286:       }
+ 1287: 
+ 1288:       const privateKeyPem = getPrivateKey();
+ 1289:       if (!privateKeyPem) {
+ 1290:         return res.status(503).json({ error: "License signing key not configured on server" });
+ 1291:       }
+ 1292: 
+ 1293:       const expiresAtUtc = planId === "free"
+ 1294:         ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+ 1295:         : new Date(validUntilMs).toISOString();
+ 1296:       const issuedAtUtc = now.toISOString();
+ 1297:       const offlineGraceDays = 7;
+ 1298:       const maxMonthlyReceipts = planId === "free" ? 30 : 999999;
+ 1299:       const licenseId = `lic_${businessId}_${Date.now()}`;
+ 1300: 
+ 1301:       const canonical = `${licenseId}|${businessId}|${uid}|${planId}|${issuedAtUtc}|${expiresAtUtc}|${offlineGraceDays}|${maxMonthlyReceipts}`;
+ 1302:       const signatureBase64 = crypto
+ 1303:         .sign("sha256", Buffer.from(canonical, "utf8"), privateKeyPem)
+ 1304:         .toString("base64");
+ 1305: 
+ 1306:       return res.status(200).json({
+ 1307:         licenseId,
+ 1308:         tenantId: businessId,
+ 1309:         uid,
+ 1310:         planId,
+ 1311:         issuedAtUtc,
+ 1312:         expiresAtUtc,
+ 1313:         offlineGraceDays,
+ 1314:         maxMonthlyReceipts,
+ 1315:         signatureBase64,
+ 1316:       });
+ 1317:     } catch (err) {
+ 1318:       return res.status(500).json({ error: "Unable to issue workspace license" });
+ 1319:     }
+ 1320:   };
+ 1321: }
+ 1322: app.post("/provisionTenantOwner", async (req, res) => {
+ 1323:   try {
+ 1324:     const authHeader = String(req.headers.authorization || "");
+ 1325:     if (!authHeader.startsWith("Bearer ")) {
+ 1326:       return res.status(401).json({ error: "Missing [REDACTED]" });
+ 1327:     }
+ 1328:     const idToken = authHeader.slice(7).trim();
+ 1329:     if (!idToken) {
+
+========================================
+FILE: lib/features/platform_v2/services/subscription_payment_service.dart
+LINES: 295 through 419
+========================================
+  295:           .get(
+  296:             Uri.parse(
+  297:               reference.contains('-') && reference.length > 25
+  298:                   ? '$backendBaseUrl/api/pesapal/status/${Uri.encodeComponent(reference)}'
+  299:                   : '$backendBaseUrl/api/payments/status/${Uri.encodeComponent(reference)}',
+  300:             ),
+  301:           )
+  302:           .timeout(const Duration(seconds: 12));
+  303:       if (res.statusCode == 200) {
+  304:         final data = jsonDecode(res.body) as Map<String, dynamic>;
+  305:         return (
+  306:           status: (data['status'] ?? 'PENDING').toString().toUpperCase(),
+  307:           planId: (data['planId'] ?? 'business').toString(),
+  308:           billingCycle: (data['billingCycle'] ?? 'monthly').toString(),
+  309:         );
+  310:       }
+  311:     } on Exception catch (_) {}
+  312:     return (status: 'PENDING', planId: 'business', billingCycle: 'monthly');
+  313:   }
+  314: 
+  315:   void applyLocalPlanActivation({required String uid, required String planId}) {
+  316:     final v2 = TmgPlatformV2Service.instance;
+  317:     for (final u in v2.allUsers) {
+  318:       if (u.uid == uid) {
+  319:         u.subscriptionPlanId = planId;
+  320:         u.status = 'ACTIVE';
+  321:       }
+  322:     }
+  323:     if (v2.activeUser != null) {
+  324:       v2.activeUser!.subscriptionPlanId = planId;
+  325:       v2.activeUser!.status = 'ACTIVE';
+  326:     }
+  327:     notifyListeners();
+  328:   }
+  329: 
+  330:   Future<String> checkMobileMoneyStatus({
+  331:     required String referenceId,
+  332:     String backendBaseUrl = 'https://tmg-render-backend.onrender.com',
+  333:   }) async {
+  334:     try {
+  335:       final res = await http.get(
+  336:         Uri.parse(
+  337:           '$backendBaseUrl/api/momo/status/${Uri.encodeComponent(referenceId)}',
+  338:         ),
+  339:       );
+  340:       if (res.statusCode == 200) {
+  341:         final data = jsonDecode(res.body) as Map<String, dynamic>;
+  342:         return (data['status'] ?? 'PENDING').toString().toUpperCase();
+  343:       }
+  344:     } on Exception catch (_) {}
+  345:     return 'PENDING';
+  346:   }
+  347: 
+  348:   Future<({String? error, String? paymentId})> createPendingCheckoutIntent({
+  349:     required TmgUserAccount user,
+  350:     required TmgSubscriptionPlan targetPlan,
+  351:     required PaymentGatewayProvider provider,
+  352:     required String billingCycle,
+  353:     required double displayAmount,
+  354:     required String displayCurrency,
+  355:     String externalReference = '',
+  356:   }) async {
+  357:     await ensureHydrated();
+  358:     final nowUtc = DateTime.now().toUtc();
+  359:     final paymentId =
+  360:         '${provider.code}_${user.uid}_${nowUtc.millisecondsSinceEpoch}';
+  361:     final payload = <String, dynamic>{
+  362:       'paymentId': paymentId,
+  363:       'provider': provider.code,
+  364:       'uid': user.uid,
+  365:       'userName': user.fullName,
+  366:       'businessId': user.linkedBusinessId ?? '',
+  367:       'planId': targetPlan.planId,
+  368:       'billingCycle': billingCycle,
+  369:       'amount': displayAmount,
+  370:       'currency': displayCurrency.toUpperCase(),
+  371:       'externalReference': externalReference.trim(),
+  372:       'status': 'PENDING',
+  373:       'createdAtUtc': nowUtc.toIso8601String(),
+  374:     };
+  375: 
+  376:     _intents.insert(0, payload);
+  377:     await _persist();
+  378: 
+  379:     if (_cloudReady) {
+  380:       try {
+  381:         await FirebaseFirestore.instance
+  382:             .collection('payments')
+  383:             .doc(paymentId)
+  384:             .set(payload);
+  385:         listenForServerSubscriptionActivation(user.uid);
+  386:       } on Exception catch (e) {
+  387:         debugPrint('Cloud payment intent queued offline: $e');
+  388:       }
+  389:     }
+  390:     return (error: null, paymentId: paymentId);
+  391:   }
+  392: 
+  393:   static const String _adminVerifyEndpoint =
+  394:       'https://tmg-render-backend.onrender.com/api/admin/subscriptions/verify-payment';
+  395: 
+  396:   /// Server-Authoritative Super Admin Verification:
+  397:   /// Requires authenticated Firebase ID token + trusted providerReference + server 200 confirmation.
+  398:   /// Never grants paid subscription entitlements locally if backend verification fails or is offline.
+  399:   Future<String?> verifyAndActivatePendingPayment({
+  400:     required String paymentId,
+  401:     required String adminName,
+  402:     String? providerReference,
+  403:     Future<String?> Function()? tokenResolver,
+  404:     Future<http.Response> Function(
+  405:       Uri uri, {
+  406:       Map<String, String>? headers,
+  407:       Object? body,
+  408:     })?
+  409:     httpPost,
+  410:   }) async {
+  411:     await ensureHydrated();
+  412:     final idx = _intents.indexWhere((p) => p['paymentId'] == paymentId);
+  413:     if (idx < 0) return 'Payment intent not found.';
+  414:     if (adminName.trim().isEmpty) {
+  415:       return 'Authenticated administrator identity is required.';
+  416:     }
+  417: 
+  418:     final item = _intents[idx];
+  419:     final currentStatus = (item['status'] ?? 'PENDING')
+
+========================================
+FILE: lib/features/platform_v2/services/subscription_payment_service.dart
+LINES: 390 through 549
+========================================
+  390:     return (error: null, paymentId: paymentId);
+  391:   }
+  392: 
+  393:   static const String _adminVerifyEndpoint =
+  394:       'https://tmg-render-backend.onrender.com/api/admin/subscriptions/verify-payment';
+  395: 
+  396:   /// Server-Authoritative Super Admin Verification:
+  397:   /// Requires authenticated Firebase ID token + trusted providerReference + server 200 confirmation.
+  398:   /// Never grants paid subscription entitlements locally if backend verification fails or is offline.
+  399:   Future<String?> verifyAndActivatePendingPayment({
+  400:     required String paymentId,
+  401:     required String adminName,
+  402:     String? providerReference,
+  403:     Future<String?> Function()? tokenResolver,
+  404:     Future<http.Response> Function(
+  405:       Uri uri, {
+  406:       Map<String, String>? headers,
+  407:       Object? body,
+  408:     })?
+  409:     httpPost,
+  410:   }) async {
+  411:     await ensureHydrated();
+  412:     final idx = _intents.indexWhere((p) => p['paymentId'] == paymentId);
+  413:     if (idx < 0) return 'Payment intent not found.';
+  414:     if (adminName.trim().isEmpty) {
+  415:       return 'Authenticated administrator identity is required.';
+  416:     }
+  417: 
+  418:     final item = _intents[idx];
+  419:     final currentStatus = (item['status'] ?? 'PENDING')
+  420:         .toString()
+  421:         .toUpperCase();
+  422:     if (currentStatus == 'VERIFIED') return 'Payment already verified.';
+  423:     if (currentStatus == 'REJECTED') {
+  424:       return 'Rejected payment intent cannot be activated.';
+  425:     }
+  426: 
+  427:     final resolvedRef =
+  428:         (providerReference ??
+  429:                 item['providerReference'] ??
+  430:                 item['reference'] ??
+  431:                 paymentId)
+  432:             .toString()
+  433:             .trim();
+  434:     if (resolvedRef.isEmpty) {
+  435:       return 'Trusted payment-provider reference is required.';
+  436:     }
+  437: 
+  438:     final resolveToken =
+  439:         tokenResolver ?? TmgAiGatewayClient.resolveFirebaseIdToken;
+  440:     final token = await resolveToken();
+  441:     if (token == null || token.trim().isEmpty) {
+  442:       return 'Authenticated online Super Admin session is required to verify payments.';
+  443:     }
+  444: 
+  445:     final postFn = httpPost ?? http.post;
+  446:     late final http.Response res;
+  447:     try {
+  448:       res = await postFn(
+  449:         Uri.parse(_adminVerifyEndpoint),
+  450:         headers: <String, String>{
+  451:           'Content-Type': 'application/json',
+  452:           'Authorization': 'Bearer ${token.trim()}',
+  453:         },
+  454:         body: jsonEncode(<String, dynamic>{
+  455:           'paymentId': paymentId,
+  456:           'providerReference': resolvedRef,
+  457:         }),
+  458:       ).timeout(const Duration(seconds: 20));
+  459:     } on Exception catch (e) {
+  460:       return 'Unable to reach billing verification server: $e';
+  461:     }
+  462: 
+  463:     if (res.statusCode != 200) {
+  464:       try {
+  465:         final errBody = jsonDecode(res.body);
+  466:         if (errBody is Map && errBody['error'] != null) {
+  467:           return errBody['error'].toString();
+  468:         }
+  469:       } catch (_) {}
+  470:       return 'Server rejected payment verification (HTTP ${res.statusCode}).';
+  471:     }
+  472: 
+  473:     Map<String, dynamic> verifiedBody = const <String, dynamic>{};
+  474:     try {
+  475:       final decoded = jsonDecode(res.body);
+  476:       if (decoded is Map<String, dynamic>) verifiedBody = decoded;
+  477:     } catch (_) {}
+  478: 
+  479:     final nowUtc = DateTime.now().toUtc();
+  480:     final uid = (item['uid'] ?? '').toString();
+  481:     final targetPlanId =
+  482:         (verifiedBody['planId'] ?? item['planId'] ?? 'business').toString();
+  483:     final expiresAtUtc = (verifiedBody['expiresAtUtc'] ?? '').toString();
+  484: 
+  485:     item['status'] = 'VERIFIED';
+  486:     item['providerReference'] = resolvedRef;
+  487:     item['verifiedBy'] = adminName;
+  488:     item['verifiedAtUtc'] = nowUtc.toIso8601String();
+  489:     if (expiresAtUtc.isNotEmpty) {
+  490:       item['expiresAtUtc'] = expiresAtUtc;
+  491:     }
+  492: 
+  493:     final v2 = TmgPlatformV2Service.instance;
+  494:     for (final u in v2.allUsers) {
+  495:       if (u.uid == uid) {
+  496:         u.subscriptionPlanId = targetPlanId;
+  497:         u.status = 'ACTIVE';
+  498:       }
+  499:     }
+  500:     if (v2.activeUser?.uid == uid) {
+  501:       v2.activeUser!.subscriptionPlanId = targetPlanId;
+  502:     }
+  503: 
+  504:     await _persist();
+  505:     notifyListeners();
+  506:     return null;
+  507:   }
+  508: 
+  509:   Future<void> rejectPendingPayment({
+  510:     required String paymentId,
+  511:     required String adminName,
+  512:   }) async {
+  513:     await ensureHydrated();
+  514:     final idx = _intents.indexWhere((p) => p['paymentId'] == paymentId);
+  515:     if (idx < 0) return;
+  516:     _intents[idx]['status'] = 'REJECTED';
+  517:     _intents[idx]['rejectedBy'] = adminName;
+  518:     _intents[idx]['rejectedAtUtc'] = DateTime.now().toUtc().toIso8601String();
+  519:     await _persist();
+  520:   }
+  521: 
+  522:   void listenForServerSubscriptionActivation(String uid) {
+  523:     if (!_cloudReady || uid.isEmpty) return;
+  524:     _userSub?.cancel();
+  525:     _userSub = FirebaseFirestore.instance
+  526:         .collection('users')
+  527:         .doc(uid)
+  528:         .snapshots()
+  529:         .listen(
+  530:           (snap) {
+  531:             final data = snap.data();
+  532:             if (data == null) return;
+  533:             final serverPlan = (data['subscriptionPlanId'] ?? '').toString();
+  534:             final active = TmgPlatformV2Service.instance.activeUser;
+  535:             if (active != null &&
+  536:                 active.uid == uid &&
+  537:                 serverPlan.isNotEmpty &&
+  538:                 active.subscriptionPlanId != serverPlan) {
+  539:               active.subscriptionPlanId = serverPlan;
+  540:               TmgPlatformV2Service.instance.upsertPlan(
+  541:                 TmgPlatformV2Service.instance.planById(serverPlan),
+  542:               );
+  543:             }
+  544:           },
+  545:           onError: (Object e) {
+  546:             debugPrint('Subscription listener warning: $e');
+  547:           },
+  548:         );
+  549:   }
+
+========================================
+FILE: lib/features/platform_v2/presentation/subscription_upgrade_dialog.dart
+LINES: 295 through 339
+========================================
+  295:                           setD(() {
+  296:                             submitting = false;
+  297:                             statusIsError = momoRes.error != null;
+  298:                             pollingActive = momoRes.error == null;
+  299:                             statusBanner =
+  300:                                 momoRes.error ??
+  301:                                 'MoMo prompt sent (Ref: ${momoRes.referenceId})! Approve on your phone\u2014waiting for confirmation...';
+  302:                           });
+  303:                           if (momoRes.error == null &&
+  304:                               momoRes.referenceId != null) {
+  305:                             for (
+  306:                               int i = 0;
+  307:                               i < 18 && pollingActive && ctx.mounted;
+  308:                               i++
+  309:                             ) {
+  310:                               await Future.delayed(const Duration(seconds: 4));
+  311:                               final st = await SubscriptionPaymentService
+  312:                                   .instance
+  313:                                   .checkMobileMoneyStatus(
+  314:                                     referenceId: momoRes.referenceId!,
+  315:                                   );
+  316:                               if (st == 'SUCCESSFUL' || st == 'COMPLETED') {
+  317:                                 SubscriptionPaymentService.instance
+  318:                                     .applyLocalPlanActivation(
+  319:                                       uid: user.uid,
+  320:                                       planId: plan.planId,
+  321:                                     );
+  322:                                 onPlanActivated?.call();
+  323:                                 if (ctx.mounted) {
+  324:                                   setD(() {
+  325:                                     pollingActive = false;
+  326:                                     statusIsError = false;
+  327:                                     statusBanner =
+  328:                                         '\u2705 Mobile Money payment confirmed! Your ${plan.name} plan is now ACTIVE.';
+  329:                                   });
+  330:                                 }
+  331:                                 break;
+  332:                               } else if (st == 'FAILED' || st == 'REJECTED') {
+  333:                                 if (ctx.mounted) {
+  334:                                   setD(() {
+  335:                                     pollingActive = false;
+  336:                                     statusIsError = true;
+  337:                                     statusBanner = '\u274C Mobile Money payment was declined or timed out. No funds were deducted.';
+  338:                                   });
+  339:                                 }
+
+========================================
+FILE: lib/features/platform_v2/presentation/subscription_upgrade_dialog.dart
+LINES: 385 through 429
+========================================
+  385:                                 mode: kIsWeb
+  386:                                     ? LaunchMode.platformDefault
+  387:                                     : LaunchMode.externalApplication,
+  388:                                 webOnlyWindowName: '_blank',
+  389:                               );
+  390:                             }
+  391:                             final orderId = pspRes.paymentId ?? '';
+  392:                             if (orderId.isNotEmpty) {
+  393:                               for (
+  394:                                 int i = 0;
+  395:                                 i < 45 && pollingActive && ctx.mounted;
+  396:                                 i++
+  397:                               ) {
+  398:                                 await Future.delayed(
+  399:                                   const Duration(seconds: 3),
+  400:                                 );
+  401:                                 final check = await SubscriptionPaymentService
+  402:                                     .instance
+  403:                                     .checkOrderStatus(reference: orderId);
+  404:                                 if (check.status == 'VERIFIED' ||
+  405:                                     check.status == 'COMPLETED') {
+  406:                                   SubscriptionPaymentService.instance
+  407:                                       .applyLocalPlanActivation(
+  408:                                         uid: user.uid,
+  409:                                         planId: check.planId,
+  410:                                       );
+  411:                                   onPlanActivated?.call();
+  412:                                   if (ctx.mounted) {
+  413:                                     setD(() {
+  414:                                       pollingActive = false;
+  415:                                       statusIsError = false;
+  416:                                       statusBanner =
+  417:                                           '\u2705 Pesapal payment confirmed! Your ${plan.name} plan is now ACTIVE.';
+  418:                                     });
+  419:                                   }
+  420:                                   break;
+  421:                                 } else if (check.status == 'FAILED') {
+  422:                                   if (ctx.mounted) {
+  423:                                     setD(() {
+  424:                                       pollingActive = false;
+  425:                                       statusIsError = true;
+  426:                                       statusBanner = '\u274C Pesapal payment was declined or cancelled.';
+  427:                                     });
+  428:                                   }
+  429:                                   break;
+
+========================================
+FILE: lib/features/platform_v2/presentation/subscription_upgrade_dialog.dart
+LINES: 460 through 504
+========================================
+  460:                                 uri,
+  461:                                 mode: kIsWeb
+  462:                                     ? LaunchMode.platformDefault
+  463:                                     : LaunchMode.externalApplication,
+  464:                                 webOnlyWindowName: '_blank',
+  465:                               );
+  466:                             }
+  467:                             final orderId = pp.paymentId ?? '';
+  468:                             if (orderId.isNotEmpty) {
+  469:                               for (
+  470:                                 int i = 0;
+  471:                                 i < 45 && pollingActive && ctx.mounted;
+  472:                                 i++
+  473:                               ) {
+  474:                                 await Future.delayed(
+  475:                                   const Duration(seconds: 3),
+  476:                                 );
+  477:                                 final check = await SubscriptionPaymentService
+  478:                                     .instance
+  479:                                     .checkOrderStatus(reference: orderId);
+  480:                                 if (check.status == 'VERIFIED' ||
+  481:                                     check.status == 'COMPLETED') {
+  482:                                   SubscriptionPaymentService.instance
+  483:                                       .applyLocalPlanActivation(
+  484:                                         uid: user.uid,
+  485:                                         planId: check.planId,
+  486:                                       );
+  487:                                   onPlanActivated?.call();
+  488:                                   if (ctx.mounted) {
+  489:                                     setD(() {
+  490:                                       pollingActive = false;
+  491:                                       statusIsError = false;
+  492:                                       statusBanner =
+  493:                                           '\u2705 PayPal payment confirmed! Your ${plan.name} plan is now ACTIVE.';
+  494:                                     });
+  495:                                   }
+  496:                                   break;
+  497:                                 } else if (check.status == 'CANCELLED') {
+  498:                                   if (ctx.mounted) {
+  499:                                     setD(() {
+  500:                                       pollingActive = false;
+  501:                                       statusIsError = true;
+  502:                                       statusBanner = '\u26A0\uFE0F PayPal checkout was cancelled. No charge was made\u2014you can retry anytime.';
+  503:                                     });
+  504:                                   }
+
+========================================
+FILE: lib/features/platform_v2/presentation/platform_v2_admin_tab.dart
+LINES: 405 through 469
+========================================
+  405:                         spacing: 4,
+  406:                         children: [
+  407:                           ElevatedButton(
+  408:                             style: ElevatedButton.styleFrom(
+  409:                               backgroundColor: TmgColors.statusGreen,
+  410:                               foregroundColor: TmgColors.onBrand,
+  411:                             ),
+  412:                             onPressed: () async {
+  413:                               final activeStore = widget.store;
+  414:                               if (activeStore != null) {
+  415:                                 final err =
+  416:                                     PlatformAdminAccessService.validatePaymentApproval(
+  417:                                       store: activeStore,
+  418:                                       intent: p,
+  419:                                     );
+  420:                                 if (err != null) {
+  421:                                   if (context.mounted) {
+  422:                                     TmgMessenger.error(context, err);
+  423:                                   }
+  424:                                   return;
+  425:                                 }
+  426:                               }
+  427:                               final actor = activeStore != null
+  428:                                   ? PlatformAdminAccessService.evaluate(
+  429:                                       activeStore,
+  430:                                     ).actorName
+  431:                                   : 'Verified HQ Operator';
+  432:                               final verifyErr = await SubscriptionPaymentService
+  433:                                   .instance
+  434:                                   .verifyAndActivatePendingPayment(
+  435:                                     paymentId: p['paymentId'].toString(),
+  436:                                     adminName: actor,
+  437:                                   );
+  438:                               if (verifyErr != null && context.mounted) {
+  439:                                 TmgMessenger.error(context, verifyErr);
+  440:                               }
+  441:                               if (mounted) setState(() {});
+  442:                             },
+  443:                             child: const Text(
+  444:                               'Verify & Activate',
+  445:                               style: TextStyle(fontSize: 11),
+  446:                             ),
+  447:                           ),
+  448:                           TextButton(
+  449:                             onPressed: () async {
+  450:                               final activeStore = widget.store;
+  451:                               if (activeStore != null &&
+  452:                                   !PlatformAdminAccessService.evaluate(
+  453:                                     activeStore,
+  454:                                   ).allowed) {
+  455:                                 return;
+  456:                               }
+  457:                               final actor = activeStore != null
+  458:                                   ? PlatformAdminAccessService.evaluate(
+  459:                                       activeStore,
+  460:                                     ).actorName
+  461:                                   : 'Verified HQ Operator';
+  462:                               await SubscriptionPaymentService.instance
+  463:                                   .rejectPendingPayment(
+  464:                                     paymentId: p['paymentId'].toString(),
+  465:                                     adminName: actor,
+  466:                                   );
+  467:                               if (mounted) setState(() {});
+  468:                             },
+  469:                             child: const Text(
+
+========== FIREBASE PAYMENT AND WEBHOOK HANDLERS ==========
+TOTAL MATCHES: 19
+functions\index.js:479 | * 1. Stripe Webhook Verification (HMAC-SHA256 Stripe-Signature t=...,v1=...)
+functions\index.js:484 | const sigHeader = req.headers["stripe-signature"] || "";
+functions\index.js:528 | * 2. Flutterwave Webhook Verification (verif-hash header)
+functions\index.js:533 | const signature = req.headers["verif-hash"] || "";
+functions\index.js:535 | return res.status(401).json({ error: "Invalid Flutterwave verif-hash" });
+functions\index.js:569 | const sigHeader = req.headers["x-momo-signature"] || "";
+functions\index.js:601 | * 4. PayPal Webhook Verification (PAYMENT.CAPTURE.COMPLETED / CHECKOUT.ORDER.APPROVED)
+functions\index.js:613 | if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.APPROVED") {
+functions\index.js:699 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:802 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:875 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:929 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1129 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1227 | await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1319 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+functions\index.js:1451 | return await admin.auth().verifyIdToken(idToken);
+functions\index.js:1641 | "Idempotency-Key": `payout_${requestId}`,
+functions\index.js:1942 | * Stage A2: Server-Enforced Marketing Campaign Publishing with Atomic Idempotency
+functions\index.js:2008 | paymentStatus: "UNPAID",
+
+========== BACKEND PAYMENT AUTHORIZATION ==========
+TOTAL MATCHES: 249
+render-backend\server.js:4 | const admin = require("firebase-admin");
+render-backend\server.js:6 | if (!admin.apps.length) {
+render-backend\server.js:9 | admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+render-backend\server.js:11 | admin.initializeApp({ projectId: "tmg-uganda-enterprise" });
+render-backend\server.js:15 | const db = admin.firestore();
+render-backend\server.js:20 | res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key, stripe-signature, verif-hash, x-momo-signature, x-escrow-signature, hashstring");
+render-backend\server.js:36 | async function activateVerifiedSubscription({ eventId, provider, reference, uid, businessId, planId, billingCycle = "monthly", amount, currency, rawPayload }) {
+render-backend\server.js:47 | return db.runTransaction(async (tx) => {
+render-backend\server.js:50 | tx.set(webhookRef, { eventId: String(eventId), provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, processedAtUtc: now.toISOString(), rawPayload: rawPayload || {} });
+render-backend\server.js:51 | tx.set(paymentRef, { paymentId: `${provider}_${reference}`, provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), status: "VERIFIED", verifiedAtUtc: now.toISOString() }, { merge: true });
+render-backend\server.js:53 | if (businessId) tx.set(firestoreDb.collection("businesses").doc(String(businessId)), { planName: targetPlan.charAt(0).toUpperCase() + targetPlan.slice(1), trialEndsAt: expiresAt.toISOString(), isBlocked: false }, { merge: true });
+render-backend\server.js:54 | tx.set(subRef, { uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, provider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expiresAtUtc: expiresAt.toISOString() }, { merge: true });
+render-backend\server.js:55 | tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_RENDER_WEBHOOK", provider, eventId: String(eventId), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), timestampUtc: now.toISOString() });
+render-backend\server.js:75 | firebaseAdminInitialized: admin.apps.length > 0,
+render-backend\server.js:107 | const result = await activateVerifiedSubscription({ eventId: event.id || `stripe_${Date.now()}`, provider: "stripe", reference: obj.id || event.id, uid: meta.uid || obj.client_reference_id, businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: (obj.amount_total || obj.amount_paid || 0) / 100, currency: obj.currency || "USD", rawPayload: { type: event.type, id: event.id } });
+render-backend\server.js:134 | const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amountUsd = 10, returnUrl, cancelUrl, appUrl = "" } = req.body || {};
+render-backend\server.js:140 | const customId = [uid, businessId, planId, billingCycle].join("|").slice(0, 127);
+render-backend\server.js:149 | intent: "CAPTURE",
+render-backend\server.js:163 | return_url: returnUrl || `https://tmg-render-backend.onrender.com/api/paypal/capture-return?source=paypal${encodedApp}`,
+render-backend\server.js:196 | app.get("/api/paypal/capture-return", async (req, res) => {
+render-backend\server.js:201 | const capRes = await fetch(`${base}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
+render-backend\server.js:207 | return res.status(400).send(`Payment capture failed: ${capData.message || "Unknown error"}`);
+render-backend\server.js:244 | const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amount = 19, currency = "UGX", customerEmail = "", customerName = "", appUrl = "" } = req.body || {};
+render-backend\server.js:260 | const callbackUrl = `https://tmg-render-backend.onrender.com/api/pesapal/capture-return?planId=${encodeURIComponent(planId)}&billingCycle=${encodeURIComponent(billingCycle)}${encodedApp}`;
+render-backend\server.js:262 | const orderRes = await fetch(`${base}/Transactions/SubmitOrderRequest`, {
+render-backend\server.js:288 | businessId,
+render-backend\server.js:306 | app.get("/api/pesapal/capture-return", (req, res) => {
+render-backend\server.js:316 | const stRes = await fetch(`${getPesapalBaseUrl()}/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`, {
+render-backend\server.js:321 | const mapped = desc === "COMPLETED" ? "VERIFIED" : (["FAILED", "INVALID", "REVERSED"].includes(desc) ? "FAILED" : "PENDING");
+render-backend\server.js:325 | if (mapped === "VERIFIED" && snap.exists) {
+render-backend\server.js:326 | await firestoreDb.collection("pesapal_orders").doc(trackingId).set({ status: "VERIFIED", verifiedAtUtc: new Date().toISOString() }, { merge: true });
+render-backend\server.js:362 | console.log("ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ PayPal VERIFIED:", event.event_type, event.id);
+render-backend\server.js:364 | if (eventType === "PAYMENT.CAPTURE.COMPLETED" || eventType === "CHECKOUT.ORDER.COMPLETED" || eventType === "PAYMENT.SALE.COMPLETED") {
+render-backend\server.js:373 | const [uid, businessId, planId, billingCycle] = rawCustom.split("|");
+render-backend\server.js:374 | meta = { uid, businessId, planId, billingCycle };
+render-backend\server.js:376 | const result = await activateVerifiedSubscription({
+render-backend\server.js:381 | businessId: meta.businessId || "",
+render-backend\server.js:406 | const result = await activateVerifiedSubscription({ eventId: `flw_${data.id || Date.now()}`, provider: "flutterwave", reference: data.tx_ref || data.id, uid: meta.uid || "", businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: data.amount || 0, currency: data.currency || "USD", rawPayload: { event: payload.event, tx_ref: data.tx_ref } });
+render-backend\server.js:446 | const { phone, amount, currency, uid, businessId, planId, billingCycle } = req.body || {};
+render-backend\server.js:477 | await saveMomoPending(referenceId, { uid: uid || "", businessId: businessId || "", planId: planId || "business", billingCycle: billingCycle || "monthly", amount: Number(amount), currency: cur, phone: cleanPhone, referenceId });
+render-backend\server.js:501 | if (pending && typeof activateVerifiedSubscription === "function") {
+render-backend\server.js:502 | const result = await activateVerifiedSubscription({
+render-backend\server.js:507 | businessId: pending.businessId || "",
+render-backend\server.js:512 | rawPayload: { transactionId: referenceId, network: "MOMO", momoStatus: data },
+render-backend\server.js:533 | const result = await activateVerifiedSubscription({ eventId: `momo_${body.transactionId || body.reference || Date.now()}`, provider: "mobile_money", reference: body.reference || body.transactionId, uid: body.uid || "", businessId: body.businessId || "", planId: body.planId || "business", billingCycle: body.billingCycle || "monthly", amount: body.amount || 0, currency: body.currency || "UGX", rawPayload: { transactionId: body.transactionId, network: body.network || "MOMO" } });
+render-backend\server.js:544 | let cnameVerified = false; let txtVerified = false;
+render-backend\server.js:545 | try { const cnames = await dns.resolveCname(domain); cnameVerified = cnames.some((c) => c.toLowerCase().includes(expectedCname.toLowerCase())); } catch (_) {}
+render-backend\server.js:546 | try { const txtRecords = await dns.resolveTxt(domain); const flat = txtRecords.map((chunks) => chunks.join("")); txtVerified = expectedTxt ? flat.some((t) => t.includes(expectedTxt)) : false; } catch (_) {}
+render-backend\server.js:547 | return res.status(200).json({ domain, cnameVerified, txtVerified, sslStatus: cnameVerified && txtVerified ? "ACTIVE_MANAGED_SSL" : "PENDING_DNS_PROPAGATION" });
+render-backend\server.js:555 | authClient = admin.auth(),
+render-backend\server.js:570 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:576 | businessId,
+render-backend\server.js:583 | const cleanBizId = String(businessId || "").trim();
+render-backend\server.js:585 | return res.status(400).json({ error: "Valid businessId is required" });
+render-backend\server.js:622 | const claimBiz = String(decoded.businessId || "").trim();
+render-backend\server.js:632 | const allowedMemberRoles = new Set(["OWNER", "BOSS", "MANAGER", "STAFF", "PERSONAL", "SUPERVISOR", "WORKER", "PARTNER", "SUPPLIER", "PLATFORM_ADMIN"]);
+render-backend\server.js:638 | return res.status(403).json({ ok: false, code: "AI_CONSENT_DISABLED", error: "Workspace AI processing consent is disabled by administrator" });
+render-backend\server.js:651 | const quotaAllowed = await firestoreDb.runTransaction(async (tx) => {
+render-backend\server.js:658 | businessId: cleanBizId,
+render-backend\server.js:701 | if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:714 | if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:719 | if (typeof usageRef.set === "function") { await usageRef.set({ failedGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:727 | if (typeof usageRef.set === "function") { await usageRef.set({ successfulGenerations: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {}); }
+render-backend\server.js:730 | businessId: cleanBizId,
+render-backend\server.js:741 | businessId: cleanBizId,
+render-backend\server.js:759 | // === SUPER ADMIN AUTONOMOUS AI SYSTEM AUDITOR ===
+render-backend\server.js:760 | function createAdminAuditHandler({ authClient = admin.auth(), firestoreDb = db, fetchImpl = fetch, getApiKey = () => process.env.GEMINI_API_KEY || "" } = {}) { return async (req, res) => {
+render-backend\server.js:768 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:773 | // Strict server-managed Super Admin authorization (custom claim OR explicit SUPER_ADMIN doc)
+render-backend\server.js:775 | const adminDoc = uid ? await firestoreDb.collection("platform_admins").doc(uid).get() : { exists: false };
+render-backend\server.js:776 | const adminData = adminDoc.exists ? (adminDoc.data() || {}) : {};
+render-backend\server.js:777 | const isSuperAdmin =
+render-backend\server.js:778 | decoded.superAdmin === true ||
+render-backend\server.js:779 | (adminDoc.exists && adminData.active === true && String(adminData.role || "").toUpperCase() === "SUPER_ADMIN");
+render-backend\server.js:781 | if (!isSuperAdmin) {
+render-backend\server.js:782 | return res.status(403).json({ error: "Platform Super Admin authorization required" });
+render-backend\server.js:830 | unverifiedClientReportedTelemetry: safeClientDiag,
+render-backend\server.js:843 | "You are the TMG Enterprise Autonomous System Auditor reporting to the Platform Owner (Super Admin).",
+render-backend\server.js:907 | app.post("/api/admin/ai-system-audit", createAdminAuditHandler());
+render-backend\server.js:909 | // === SUPER ADMIN PROVIDER-VERIFIED SUBSCRIPTION PAYMENT ACTIVATION ===
+render-backend\server.js:934 | return { verified: false, reason: "Missing provider or providerReference" };
+render-backend\server.js:955 | return { verified: false, reason: "Incomplete provider settlement record (missing status, reference, amount, currency, or uid)" };
+render-backend\server.js:957 | if (!["VERIFIED", "SUCCEEDED", "COMPLETED", "CAPTURED"].includes(wStatus)) {
+render-backend\server.js:958 | return { verified: false, reason: `Provider transaction status is not settled (${wStatus})` };
+render-backend\server.js:961 | return { verified: false, reason: "Provider or transaction reference does not match verified settlement record" };
+render-backend\server.js:964 | return { verified: false, reason: "Provider settlement evidence has already been consumed by another payment" };
+render-backend\server.js:967 | verified: true,
+render-backend\server.js:976 | return { verified: false, reason: "No verified provider webhook or settlement confirmation found for reference" };
+render-backend\server.js:979 | function createAdminPaymentVerifyHandler({
+render-backend\server.js:980 | authClient = admin.auth(),
+render-backend\server.js:992 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:997 | const adminUid = String(decoded.uid || "").trim();
+render-backend\server.js:998 | const adminDoc = adminUid ? await firestoreDb.collection("platform_admins").doc(adminUid).get() : { exists: false };
+render-backend\server.js:999 | const adminData = adminDoc.exists ? (adminDoc.data() || {}) : {};
+render-backend\server.js:1000 | const isSuperAdmin =
+render-backend\server.js:1001 | decoded.superAdmin === true ||
+render-backend\server.js:1002 | (adminDoc.exists && adminData.active === true && String(adminData.role || "").toUpperCase() === "SUPER_ADMIN");
+render-backend\server.js:1004 | if (!isSuperAdmin) {
+render-backend\server.js:1005 | return res.status(403).json({ error: "Platform Super Admin authorization required" });
+render-backend\server.js:1023 | if (currentStatus === "VERIFIED" || currentStatus === "ACTIVE") {
+render-backend\server.js:1024 | return res.status(409).json({ error: "Payment intent already verified (idempotency guard)" });
+render-backend\server.js:1032 | const businessId = String(payData.businessId || "").trim();
+render-backend\server.js:1069 | if (!evidence || evidence.verified !== true) {
+render-backend\server.js:1071 | error: (evidence && evidence.reason) || "Payment provider confirmation could not be verified",
+render-backend\server.js:1075 | return res.status(400).json({ error: "Payment provider mismatch against verified provider record" });
+render-backend\server.js:1081 | return res.status(400).json({ error: "Customer UID mismatch against verified provider record" });
+render-backend\server.js:1102 | // 3. Atomic multi-document Firestore transaction (prevents partial writes & concurrent double-activation)
+render-backend\server.js:1112 | const txResult = await firestoreDb.runTransaction(async (tx) => {
+render-backend\server.js:1122 | if (freshPayStatus === "VERIFIED" || freshPayStatus === "ACTIVE") {
+render-backend\server.js:1134 | businessId,
+ADDITIONAL MATCHES OMITTED
+
+========== SIGNED LICENCE AND ENTITLEMENT CHECKS ==========
+TOTAL MATCHES: 157
+render-backend\server.js:26 | app.use(express.json({ limit: '70mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
+render-backend\server.js:36 | async function activateVerifiedSubscription({ eventId, provider, reference, uid, businessId, planId, billingCycle = "monthly", amount, currency, rawPayload }) {
+render-backend\server.js:37 | const cleanPlan = String(planId || "business").toLowerCase();
+render-backend\server.js:50 | tx.set(webhookRef, { eventId: String(eventId), provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, processedAtUtc: now.toISOString(), rawPayload: rawPayload || {} });
+render-backend\server.js:51 | tx.set(paymentRef, { paymentId: `${provider}_${reference}`, provider, reference: String(reference), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), status: "VERIFIED", verifiedAtUtc: now.toISOString() }, { merge: true });
+render-backend\server.js:52 | if (uid) tx.set(db.collection("users").doc(String(uid)), { subscriptionPlanId: targetPlan, status: "ACTIVE", subscriptionUpdatedAtUtc: now.toISOString(), subscriptionExpiresAtUtc: expiresAt.toISOString() }, { merge: true });
+render-backend\server.js:54 | tx.set(subRef, { uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, billingCycle, provider, status: "ACTIVE", activatedAtUtc: now.toISOString(), expiresAtUtc: expiresAt.toISOString() }, { merge: true });
+render-backend\server.js:55 | tx.set(auditRef, { action: "SUBSCRIPTION_ACTIVATED_VIA_RENDER_WEBHOOK", provider, eventId: String(eventId), uid: String(uid || ""), businessId: String(businessId || ""), planId: targetPlan, amount: Number(amount || 0), currency: String(currency || "USD").toUpperCase(), timestampUtc: now.toISOString() });
+render-backend\server.js:56 | return { duplicate: false, activated: true, planId: targetPlan, expiresAtUtc: expiresAt.toISOString() };
+render-backend\server.js:107 | const result = await activateVerifiedSubscription({ eventId: event.id || `stripe_${Date.now()}`, provider: "stripe", reference: obj.id || event.id, uid: meta.uid || obj.client_reference_id, businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: (obj.amount_total || obj.amount_paid || 0) / 100, currency: obj.currency || "USD", rawPayload: { type: event.type, id: event.id } });
+render-backend\server.js:134 | const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amountUsd = 10, returnUrl, cancelUrl, appUrl = "" } = req.body || {};
+render-backend\server.js:140 | const customId = [uid, businessId, planId, billingCycle].join("|").slice(0, 127);
+render-backend\server.js:153 | description: `TMG ${planId.toUpperCase()} (${billingCycle})`,
+render-backend\server.js:244 | const { uid = "", businessId = "", planId = "business", billingCycle = "monthly", amount = 19, currency = "UGX", customerEmail = "", customerName = "", appUrl = "" } = req.body || {};
+render-backend\server.js:260 | const callbackUrl = `https://tmg-render-backend.onrender.com/api/pesapal/capture-return?planId=${encodeURIComponent(planId)}&billingCycle=${encodeURIComponent(billingCycle)}${encodedApp}`;
+render-backend\server.js:269 | description: `TMG ${planId.toUpperCase()} (${billingCycle})`,
+render-backend\server.js:289 | planId,
+render-backend\server.js:309 | return res.status(200).send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TMG Pesapal Payment</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f8fafc;color:#0f172a;"><h2>Payment Processed</h2><p>Verifying with Pesapal and returning you to TMG Platform...</p><a href="${safeRedirect}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Return to TMG Platform</a><script>setTimeout(() => { window.location.href = ${JSON.stringify(safeRedirect)}; }, 1500);</script></body></html>`);
+render-backend\server.js:330 | planId: meta.planId || "business",
+render-backend\server.js:344 | const verifyRes = await fetch(`${base}/v1/notifications/verify-webhook-signature`, {
+render-backend\server.js:357 | const verifyData = await verifyRes.json();
+render-backend\server.js:358 | if (verifyData.verification_status !== "SUCCESS") {
+render-backend\server.js:359 | console.log("ÃƒÆ’Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒâ€¦Ã¢â‚¬â„¢ PayPal webhook FAILED verification", verifyData);
+render-backend\server.js:373 | const [uid, businessId, planId, billingCycle] = rawCustom.split("|");
+render-backend\server.js:374 | meta = { uid, businessId, planId, billingCycle };
+render-backend\server.js:382 | planId: meta.planId || "business",
+render-backend\server.js:406 | const result = await activateVerifiedSubscription({ eventId: `flw_${data.id || Date.now()}`, provider: "flutterwave", reference: data.tx_ref || data.id, uid: meta.uid || "", businessId: meta.businessId || "", planId: meta.planId || "business", billingCycle: meta.billingCycle || "monthly", amount: data.amount || 0, currency: data.currency || "USD", rawPayload: { event: payload.event, tx_ref: data.tx_ref } });
+render-backend\server.js:446 | const { phone, amount, currency, uid, businessId, planId, billingCycle } = req.body || {};
+render-backend\server.js:472 | payeeNote: `TMG ${planId || "business"} ${billingCycle || "monthly"}`,
+render-backend\server.js:477 | await saveMomoPending(referenceId, { uid: uid || "", businessId: businessId || "", planId: planId || "business", billingCycle: billingCycle || "monthly", amount: Number(amount), currency: cur, phone: cleanPhone, referenceId });
+render-backend\server.js:508 | planId: pending.planId || "business",
+render-backend\server.js:533 | const result = await activateVerifiedSubscription({ eventId: `momo_${body.transactionId || body.reference || Date.now()}`, provider: "mobile_money", reference: body.reference || body.transactionId, uid: body.uid || "", businessId: body.businessId || "", planId: body.planId || "business", billingCycle: body.billingCycle || "monthly", amount: body.amount || 0, currency: body.currency || "UGX", rawPayload: { transactionId: body.transactionId, network: body.network || "MOMO" } });
+render-backend\server.js:540 | app.post("/api/verify-domain", async (req, res) => {
+render-backend\server.js:570 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:768 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:930 | async function defaultVerifyProviderEvidence({ firestoreDb, provider, providerReference, paymentId }) {
+render-backend\server.js:979 | function createAdminPaymentVerifyHandler({
+render-backend\server.js:982 | verifyProviderEvidence = defaultVerifyProviderEvidence,
+render-backend\server.js:992 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:1033 | const targetPlanId = String(payData.planId || "").trim().toLowerCase();
+render-backend\server.js:1052 | const planDoc = targetPlanId ? await firestoreDb.collection("tmg_plans").doc(targetPlanId).get() : { exists: false };
+render-backend\server.js:1054 | const knownCanonical = Object.prototype.hasOwnProperty.call(CANONICAL_PLAN_PRICING_USD, targetPlanId);
+render-backend\server.js:1056 | return res.status(400).json({ error: `Unknown subscription plan: ${targetPlanId || "missing"}` });
+render-backend\server.js:1059 | return res.status(400).json({ error: `Subscription plan ${targetPlanId} is disabled or archived` });
+render-backend\server.js:1062 | // 1. Independently verify payment with trusted provider evidence
+render-backend\server.js:1063 | const evidence = await verifyProviderEvidence({
+render-backend\server.js:1085 | const fallbackPlan = CANONICAL_PLAN_PRICING_USD[targetPlanId] || {};
+render-backend\server.js:1092 | return res.status(400).json({ error: `No valid server price configured for plan ${targetPlanId} (${billingCycle})` });
+render-backend\server.js:1098 | error: `Settled amount (${settledAmount} ${expectedCurrency}) is below authoritative ${targetPlanId} ${billingCycle} price (${requiredCanonicalAmount} ${expectedCurrency})`,
+render-backend\server.js:1135 | planId: targetPlanId,
+render-backend\server.js:1152 | expiresAtUtc: expiresIso,
+render-backend\server.js:1156 | subscriptionPlanId: targetPlanId,
+render-backend\server.js:1159 | subscriptionExpiresAtUtc: expiresIso,
+render-backend\server.js:1164 | planName: targetPlanId.charAt(0).toUpperCase() + targetPlanId.slice(1),
+render-backend\server.js:1173 | planId: targetPlanId,
+render-backend\server.js:1180 | expiresAtUtc: expiresIso,
+render-backend\server.js:1190 | planId: targetPlanId,
+render-backend\server.js:1197 | return { conflict: false, missingCustomer: false, expiresAtUtc: expiresIso };
+render-backend\server.js:1210 | planId: targetPlanId,
+render-backend\server.js:1211 | expiresAtUtc: txResult.expiresAtUtc,
+render-backend\server.js:1218 | app.post("/api/admin/subscriptions/verify-payment", createAdminPaymentVerifyHandler());
+render-backend\server.js:1234 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:1269 | const planId = String(subData.planId || tenantData.planId || "").trim().toLowerCase();
+render-backend\server.js:1271 | if (!validPlans.includes(planId)) {
+render-backend\server.js:1284 | if (planId !== "free" && (!Number.isFinite(validUntilMs) || validUntilMs <= now.getTime())) {
+render-backend\server.js:1293 | const expiresAtUtc = planId === "free"
+render-backend\server.js:1298 | const maxMonthlyReceipts = planId === "free" ? 30 : 999999;
+render-backend\server.js:1299 | const licenseId = `lic_${businessId}_${Date.now()}`;
+render-backend\server.js:1301 | const canonical = `${licenseId}|${businessId}|${uid}|${planId}|${issuedAtUtc}|${expiresAtUtc}|${offlineGraceDays}|${maxMonthlyReceipts}`;
+render-backend\server.js:1302 | const signatureBase64 = crypto
+render-backend\server.js:1307 | licenseId,
+render-backend\server.js:1310 | planId,
+render-backend\server.js:1312 | expiresAtUtc,
+render-backend\server.js:1315 | signatureBase64,
+render-backend\server.js:1335 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+render-backend\server.js:1443 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+render-backend\server.js:1531 | async function verifyRenderBearerUser(req) {
+render-backend\server.js:1537 | return await admin.auth().verifyIdToken(idToken);
+render-backend\server.js:1576 | const caller = await verifyRenderBearerUser(req);
+render-backend\server.js:1660 | const caller = await verifyRenderBearerUser(req);
+render-backend\server.js:2012 | async function verifyTenantSecurityOwner(req, res, authClient = admin.auth(), firestoreDb = db) {
+render-backend\server.js:2025 | decoded = await authClient.verifyIdToken(idToken, true);
+render-backend\server.js:2069 | const ctx = await verifyTenantSecurityOwner(req, res, authClient, firestoreDb);
+render-backend\server.js:2126 | const ctx = await verifyTenantSecurityOwner(req, res, authClient, firestoreDb);
+render-backend\server.js:2175 | const decoded = await admin.auth().verifyIdToken(idToken, true);
+ADDITIONAL MATCHES OMITTED
+
+========== PAYMENT SECURITY TESTS ==========
+FOUND: render-backend/test/admin_payment_verify.test.js
+3: const { createAdminPaymentVerifyHandler } = require("../server");
+87: async verifyIdToken(token) {
+98: test("401 & 403: rejects missing/invalid token and non-Super-Admin user", async () => {
+100: const handler = createAdminPaymentVerifyHandler({ authClient: superAdminAuth, firestoreDb: db });
+104: assert.equal(r401.statusCode, 401);
+111: assert.equal(r403.statusCode, 403);
+114: test("BILL-001: rejects webhook record missing status or reusing evidence across payments", async () => {
+127: const handler = createAdminPaymentVerifyHandler({ authClient: superAdminAuth, firestoreDb: db });
+131: assert.equal(r1.statusCode, 400);
+132: assert.match(r1.body.error, /Incomplete provider settlement/i);
+136: assert.equal(r2.statusCode, 400);
+137: assert.match(r2.body.error, /already been consumed/i);
+140: test("BILL-002 & BILL-003: rejects unknown/disabled plans, unsupported currencies & non-USD underpayments", async () => {
+160: const handler = createAdminPaymentVerifyHandler({ authClient: superAdminAuth, firestoreDb: db });
+170: assert.equal(r.statusCode, 400);
+171: assert.match(r.body.error, pattern);
+175: test("BILL-004: simultaneous duplicate requests yield one 200 activation and one 409 conflict", async () => {
+186: const handler = createAdminPaymentVerifyHandler({ authClient: superAdminAuth, firestoreDb: db });
+FOUND: render-backend/test_payments.js
+40: auth: () => ({ verifyIdToken: async () => ({ uid: "test_uid" }) }),
+68: const gw = await get(`${base}/api/payments/gateways`); assert.strictEqual(gw.status, 200); console.log("1. Gateways discovery OK");
+70: assert.strictEqual(created.status, 200, JSON.stringify(created.body)); assert.strictEqual(created.body.orderId, "ORDER_TEST_999"); console.log("2. PayPal create-order + pending ledger OK");
+74: assert.strictEqual(memStore["subscriptions/uid_alice_01"].planId, "business", "Subscription must be activated immediately!");
+75: assert.strictEqual(memStore["businesses/biz_acme_01"].planName, "Business", "Business planName must be upgraded immediately!");
+79: })().catch((e) => { console.error(e); process.exit(1); });
+FOUND: render-backend/server.test.js
+14: test("ALLOWED_AI_MODELS aligns with Flutter production chain", () => {
+15: assert.equal(ALLOWED_AI_MODELS.has("gemini-2.5-flash"), true);
+16: assert.equal(ALLOWED_AI_MODELS.has("gemini-2.5-flash-lite"), true);
+17: assert.equal(ALLOWED_AI_MODELS.has("gemini-3.5-flash-lite"), false);
+20: test("AI Proxy rejects missing Firebase ID token with 401", async () => {
+25: assert.equal(res.statusCode, 401);
+28: test("AI Proxy rejects invalid Firebase ID token with 401", async () => {
+30: authClient: { verifyIdToken: async () => { throw new Error("bad token"); } },
+35: assert.equal(res.statusCode, 401);
+38: test("AI Proxy rejects disallowed AI models with 400", async () => {
+40: authClient: { verifyIdToken: async () => ({ uid: "u1" }) },
+48: assert.equal(res.statusCode, 400);
+51: test("AI Proxy rejects suspended tenant with 403", async () => {
+61: authClient: { verifyIdToken: async () => ({ uid: "u1" }) },
+70: assert.equal(res.statusCode, 403);
+73: test("AI Proxy rejects disabled AI consent with 403", async () => {
+83: authClient: { verifyIdToken: async () => ({ uid: "u1" }) },
+92: assert.equal(res.statusCode, 403);
+FOUND: test/stage4_payment_verification_lifecycle_test.dart
+14: Hive.init(dir.path);
+17: test('1. Pending Activation -> Payment Verified -> Active transitions workspace & refreshes entitlements', () async {
+38: expect(err, isNull);
+40: expect(biz.lifecycleState, WorkspaceLifecycleState.pendingActivation);
+42: // Verify & upgrade via PaymentVerificationService sole authority
+43: final result = await PaymentVerificationService.instance.verifyAndActivateSubscription(
+55: expect(result.success, isTrue);
+56: expect(result.newLifecycleState, WorkspaceLifecycleState.active);
+57: expect(store.activeBusiness.lifecycleState, WorkspaceLifecycleState.active);
+58: expect(store.activeBusiness.planId, 'business');
+59: expect(store.activeBusiness.resolvedPlan.allowPayroll, isTrue);
+60: expect(store.activeBusiness.maxBranchesAllowed, 3);
+61: expect(result.auditRecord, isNotNull);
+62: expect(result.auditRecord!.verifiedBy, 'ADMIN_QA');
+63: expect(result.auditRecord!.gateway, 'paypal');
+66: test('2. Webhook processor rejects invalid signatures and activates valid Stripe/PayPal webhooks idempotently', () async {
+98: expect(badRes.success, isFalse);
+113: expect(goodRes.success, isTrue);
+FOUND: test/payment_return_flow_test.dart
+36: expect(find.textContaining('Upgrade TMG Plan'), findsOneWidget);
+37: expect(find.textContaining('PayPal'), findsOneWidget);
+43: expect(v2.activeUser!.subscriptionPlanId, 'business');
+44: expect(v2.activeUser!.status, 'ACTIVE');
+46: expect(callbackFired, isFalse);
+FOUND: test/phase3d_payment_gateway_payouts_test.dart
+14: Hive.init(dir.path);
+26: test('Regional payment rail resolver maps QAR -> QPay Qatar and UGX -> MTN MoMo', () {
+27: expect(
+31: expect(
+35: expect(
+41: test('Automated gateway payout settles withdrawal, notifies partner, blocks double-pay, and rolls back on error', () async {
+59: store.verifyPartnerProfile(partner.partnerId, approved: true);
+66: expect(
+75: required idempotencyKey,
+83: expect(failErr, contains('timeout'));
+84: expect(
+92: required idempotencyKey,
+100: expect(okErr, isNull);
+102: expect(settled.status, PartnerWithdrawalStatus.paid);
+103: expect(settled.referenceCode, 'MOMO-UG-994812');
+104: expect(
+108: // 3. Idempotency guard blocks duplicate disbursement
+110: expect(dupErr, contains('already been paid'));
+
+========== AUDIT LIMITATIONS ==========
+Source inspection does not prove live provider settlement.
+Authentication references do not prove complete authorization.
+Test existence does not establish passing tests.
+Signed licence code does not prove correct entitlement issuance.
+Backend configuration and deployment require separate verification.
+No application source files modified.

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -22,7 +23,10 @@ void main() {
       expect(chunks[0], hasLength(400));
       expect(chunks[1], hasLength(400));
       expect(chunks[2], hasLength(150));
-      expect(EnterpriseCloudSyncService.realtimeListenerLimit, lessThanOrEqualTo(500));
+      expect(
+        EnterpriseCloudSyncService.realtimeListenerLimit,
+        lessThanOrEqualTo(500),
+      );
     });
 
     test('BusinessModel & EnterpriseOrganizationHierarchyService resolve multi-tier subsidiaries', () {
@@ -78,10 +82,11 @@ void main() {
         [holding, subUg, subKe],
       );
       expect(directSubs.map((b) => b.id), equals(['biz_sub_ug']));
-      final groupIds = EnterpriseOrganizationHierarchyService.consolidatedGroupIds(
-        'biz_holding_qa',
-        [holding, subUg, subKe],
-      );
+      final groupIds =
+          EnterpriseOrganizationHierarchyService.consolidatedGroupIds(
+            'biz_holding_qa',
+            [holding, subUg, subKe],
+          );
       expect(groupIds, equals({'biz_holding_qa', 'biz_sub_ug', 'biz_sub_ke'}));
     });
 
@@ -95,7 +100,9 @@ void main() {
         throwsA(predicate((e) => e is RbacAccessDeniedException)),
       );
       EnterpriseRetentionLegalHoldEngine.resetForTesting();
-      EnterpriseOrganizationHierarchyService.assertTenantDeletionAllowed('biz_hold_test');
+      EnterpriseOrganizationHierarchyService.assertTenantDeletionAllowed(
+        'biz_hold_test',
+      );
       final hold = await EnterpriseRetentionLegalHoldEngine.placeLegalHold(
         businessId: 'biz_hold_test',
         caseReference: 'CASE-2026-881',
@@ -103,7 +110,10 @@ void main() {
         placedBy: 'Chief Compliance Officer',
       );
       expect(
-        () => EnterpriseOrganizationHierarchyService.assertTenantDeletionAllowed('biz_hold_test'),
+        () =>
+            EnterpriseOrganizationHierarchyService.assertTenantDeletionAllowed(
+              'biz_hold_test',
+            ),
         throwsA(predicate((e) => e is RetentionComplianceException)),
       );
       await EnterpriseRetentionLegalHoldEngine.releaseLegalHold(
@@ -111,7 +121,9 @@ void main() {
         holdId: hold.holdId,
         releasedBy: 'Chief Compliance Officer',
       );
-      EnterpriseOrganizationHierarchyService.assertTenantDeletionAllowed('biz_hold_test');
+      EnterpriseOrganizationHierarchyService.assertTenantDeletionAllowed(
+        'biz_hold_test',
+      );
     });
   });
 }

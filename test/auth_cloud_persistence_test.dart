@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/firebase/cloud_account_sync_service.dart';
@@ -44,9 +45,15 @@ void main() {
     expect(store.currentUserRole, isNull);
     expect(store.loggedInUserName, isEmpty);
     expect(store.businesses.any((b) => b.id == createdBizId), isTrue);
-    expect(CloudAccountSyncService.savedCloudEmail, 'owner@tmgbusinessconsulting.com');
+    expect(
+      CloudAccountSyncService.savedCloudEmail,
+      'owner@tmgbusinessconsulting.com',
+    );
 
-    final offlineOk = store.loginAsBoss(phoneOrName: '+97470454450', pin: '4829');
+    final offlineOk = store.loginAsBoss(
+      phoneOrName: '+97470454450',
+      pin: '4829',
+    );
     expect(offlineOk, isTrue);
     expect(store.currentUserRole, 'BOSS');
     expect(store.activeBusiness.id, createdBizId);

@@ -4,7 +4,9 @@ import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
 import 'widgets/tmg_pin_field.dart';
+
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 
@@ -419,7 +421,12 @@ class _BuyerAuthenticatedWorkspaceGateState
                         ),
                       ),
                       const SizedBox(height: 10),
-                      TmgPinField(key: const Key('byok_login_password'), controller: _passCtrl, label: 'Password', digitsOnly: false),
+                      TmgPinField(
+                        key: const Key('byok_login_password'),
+                        controller: _passCtrl,
+                        label: 'Password',
+                        digitsOnly: false,
+                      ),
                       if (_authError != null) ...[
                         const SizedBox(height: 10),
                         Text(

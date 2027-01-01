@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -8,6 +9,7 @@ import 'package:tmg_app/models/business_model.dart';
 import 'package:tmg_app/services/assets/enterprise_asset_lifecycle_engine.dart';
 import 'package:tmg_app/services/crm/enterprise_crm_pipeline_engine.dart';
 import 'package:tmg_app/services/platform_core/enterprise_architecture_core.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_v400_');
@@ -42,9 +44,18 @@ void main() {
       expect(bm.primaryCurrency, 'QAR');
       expect(bm.language, 'ar');
       // Verify every domain has a unique single owner
-      final domainCodes = PlatformCapabilityRegistry.capabilities.map((c) => c.domainCode).toSet();
-      expect(domainCodes.length, PlatformCapabilityRegistry.capabilities.length);
-      expect(PlatformCapabilityRegistry.ownerForDomain('ACCOUNTING_GL')!.ownerEngineName, 'EnterpriseAccountingEngine');
+      final domainCodes = PlatformCapabilityRegistry.capabilities
+          .map((c) => c.domainCode)
+          .toSet();
+      expect(
+        domainCodes.length,
+        PlatformCapabilityRegistry.capabilities.length,
+      );
+      expect(
+        PlatformCapabilityRegistry.ownerForDomain('ACCOUNTING_GL')!
+            .ownerEngineName,
+        'EnterpriseAccountingEngine',
+      );
       final e1 = GlobalEntityRegistry.register(
         businessId: bm.id,
         prefix: 'AST',
@@ -74,7 +85,10 @@ void main() {
         taxonomyKey: 'ASSET_TYPES',
         value: 'Solar Microgrid',
       );
-      expect(EnterpriseMetadataRegistry.valuesFor(bizId, 'ASSET_TYPES'), contains('Solar Microgrid'));
+      expect(
+        EnterpriseMetadataRegistry.valuesFor(bizId, 'ASSET_TYPES'),
+        contains('Solar Microgrid'),
+      );
       await EnterpriseCrmPipelineEngine.createLead(
         businessId: bizId,
         leadName: 'Sheikh Omar',
@@ -89,33 +103,55 @@ void main() {
         name: 'Lusail Solar Inverter',
         category: 'Solar Microgrid',
         purchaseCost: 30000,
-        warrantyExpiryUtc: DateTime.now().toUtc().add(const Duration(days: 365)),
-        nextMaintenanceUtc: DateTime.now().toUtc().add(const Duration(days: 90)),
+        warrantyExpiryUtc: DateTime.now().toUtc().add(
+          const Duration(days: 365),
+        ),
+        nextMaintenanceUtc: DateTime.now().toUtc().add(
+          const Duration(days: 90),
+        ),
         registeredBy: 'Director Tariq',
         postCapitalizationToGl: false,
       );
-      final hits = EnterpriseGlobalSearchEngine.search(businessId: bizId, query: 'Lusail');
-      expect(hits.length, 2); // Matches both CRM deal and Fixed Asset in one search
-      expect(EnterpriseObservabilityEngine.inspect(bizId).overallSystemStatus, contains('HEALTHY'));
+      final hits = EnterpriseGlobalSearchEngine.search(
+        businessId: bizId,
+        query: 'Lusail',
+      );
+      expect(
+        hits.length,
+        2,
+      ); // Matches both CRM deal and Fixed Asset in one search
+      expect(
+        EnterpriseObservabilityEngine.inspect(bizId).overallSystemStatus,
+        contains('HEALTHY'),
+      );
     });
-    testWidgets('3. EnterpriseArchitectureConsoleCard renders Ctrl+K Global Search & Platform Telemetry', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseArchitectureConsoleCard(
-                businessId: 'biz_v4_ui',
-                businessName: 'TMG Doha Enterprise',
-                bossName: 'Director Tariq',
+    testWidgets(
+      '3. EnterpriseArchitectureConsoleCard renders Ctrl+K Global Search & Platform Telemetry',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseArchitectureConsoleCard(
+                  businessId: 'biz_v4_ui',
+                  businessName: 'TMG Doha Enterprise',
+                  bossName: 'Director Tariq',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('enterprise_architecture_console_card')), findsOneWidget);
-      expect(find.byKey(const Key('enterprise_global_search_input')), findsOneWidget);
-      expect(find.textContaining('HEALTHY'), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const Key('enterprise_architecture_console_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('enterprise_global_search_input')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('HEALTHY'), findsOneWidget);
+      },
+    );
   });
 }

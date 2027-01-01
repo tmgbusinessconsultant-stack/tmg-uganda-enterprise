@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tmg_components.dart';
@@ -72,7 +72,10 @@ class BosOperationsOverviewView extends StatelessWidget {
             ),
             OutlinedButton.icon(
               onPressed: onRegisterAsset,
-              icon: const Icon(Icons.precision_manufacturing_outlined, size: 16),
+              icon: const Icon(
+                Icons.precision_manufacturing_outlined,
+                size: 16,
+              ),
               label: const Text('Add Asset'),
             ),
             OutlinedButton.icon(
@@ -88,8 +91,8 @@ class BosOperationsOverviewView extends StatelessWidget {
             final cols = constraints.maxWidth >= 900
                 ? 4
                 : constraints.maxWidth >= 520
-                    ? 2
-                    : 1;
+                ? 2
+                : 1;
             const gap = TmgSpacing.smd;
             final cardW = (constraints.maxWidth - (cols - 1) * gap) / cols;
             return Wrap(
@@ -101,7 +104,8 @@ class BosOperationsOverviewView extends StatelessWidget {
                   child: TmgKpiCard(
                     label: 'OPEN PROCUREMENT',
                     value: '$openPrs',
-                    deltaLabel: 'Payables: ${store.formatMoney(outstandingPayables)}',
+                    deltaLabel:
+                        'Payables: ${store.formatMoney(outstandingPayables)}',
                     deltaGood: outstandingPayables == 0,
                     onTap: () => onNavigateSection(1),
                   ),
@@ -159,7 +163,8 @@ class BosOperationsOverviewView extends StatelessWidget {
             children: [
               TmgExceptionRow(
                 title: 'Executive Approval Queue',
-                subtitle: 'High-value POs, expenses, and overrides awaiting sign-off',
+                subtitle:
+                    'High-value POs, expenses, and overrides awaiting sign-off',
                 value: '$pendingApprovals Pending',
                 severity: pendingApprovals > 0
                     ? TmgColors.warning
@@ -179,7 +184,8 @@ class BosOperationsOverviewView extends StatelessWidget {
               const Divider(height: 1, color: TmgColors.border),
               TmgExceptionRow(
                 title: 'Unsettled Supplier Balances',
-                subtitle: 'Delivered purchase orders pending invoice settlement',
+                subtitle:
+                    'Delivered purchase orders pending invoice settlement',
                 value: store.formatMoney(outstandingPayables),
                 severity: outstandingPayables > 0
                     ? TmgColors.warning
@@ -267,5 +273,3 @@ class BosContextualInspectorPanel extends StatelessWidget {
     );
   }
 }
-
-

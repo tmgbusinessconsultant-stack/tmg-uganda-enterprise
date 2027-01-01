@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tmg_components.dart';
@@ -62,7 +62,8 @@ class BosProcurementModuleView extends StatelessWidget {
       children: [
         TmgEnterprisePageHeader(
           title: 'Procurement & Purchase Orders',
-          subtitle: 'Requisition approvals, supplier POs, stock intake & settlement',
+          subtitle:
+              'Requisition approvals, supplier POs, stock intake & settlement',
           actions: [
             FilledButton.icon(
               key: const Key('new_purchase_request_btn'),
@@ -110,8 +111,7 @@ class BosProcurementModuleView extends StatelessWidget {
           ...filtered.map((r) {
             final st = _enumName(r.stage);
             final tone = switch (r.stage) {
-              ProcurementStage.delivered =>
-                TmgBadgeTone.positive,
+              ProcurementStage.delivered => TmgBadgeTone.positive,
               ProcurementStage.pendingApproval => TmgBadgeTone.warning,
               ProcurementStage.rejected => TmgBadgeTone.negative,
               _ => TmgBadgeTone.info,
@@ -354,7 +354,9 @@ class BosCrmModuleView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final conv = CrmPipelineEngine.conversionRatePercent(store.activeBusiness.id);
+    final conv = CrmPipelineEngine.conversionRatePercent(
+      store.activeBusiness.id,
+    );
     final q = searchQuery.trim().toLowerCase();
     final filtered = leads.where((l) {
       if (q.isEmpty) return true;
@@ -367,7 +369,8 @@ class BosCrmModuleView extends StatelessWidget {
       children: [
         TmgEnterprisePageHeader(
           title: 'CRM Sales Pipeline',
-          subtitle: 'Conversion rate: ${conv.toStringAsFixed(0)}% • Prospect to customer lifecycle',
+          subtitle:
+              'Conversion rate: ${conv.toStringAsFixed(0)}% • Prospect to customer lifecycle',
           actions: [
             FilledButton.icon(
               key: const Key('add_crm_lead_btn'),
@@ -398,8 +401,8 @@ class BosCrmModuleView extends StatelessWidget {
             final tone = l.isWon
                 ? TmgBadgeTone.positive
                 : l.stage == CrmLeadStage.lost
-                    ? TmgBadgeTone.negative
-                    : TmgBadgeTone.info;
+                ? TmgBadgeTone.negative
+                : TmgBadgeTone.info;
             return Padding(
               padding: const EdgeInsets.only(bottom: TmgSpacing.sm),
               child: TmgRecordCard(
@@ -497,18 +500,15 @@ class BosApprovalsModuleView extends StatelessWidget {
             final tone = a.status == ApprovalDecisionStatus.approved
                 ? TmgBadgeTone.positive
                 : a.status == ApprovalDecisionStatus.rejected
-                    ? TmgBadgeTone.negative
-                    : TmgBadgeTone.warning;
+                ? TmgBadgeTone.negative
+                : TmgBadgeTone.warning;
             return Padding(
               padding: const EdgeInsets.only(bottom: TmgSpacing.sm),
               child: TmgRecordCard(
                 title: '${a.id} • ${a.title}',
                 subtitle:
                     'Domain: ${_enumName(a.domain).toUpperCase()} • Requested by ${a.requestedBy}',
-                badge: TmgStatusBadge(
-                  label: _enumName(a.status),
-                  tone: tone,
-                ),
+                badge: TmgStatusBadge(label: _enumName(a.status), tone: tone),
                 isSelected: selectedId == a.id,
                 onTap: () => onSelect(a.id),
                 metadata: [
@@ -550,4 +550,3 @@ class BosApprovalsModuleView extends StatelessWidget {
     );
   }
 }
-

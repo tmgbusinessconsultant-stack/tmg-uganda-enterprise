@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -33,7 +34,12 @@ void main() {
             openTime: '08:00',
             closeTime: '23:00',
             workers: [
-              WorkerModel(id: 'w_qa_1', name: 'Amina', branchId: 'br_qa_1', pin: '7391'),
+              WorkerModel(
+                id: 'w_qa_1',
+                name: 'Amina',
+                branchId: 'br_qa_1',
+                pin: '7391',
+              ),
             ],
           ),
         ],
@@ -60,28 +66,34 @@ void main() {
         'amountPaidUGX': 0,
         'branches': [],
       };
-      final restored = BusinessModel.fromJson(legacyJson, fallbackCurrency: 'UGX');
+      final restored = BusinessModel.fromJson(
+        legacyJson,
+        fallbackCurrency: 'UGX',
+      );
       expect(restored.currencyCode, 'UGX');
       expect(restored.dialCode, '+1');
     });
 
-    test('3. Draft save -> load returns identical data in Hive box tmg_auth_draft', () async {
-      final store = TmgStore();
-      await store.saveAuthDraft({
-        'bossName': 'Kato Musa',
-        'phone': '+256772123456',
-        'currencyCode': 'UGX',
-        'dialCode': '+256',
-        'planKey': 'GROWTH',
-        'step': 2,
-      });
-      final loaded = await store.loadAuthDraft();
-      expect(loaded, isNotNull);
-      expect(loaded!['bossName'], 'Kato Musa');
-      expect(loaded['currencyCode'], 'UGX');
-      expect(loaded['step'], 2);
-      expect(Hive.isBoxOpen('tmg_auth_draft'), isTrue);
-    });
+    test(
+      '3. Draft save -> load returns identical data in Hive box tmg_auth_draft',
+      () async {
+        final store = TmgStore();
+        await store.saveAuthDraft({
+          'bossName': 'Kato Musa',
+          'phone': '+256772123456',
+          'currencyCode': 'UGX',
+          'dialCode': '+256',
+          'planKey': 'GROWTH',
+          'step': 2,
+        });
+        final loaded = await store.loadAuthDraft();
+        expect(loaded, isNotNull);
+        expect(loaded!['bossName'], 'Kato Musa');
+        expect(loaded['currencyCode'], 'UGX');
+        expect(loaded['step'], 2);
+        expect(Hive.isBoxOpen('tmg_auth_draft'), isTrue);
+      },
+    );
 
     test('4. Draft clear -> load returns null', () async {
       final store = TmgStore();
