@@ -12764,6 +12764,7 @@ class TmgStore extends ChangeNotifier {
   String? approvePartnerWithdrawal({
     required String requestId,
     String? approvedBy,
+    String? approverUserId,
   }) {
     final idx = allPartnerWithdrawals.indexWhere(
       (w) => w.requestId == requestId,
@@ -12773,9 +12774,26 @@ class TmgStore extends ChangeNotifier {
     if (req.status != PartnerWithdrawalStatus.pending) {
       return 'Only pending withdrawals can be approved.';
     }
-    final actor = (approvedBy != null && approvedBy.trim().isNotEmpty)
-        ? approvedBy.trim()
-        : 'TMG Admin';
+    final actor = (approvedBy ?? '').trim();
+    if (actor.isEmpty || actor.toLowerCase() == 'tmg admin') {
+      return 'Verified approver identity is required to approve a partner withdrawal.';
+    }
+    if (approverUserId != null &&
+        approverUserId.trim().isNotEmpty &&
+        approverUserId.trim() == req.partnerId) {
+      return 'Maker-checker violation: partner cannot approve their own withdrawal.';
+    }
+    final partner = allPartners
+        .where((p) => p.partnerId == req.partnerId)
+        .firstOrNull;
+    if (partner == null || !partner.isVerified) {
+      return 'Partner profile must be verified before withdrawal approval.';
+    }
+    if (req.payoutAccount.trim().isEmpty ||
+        (partner.payoutAccount.trim().isNotEmpty &&
+            partner.payoutAccount.trim() != req.payoutAccount.trim())) {
+      return 'Payout destination does not match verified partner payout account.';
+    }
     allPartnerWithdrawals[idx] = req.copyWith(
       status: PartnerWithdrawalStatus.approved,
       processedBy: actor,
@@ -12792,8 +12810,9 @@ class TmgStore extends ChangeNotifier {
     return null;
   }
 
-  /// Executes an automated, idempotent payout via MTN MoMo / Airtel / Flutterwave / QPay / Stripe
-  /// and settles the partner wallet + notification ledger upon provider confirmation.
+  /// Phase 3 (P0-011 & P0-013): Executes an automated, idempotent payout strictly
+  /// for approved withdrawals with verified destination accounts and requires an
+  /// explicit provider settlement reference before marking the payout paid.
   Future<String?> executeAutomatedPartnerPayout({
     required String requestId,
     PartnerPaymentRail? overrideRail,
@@ -12807,14 +12826,19 @@ class TmgStore extends ChangeNotifier {
     if (req.status == PartnerWithdrawalStatus.paid) {
       return 'Withdrawal ${req.requestId} has already been paid (${req.referenceCode ?? "PAID"}).';
     }
-    if (req.status != PartnerWithdrawalStatus.pending &&
-        req.status != PartnerWithdrawalStatus.approved) {
-      return 'Withdrawal cannot be disbursed from ${req.status.name}.';
+    if (req.status != PartnerWithdrawalStatus.approved) {
+      return 'Withdrawal must be approved before payout execution (current status: ${req.status.name}).';
+    }
+    if (req.payoutAccount.trim().isEmpty) {
+      return 'Verified payout destination account is required before disbursement.';
     }
 
     final actor = (processedBy != null && processedBy.trim().isNotEmpty)
         ? processedBy.trim()
-        : 'TMG Automated Payout Engine';
+        : (req.processedBy ?? '').trim();
+    if (actor.isEmpty) {
+      return 'Verified processor or approver identity is required for payout execution.';
+    }
 
     final result = await PartnerPaymentGatewayService.disbursePayout(
       request: req,
@@ -12833,16 +12857,24 @@ class TmgStore extends ChangeNotifier {
       return result.errorMessage ?? 'Payment gateway declined disbursement.';
     }
 
-    final ref =
-        (result.providerReference != null &&
-            result.providerReference!.trim().isNotEmpty)
-        ? result.providerReference!.trim()
-        : '${result.rail.code}-${req.requestId}';
+    final providerRef = (result.providerReference ?? '').trim();
+    if (providerRef.isEmpty) {
+      AuditLogService.record(
+        actorRole: 'TMG_ADMIN',
+        actorName: actor,
+        businessId: activeBusinessId,
+        action: 'PARTNER_PAYOUT_AWAITING_SETTLEMENT',
+        details:
+            'Payout ${req.requestId} submitted to ${result.rail.code} without final settlement reference; held for reconciliation.',
+      );
+      return 'Provider did not return a confirmed settlement reference; payout held for reconciliation.';
+    }
 
     final settleErr = markPartnerWithdrawalPaid(
       requestId: req.requestId,
-      referenceCode: ref,
+      referenceCode: providerRef,
       paidBy: actor,
+      providerSettlementConfirmed: true,
     );
     if (settleErr != null) return settleErr;
 
@@ -12852,7 +12884,7 @@ class TmgStore extends ChangeNotifier {
       type: 'PAYOUT',
       title: 'Payout Disbursed (${result.rail.code})',
       body:
-          '${req.currencyCode} ${req.amount.toStringAsFixed(2)} sent to ${req.payoutAccount}. Ref: $ref',
+          '${req.currencyCode} ${req.amount.toStringAsFixed(2)} sent to ${req.payoutAccount}. Ref: $providerRef',
     );
     _saveToDisk();
     notifyListeners();
@@ -12863,22 +12895,26 @@ class TmgStore extends ChangeNotifier {
     required String requestId,
     required String referenceCode,
     String? paidBy,
+    bool providerSettlementConfirmed = false,
   }) {
     final idx = allPartnerWithdrawals.indexWhere(
       (w) => w.requestId == requestId,
     );
     if (idx == -1) return 'Withdrawal request not found.';
     final req = allPartnerWithdrawals[idx];
-    if (req.status != PartnerWithdrawalStatus.pending &&
-        req.status != PartnerWithdrawalStatus.approved) {
-      return 'Withdrawal cannot be marked paid from ${req.status.name}.';
+    if (req.status != PartnerWithdrawalStatus.approved) {
+      return 'Withdrawal must be approved before marking paid (current status: ${req.status.name}).';
+    }
+    if (!providerSettlementConfirmed) {
+      return 'Confirmed provider or bank settlement evidence is required before marking a payout paid.';
     }
     if (referenceCode.trim().isEmpty) {
-      return 'Payout transaction reference code is required.';
+      return 'Confirmed provider transaction reference code is required.';
     }
-    final actor = (paidBy != null && paidBy.trim().isNotEmpty)
-        ? paidBy.trim()
-        : 'TMG Admin';
+    final actor = (paidBy ?? '').trim();
+    if (actor.isEmpty || actor.toLowerCase() == 'tmg admin') {
+      return 'Verified settlement officer identity is required to mark a payout paid.';
+    }
     allPartnerWithdrawals[idx] = req.copyWith(
       status: PartnerWithdrawalStatus.paid,
       referenceCode: referenceCode.trim(),
