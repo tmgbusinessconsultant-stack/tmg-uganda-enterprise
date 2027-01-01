@@ -290,15 +290,20 @@ class CustomerMarketplaceService {
     _cartsByCustomerId.remove(customerId);
   }
 
+  /// Phase 4 (P0-009 & P0-010): Defaults to paymentVerified = false so orders
+  /// never self-confirm without explicit payment verification, and rolls back
+  /// reserved stock if durable order persistence fails.
   CustomerMarketplaceCheckoutResult checkoutCustomerOrder({
     required String customerId,
     required BusinessModel business,
     required List<CatalogItemModel> catalogItems,
     required String deliveryAddress,
     String paymentMethod = 'MTN MoMo',
-    bool paymentVerified = true,
+    bool paymentVerified = false,
+    String? verifiedPaymentReference,
     double deliveryFee = 0.0,
     String? idempotencyKey,
+    void Function(CustomerMarketplaceOrder order)? onCommitOrder,
   }) {
     final cleanIdem = idempotencyKey?.trim() ?? '';
     if (cleanIdem.isNotEmpty &&
@@ -378,7 +383,12 @@ class CustomerMarketplaceService {
       authoritativeSubtotal += line.lineTotal;
     }
 
-    // Atomically deduct stock after full validation succeeds
+    // Snapshot pre-deduction stock so any persistence failure rolls back cleanly
+    final originalStockSnapshot = <String, int>{
+      for (final line in resolvedLines)
+        line.itemId: itemById[line.itemId]!.stockQty,
+    };
+
     for (final line in resolvedLines) {
       final liveItem = itemById[line.itemId]!;
       liveItem.tryReduceStock(line.quantity);
@@ -387,6 +397,10 @@ class CustomerMarketplaceService {
     _orderSeq++;
     final now = DateTime.now();
     final safeDeliveryFee = deliveryFee < 0 ? 0.0 : deliveryFee;
+    final cleanPayRef = (verifiedPaymentReference ?? '').trim();
+    final effectivePaymentMethod = cleanPayRef.isNotEmpty
+        ? '$paymentMethod ($cleanPayRef)'
+        : paymentMethod;
     final order = CustomerMarketplaceOrder(
       orderId: 'MKT-$_orderSeq',
       customerId: customer.customerId,
@@ -400,7 +414,7 @@ class CustomerMarketplaceService {
       subtotal: authoritativeSubtotal,
       deliveryFee: safeDeliveryFee,
       totalAmount: authoritativeSubtotal + safeDeliveryFee,
-      paymentMethod: paymentMethod,
+      paymentMethod: effectivePaymentMethod,
       paymentVerified: paymentVerified,
       status: paymentVerified
           ? CustomerOrderStatus.confirmed
@@ -409,11 +423,23 @@ class CustomerMarketplaceService {
       updatedAt: now,
     );
 
-    _orders.insert(0, order);
-    if (cleanIdem.isNotEmpty) {
-      _ordersByIdempotencyKey[cleanIdem] = order;
+    try {
+      onCommitOrder?.call(order);
+      _orders.insert(0, order);
+      if (cleanIdem.isNotEmpty) {
+        _ordersByIdempotencyKey[cleanIdem] = order;
+      }
+      _cartsByCustomerId.remove(customerId);
+    } catch (e) {
+      _orderSeq--;
+      for (final entry in originalStockSnapshot.entries) {
+        itemById[entry.key]!.stockQty = entry.value;
+      }
+      return CustomerMarketplaceCheckoutResult(
+        success: false,
+        error: 'Order persistence failed; reserved stock restored: $e',
+      );
     }
-    _cartsByCustomerId.remove(customerId);
 
     return CustomerMarketplaceCheckoutResult(success: true, order: order);
   }
