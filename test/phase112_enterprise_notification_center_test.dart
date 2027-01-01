@@ -34,6 +34,12 @@ void main() {
           assigneeName: 'Staff A',
           dueAtUtc: now.subtract(const Duration(hours: 1)),
           assignedBy: 'Boss',
+          actor: EnterpriseGovernanceActor.verified(
+            userId: 'usr_boss',
+            name: 'Boss',
+            role: 'BOSS',
+            businessId: bizId,
+          ),
         );
         await EnterpriseHrWorkforceEngine.submitLeaveRequest(
           businessId: bizId,

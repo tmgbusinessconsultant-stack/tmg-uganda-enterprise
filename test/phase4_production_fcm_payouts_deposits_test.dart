@@ -65,6 +65,8 @@ void main() {
         payoutMethod: 'Bank / QPay',
         payoutAccount: 'QA58DOHB00001234567890ABCDEFG',
         requestedAt: DateTime.now(),
+        status: PartnerWithdrawalStatus.approved,
+        processedBy: 'Sara Al-Thani (admin-001)',
       ),
     );
 

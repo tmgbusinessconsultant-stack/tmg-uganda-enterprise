@@ -71,6 +71,7 @@ void main() {
         domain: ApprovalDomain.expense,
         title: 'Generator Fuel & Calibration',
         amount: 850000,
+        requestedBy: 'Branch Supervisor',
       );
       CrmPipelineEngine.createLead(
         store: store,

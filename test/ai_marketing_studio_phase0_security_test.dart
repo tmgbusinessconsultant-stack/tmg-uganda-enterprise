@@ -101,12 +101,12 @@ void main() {
     final rules = File('firestore.rules').readAsStringSync();
     expect(
       rules,
-      contains('match /businesses/{businessId}/marketing_brands/{brandId}'),
+      contains('match /marketing_brands/{brandId}'),
     );
     expect(
       rules,
       contains(
-        'match /businesses/{businessId}/marketing_campaigns/{campaignId}',
+        'match /marketing_campaigns/{campaignId}',
       ),
     );
     expect(

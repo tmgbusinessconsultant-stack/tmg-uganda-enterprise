@@ -196,14 +196,24 @@ class _CatalogInventoryScreenState extends State<CatalogInventoryScreen> {
               ),
             ),
             if (widget.store.canCreateProducts)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: TmgColors.primaryNavy,
-                  foregroundColor: TmgColors.onBrand,
+              Flexible(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: TmgColors.primaryNavy,
+                    foregroundColor: TmgColors.onBrand,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                  ),
+                  onPressed: () => _showAddItemDialog(context, biz, config),
+                  icon: const Icon(Icons.add, size: 20),
+                  label: Text(
+                    '+ Add ${config.itemLabel}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                onPressed: () => _showAddItemDialog(context, biz, config),
-                icon: const Icon(Icons.add, size: 20),
-                label: Text('+ Add ${config.itemLabel}'),
               ),
           ],
         ),

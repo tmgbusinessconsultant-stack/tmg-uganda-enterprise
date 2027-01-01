@@ -65,6 +65,12 @@ void main() {
         assigneeName: 'Lead Process Engineer',
         dueAtUtc: DateTime.now().toUtc().add(const Duration(days: 1)),
         assignedBy: 'Director Tariq',
+        actor: EnterpriseGovernanceActor.verified(
+          userId: 'usr_tariq',
+          name: 'Director Tariq',
+          role: 'BOSS',
+          businessId: bizId,
+        ),
       );
       await EnterpriseAssetLifecycleEngine.registerAsset(
         businessId: bizId,
@@ -96,6 +102,12 @@ void main() {
         roleCode: 'BOSS',
         businessId: bizId,
         branchId: 'MAIN',
+        authorizationLease: TmgAuthorizationLease.issue(
+          userId: '${bizId}_BOSS',
+          businessId: bizId,
+          roleCode: 'BOSS',
+          branchId: 'MAIN',
+        ),
         permissions: Set<DocumentPermission>.from(DocumentPermission.values),
       );
       await EnterpriseDocumentCenterService.approveAndSign(

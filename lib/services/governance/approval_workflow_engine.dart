@@ -181,6 +181,7 @@ class ApprovalWorkflowEngine {
     required String title,
     required double amount,
     String requiredRole = 'BOSS',
+    String? requestedBy,
   }) {
     final biz = store.activeBusiness;
     final req = GovernanceApprovalRequest(
@@ -191,7 +192,9 @@ class ApprovalWorkflowEngine {
       title: title.trim(),
       amount: amount,
       currencyCode: biz.currencyCode,
-      requestedBy: store.loggedInUserName.isNotEmpty
+      requestedBy: (requestedBy != null && requestedBy.trim().isNotEmpty)
+          ? requestedBy.trim()
+          : store.loggedInUserName.isNotEmpty
           ? store.loggedInUserName
           : 'Staff Member',
       requiredRole: requiredRole,

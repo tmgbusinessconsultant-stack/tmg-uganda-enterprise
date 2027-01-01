@@ -342,6 +342,11 @@ class CustomerSuccessAdoptionEngine {
         priority: 'HIGH',
         dueAtUtc: DateTime.now().toUtc().add(const Duration(days: 1)),
         assignedBy: 'CustomerSuccessEngine',
+        actor: EnterpriseGovernanceActor.systemAutomation(
+          businessId: businessId,
+          workflowId: 'customer_success_interventions',
+          initiatingActorName: 'CustomerSuccessEngine',
+        ),
       );
       created++;
     }
@@ -354,6 +359,11 @@ class CustomerSuccessAdoptionEngine {
         priority: 'MEDIUM',
         dueAtUtc: DateTime.now().toUtc().add(const Duration(days: 2)),
         assignedBy: 'CustomerSuccessEngine',
+        actor: EnterpriseGovernanceActor.systemAutomation(
+          businessId: businessId,
+          workflowId: 'customer_success_interventions',
+          initiatingActorName: 'CustomerSuccessEngine',
+        ),
       );
       created++;
     }

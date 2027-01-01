@@ -1,6 +1,5 @@
 // F9 family: docs/families/F9.md
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -681,12 +680,8 @@ class _PartnerHubScreenState extends State<PartnerHubScreen> {
                           final picked = await FilePicker.pickFiles(
                             type: FileType.image,
                           );
-                          if (picked.isEmpty ||
-                              (picked.first.path ?? '').isEmpty) {
-                            return;
-                          }
-                          final bytes = await File(picked.first.path!)
-                              .readAsBytes();
+                          if (picked.isEmpty) return;
+                          final bytes = await picked.first.readAsBytes();
                           final ext = (picked.first.extension ?? 'png')
                               .toLowerCase();
                           final mime = ext == 'jpg' || ext == 'jpeg'
