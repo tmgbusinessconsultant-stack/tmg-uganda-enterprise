@@ -1,6 +1,7 @@
 // F9 family: docs/families/F9.md
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
+
 import '../../widgets/country_phone_field.dart';
 
 import '../../core/constants/business_types.dart';
@@ -78,15 +79,39 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
   }
 
   Future<void> _notifyPatientWhatsApp(dynamic rx) async {
+    final consented = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Patient Privacy & Consent Check'),
+        content: Text(
+          'Confirm ${rx.patientName} has consented to receive a pharmacy status '
+          'notification via WhatsApp. Detailed clinical diagnoses are omitted '
+          'for patient privacy.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Confirm Consent & Send'),
+          ),
+        ],
+      ),
+    );
+    if (consented != true || !mounted) return;
+
+    final digits = rx.patientPhone.toString().replaceAll(RegExp(r'[^0-9]'), '');
     final msg =
         'TMG Pharmacy & Clinic Notice\n'
         'Patient: ${rx.patientName}\n'
-        'Medication: ${rx.medicinesSummary}\n'
-        'Dosage: ${rx.dosageInstructions}\n'
-        'Status: ${rx.isDispensed ? "Dispensed & Ready" : "In Preparation"}';
+        'Prescription Ref: ${rx.id}\n'
+        'Status: ${rx.isDispensed ? "Dispensed & Ready for Pickup" : "In Preparation"}';
     final uri = Uri(
       scheme: 'https',
       host: 'wa.me',
+      path: digits.isEmpty ? '' : '/$digits',
       queryParameters: {'text': msg},
     );
     if (await canLaunchUrl(uri)) {
@@ -94,7 +119,7 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
     } else if (mounted) {
       TmgMessenger.info(
         context,
-        'Prepared patient notice for ${rx.patientName}',
+        'Prepared privacy-safe patient notice for ${rx.patientName}',
       );
     }
   }
@@ -631,7 +656,10 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            CountryPhoneField(controller: phoneCtrl, labelText: 'Patient Phone (...)'),
+            CountryPhoneField(
+              controller: phoneCtrl,
+              labelText: 'Patient Phone (...)',
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: medsCtrl,
@@ -746,7 +774,10 @@ class _IndustryModulesScreenState extends State<IndustryModulesScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            CountryPhoneField(controller: phoneCtrl, labelText: 'Guardian Phone (...)'),
+            CountryPhoneField(
+              controller: phoneCtrl,
+              labelText: 'Guardian Phone (...)',
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: billCtrl,
