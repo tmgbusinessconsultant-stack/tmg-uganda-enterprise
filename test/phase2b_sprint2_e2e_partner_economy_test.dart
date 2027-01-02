@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cross_file/cross_file.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -14,12 +18,17 @@ void main() {
   setUpAll(() {
     tempHiveDir = Directory.systemTemp.createTempSync('tmg_partner_e2e_');
     Hive.init(tempHiveDir.path);
+    final proof = File('${tempHiveDir.path}/proof.png')
+      ..writeAsBytesSync([137, 80, 78, 71]);
+    FilePickerPlatform.instance = _FakeFilePicker(proof.path);
   });
 
   tearDownAll(() async {
     await Hive.close();
     if (tempHiveDir.existsSync()) {
-      tempHiveDir.deleteSync(recursive: true);
+      try {
+        tempHiveDir.deleteSync(recursive: true);
+      } catch (_) {}
     }
   });
 
@@ -27,9 +36,13 @@ void main() {
     'Phase 2B Sprint 2 E2E: Register -> Admin Verify KYC -> Branch Post Job -> Partner Accept & Earn Payout',
     (tester) async {
       final store = TmgStore()..enterDemoWorkspace(role: 'BOSS');
-      final activeIdx = store.businesses.indexWhere((b) => b.id == store.activeBusiness.id);
+      final activeIdx = store.businesses.indexWhere(
+        (b) => b.id == store.activeBusiness.id,
+      );
       if (activeIdx >= 0) {
-        store.businesses[activeIdx] = store.activeBusiness.copyWith(currencyCode: 'QAR');
+        store.businesses[activeIdx] = store.activeBusiness.copyWith(
+          currencyCode: 'QAR',
+        );
       }
 
       // 1. Job-seeker registers as Delivery Rider (starts PENDING_VERIFICATION)
@@ -71,8 +84,14 @@ void main() {
       await tester.tap(find.text('Open Post Job'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).at(0), 'Deliver 20 crates of water to West Bay Branch');
-      await tester.enterText(find.byType(TextField).at(1), 'Industrial Area Warehouse');
+      await tester.enterText(
+        find.byType(TextField).at(0),
+        'Deliver 20 crates of water to West Bay Branch',
+      );
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'Industrial Area Warehouse',
+      );
       await tester.tap(find.text('Publish Job to Partner Network'));
       await tester.pumpAndSettle();
 
@@ -82,7 +101,10 @@ void main() {
       expect(job.currencyCode, 'QAR');
 
       // 3. Unverified partner cannot accept job yet
-      final blockedErr = store.acceptPartnerJob(jobId: job.jobId, partnerId: registered.partnerId);
+      final blockedErr = store.acceptPartnerJob(
+        jobId: job.jobId,
+        partnerId: registered.partnerId,
+      );
       expect(blockedErr, isNotNull);
 
       // 4. TMG Admin approves KYC in PartnerAdminOversightCard
@@ -94,11 +116,13 @@ void main() {
         ),
       );
       await tester.ensureVisible(find.text('Approve KYC'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Approve KYC'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Approve KYC'));
       await tester.pumpAndSettle();
 
-      final verifiedPartner = store.allPartners.firstWhere((p) => p.partnerId == registered.partnerId);
+      final verifiedPartner = store.allPartners.firstWhere(
+        (p) => p.partnerId == registered.partnerId,
+      );
       expect(verifiedPartner.isVerified, isTrue);
 
       // 5. Verified Partner opens PartnerHubScreen, accepts job, completes delivery, and gets paid QAR 60
@@ -117,6 +141,9 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Complete & Get Paid'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
       await tester.pumpAndSettle();
 
       final wallet = store.allPartnerWallets[verifiedPartner.partnerId]!;
@@ -125,4 +152,45 @@ void main() {
       expect(find.text('QAR 60.00'), findsOneWidget);
     },
   );
+}
+
+base class _FakePlatformFile extends PlatformFile {
+  _FakePlatformFile(this._path);
+  final String _path;
+  @override
+  String get name => 'proof.png';
+  @override
+  Uri get uri => Uri.file(_path);
+  @override
+  XFile get xFile => XFile(_path);
+  @override
+  int? lengthSync() => 4;
+  @override
+  Future<int?> length() async => 4;
+  @override
+  Future<Uint8List> readAsBytes() async =>
+      Uint8List.fromList([137, 80, 78, 71]);
+  @override
+  Stream<Uint8List> readAsByteStream() async* {
+    yield await readAsBytes();
+  }
+}
+
+class _FakeFilePicker extends FilePickerPlatform {
+  _FakeFilePicker(this._path);
+  final String _path;
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => [_FakePlatformFile(_path)];
 }

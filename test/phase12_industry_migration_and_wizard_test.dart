@@ -14,6 +14,7 @@ void main() {
     'Phase 12 Gate 1: Industry Migration Dialog blocks on Cancel and migrates + audits on Approve',
     (tester) async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       store.registerNewClient(
         bossName: 'Doha Retail Hub',
         phone: '+97470454450',
@@ -26,7 +27,7 @@ void main() {
         closeTime: '22:00',
         managerName: 'Cashier 1',
         managerPin: '7492',
-      bossPin: '4829'
+        bossPin: '4829',
       );
       store.currentUserRole = 'BOSS';
       store.loggedInUserName = 'Tariq Al-Mansoor';
@@ -45,9 +46,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: TmgRoleSettingsSheet(store: store),
-          ),
+          home: Scaffold(body: TmgRoleSettingsSheet(store: store)),
         ),
       );
       await tester.pumpAndSettle();
@@ -83,11 +82,10 @@ void main() {
 
       expect(store.activeBusiness.businessType, BusinessType.pharmacy);
 
-      final logs = await AuditLogService.recentLogs(businessId: store.activeBusiness.id);
-      expect(
-        logs.any((l) => l.action == 'INDUSTRY_SECTOR_MIGRATED'),
-        isTrue,
+      final logs = await AuditLogService.recentLogs(
+        businessId: store.activeBusiness.id,
       );
+      expect(logs.any((l) => l.action == 'INDUSTRY_SECTOR_MIGRATED'), isTrue);
     },
   );
 
@@ -97,7 +95,11 @@ void main() {
       tester.view.physicalSize = const Size(1024, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
+      tester.view.physicalSize = const Size(1024, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
@@ -144,10 +146,7 @@ void main() {
         find.widgetWithText(TextField, 'Owner / Executive Full Name *'),
         'Dr. Amina Hassan',
       );
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        '0772123456',
-      );
+      await tester.enterText(find.byType(TextField).at(1), '+256772123456');
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
 
@@ -156,6 +155,8 @@ void main() {
       await tester.enterText(textFields.at(0), '8492');
       await tester.enterText(textFields.at(2), '5931');
 
+      await tester.ensureVisible(find.text('Launch Workspace'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Launch Workspace'));
       await tester.pumpAndSettle();
 
@@ -173,6 +174,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
       final branchId = store.activeBusiness.branches.first.id;
       await tester.pumpWidget(
         MaterialApp(
@@ -198,6 +200,8 @@ void main() {
       await tester.drag(find.byType(ListView).first, const Offset(0, -350));
       await tester.pumpAndSettle();
       final submitBtn = find.byType(ElevatedButton).last;
+      await tester.ensureVisible(submitBtn);
+      await tester.pumpAndSettle();
       await tester.tap(submitBtn);
       await tester.pumpAndSettle();
 

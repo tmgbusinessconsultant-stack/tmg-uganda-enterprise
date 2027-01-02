@@ -490,12 +490,27 @@ class BosGovernanceGuard {
     'enterprise_sso': BosModule.settings,
   };
 
+  static final List<String> unregisteredRouteDiagnostics = [];
+
+  static bool isRouteRegistered(String routeKey) =>
+      routePillarRegistry.containsKey(routeKey.trim());
+
+  static BosModule? tryPillarForRoute(String routeKey) {
+    final clean = routeKey.trim();
+    final pillar = routePillarRegistry[clean];
+    if (pillar == null && clean.isNotEmpty) {
+      unregisteredRouteDiagnostics.add(clean);
+    }
+    return pillar;
+  }
+
   static BosModule pillarForRoute(String routeKey) =>
-      routePillarRegistry[routeKey] ?? BosModule.operations;
+      tryPillarForRoute(routeKey) ?? BosModule.operations;
 
   static Set<String> allowedModulesForSector(
     BusinessType sector, {
     bool enableConnectionLoans = false,
+    Set<String>? configuredCustomModules,
   }) {
     switch (sector) {
       case BusinessType.water:
@@ -523,7 +538,7 @@ class BosGovernanceGuard {
       case BusinessType.service:
         return {'service', 'pos'};
       case BusinessType.custom:
-        return {
+        const allSectorModules = {
           'retail',
           'pos',
           'water',
@@ -538,6 +553,13 @@ class BosGovernanceGuard {
           'logistics',
           'service',
         };
+        if (configuredCustomModules != null) {
+          return configuredCustomModules
+              .map((m) => m.trim().toLowerCase())
+              .where(allSectorModules.contains)
+              .toSet();
+        }
+        return allSectorModules;
     }
   }
 
@@ -545,10 +567,12 @@ class BosGovernanceGuard {
     BusinessType sector,
     String moduleKey, {
     bool enableConnectionLoans = false,
+    Set<String>? configuredCustomModules,
   }) {
     return allowedModulesForSector(
       sector,
       enableConnectionLoans: enableConnectionLoans,
+      configuredCustomModules: configuredCustomModules,
     ).contains(moduleKey);
   }
 }

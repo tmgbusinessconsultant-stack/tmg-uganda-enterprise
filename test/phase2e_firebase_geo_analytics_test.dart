@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -50,7 +51,11 @@ void main() {
       ),
     );
     store.verifyPartnerProfile(nearRider.partnerId, approved: true);
-    store.updatePartnerLocation(partnerId: nearRider.partnerId, lat: 25.3100, lng: 51.5250);
+    store.updatePartnerLocation(
+      partnerId: nearRider.partnerId,
+      lat: 25.3100,
+      lng: 51.5250,
+    );
 
     final farRider = store.registerPartnerProfile(
       PartnerProfile(
@@ -68,7 +73,11 @@ void main() {
       ),
     );
     store.verifyPartnerProfile(farRider.partnerId, approved: true);
-    store.updatePartnerLocation(partnerId: farRider.partnerId, lat: 25.6804, lng: 51.4969);
+    store.updatePartnerLocation(
+      partnerId: farRider.partnerId,
+      lat: 25.6804,
+      lng: 51.4969,
+    );
 
     final geoJob = store.createPartnerJob(
       PartnerJob(
@@ -91,14 +100,23 @@ void main() {
       ),
     );
 
-    final nearbyWithin10Km = store.findNearestPartnersForJob(geoJob.jobId, maxRadiusKm: 10.0);
+    final nearbyWithin10Km = store.findNearestPartnersForJob(
+      geoJob.jobId,
+      maxRadiusKm: 10.0,
+    );
     expect(nearbyWithin10Km.length, 1);
     expect(nearbyWithin10Km.first.partner.fullName, 'Tariq Express Moto');
     expect(nearbyWithin10Km.first.distanceKm!, lessThan(3.0));
 
     // 2. Phase 2D edge-case polish checks
-    store.verifyPartnerProfile(farRider.partnerId, approved: false, rejectionReason: 'Commercial permit expired');
-    final rejectedFar = store.allPartners.firstWhere((p) => p.partnerId == farRider.partnerId);
+    store.verifyPartnerProfile(
+      farRider.partnerId,
+      approved: false,
+      rejectionReason: 'Commercial permit expired',
+    );
+    final rejectedFar = store.allPartners.firstWhere(
+      (p) => p.partnerId == farRider.partnerId,
+    );
     expect(rejectedFar.verifiedBy, isNull);
     expect(rejectedFar.verificationReference, isNull);
 
@@ -114,7 +132,7 @@ void main() {
       closeTime: '20:00',
       currencyCode: 'QAR',
       bossPin: '4829',
-      managerPin: '6193'
+      managerPin: '6193',
     );
     final tempBizId = store.activeBusiness.id;
     store.createPartnerJob(
@@ -139,35 +157,39 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
 
-  testWidgets('Phase 2E UI: PartnerAnalyticsCommandCard renders marketplace KPIs & leaderboard', (tester) async {
-    final store = TmgStore();
-    final rider = store.registerPartnerProfile(
-      PartnerProfile(
-        partnerId: 'draft_ui_rider',
-        type: PartnerType.deliveryRider,
-        fullName: 'Nadia Courier',
-        phone: '+97455778899',
-        countryCode: 'QA',
-        currencyCode: 'QAR',
-        accessPin: '3333',
-        nationalIdRef: 'QID-29333444555',
-        payoutMethod: 'Mobile Money',
-        payoutAccount: '+97455778899',
-        createdAt: DateTime(2026, 12, 5),
-      ),
-    );
-    store.verifyPartnerProfile(rider.partnerId, approved: true);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PartnerAnalyticsCommandCard(store: store),
+  testWidgets(
+    'Phase 2E UI: PartnerAnalyticsCommandCard renders marketplace KPIs & leaderboard',
+    (tester) async {
+      final store = TmgStore();
+      final rider = store.registerPartnerProfile(
+        PartnerProfile(
+          partnerId: 'draft_ui_rider',
+          type: PartnerType.deliveryRider,
+          fullName: 'Nadia Courier',
+          phone: '+97455778899',
+          countryCode: 'QA',
+          currencyCode: 'QAR',
+          accessPin: '3333',
+          nationalIdRef: 'QID-29333444555',
+          payoutMethod: 'Mobile Money',
+          payoutAccount: '+97455778899',
+          createdAt: DateTime(2026, 12, 5),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(find.byKey(const Key('partner_analytics_command_card')), findsOneWidget);
-    expect(find.text('Partner Marketplace Analytics'), findsOneWidget);
-    expect(find.text('Nadia Courier (Delivery Rider)'), findsOneWidget);
-  });
+      );
+      store.verifyPartnerProfile(rider.partnerId, approved: true);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PartnerAnalyticsCommandCard(store: store)),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const Key('partner_analytics_command_card')),
+        findsOneWidget,
+      );
+      expect(find.text('Partner Marketplace Analytics'), findsOneWidget);
+      expect(find.text('Nadia Courier (Delivery Rider)'), findsOneWidget);
+    },
+  );
 }

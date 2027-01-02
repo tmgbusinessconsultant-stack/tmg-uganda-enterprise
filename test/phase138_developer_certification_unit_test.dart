@@ -4,8 +4,14 @@ import 'package:tmg_app/services/enterprise/enterprise_p2_engine.dart';
 void main() {
   test('Phase 138 (Unit): Sandbox key rotation, HMAC webhook simulation, 5-point preflight & certificate badge', () {
     const devId = 'dev_phase138_builder';
-    final credsV1 = EnterpriseP2Engine.generateDeveloperSandboxCredentials(devId, rotationVersion: 1);
-    final credsV2 = EnterpriseP2Engine.generateDeveloperSandboxCredentials(devId, rotationVersion: 2);
+    final credsV1 = EnterpriseP2Engine.generateDeveloperSandboxCredentials(
+      devId,
+      rotationVersion: 1,
+    );
+    final credsV2 = EnterpriseP2Engine.generateDeveloperSandboxCredentials(
+      devId,
+      rotationVersion: 2,
+    );
     expect(credsV1['sandboxApiKey'], startsWith('tmg_test_'));
     expect(credsV1['webhookSigningSecret'], startsWith('whsec_'));
     expect(credsV1['sandboxApiKey'], isNot(equals(credsV2['sandboxApiKey'])));
@@ -14,7 +20,10 @@ void main() {
       developerId: devId,
       appName: 'URA EFRIS Fiscal Connector',
     );
-    expect((beforeTest['blockers'] as List).contains('Sandbox Webhook Event Tested'), isTrue);
+    expect(
+      (beforeTest['blockers'] as List).contains('Sandbox Webhook Event Tested'),
+      isTrue,
+    );
 
     final delivery = EnterpriseP2Engine.simulateSandboxWebhookEvent(
       developerId: devId,
@@ -28,7 +37,10 @@ void main() {
       developerId: devId,
       appName: 'URA EFRIS Fiscal Connector',
     );
-    expect((afterTest['blockers'] as List).contains('Sandbox Webhook Event Tested'), isFalse);
+    expect(
+      (afterTest['blockers'] as List).contains('Sandbox Webhook Event Tested'),
+      isFalse,
+    );
 
     final cert = EnterpriseP2Engine.issueCertificationBadge(
       developerId: devId,

@@ -149,7 +149,7 @@ class _State extends State<AgricultureWorkspaceScreen> {
       itemCount: list.length,
       itemBuilder: (_, i) {
         final p = list[i];
-        final profit = store.farmPlotProfit(p.id);
+        final profit = store.isOwnerRole ? store.farmPlotProfit(p.id) : null;
         return Card(
           child: ListTile(
             leading: Icon(
@@ -168,22 +168,24 @@ class _State extends State<AgricultureWorkspaceScreen> {
               '\nHarvest ${_plotKg(p.id).toStringAsFixed(0)} kg',
             ),
             isThreeLine: true,
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  store.formatMoney(profit),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: profit >= 0
-                        ? TmgColors.statusGreen
-                        : TmgColors.statusRed,
+            trailing: profit == null
+                ? null
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        store.formatMoney(profit),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: profit >= 0
+                              ? TmgColors.statusGreen
+                              : TmgColors.statusRed,
+                        ),
+                      ),
+                      const Text('profit', style: TextStyle(fontSize: 11)),
+                    ],
                   ),
-                ),
-                const Text('profit', style: TextStyle(fontSize: 11)),
-              ],
-            ),
             onTap: () => _addRecord(p),
           ),
         );
@@ -222,12 +224,16 @@ class _State extends State<AgricultureWorkspaceScreen> {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(r.note),
-            trailing: Text(
-              r.type == 'harvest'
-                  ? '${r.qtyKg.toStringAsFixed(0)} kg'
-                  : store.formatMoney(r.amount),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
+            trailing: store.isOwnerRole
+                ? Text(
+                    r.type == 'harvest'
+                        ? '${r.qtyKg.toStringAsFixed(0)} kg'
+                        : store.formatMoney(r.amount),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  )
+                : r.type == 'harvest'
+                ? Text('${r.qtyKg.toStringAsFixed(0)} kg')
+                : null,
           ),
         );
       },
@@ -258,10 +264,12 @@ class _State extends State<AgricultureWorkspaceScreen> {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text('Yield ${yieldPerAcre.toStringAsFixed(0)} kg/acre'),
-            trailing: Text(
-              store.formatMoney(store.farmPlotProfit(p.id)),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
+            trailing: store.isOwnerRole
+                ? Text(
+                    store.formatMoney(store.farmPlotProfit(p.id)),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  )
+                : null,
           ),
         );
       },

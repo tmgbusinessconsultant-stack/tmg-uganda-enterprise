@@ -63,7 +63,8 @@ class MarketConfig {
     'RWF' => 13000,
     'SSP' => 12000,
     'INR' => 750,
-    _ => 20000, // UGX default
+    'UGX' => 20000,
+    _ => 9,
   };
   static double _businessPriceFor(String code) => switch (code) {
     'USD' => 19,
@@ -77,7 +78,8 @@ class MarketConfig {
     'RWF' => 27000,
     'SSP' => 25000,
     'INR' => 1600,
-    _ => 50000,
+    'UGX' => 50000,
+    _ => 19,
   };
   static double _enterprisePriceFor(String code) => switch (code) {
     'USD' => 49,
@@ -91,7 +93,8 @@ class MarketConfig {
     'RWF' => 70000,
     'SSP' => 65000,
     'INR' => 4100,
-    _ => 150000,
+    'UGX' => 150000,
+    _ => 49,
   };
   String formatCurrency(double amount) => formatPrice(amount);
   bool get isGlobal => market == TmgMarket.global;
@@ -161,13 +164,13 @@ class MarketConfig {
     return MarketConfig(
       market: base.market,
       routePrefix: isEa ? '/ug' : '/global',
-      brandTitle: 'TMG Business Suite \u2014 ',
+      brandTitle: 'TMG Business Suite - ${profile.regionDisplayName}',
       regionLabel: profile.regionDisplayName,
       currencyCode: profile.currencyCode,
       paymentMethodsLabel: profile.paymentRails.join(' \u2022 '),
       supportPhoneDisplay: base.supportPhoneDisplay,
       whatsAppDigits: base.whatsAppDigits,
-      hqLocationLabel: ' ()',
+      hqLocationLabel: base.hqLocationLabel,
       heroHeadline: base.heroHeadline,
       heroSubheadline: base.heroSubheadline,
       trustBadges: base.trustBadges,

@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import '../../core/config/market_config.dart';
 import '../document_standards/document_quality_scorer.dart';
+import '../document_standards/enterprise_document_formatter.dart';
 import 'tmg_ai_gateway_client.dart';
 
 enum AiToolCategory {
@@ -373,7 +374,16 @@ RULES:
           return AiToolExecutionResult(
             slug: tool.slug,
             title: tool.title,
-            output: body,
+            output: EnterpriseDocumentFormatter.formatDeliverable(
+              slug: tool.slug,
+              title: tool.title,
+              userBrief: cleanInput,
+              coreBody: body,
+              marketConfig: marketConfig,
+              workspaceRole: cleanRole,
+              clientOrganization: clientOrganization,
+              preparedFor: preparedFor,
+            ),
             usedLiveGemini: true,
           );
         }
@@ -389,7 +399,16 @@ RULES:
     return AiToolExecutionResult(
       slug: tool.slug,
       title: tool.title,
-      output: rawOffline,
+      output: EnterpriseDocumentFormatter.formatDeliverable(
+        slug: tool.slug,
+        title: tool.title,
+        userBrief: cleanInput,
+        coreBody: rawOffline,
+        marketConfig: marketConfig,
+        workspaceRole: cleanRole,
+        clientOrganization: clientOrganization,
+        preparedFor: preparedFor,
+      ),
       usedLiveGemini: false,
     );
   }
@@ -546,7 +565,9 @@ EXECUTIVE BUSINESS PLAN
 9.1 Audit Evidence Required: Timestamped transaction logs, signed shift reconciliation sheets, and supervisor exception approvals retained for audit inspection.
 10. Performance KPIs & Version Control
 10.1 KPIs: 100% receipt issuance rate, 0% unexplained shift variance, and < 15-minute exception escalation time.
-10.2 Implementation Plan & Recommendations: Deploy checklist at shift start immediately, conduct weekly supervisor spot audits, and refresh staff certification quarterly.''';
+10.2 Implementation Plan & Recommendations: Deploy checklist at shift start immediately, conduct weekly supervisor spot audits, and refresh staff certification quarterly.
+11. Risk Assessment & Mitigation
+11.1 Risk: Cash variance, unauthorized voids, and missed escalation. Mitigation: Dual verification, supervisor approval thresholds, and daily exception review.''';
       case 'business-contracts':
         return '''
 COMMERCIAL SERVICE AGREEMENT

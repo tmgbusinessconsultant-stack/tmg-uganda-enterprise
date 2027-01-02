@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
@@ -18,43 +19,21 @@ TmgUserContext _makeUser({
   String? branchId = 'ALL',
   String userName = 'Test Actor',
 }) {
-  final perms = switch (roleCode) {
-    'BOSS' => {
-        DocumentPermission.viewDocuments,
-        DocumentPermission.createDocuments,
-        DocumentPermission.editDocuments,
-        DocumentPermission.deleteDocuments,
-        DocumentPermission.shareDocuments,
-        DocumentPermission.exportDocuments,
-        DocumentPermission.approveDocuments,
-        DocumentPermission.manageTemplates,
-        DocumentPermission.manageVault,
-        DocumentPermission.globalSearch,
-      },
-    'SUPERVISOR' => {
-        DocumentPermission.viewDocuments,
-        DocumentPermission.createDocuments,
-        DocumentPermission.editDocuments,
-        DocumentPermission.exportDocuments,
-        DocumentPermission.globalSearch,
-      },
-    _ => {
-        DocumentPermission.viewDocuments,
-      },
-  };
-  return TmgUserContext(
+  return TmgUserContext.verified(
     userId: '${businessId}_${roleCode.toLowerCase()}_1',
     userName: userName,
     roleCode: roleCode,
     businessId: businessId,
     branchId: branchId,
-    permissions: perms,
   );
 }
+
 void main() {
   late Directory tempDir;
   setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('tmg_phase2_doc_isolation_');
+    tempDir = await Directory.systemTemp.createTemp(
+      'tmg_phase2_doc_isolation_',
+    );
     Hive.init(tempDir.path);
   });
   tearDownAll(() async {
@@ -68,9 +47,21 @@ void main() {
   });
   test('eliminates biz_001 fallback leakage across tenants in KnowledgeBaseService and DocumentCenter', () async {
     final repo = DocumentRepository.instance;
-    final legacyBiz001Owner = _makeUser(businessId: 'biz_001', roleCode: 'BOSS', userName: 'Legacy Owner');
-    final alphaOwner = _makeUser(businessId: 'biz_alpha', roleCode: 'BOSS', userName: 'Alpha Owner');
-    final betaOwner = _makeUser(businessId: 'biz_beta', roleCode: 'BOSS', userName: 'Beta Owner');
+    final legacyBiz001Owner = _makeUser(
+      businessId: 'biz_001',
+      roleCode: 'BOSS',
+      userName: 'Legacy Owner',
+    );
+    final alphaOwner = _makeUser(
+      businessId: 'biz_alpha',
+      roleCode: 'BOSS',
+      userName: 'Alpha Owner',
+    );
+    final betaOwner = _makeUser(
+      businessId: 'biz_beta',
+      roleCode: 'BOSS',
+      userName: 'Beta Owner',
+    );
     // Seed legacy biz_001 document and Tenant Alpha document
     repo.seedTenantStarterKnowledgeBase(legacyBiz001Owner);
     final createdAlpha = repo.createDocument(
@@ -88,35 +79,66 @@ void main() {
     // Tenant Beta must see neither biz_001 nor biz_alpha documents
     final betaHits = KnowledgeBaseService.instance.searchDocuments(betaOwner);
     expect(betaHits, isEmpty);
-    expect(EnterpriseDocumentCenterService.documentsForBusiness('biz_beta'), isEmpty);
+    expect(
+      EnterpriseDocumentCenterService.documentsForBusiness('biz_beta'),
+      isEmpty,
+    );
   });
   test('enforces branch scope and blocks cross-tenant mutations across document services', () async {
     final repo = DocumentRepository.instance;
-    final alphaBr1Boss = _makeUser(businessId: 'biz_alpha', roleCode: 'BOSS', branchId: 'br_1');
-    final alphaBr2Boss = _makeUser(businessId: 'biz_alpha', roleCode: 'BOSS', branchId: 'br_2');
-    final alphaBr1Worker = _makeUser(businessId: 'biz_alpha', roleCode: 'WORKER', branchId: 'br_1');
-    final alphaBr2Worker = _makeUser(businessId: 'biz_alpha', roleCode: 'WORKER', branchId: 'br_2');
-    final betaBoss = _makeUser(businessId: 'biz_beta', roleCode: 'BOSS', branchId: 'ALL');
-    final br1Sop = repo.createDocument(
-      user: alphaBr1Boss,
-      title: 'Branch 1 Cash Handling SOP',
-      category: 'Operations',
-      contentPlainText: 'Branch 1 cash rules.',
-      autoApprove: true,
-    ).document!;
-    final br2Sop = repo.createDocument(
-      user: alphaBr2Boss,
-      title: 'Branch 2 Vault SOP',
-      category: 'Operations',
-      contentPlainText: 'Branch 2 vault rules.',
-      autoApprove: true,
-    ).document!;
+    final alphaBr1Boss = _makeUser(
+      businessId: 'biz_alpha',
+      roleCode: 'BOSS',
+      branchId: 'br_1',
+    );
+    final alphaBr2Boss = _makeUser(
+      businessId: 'biz_alpha',
+      roleCode: 'BOSS',
+      branchId: 'br_2',
+    );
+    final alphaBr1Worker = _makeUser(
+      businessId: 'biz_alpha',
+      roleCode: 'WORKER',
+      branchId: 'br_1',
+    );
+    final alphaBr2Worker = _makeUser(
+      businessId: 'biz_alpha',
+      roleCode: 'WORKER',
+      branchId: 'br_2',
+    );
+    final betaBoss = _makeUser(
+      businessId: 'biz_beta',
+      roleCode: 'BOSS',
+      branchId: 'ALL',
+    );
+    final br1Sop = repo
+        .createDocument(
+          user: alphaBr1Boss,
+          title: 'Branch 1 Cash Handling SOP',
+          category: 'Operations',
+          contentPlainText: 'Branch 1 cash rules.',
+          autoApprove: true,
+        )
+        .document!;
+    final br2Sop = repo
+        .createDocument(
+          user: alphaBr2Boss,
+          title: 'Branch 2 Vault SOP',
+          category: 'Operations',
+          contentPlainText: 'Branch 2 vault rules.',
+          autoApprove: true,
+        )
+        .document!;
     // Branch 1 worker sees Branch 1 SOP, not Branch 2 SOP
-    final br1WorkerDocs = KnowledgeBaseService.instance.searchDocuments(alphaBr1Worker);
+    final br1WorkerDocs = KnowledgeBaseService.instance.searchDocuments(
+      alphaBr1Worker,
+    );
     expect(br1WorkerDocs.map((d) => d.id), contains(br1Sop.id));
     expect(br1WorkerDocs.map((d) => d.id), isNot(contains(br2Sop.id)));
     // Branch 2 worker sees Branch 2 SOP, not Branch 1 SOP
-    final br2WorkerDocs = KnowledgeBaseService.instance.searchDocuments(alphaBr2Worker);
+    final br2WorkerDocs = KnowledgeBaseService.instance.searchDocuments(
+      alphaBr2Worker,
+    );
     expect(br2WorkerDocs.map((d) => d.id), contains(br2Sop.id));
     expect(br2WorkerDocs.map((d) => d.id), isNot(contains(br1Sop.id)));
     // Tenant Beta cannot edit, delete, share, approve, sign, or lock Tenant Alpha documents
@@ -176,25 +198,33 @@ void main() {
     // Global templates remain platform-curated
     expect(GlobalTemplateLibrary.allTenTemplates.length, equals(10));
     // Worker cannot create tenant shared templates
-    final deniedTpl = await TenantSharedTemplateLibrary.instance.saveTenantTemplate(
-      user: alphaWorker,
-      title: 'Unauthorized Template',
-      category: 'Operations',
-      documentType: 'SOP',
-      contentPlainText: 'Body',
-    );
+    final deniedTpl = await TenantSharedTemplateLibrary.instance
+        .saveTenantTemplate(
+          user: alphaWorker,
+          title: 'Unauthorized Template',
+          category: 'Operations',
+          documentType: 'SOP',
+          contentPlainText: 'Body',
+        );
     expect(deniedTpl.error, isNotNull);
     // Alpha Boss saves a tenant shared template; Beta Boss cannot see it
-    final savedTpl = await TenantSharedTemplateLibrary.instance.saveTenantTemplate(
-      user: alphaBoss,
-      title: 'Alpha Custom SOP Template',
-      category: 'Operations',
-      documentType: 'SOP',
-      contentPlainText: 'Alpha proprietary template content.',
-    );
+    final savedTpl = await TenantSharedTemplateLibrary.instance
+        .saveTenantTemplate(
+          user: alphaBoss,
+          title: 'Alpha Custom SOP Template',
+          category: 'Operations',
+          documentType: 'SOP',
+          contentPlainText: 'Alpha proprietary template content.',
+        );
     expect(savedTpl.error, isNull);
-    expect(TenantSharedTemplateLibrary.instance.templatesForTenant(alphaBoss).length, equals(1));
-    expect(TenantSharedTemplateLibrary.instance.templatesForTenant(betaBoss), isEmpty);
+    expect(
+      TenantSharedTemplateLibrary.instance.templatesForTenant(alphaBoss).length,
+      equals(1),
+    );
+    expect(
+      TenantSharedTemplateLibrary.instance.templatesForTenant(betaBoss),
+      isEmpty,
+    );
     // AI document history partitions cleanly by businessId
     AiDocumentHistoryService.setActiveBusinessId('biz_alpha');
     await AiDocumentHistoryService.save(

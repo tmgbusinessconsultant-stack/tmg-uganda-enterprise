@@ -12,26 +12,9 @@ class TmgGlobeEmblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: darkBackground ? const Color(0xFF0A192F) : TmgColors.onBrand,
-        borderRadius: BorderRadius.circular(size * 0.24),
-        border: Border.all(
-          color: darkBackground
-              ? const Color(0xFFD4AF37)
-              : const Color(0xFF0A192F),
-          width: size >= 36 ? 1.6 : 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: TmgColors.textPrimary.withValues(alpha: 0.22),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
       child: CustomPaint(
         painter: _TmgGlobeSwooshPainter(darkBackground: darkBackground),
       ),
@@ -48,7 +31,7 @@ class _TmgGlobeSwooshPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final center = Offset(w * 0.46, h * 0.48);
-    final radius = w * 0.30;
+    final radius = w * 0.38;
 
     final globeStroke = Paint()
       ..color = darkBackground ? TmgColors.onBrand : const Color(0xFF0A192F)
@@ -83,7 +66,7 @@ class _TmgGlobeSwooshPainter extends CustomPainter {
       ..color = const Color(0xFFD4AF37)
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = w * 0.065;
+      ..strokeWidth = w * 0.085;
     final swooshPath = Path()
       ..moveTo(w * 0.18, h * 0.64)
       ..quadraticBezierTo(w * 0.48, h * 0.88, w * 0.82, h * 0.50);

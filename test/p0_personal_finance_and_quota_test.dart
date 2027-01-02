@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -14,8 +15,8 @@ void main() {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-      return tempDir.path;
-    });
+          return tempDir.path;
+        });
     TmgDynamicQuotaService.resetToDefaults();
   });
 
@@ -140,18 +141,32 @@ void main() {
           'maxDocuments': 30,
           'maxScansPerMonth': 15,
           'maxFileSizeMb': 15,
-        }
-      }
+        },
+      },
     });
-    expect(TmgDynamicQuotaService.resolveTier('personal_free').maxDocuments, 30);
+    expect(
+      TmgDynamicQuotaService.resolveTier('personal_free').maxDocuments,
+      30,
+    );
 
     // 4. Hive disk reload verification
     await store.flushStorage();
     final reloadedStore = TmgStore();
     await reloadedStore.initOfflineStorage();
-    expect(reloadedStore.personalWalletsForUser('user_alice').first.balance, 750);
-    expect(reloadedStore.personalGoalsForUser('user_alice').first.title, 'Emergency Fund');
-    expect(reloadedStore.vaultDocumentsForScope(scope: 'personal', ownerId: 'user_alice').length, 26);
+    expect(
+      reloadedStore.personalWalletsForUser('user_alice').first.balance,
+      750,
+    );
+    expect(
+      reloadedStore.personalGoalsForUser('user_alice').first.title,
+      'Emergency Fund',
+    );
+    expect(
+      reloadedStore
+          .vaultDocumentsForScope(scope: 'personal', ownerId: 'user_alice')
+          .length,
+      26,
+    );
     expect(reloadedStore.activePersonalTier, 'personal_premium');
   });
 }

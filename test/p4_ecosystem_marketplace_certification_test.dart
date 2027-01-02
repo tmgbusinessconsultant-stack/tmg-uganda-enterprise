@@ -1,8 +1,10 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/integrations/enterprise_api_integration_hub.dart';
 import 'package:tmg_app/services/platform_core/p4_ecosystem_marketplace_engine.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p4_hive_');
@@ -35,11 +37,12 @@ void main() {
       ),
     );
     // 1. Fails while developer is unverified
-    final errUnverified = await P4EcosystemMarketplaceEngine.reviewAndCertifyApp(
-      appId: submission.appId,
-      approveAndPublish: true,
-      reviewerName: 'Admin',
-    );
+    final errUnverified =
+        await P4EcosystemMarketplaceEngine.reviewAndCertifyApp(
+          appId: submission.appId,
+          approveAndPublish: true,
+          reviewerName: 'Admin',
+        );
     expect(errUnverified, isNotNull);
     // 2. Verify developer, still fails because securityAuditPassed is false
     await P4EcosystemMarketplaceEngine.verifyDeveloper(
@@ -78,7 +81,9 @@ void main() {
     );
     expect(install.grantedScopes, {ApiScope.readPos, ApiScope.writePos});
     expect(install.webhookId, isNotNull);
-    final ledger = P4EcosystemMarketplaceEngine.billingForDeveloper(dev.developerId);
+    final ledger = P4EcosystemMarketplaceEngine.billingForDeveloper(
+      dev.developerId,
+    );
     expect(ledger.length, 1);
     expect(ledger.first.grossAmountUsd, 20.0);
     expect(ledger.first.platformFeeUsd, 3.0);

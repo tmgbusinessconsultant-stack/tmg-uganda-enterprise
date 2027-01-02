@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'package:tmg_app/features/platform_v2/services/marketplace_publication_policy.dart';
@@ -52,8 +52,14 @@ void main() {
         item: makeItem(isPublished: true, modStatus: null),
       );
       expect(decision.allowed, isFalse);
-      expect(decision.lifecycleState, SellerPublicationLifecycleState.pendingReview);
-      expect(decision.effectiveModerationStatus, MarketplaceListingStatus.pendingReview);
+      expect(
+        decision.lifecycleState,
+        SellerPublicationLifecycleState.pendingReview,
+      );
+      expect(
+        decision.effectiveModerationStatus,
+        MarketplaceListingStatus.pendingReview,
+      );
     });
 
     test('Pending seller with approved listing remains hidden until seller verified', () {
@@ -62,17 +68,26 @@ void main() {
         item: makeItem(isPublished: true, modStatus: 'approved'),
       );
       expect(decision.allowed, isFalse);
-      expect(decision.lifecycleState, SellerPublicationLifecycleState.awaitingSellerVerification);
+      expect(
+        decision.lifecycleState,
+        SellerPublicationLifecycleState.awaitingSellerVerification,
+      );
     });
 
-    test('Verified seller + explicitly approved listing becomes publicly visible', () {
-      final decision = MarketplacePublicationPolicy.evaluate(
-        biz: makeBiz(verification: SellerVerificationStatus.verified),
-        item: makeItem(isPublished: true, modStatus: 'approved'),
-      );
-      expect(decision.allowed, isTrue);
-      expect(decision.lifecycleState, SellerPublicationLifecycleState.published);
-    });
+    test(
+      'Verified seller + explicitly approved listing becomes publicly visible',
+      () {
+        final decision = MarketplacePublicationPolicy.evaluate(
+          biz: makeBiz(verification: SellerVerificationStatus.verified),
+          item: makeItem(isPublished: true, modStatus: 'approved'),
+        );
+        expect(decision.allowed, isTrue);
+        expect(
+          decision.lifecycleState,
+          SellerPublicationLifecycleState.published,
+        );
+      },
+    );
 
     test('Suspended seller hides even an approved listing', () {
       final decision = MarketplacePublicationPolicy.evaluate(
@@ -80,7 +95,10 @@ void main() {
         item: makeItem(isPublished: true, modStatus: 'approved'),
       );
       expect(decision.allowed, isFalse);
-      expect(decision.lifecycleState, SellerPublicationLifecycleState.suspended);
+      expect(
+        decision.lifecycleState,
+        SellerPublicationLifecycleState.suspended,
+      );
     });
 
     test('Rejected listing remains hidden for a verified seller', () {

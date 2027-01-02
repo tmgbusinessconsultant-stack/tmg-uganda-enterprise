@@ -28,7 +28,12 @@ void main() {
       policy: TenantAiGovernancePolicy(
         businessId: 'biz_doha_coffee_01',
         consentGranted: true,
-        allowedModels: const ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-pro'],
+        allowedModels: const [
+          'gemini-2.0-flash',
+          'gemini-2.5-flash',
+          'gemini-3.5-flash-lite',
+          'gemini-3.5-pro',
+        ],
         updatedAt: DateTime.now().toUtc(),
       ),
       actorRole: 'BOSS',
@@ -42,7 +47,8 @@ void main() {
       capturedModel = body['model'] as String?;
       return http.Response(
         jsonEncode({
-          'reply': '# Executive Business Plan\nLive Gemini Deliverable Verified.',
+          'reply':
+              '# Executive Business Plan\nLive Gemini Deliverable Verified.',
           'model': 'gemini-2.5-flash',
           'businessId': body['businessId'],
         }),
@@ -52,7 +58,8 @@ void main() {
 
     final result = await TmgAiToolsEngine.generate(
       slug: 'business-plan',
-      userInput: 'Launch a specialty coffee roastery in Doha Qatar with 3 branches.',
+      userInput:
+          'Launch a specialty coffee roastery in Doha Qatar with 3 branches.',
       marketConfig: MarketConfig.globalConfig,
       businessId: 'biz_doha_coffee_01',
       workspaceRole: 'BOSS',

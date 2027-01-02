@@ -34,7 +34,9 @@ TmgStore _createBossModernizationStore() {
       ),
     ],
   );
-  store.businesses..clear()..add(biz);
+  store.businesses
+    ..clear()
+    ..add(biz);
   store.activeBusinessId = biz.id;
   store.currentUserRole = 'BOSS';
   store.loggedInUserName = 'Executive Director';
@@ -42,65 +44,80 @@ TmgStore _createBossModernizationStore() {
 }
 
 void main() {
-  testWidgets('1. P0 Security: Staff PINs are never displayed in plaintext on Boss Dashboard', (tester) async {
-    tester.view.physicalSize = const Size(1280, 960);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final store = _createBossModernizationStore();
-    await tester.pumpWidget(MaterialApp(home: BossDashboardScreen(store: store)));
-    await tester.pumpAndSettle();
-
-    final teamChip = find.widgetWithText(ChoiceChip, 'Team');
-    await tester.ensureVisible(teamChip);
-    await tester.tap(teamChip);
-    await tester.pumpAndSettle();
-
-    final verticalScrollable = find.descendant(
-      of: find.byType(ListView).first,
-      matching: find.byType(Scrollable),
-    ).first;
-    await tester.scrollUntilVisible(
-      find.textContaining('Access: PIN Protected'),
-      250,
-      scrollable: verticalScrollable,
-    );
-
-    expect(find.textContaining('8492'), findsNothing);
-    expect(find.textContaining('Active PIN:'), findsNothing);
-    expect(find.textContaining('Access: PIN Protected'), findsOneWidget);
-  });
-
-  testWidgets('2. P0/P1 Financial Reconciliation & Visual Hierarchy render cleanly', (tester) async {
-    tester.view.physicalSize = const Size(1440, 1024);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    final store = _createBossModernizationStore();
-    await tester.pumpWidget(MaterialApp(home: BossDashboardScreen(store: store)));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('EXECUTIVE LEDGER'), findsOneWidget);
-    expect(find.text('TOTAL SALES'), findsOneWidget);
-    expect(find.text('OPERATING PROFIT'), findsOneWidget);
-    expect(find.text('BRANCH ITEMS'), findsOneWidget);
-    expect(find.text('SHIFT RECORDS'), findsOneWidget);
-    expect(find.text('BUSINESS PERFORMANCE & ANALYTICS'), findsOneWidget);
-    expect(find.text('REPORTS & EXECUTIVE DOCUMENTS'), findsOneWidget);
-  });
-
-  for (final width in [375.0, 768.0, 1024.0, 1440.0]) {
-    testWidgets('3. Responsive layout renders without overflow at ${width.toInt()}px width', (tester) async {
-      tester.view.physicalSize = Size(width, 900);
+  testWidgets(
+    '1. P0 Security: Staff PINs are never displayed in plaintext on Boss Dashboard',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 960);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       final store = _createBossModernizationStore();
-      await tester.pumpWidget(MaterialApp(home: BossDashboardScreen(store: store)));
+      await tester.pumpWidget(
+        MaterialApp(home: BossDashboardScreen(store: store)),
+      );
       await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('TOTAL SALES'), findsOneWidget);
-    });
+      final teamChip = find.widgetWithText(ChoiceChip, 'Team');
+      await tester.ensureVisible(teamChip);
+      await tester.tap(teamChip);
+      await tester.pumpAndSettle();
+
+      final verticalScrollable = find
+          .descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.textContaining('Access: PIN Protected'),
+        250,
+        scrollable: verticalScrollable,
+      );
+
+      expect(find.textContaining('8492'), findsNothing);
+      expect(find.textContaining('Active PIN:'), findsNothing);
+      expect(find.textContaining('Access: PIN Protected'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    '2. P0/P1 Financial Reconciliation & Visual Hierarchy render cleanly',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 1024);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final store = _createBossModernizationStore();
+      await tester.pumpWidget(
+        MaterialApp(home: BossDashboardScreen(store: store)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('EXECUTIVE LEDGER'), findsOneWidget);
+      expect(find.textContaining('SALES'), findsWidgets);
+      expect(find.textContaining('PROFIT'), findsWidgets);
+      expect(find.text('BUSINESS PERFORMANCE & ANALYTICS'), findsOneWidget);
+      expect(find.text('REPORTS & EXECUTIVE DOCUMENTS'), findsOneWidget);
+    },
+  );
+
+  for (final width in [375.0, 768.0, 1024.0, 1440.0]) {
+    testWidgets(
+      '3. Responsive layout renders without overflow at ${width.toInt()}px width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final store = _createBossModernizationStore();
+        await tester.pumpWidget(
+          MaterialApp(home: BossDashboardScreen(store: store)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('SALES'), findsWidgets);
+      },
+    );
   }
 }

@@ -1,0 +1,976 @@
+﻿TMG ENTERPRISE AUDIT 05
+DEPARTMENTS, ROLES, PERMISSIONS AND WORKPLACES
+READ ONLY
+
+
+====================================
+CATEGORY: DEPARTMENTS
+====================================
+
+PATTERN: enum .*Department
+
+PATTERN: class .*Department
+
+PATTERN: departmentId
+lib\models\personal_finance_models.dart:318: final String? departmentId;
+lib\models\personal_finance_models.dart:340: this.departmentId,
+lib\models\personal_finance_models.dart:362: String? departmentId,
+lib\models\personal_finance_models.dart:383: departmentId: departmentId ?? this.departmentId,
+lib\models\personal_finance_models.dart:407: 'departmentId': departmentId,
+lib\models\personal_finance_models.dart:430: departmentId: m['departmentId'] as String?,
+
+PATTERN: departmentName
+
+PATTERN: department
+lib\core\forms\industry_form_metadata.dart:511: key: 'department',
+lib\core\ontology\business_ontology.dart:201: 'department',
+lib\core\tax\jurisdiction_tax_engine.dart:272: taxAuthorityName: 'Revenue Department',
+lib\features\ai_center\presentation\widgets\share_dialog.dart:37: const ['User', 'Team', 'Department', 'Branch', 'Business']
+lib\features\authentication\landing\unified_landing_sections.dart:347: 'Platform & Departments',
+lib\features\authentication\landing\unified_landing_sections.dart:1156: final departments = [
+lib\features\authentication\landing\unified_landing_sections.dart:1268: 'ONE PLATFORM. EVERY DEPARTMENT.',
+lib\features\authentication\landing\unified_landing_sections.dart:1291: children: departments
+lib\features\device_intelligence\domain\device_intelligence_models.dart:295: final String department;
+lib\features\device_intelligence\domain\device_intelligence_models.dart:309: required this.department,
+lib\features\device_intelligence\presentation\device_intelligence_admin_tab.dart:1370: department: 'Field Fleet',
+lib\features\device_intelligence\presentation\device_intelligence_admin_tab.dart:1493: 'Owner: ${a.ownerName} - Dept: ${a.department} - Location: ${a.locationBranch}\nHealth: ${a.healthScore}/100 - Warranty: ${a.warrantyStatus}',
+lib\features\device_intelligence\services\device_intelligence_engine.dart:481: required String department,
+lib\features\device_intelligence\services\device_intelligence_engine.dart:491: department: department.trim(),
+lib\features\device_intelligence\services\device_intelligence_engine.dart:513: 'Assigned to ${asset.ownerName} (${asset.department}, ${asset.locationBranch}).',
+lib\features\device_intelligence\services\device_intelligence_engine.dart:916: required String newDepartment,
+lib\features\device_intelligence\services\device_intelligence_engine.dart:930: department: newDepartment.trim(),
+lib\features\device_intelligence\services\device_intelligence_engine.dart:939: 'Transferred to ${newOwnerName.trim()} (${newDepartment.trim()}, ${newBranchLocation.trim()})',
+lib\features\device_intelligence\services\device_intelligence_persistence.dart:144: 'department': a.department,
+lib\features\device_intelligence\services\device_intelligence_persistence.dart:326: department: (m['department'] ?? '').toString(),
+lib\features\ecosystem\tmg_ecosystem_hub_screen.dart:97: promptHint: 'Enter the department or workflow (POS Closing, Inventory Audit, Onboarding)...',
+lib\models\enterprise_workspace_models.dart:9: final String department;
+lib\models\enterprise_workspace_models.dart:18: required this.department,
+lib\models\enterprise_workspace_models.dart:30: String? department,
+lib\models\enterprise_workspace_models.dart:38: department: department ?? this.department,
+lib\models\enterprise_workspace_models.dart:49: 'department': department,
+lib\models\personal_finance_models.dart:318: final String? departmentId;
+lib\models\personal_finance_models.dart:340: this.departmentId,
+lib\models\personal_finance_models.dart:362: String? departmentId,
+lib\models\personal_finance_models.dart:383: departmentId: departmentId ?? this.departmentId,
+lib\models\personal_finance_models.dart:407: 'departmentId': departmentId,
+lib\models\personal_finance_models.dart:430: departmentId: m['departmentId'] as String?,
+lib\services\analytics\ai_workspace_memory_engine.dart:460: 'Departmental Net Margin',
+lib\services\analytics\ai_workspace_memory_engine.dart:738: 'Unbudgeted Departmental Spend',
+lib\services\analytics\tmg_ai_tools_engine.dart:538: 7.1 Publish the 90-day scorecard to all department leads within 48 hours and track completion weekly.''';
+lib\services\analytics\tmg_ai_tools_engine.dart:547: 3.1 Applies to all branches, departments, supervisors, and operational staff executing this workflow.
+lib\services\analytics\tmg_ai_tools_engine.dart:741: 5.1 Deploy standardized shift checklists, assign single-point KPI owners per branch/department, and launch weekly Friday variance reviews.
+lib\services\governance\enterprise_workspace_matrix_service.dart:15: name: 'Standard Department Approval (Up to USD 10,000)',
+lib\services\governance\enterprise_workspace_matrix_service.dart:19: requiredApproverTitles: ['Department_Head'],
+lib\services\governance\enterprise_workspace_matrix_service.dart:52: required String department,
+lib\services\governance\enterprise_workspace_matrix_service.dart:74: department: department.trim(),
+lib\services\governance\enterprise_workspace_matrix_service.dart:86: metadata: {'tenantId': tenantId, 'department': department, 'name': name},
+lib\services\governance\enterprise_workspace_matrix_service.dart:273: department: 'Compliance',
+lib\services\governance\tenant_governance_repository.dart:776: required String department,
+lib\services\governance\tenant_governance_repository.dart:791: department: department.trim(),
+lib\services\governance\tenant_governance_repository.dart:801: metadata: {'name': name, 'department': department},
+lib\services\governance\tenant_governance_repository.dart:1244: department: (m['department'] as String?) ?? '',
+lib\services\security\enterprise_security_mfa_engine.dart:12: 'Tenant Business Owner & Department Managers',
+
+====================================
+CATEGORY: BUSINESS ROLES
+====================================
+
+PATTERN: enum .*Role
+lib\features\ai_marketing_studio\domain\models\studio_job.dart:44: enum StudioAssetRole { primary, mergeClip, logo, music, subtitle }
+lib\features\device_intelligence\domain\device_intelligence_models.dart:5: enum DeviceIntelligenceRole {
+lib\features\platform_v2\domain\platform_v2_models.dart:26: enum WorkspaceMemberRole {
+lib\models\document_governance_models.dart:150: enum WorkflowRole { initiator, reviewer, approver, administrator }
+lib\models\enterprise_workspace_models.dart:3: enum SpaceMemberRole { reader, contributor, spaceAdmin }
+lib\models\developer\developer_identity_model.dart:62: enum DeveloperOrgRole { owner, admin, engineer, finance, support, auditor }
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:173: enum RoleWorkspaceRoute {
+lib\services\portal\external_partner_portal_engine.dart:7: enum PartnerPortalRole {
+lib\services\security\enterprise_rbac_engine.dart:7: enum EnterpriseRole {
+lib\services\security\enterprise_security_mfa_engine.dart:8: enum EnterpriseRoleTier {
+lib\services\security\permission_service.dart:1: enum TmgAppRole { boss, manager, cashier, accountant, admin }
+
+PATTERN: class .*Role
+lib\features\enterprise\role_delegation_screen.dart:9: class RoleDelegationScreen extends StatefulWidget {
+lib\features\enterprise\role_delegation_screen.dart:18: class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
+lib\features\enterprise\role_tailored_workspace_screen.dart:17: class RoleTailoredWorkspaceScreen extends StatefulWidget {
+lib\features\enterprise\role_tailored_workspace_screen.dart:40: class _RoleTailoredWorkspaceScreenState
+lib\services\governance\role_delegation_engine.dart:58: class RoleDelegationGrant {
+lib\services\governance\role_delegation_engine.dart:107: class RoleDelegationEngine {
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:665: class RoleHomeWorkspaceConfig {
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:679: class RoleHomeWorkspaceRegistry {
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:190: class RoleLoginDestination {
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:204: class RoleBasedLoginRouter {
+lib\widgets\tmg_role_settings_sheet.dart:21: class TmgRoleSettingsSheet extends StatefulWidget {
+lib\widgets\tmg_role_settings_sheet.dart:29: class _TmgRoleSettingsSheetState extends State<TmgRoleSettingsSheet> {
+
+PATTERN: roleId
+
+PATTERN: roleName
+
+PATTERN: assignedRole
+
+PATTERN: staffRole
+lib\services\security\enterprise_sso_service.dart:153: final staffRole =
+lib\services\security\enterprise_sso_service.dart:165: role: staffRole,
+lib\services\security\enterprise_sso_service.dart:171: actorRole: staffRole,
+lib\services\security\enterprise_sso_service.dart:174: 'Staff ($staffRole) signed in via $label ($email) at ${br.name}',
+
+PATTERN: workerRole
+lib\features\inventory\catalog_inventory_screen.dart:35: if (widget.store.isWorkerRole) {
+lib\services\analytics\dashboard_intelligence_engine.dart:64: final double workerRoleWeight;
+lib\services\analytics\dashboard_intelligence_engine.dart:74: this.workerRoleWeight = 1.0,
+lib\services\analytics\dashboard_intelligence_engine.dart:82: return workerRoleWeight;
+lib\services\analytics\dashboard_intelligence_engine.dart:180: workerRoleWeight: 0.80,
+lib\services\analytics\dashboard_intelligence_engine.dart:191: workerRoleWeight: 0.70,
+lib\services\analytics\dashboard_intelligence_engine.dart:202: workerRoleWeight: 0.65,
+lib\services\analytics\dashboard_intelligence_engine.dart:213: workerRoleWeight: 1.60,
+lib\services\analytics\dashboard_intelligence_engine.dart:224: workerRoleWeight: 1.50,
+lib\services\analytics\dashboard_intelligence_engine.dart:235: workerRoleWeight: 1.25,
+lib\services\analytics\dashboard_intelligence_engine.dart:246: workerRoleWeight: 0.60,
+lib\services\analytics\dashboard_intelligence_engine.dart:257: workerRoleWeight: 0.85,
+lib\services\governance\industry_migration_service.dart:96: if (store.isWorkerRole || store.currentUserRole == 'SUPPLIER') return false;
+lib\services\offline\tmg_store.dart:370: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:2096: bool get isWorkerRole => currentUserRole == 'WORKER';
+lib\services\offline\tmg_store.dart:4495: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:4570: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:4753: // if (isWorkerRole && (supervisorPin == null || supervisorPin != activeBusiness.bossPin)) return 'Supervisor PIN approval is required for refunds.';
+lib\services\offline\tmg_store.dart:4962: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:5016: if (isWorkerRole && !supervisorOverride) {
+lib\services\offline\tmg_store.dart:5165: if (addNewMonthBill && isWorkerRole) {
+lib\services\offline\tmg_store.dart:5513: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:7235: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:7321: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:7355: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:8829: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:8855: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:8898: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:10608: if (isWorkerRole ||
+lib\services\procurement\procurement_engine.dart:286: if (!store.isOwnerRole && !store.isSupervisorRole && !store.isWorkerRole) {
+
+====================================
+CATEGORY: ROLE GRANTING
+====================================
+
+PATTERN: assignRole
+
+PATTERN: grantRole
+
+PATTERN: revokeRole
+
+PATTERN: updateRole
+
+PATTERN: setRole
+lib\features\ai_marketing_studio\domain\models\studio_job.dart:44: enum StudioAssetRole { primary, mergeClip, logo, music, subtitle }
+lib\features\ai_marketing_studio\domain\models\studio_job.dart:47: final StudioAssetRole role;
+lib\features\ai_marketing_studio\domain\models\studio_job.dart:66: inputs.firstWhere((a) => a.role == StudioAssetRole.primary).localPath;
+lib\features\ai_marketing_studio\domain\models\studio_job.dart:68: .where((a) => a.role != StudioAssetRole.primary)
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:529: StudioInputAsset(StudioAssetRole.primary, path),
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:532: StudioInputAsset(StudioAssetRole.mergeClip, c),
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:538: ? StudioAssetRole.subtitle
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:539: : StudioAssetRole.music,
+lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:543: StudioInputAsset(StudioAssetRole.logo, _logoPath!),
+
+PATTERN: inviteEmployee
+
+PATTERN: addWorker
+lib\features\dashboard\boss_dashboard_screen.dart:2403: _showAddWorkerDialog(context, biz),
+lib\features\dashboard\boss_dashboard_sections.dart:350: void _showAddWorkerDialog(BuildContext context, BusinessModel biz) {
+lib\features\dashboard\boss_dashboard_sections.dart:477: widget.store.addWorkerToBranch(
+lib\services\offline\tmg_store.dart:10508: void addWorkerToBranch(
+
+PATTERN: hireWorker
+
+====================================
+CATEGORY: PERMISSIONS
+====================================
+
+PATTERN: CapabilityPermissionPolicy
+lib\core\capabilities\capability_permission_policy.dart:63: abstract final class CapabilityPermissionPolicy {
+
+PATTERN: hasPermission
+lib\features\ai_center\domain\document_permissions.dart:152: bool hasPermission(DocumentPermission permission) =>
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:45: if (!user.hasPermission(DocumentPermission.createDocuments)) {
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:95: autoApprove: user.hasPermission(DocumentPermission.approveDocuments),
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:278: final canCreate = user.hasPermission(DocumentPermission.createDocuments);
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:279: final canAudit = user.hasPermission(DocumentPermission.globalSearch);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:132: final canEdit = widget.user.hasPermission(DocumentPermission.editDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:387: final canApprove = user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:388: final canShare = user.hasPermission(DocumentPermission.shareDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:389: final canExport = user.hasPermission(DocumentPermission.exportDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:390: final canDelete = user.hasPermission(DocumentPermission.deleteDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:478: user.hasPermission(DocumentPermission.editDocuments))
+lib\features\ai_center\presentation\widgets\generator_tab.dart:135: autoApprove: widget.user.hasPermission(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:216: autoApprove: widget.user.hasPermission(
+lib\features\ai_center\presentation\widgets\vault_tab.dart:36: final canSearch = widget.user.hasPermission(
+lib\features\ai_center\presentation\widgets\vault_tab.dart:39: final canDelete = widget.user.hasPermission(
+lib\features\ai_center\services\document_approval_service.dart:61: if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+lib\features\ai_center\services\document_governance_service.dart:180: if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+lib\features\ai_center\services\document_repository.dart:438: if (!user.hasPermission(DocumentPermission.createDocuments)) {
+lib\features\ai_center\services\document_repository.dart:467: user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\ai_center\services\document_repository.dart:539: if (!user.hasPermission(DocumentPermission.editDocuments)) {
+lib\features\ai_center\services\document_repository.dart:601: if (!user.hasPermission(DocumentPermission.editDocuments)) {
+lib\features\ai_center\services\document_repository.dart:645: if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
+lib\features\ai_center\services\document_repository.dart:669: if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
+lib\features\ai_center\services\document_sharing_service.dart:20: if (!user.hasPermission(DocumentPermission.shareDocuments)) {
+lib\features\ai_center\services\document_sharing_service.dart:54: if (!user.hasPermission(DocumentPermission.shareDocuments)) {
+lib\features\ai_center\services\enterprise_document_center_service.dart:139: if (!user.hasPermission(requiredPermission)) {
+lib\features\ai_center\services\enterprise_document_center_service.dart:409: if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+lib\features\ai_center\services\global_template_library.dart:339: !user.hasPermission(DocumentPermission.viewDocuments)) {
+lib\features\ai_center\services\global_template_library.dart:360: if (!user.hasPermission(DocumentPermission.manageTemplates)) {
+lib\features\ai_center\services\knowledge_base_service.dart:20: !user.hasPermission(DocumentPermission.viewDocuments)) {
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:48: user.hasPermission(DocumentPermission.createDocuments) ||
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:49: user.hasPermission(DocumentPermission.editDocuments);
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:53: user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:293: final canCreate = actor.hasPermission(DocumentPermission.createDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:294: final canEdit = actor.hasPermission(DocumentPermission.editDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:295: final canApproveAndSign = actor.hasPermission(
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:142: actor.hasPermission(DocumentPermission.exportDocuments) &&
+lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart:259: autoApprove: user.hasPermission(DocumentPermission.approveDocuments),
+lib\widgets\tmg_chat_box.dart:271: final hasPerm = await _recorder.hasPermission();
+
+PATTERN: canAccess
+lib\main.dart:210: !_store.canAccessRoute(name)) {
+lib\main.dart:219: if (role == 'SUPPLIER' && !_store.canAccessRoute(name)) {
+lib\features\communications\presentation\communications_hub_screen.dart:99: final canAccessExecutiveChannel =
+lib\features\communications\presentation\communications_hub_screen.dart:101: if (!canAccessExecutiveChannel &&
+lib\features\communications\presentation\communications_hub_screen.dart:111: final allowedBranches = canAccessExecutiveChannel
+lib\features\communications\presentation\communications_hub_screen.dart:172: if (canAccessExecutiveChannel) ...[
+lib\features\communications\presentation\communications_hub_screen.dart:240: branchId: canAccessExecutiveChannel
+lib\features\communications\presentation\communications_hub_screen.dart:341: if (canAccessExecutiveChannel) ...[
+lib\features\enterprise\executive_governance_center_screen.dart:87: final canAccessGovernance = const {
+lib\features\enterprise\executive_governance_center_screen.dart:95: if (!canAccessGovernance) {
+lib\services\messaging\conversation_authorization_service.dart:125: static bool canAccessPartnerJob({
+lib\services\offline\tmg_store.dart:3812: bool canAccessRoute(String routePath) {
+lib\services\offline\tmg_store.dart:12046: if (!ConversationAuthorizationService.canAccessPartnerJob(
+lib\services\offline\tmg_store.dart:12095: if (!ConversationAuthorizationService.canAccessPartnerJob(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:194: final bool canAccessExecutive360;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:200: required this.canAccessExecutive360,
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:243: canAccessExecutive360:
+lib\services\security\permission_service.dart:47: static bool canAccessSuperAdmin(String? role) {
+
+PATTERN: canView
+lib\features\inventory\catalog_inventory_screen.dart:635: '[$branchName \u2022 ${item.category}] $stockLabel \u2022 Sold: ${item.unitsSold}${widget.store.canViewWholesaleCosts && item.costPriceUGX > 0 ? " \u2022 Cost: ${widget.store.formatMoney(item.costPriceUGX)} \u2022 Margin: ${widget.store.formatMoney(item.unitProfitUGX)}" : ""}${item.barcode != null && item.barcode!.isNotEmpty ? " \u2022 Barcode: ${item.barcode}" : ""}${item.batchNumber != null && item.batchNumber!.isNotEmpty ? " \u2022 Batch: ${item.batchNumber}" : ""}${days != null ? " \u2022 Expires in $days day(s)" : ""}',
+lib\features\vault\widgets\document_review_governance_sheet.dart:48: if (!access.canView) {
+lib\features\vault\widgets\enterprise_document_detail_screen.dart:212: if (!access.canView) {
+lib\models\enterprise_collaboration_models.dart:6: final bool canView;
+lib\models\enterprise_collaboration_models.dart:18: required this.canView,
+lib\models\enterprise_collaboration_models.dart:33: 'canView': canView,
+lib\services\governance\enterprise_collaboration_service.dart:56: canView: false,
+lib\services\governance\enterprise_collaboration_service.dart:71: canView: false,
+lib\services\governance\enterprise_collaboration_service.dart:84: canView: true,
+lib\services\governance\enterprise_collaboration_service.dart:100: canView: true,
+lib\services\governance\enterprise_collaboration_service.dart:116: canView: true,
+lib\services\governance\enterprise_collaboration_service.dart:140: canView: false,
+lib\services\governance\enterprise_collaboration_service.dart:160: canView: true,
+lib\services\governance\enterprise_collaboration_service.dart:175: canView: true,
+lib\services\governance\enterprise_collaboration_service.dart:187: canView: true,
+lib\services\governance\enterprise_collaboration_service.dart:200: canView: true,
+lib\services\governance\tenant_governance_repository.dart:828: canView: false,
+lib\services\governance\tenant_governance_repository.dart:842: canView: true,
+lib\services\governance\tenant_governance_repository.dart:855: canView: true,
+lib\services\governance\tenant_governance_repository.dart:876: canView: true,
+lib\services\governance\tenant_governance_repository.dart:889: canView: true,
+lib\services\governance\tenant_governance_repository.dart:902: canView: true,
+lib\services\governance\tenant_governance_repository.dart:929: canView: false,
+lib\services\governance\tenant_governance_repository.dart:948: canView: true,
+lib\services\offline\tmg_store.dart:2097: bool get canViewWholesaleCosts => isOwnerRole;
+lib\services\security\permission_service.dart:26: static bool canViewAuditLogs(String? role) {
+
+PATTERN: canEdit
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:132: final canEdit = widget.user.hasPermission(DocumentPermission.editDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:133: if (canEdit) {
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:163: bool canEdit,
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:255: trailing: canEdit && v.versionLabel != doc.version
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:294: final canEdit = actor.hasPermission(DocumentPermission.editDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:546: _showDocumentDetailsDialog(actor, doc, canEdit),
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:553: if (canEdit)
+lib\features\vault\widgets\document_review_governance_sheet.dart:116: if (access.canEdit)
+lib\models\enterprise_collaboration_models.dart:8: final bool canEdit;
+lib\models\enterprise_collaboration_models.dart:20: required this.canEdit,
+lib\models\enterprise_collaboration_models.dart:35: 'canEdit': canEdit,
+lib\services\governance\enterprise_collaboration_service.dart:58: canEdit: false,
+lib\services\governance\enterprise_collaboration_service.dart:73: canEdit: false,
+lib\services\governance\enterprise_collaboration_service.dart:86: canEdit: false,
+lib\services\governance\enterprise_collaboration_service.dart:102: canEdit: true,
+lib\services\governance\enterprise_collaboration_service.dart:118: canEdit: true,
+lib\services\governance\enterprise_collaboration_service.dart:142: canEdit: false,
+lib\services\governance\enterprise_collaboration_service.dart:162: canEdit: false,
+lib\services\governance\enterprise_collaboration_service.dart:177: canEdit: true,
+lib\services\governance\enterprise_collaboration_service.dart:189: canEdit: false,
+lib\services\governance\enterprise_collaboration_service.dart:202: canEdit: false,
+lib\services\governance\enterprise_collaboration_service.dart:389: if (!access.canEdit) {
+lib\services\governance\enterprise_collaboration_service.dart:429: if (access.isExternalReviewer || !access.canEdit) {
+lib\services\governance\enterprise_collaboration_service.dart:460: if (access.isExternalReviewer || !access.canEdit) {
+lib\services\governance\enterprise_collaboration_service.dart:492: if (access.isExternalReviewer || !access.canEdit) {
+lib\services\governance\tenant_governance_repository.dart:830: canEdit: false,
+lib\services\governance\tenant_governance_repository.dart:844: canEdit: true,
+lib\services\governance\tenant_governance_repository.dart:857: canEdit: true,
+lib\services\governance\tenant_governance_repository.dart:878: canEdit: true,
+lib\services\governance\tenant_governance_repository.dart:891: canEdit: true,
+lib\services\governance\tenant_governance_repository.dart:904: canEdit: false,
+lib\services\governance\tenant_governance_repository.dart:931: canEdit: false,
+lib\services\governance\tenant_governance_repository.dart:950: canEdit: isEditor,
+lib\services\security\permission_service.dart:33: static bool canEditInventoryCost(String? role) {
+
+PATTERN: canApprove
+lib\byok_main.dart:100: bool get canApprove =>
+lib\byok_main.dart:495: canApproveCampaign: session.canApprove,
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:387: final canApprove = user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:760: if (!canApprove &&
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:780: if (canApprove &&
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:801: if (canApprove &&
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:52: bool get canApproveCampaign =>
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:336: final canApprove = EnterpriseRbacEngine.canPerform(
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:342: if (!canApprove) {
+lib\features\ai_marketing_studio\domain\contracts\marketing_workspace.dart:13: bool get canApproveCampaign;
+lib\features\ai_marketing_studio\domain\contracts\marketing_workspace.dart:39: final bool canApproveCampaign;
+lib\features\ai_marketing_studio\domain\contracts\marketing_workspace.dart:55: this.canApproveCampaign = false,
+lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:886: if (widget.workspace.canApproveCampaign)
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:295: final canApproveAndSign = actor.hasPermission(
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:373: canApproveAndSign
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:377: color: canApproveAndSign
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:384: 'Actor: ${actor.userName} (${actor.roleCode})${canApproveAndSign ? '' : ' • Read-Only Mode'}',
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:563: if (!isSigned && canApproveAndSign)
+lib\services\governance\enterprise_task_approval_engine.dart:152: bool get canApproveRequests =>
+lib\services\governance\enterprise_task_approval_engine.dart:456: if (!actor.canApproveRequests) {
+lib\services\security\permission_service.dart:40: static bool canApproveRefunds(String? role) {
+
+PATTERN: permission
+lib\byok_main.dart:83: final List<String> permissions;
+lib\byok_main.dart:93: required this.permissions,
+lib\byok_main.dart:98: isCustomActorSession && permissions.contains('documents.write');
+lib\byok_main.dart:101: isCustomActorSession && permissions.contains('documents.approve');
+lib\byok_main.dart:224: final rawPerms = claims['permissions'];
+lib\byok_main.dart:240: permissions: perms,
+lib\main.dart:21: import 'features/ai_center/domain/document_permissions.dart';
+lib\core\capabilities\capability_access_coordinator.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\core\capabilities\capability_access_coordinator.dart:23: permissionDenied,
+lib\core\capabilities\capability_access_coordinator.dart:24: permissionUnsupported,
+lib\core\capabilities\capability_access_coordinator.dart:45: this.reason = CapabilityAccessReason.permissionDenied,
+lib\core\capabilities\capability_access_coordinator.dart:167: // 8. Exact RBAC permissions.
+lib\core\capabilities\capability_access_coordinator.dart:169: requiredPermissions: authoritativeCapability.requiredPermissions,
+lib\core\capabilities\capability_access_coordinator.dart:183: ? CapabilityAccessReason.permissionUnsupported
+lib\core\capabilities\capability_access_coordinator.dart:184: : CapabilityAccessReason.permissionDenied,
+lib\core\capabilities\capability_access_coordinator.dart:259: final permissionResult = CapabilityRbacAdapter.evaluateAll(
+lib\core\capabilities\capability_access_coordinator.dart:260: requiredPermissions: dependency.requiredPermissions,
+lib\core\capabilities\capability_access_coordinator.dart:265: if (!permissionResult.allowed) {
+lib\core\capabilities\capability_access_coordinator.dart:267: permissionResult.decision.name == 'unsupported'
+lib\core\capabilities\capability_access_coordinator.dart:268: ? CapabilityAccessReason.permissionUnsupported
+lib\core\capabilities\capability_access_coordinator.dart:269: : CapabilityAccessReason.permissionDenied,
+lib\core\capabilities\capability_access_coordinator.dart:325: dependencyReason == CapabilityAccessReason.permissionUnsupported;
+lib\core\capabilities\capability_actor_trust_policy.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\core\capabilities\capability_availability_resolver.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\core\capabilities\capability_availability_resolver.dart:11: permissionDenied,
+lib\core\capabilities\capability_availability_resolver.dart:101: reason: CapabilityAvailabilityReason.permissionDenied,
+lib\core\capabilities\capability_availability_resolver.dart:108: if (capability.requiredPermissions.isNotEmpty &&
+lib\core\capabilities\capability_availability_resolver.dart:110: final isReadOnly = capability.requiredPermissions.every(
+lib\core\capabilities\capability_availability_resolver.dart:116: reason: CapabilityAvailabilityReason.permissionDenied,
+lib\core\capabilities\capability_availability_resolver.dart:118: 'Role $normalizedRole lacks required permissions (${capability.requiredPermissions.join(", ")}).',
+lib\core\capabilities\capability_entitlement_adapter.dart:24: /// or grant domain-specific permissions.
+lib\core\capabilities\capability_permission_policy.dart:3: enum CapabilityPermission {
+lib\core\capabilities\capability_permission_policy.dart:28: const CapabilityPermission(this.code);
+lib\core\capabilities\capability_permission_policy.dart:30: static CapabilityPermission? fromCode(String raw) {
+lib\core\capabilities\capability_permission_policy.dart:33: for (final permission in values) {
+lib\core\capabilities\capability_permission_policy.dart:34: if (permission.code == normalized) {
+lib\core\capabilities\capability_permission_policy.dart:35: return permission;
+lib\core\capabilities\capability_permission_policy.dart:43: enum CapabilityPermissionDecision { allowed, denied, unsupported }
+lib\core\capabilities\capability_permission_policy.dart:45: class CapabilityPermissionResult {
+lib\core\capabilities\capability_permission_policy.dart:46: final CapabilityPermissionDecision decision;
+lib\core\capabilities\capability_permission_policy.dart:49: const CapabilityPermissionResult({
+lib\core\capabilities\capability_permission_policy.dart:54: bool get allowed => decision == CapabilityPermissionDecision.allowed;
+lib\core\capabilities\capability_permission_policy.dart:57: /// Typed capability permission vocabulary.
+lib\core\capabilities\capability_permission_policy.dart:60: /// from role names or broad module permissions.
+lib\core\capabilities\capability_permission_policy.dart:63: abstract final class CapabilityPermissionPolicy {
+lib\core\capabilities\capability_permission_policy.dart:64: static CapabilityPermissionResult validateVocabulary(
+lib\core\capabilities\capability_permission_policy.dart:67: for (final code in capability.requiredPermissions) {
+lib\core\capabilities\capability_permission_policy.dart:68: if (CapabilityPermission.fromCode(code) == null) {
+lib\core\capabilities\capability_permission_policy.dart:69: return CapabilityPermissionResult(
+lib\core\capabilities\capability_permission_policy.dart:70: decision: CapabilityPermissionDecision.unsupported,
+lib\core\capabilities\capability_permission_policy.dart:71: explanation: 'Unsupported capability permission: $code.',
+lib\core\capabilities\capability_permission_policy.dart:76: return const CapabilityPermissionResult(
+lib\core\capabilities\capability_permission_policy.dart:77: decision: CapabilityPermissionDecision.denied,
+lib\core\capabilities\capability_permission_policy.dart:79: 'Permission vocabulary recognized. '
+lib\core\capabilities\capability_rbac_adapter.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\core\capabilities\capability_rbac_adapter.dart:4: import 'capability_permission_policy.dart';
+lib\core\capabilities\capability_rbac_adapter.dart:8: final PermissionAction action;
+lib\core\capabilities\capability_rbac_adapter.dart:18: static const Map<CapabilityPermission, CapabilityRbacMapping> mappings = {
+lib\core\capabilities\capability_rbac_adapter.dart:19: CapabilityPermission.salesRead: CapabilityRbacMapping(
+lib\core\capabilities\capability_rbac_adapter.dart:21: action: PermissionAction.view,
+lib\core\capabilities\capability_rbac_adapter.dart:23: CapabilityPermission.salesWrite: CapabilityRbacMapping(
+lib\core\capabilities\capability_rbac_adapter.dart:25: action: PermissionAction.create,
+lib\core\capabilities\capability_rbac_adapter.dart:27: CapabilityPermission.crmWrite: CapabilityRbacMapping(
+lib\core\capabilities\capability_rbac_adapter.dart:29: action: PermissionAction.create,
+lib\core\capabilities\capability_rbac_adapter.dart:31: CapabilityPermission.financeRead: CapabilityRbacMapping(
+lib\core\capabilities\capability_rbac_adapter.dart:33: action: PermissionAction.view,
+lib\core\capabilities\capability_rbac_adapter.dart:35: CapabilityPermission.documentsRead: CapabilityRbacMapping(
+lib\core\capabilities\capability_rbac_adapter.dart:37: action: PermissionAction.view,
+lib\core\capabilities\capability_rbac_adapter.dart:53: static CapabilityPermissionResult evaluate({
+lib\core\capabilities\capability_rbac_adapter.dart:54: required CapabilityPermission permission,
+lib\core\capabilities\capability_rbac_adapter.dart:62: return const CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:63: decision: CapabilityPermissionDecision.denied,
+lib\core\capabilities\capability_rbac_adapter.dart:69: return const CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:70: decision: CapabilityPermissionDecision.denied,
+lib\core\capabilities\capability_rbac_adapter.dart:78: return const CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:79: decision: CapabilityPermissionDecision.denied,
+lib\core\capabilities\capability_rbac_adapter.dart:84: final mapping = mappings[permission];
+lib\core\capabilities\capability_rbac_adapter.dart:87: return CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:88: decision: CapabilityPermissionDecision.unsupported,
+lib\core\capabilities\capability_rbac_adapter.dart:89: explanation: 'No approved RBAC mapping for ${permission.code}.',
+lib\core\capabilities\capability_rbac_adapter.dart:101: return CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:102: decision: CapabilityPermissionDecision.denied,
+lib\core\capabilities\capability_rbac_adapter.dart:103: explanation: 'Enterprise RBAC denied ${permission.code}.',
+lib\core\capabilities\capability_rbac_adapter.dart:107: return CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:108: decision: CapabilityPermissionDecision.allowed,
+lib\core\capabilities\capability_rbac_adapter.dart:109: explanation: 'Enterprise RBAC permits ${permission.code}.',
+lib\core\capabilities\capability_rbac_adapter.dart:113: static CapabilityPermissionResult evaluateAll({
+lib\core\capabilities\capability_rbac_adapter.dart:114: required Set<String> requiredPermissions,
+lib\core\capabilities\capability_rbac_adapter.dart:118: if (requiredPermissions.isEmpty) {
+lib\core\capabilities\capability_rbac_adapter.dart:119: return const CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:120: decision: CapabilityPermissionDecision.denied,
+lib\core\capabilities\capability_rbac_adapter.dart:121: explanation: 'No explicit capability permission requirements supplied.',
+lib\core\capabilities\capability_rbac_adapter.dart:125: for (final code in requiredPermissions) {
+lib\core\capabilities\capability_rbac_adapter.dart:126: final permission = CapabilityPermission.fromCode(code);
+lib\core\capabilities\capability_rbac_adapter.dart:128: if (permission == null) {
+lib\core\capabilities\capability_rbac_adapter.dart:129: return CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:130: decision: CapabilityPermissionDecision.unsupported,
+lib\core\capabilities\capability_rbac_adapter.dart:131: explanation: 'Unknown capability permission: $code.',
+lib\core\capabilities\capability_rbac_adapter.dart:136: permission: permission,
+lib\core\capabilities\capability_rbac_adapter.dart:146: return const CapabilityPermissionResult(
+lib\core\capabilities\capability_rbac_adapter.dart:147: decision: CapabilityPermissionDecision.allowed,
+lib\core\capabilities\capability_rbac_adapter.dart:148: explanation: 'All mapped capability permissions authorized.',
+lib\core\capabilities\capability_trusted_evidence_provider.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\core\capabilities\tmg_capability_registry.dart:36: final Set<String> requiredPermissions;
+lib\core\capabilities\tmg_capability_registry.dart:65: this.requiredPermissions = const {},
+lib\core\capabilities\tmg_capability_registry.dart:176: requiredPermissions: {'sales.write'},
+lib\core\capabilities\tmg_capability_registry.dart:202: requiredPermissions: {'operations.read'},
+lib\core\capabilities\tmg_capability_registry.dart:223: requiredPermissions: {'assets.manage'},
+lib\core\capabilities\tmg_capability_registry.dart:241: requiredPermissions: {'pharmacy.dispense'},
+lib\core\capabilities\tmg_capability_registry.dart:257: requiredPermissions: {'restaurant.orders'},
+lib\core\capabilities\tmg_capability_registry.dart:274: requiredPermissions: {'school.fees'},
+lib\core\capabilities\tmg_capability_registry.dart:289: requiredPermissions: {'water.billing'},
+lib\core\capabilities\tmg_capability_registry.dart:303: requiredPermissions: {'sacco.ledger'},
+lib\core\capabilities\tmg_capability_registry.dart:318: requiredPermissions: {'rentals.manage'},
+lib\core\capabilities\tmg_capability_registry.dart:332: requiredPermissions: {'fuel.shifts'},
+lib\core\capabilities\tmg_capability_registry.dart:346: requiredPermissions: {'agriculture.farm'},
+lib\core\capabilities\tmg_capability_registry.dart:360: requiredPermissions: {'logistics.fleet'},
+lib\core\capabilities\tmg_capability_registry.dart:378: requiredPermissions: {'service.jobs'},
+lib\core\capabilities\tmg_capability_registry.dart:398: requiredPermissions: {'crm.write'},
+lib\core\capabilities\tmg_capability_registry.dart:415: requiredPermissions: {'sales.read'},
+lib\core\capabilities\tmg_capability_registry.dart:434: requiredPermissions: {'finance.read'},
+lib\core\capabilities\tmg_capability_registry.dart:455: requiredPermissions: {'workforce.manage'},
+lib\core\capabilities\tmg_capability_registry.dart:480: requiredPermissions: {'procurement.manage'},
+lib\core\capabilities\tmg_capability_registry.dart:509: 'lib/features/ai_center/domain/document_permissions.dart',
+lib\core\capabilities\tmg_capability_registry.dart:512: requiredPermissions: {'documents.read'},
+lib\core\capabilities\tmg_capability_registry.dart:539: requiredPermissions: {'analytics.read'},
+lib\core\capabilities\tmg_capability_registry.dart:563: requiredPermissions: {'governance.read'},
+lib\core\capabilities\tmg_capability_registry.dart:590: requiredPermissions: {'audit.read'},
+lib\core\capabilities\trusted_execution_policy.dart:29: required bool hasRequiredPermission,
+lib\core\capabilities\trusted_execution_policy.dart:41: if (!hasRequiredPermission) {
+lib\core\capabilities\trusted_execution_policy.dart:44: reason: 'Required permission is missing.',
+lib\core\capabilities\trusted_execution_resolver.dart:25: /// permission claims. Callers cannot substitute weaker permissions.
+lib\core\capabilities\trusted_execution_resolver.dart:26: static String requiredPermissionFor(TrustedExecutionAction action) {
+lib\core\capabilities\trusted_execution_resolver.dart:86: final rawPermissions = claims['permissions'];
+lib\core\capabilities\trusted_execution_resolver.dart:88: if (rawPermissions is! List) {
+lib\core\capabilities\trusted_execution_resolver.dart:91: reason: 'Trusted permission claims are unavailable.',
+lib\core\capabilities\trusted_execution_resolver.dart:95: final requiredPermission = requiredPermissionFor(action);
+lib\core\capabilities\trusted_execution_resolver.dart:96: final permissions = rawPermissions.whereType<String>().toSet();
+lib\core\capabilities\trusted_execution_resolver.dart:100: final hasRequiredPermission = permissions.contains(requiredPermission);
+lib\core\capabilities\trusted_execution_resolver.dart:110: hasRequiredPermission: hasRequiredPermission,
+lib\core\navigation\tmg_app_shell.dart:215: ? TmgPermissionDeniedState(
+lib\core\navigation\tmg_app_shell.dart:217: message: l10n.shellPermissionRequired,
+lib\core\widgets\tmg_state_views.dart:196: class TmgPermissionDeniedState extends StatelessWidget {
+lib\core\widgets\tmg_state_views.dart:197: const TmgPermissionDeniedState({
+lib\features\ai_center\domain\document_permissions.dart:8: enum DocumentPermission {
+lib\features\ai_center\domain\document_permissions.dart:133: final Set<DocumentPermission> _permissions;
+lib\features\ai_center\domain\document_permissions.dart:135: /// Audit 03 P0: Authoritative permissions are derived strictly from [roleCode].
+lib\features\ai_center\domain\document_permissions.dart:136: /// Any caller-supplied [permissions] set cannot escalate beyond role policy.
+lib\features\ai_center\domain\document_permissions.dart:145: Set<DocumentPermission>? permissions,
+lib\features\ai_center\domain\document_permissions.dart:146: }) : _permissions = Set<DocumentPermission>.unmodifiable(
+lib\features\ai_center\domain\document_permissions.dart:147: permissions == null
+lib\features\ai_center\domain\document_permissions.dart:148: ? permissionsForRole(roleCode)
+lib\features\ai_center\domain\document_permissions.dart:149: : permissions.intersection(permissionsForRole(roleCode)),
+lib\features\ai_center\domain\document_permissions.dart:152: bool hasPermission(DocumentPermission permission) =>
+lib\features\ai_center\domain\document_permissions.dart:153: hasVerifiedIdentity && _permissions.contains(permission);
+lib\features\ai_center\domain\document_permissions.dart:190: static Set<DocumentPermission> permissionsForRole(String roleCode) {
+lib\features\ai_center\domain\document_permissions.dart:193: 'ADMIN' => Set<DocumentPermission>.from(DocumentPermission.values),
+lib\features\ai_center\domain\document_permissions.dart:195: DocumentPermission.viewDocuments,
+lib\features\ai_center\domain\document_permissions.dart:196: DocumentPermission.createDocuments,
+lib\features\ai_center\domain\document_permissions.dart:197: DocumentPermission.editDocuments,
+lib\features\ai_center\domain\document_permissions.dart:198: DocumentPermission.deleteDocuments,
+lib\features\ai_center\domain\document_permissions.dart:199: DocumentPermission.shareDocuments,
+lib\features\ai_center\domain\document_permissions.dart:200: DocumentPermission.exportDocuments,
+lib\features\ai_center\domain\document_permissions.dart:201: DocumentPermission.approveDocuments,
+lib\features\ai_center\domain\document_permissions.dart:202: DocumentPermission.manageTemplates,
+lib\features\ai_center\domain\document_permissions.dart:203: DocumentPermission.manageVault,
+lib\features\ai_center\domain\document_permissions.dart:204: DocumentPermission.globalSearch,
+lib\features\ai_center\domain\document_permissions.dart:207: DocumentPermission.viewDocuments,
+lib\features\ai_center\domain\document_permissions.dart:208: DocumentPermission.createDocuments,
+lib\features\ai_center\domain\document_permissions.dart:209: DocumentPermission.editDocuments,
+lib\features\ai_center\domain\document_permissions.dart:210: DocumentPermission.exportDocuments,
+lib\features\ai_center\domain\document_permissions.dart:211: DocumentPermission.globalSearch,
+lib\features\ai_center\domain\document_permissions.dart:213: _ => {DocumentPermission.viewDocuments},
+lib\features\ai_center\domain\document_permissions.dart:264: permissions: const {DocumentPermission.viewDocuments},
+lib\features\ai_center\domain\document_permissions.dart:315: permissions: permissionsForRole(rawRole),
+lib\features\ai_center\domain\document_permissions.dart:353: permissions: permissionsForRole(role),
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:11: import '../domain/document_permissions.dart';
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:45: if (!user.hasPermission(DocumentPermission.createDocuments)) {
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:95: autoApprove: user.hasPermission(DocumentPermission.approveDocuments),
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:278: final canCreate = user.hasPermission(DocumentPermission.createDocuments);
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:279: final canAudit = user.hasPermission(DocumentPermission.globalSearch);
+lib\features\ai_center\presentation\widgets\audit_tab.dart:6: import '../../domain/document_permissions.dart';
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:19: import '../../domain/document_permissions.dart';
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:132: final canEdit = widget.user.hasPermission(DocumentPermission.editDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:387: final canApprove = user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:388: final canShare = user.hasPermission(DocumentPermission.shareDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:389: final canExport = user.hasPermission(DocumentPermission.exportDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:390: final canDelete = user.hasPermission(DocumentPermission.deleteDocuments);
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:478: user.hasPermission(DocumentPermission.editDocuments))
+lib\features\ai_center\presentation\widgets\generator_tab.dart:11: import '../../domain/document_permissions.dart';
+lib\features\ai_center\presentation\widgets\generator_tab.dart:135: autoApprove: widget.user.hasPermission(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:136: DocumentPermission.approveDocuments,
+lib\features\ai_center\presentation\widgets\generator_tab.dart:216: autoApprove: widget.user.hasPermission(
+lib\features\ai_center\presentation\widgets\generator_tab.dart:217: DocumentPermission.approveDocuments,
+lib\features\ai_center\presentation\widgets\share_dialog.dart:4: import '../../domain/document_permissions.dart';
+lib\features\ai_center\presentation\widgets\share_dialog.dart:58: labelText: 'Permission Level',
+lib\features\ai_center\presentation\widgets\vault_tab.dart:6: import '../../domain/document_permissions.dart';
+lib\features\ai_center\presentation\widgets\vault_tab.dart:36: final canSearch = widget.user.hasPermission(
+lib\features\ai_center\presentation\widgets\vault_tab.dart:37: DocumentPermission.globalSearch,
+lib\features\ai_center\presentation\widgets\vault_tab.dart:39: final canDelete = widget.user.hasPermission(
+lib\features\ai_center\presentation\widgets\vault_tab.dart:40: DocumentPermission.deleteDocuments,
+lib\features\ai_center\presentation\widgets\vault_tab.dart:116: _showRecycleBin ? 'Recycle Bin is empty.' : 'No documents match your current role permissions or search filter.',
+lib\features\ai_center\services\document_approval_service.dart:1: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\document_approval_service.dart:61: if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+lib\features\ai_center\services\document_approval_service.dart:62: return 'Permission denied: Only Owner or Super Admin can approve documents.';
+lib\features\ai_center\services\document_audit_service.dart:1: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\document_governance_service.dart:12: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\document_governance_service.dart:180: if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+lib\features\ai_center\services\document_repository.dart:10: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\document_repository.dart:438: if (!user.hasPermission(DocumentPermission.createDocuments)) {
+lib\features\ai_center\services\document_repository.dart:440: error: 'Permission denied: ${user.roleCode} cannot create documents.',
+lib\features\ai_center\services\document_repository.dart:467: user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\ai_center\services\document_repository.dart:539: if (!user.hasPermission(DocumentPermission.editDocuments)) {
+lib\features\ai_center\services\document_repository.dart:540: return 'Permission denied: ${user.roleCode} cannot edit documents.';
+lib\features\ai_center\services\document_repository.dart:601: if (!user.hasPermission(DocumentPermission.editDocuments)) {
+lib\features\ai_center\services\document_repository.dart:602: return 'Permission denied: ${user.roleCode} cannot restore versions.';
+lib\features\ai_center\services\document_repository.dart:645: if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
+lib\features\ai_center\services\document_repository.dart:646: return 'Permission denied: ${user.roleCode} cannot delete documents.';
+lib\features\ai_center\services\document_repository.dart:669: if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
+lib\features\ai_center\services\document_repository.dart:670: return 'Permission denied: ${user.roleCode} cannot restore deleted documents.';
+lib\features\ai_center\services\document_sharing_service.dart:1: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\document_sharing_service.dart:20: if (!user.hasPermission(DocumentPermission.shareDocuments)) {
+lib\features\ai_center\services\document_sharing_service.dart:21: return 'Permission denied: ${user.roleCode} cannot share documents.';
+lib\features\ai_center\services\document_sharing_service.dart:54: if (!user.hasPermission(DocumentPermission.shareDocuments)) {
+lib\features\ai_center\services\document_sharing_service.dart:55: return 'Permission denied: ${user.roleCode} cannot revoke shares.';
+lib\features\ai_center\services\document_task_service.dart:1: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\enterprise_document_center_service.dart:5: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\enterprise_document_center_service.dart:124: DocumentPermission requiredPermission, {
+lib\features\ai_center\services\enterprise_document_center_service.dart:139: if (!user.hasPermission(requiredPermission)) {
+lib\features\ai_center\services\enterprise_document_center_service.dart:141: 'Permission denied: ${user.roleCode} lacks ${requiredPermission.name}.',
+lib\features\ai_center\services\enterprise_document_center_service.dart:188: _assertAuthorized(user, DocumentPermission.createDocuments);
+lib\features\ai_center\services\enterprise_document_center_service.dart:267: _assertAuthorized(user, DocumentPermission.editDocuments);
+lib\features\ai_center\services\enterprise_document_center_service.dart:353: _assertAuthorized(user, DocumentPermission.editDocuments);
+lib\features\ai_center\services\enterprise_document_center_service.dart:409: if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+lib\features\ai_center\services\enterprise_document_center_service.dart:410: return 'Permission denied: ${user.roleCode} is not authorized to approve or sign documents.';
+lib\features\ai_center\services\global_template_library.dart:10: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\global_template_library.dart:252: '- [ ] Staff access permissions and PINs reviewed',
+lib\features\ai_center\services\global_template_library.dart:339: !user.hasPermission(DocumentPermission.viewDocuments)) {
+lib\features\ai_center\services\global_template_library.dart:360: if (!user.hasPermission(DocumentPermission.manageTemplates)) {
+lib\features\ai_center\services\global_template_library.dart:363: 'Permission denied: ${user.roleCode} cannot manage tenant templates.',
+lib\features\ai_center\services\knowledge_base_service.dart:1: import '../domain/document_permissions.dart';
+lib\features\ai_center\services\knowledge_base_service.dart:20: !user.hasPermission(DocumentPermission.viewDocuments)) {
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:1: import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:48: user.hasPermission(DocumentPermission.createDocuments) ||
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:49: user.hasPermission(DocumentPermission.editDocuments);
+lib\features\ai_marketing_studio\adapters\enterprise_marketing_workspace_adapter.dart:53: user.hasPermission(DocumentPermission.approveDocuments);
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:340: action: PermissionAction.approve,
+lib\features\ai_marketing_studio\data\services\marketing_publishing_service.dart:140: action: PermissionAction.approve,
+lib\features\authentication\app_lock_entry_screen.dart:30: import '../ai_center/domain/document_permissions.dart';
+lib\features\authentication\auth_gate_screen.dart:2: import '../ai_center/domain/document_permissions.dart';
+lib\features\authentication\auth_gate_screen.dart:491: "1. Authorized Workspaces: Business Owners, Personal Users, Suppliers, and Service Partners agree to register accurate account details and safeguard staff PINs and device sessions.\n\n2. Multi-Role Accountability: Owners control branch permissions, approvals, and device revocation. Staff actions are logged in the immutable audit trail.\n\n3. Tax & Regulatory Compliance: TMG provides configurable VAT/tax calculators, receipt numbering, and financial exports; each organization remains responsible for filing local statutory returns.\n\n4. Service Uptime: Core POS, Inventory, and Personal Wallet features operate 100% offline even during internet outages and sync automatically once reconnected.",
+lib\features\dashboard\boss_dashboard_sections.dart:423: labelText: 'Staff Role & Permissions',
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:7: import '../../ai_center/domain/document_permissions.dart';
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:293: final canCreate = actor.hasPermission(DocumentPermission.createDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:294: final canEdit = actor.hasPermission(DocumentPermission.editDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:295: final canApproveAndSign = actor.hasPermission(
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:296: DocumentPermission.approveDocuments,
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:28: final grantedCount = EnterpriseRbacEngine.grantedPermissionsCount(
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:57: 'Enterprise RBAC & Granular Permission Matrix (12 Roles)',
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:128: children: PermissionAction.values.map((act) {
+lib\features\device_intelligence\services\device_intelligence_engine.dart:388: 'PERMISSION_DENIED: Recovery Center is disabled by Platform Owner on license ${lic.licenseId}.',
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:12: import '../ai_center/domain/document_permissions.dart';
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:142: actor.hasPermission(DocumentPermission.exportDocuments) &&
+lib\features\enterprise\developer_portal_screen.dart:143: requestedPermissions: const [
+lib\features\enterprise\developer_portal_screen.dart:425: 'Status: ${app.reviewStatus} | Tier: ${app.certificationTier.badgeLabel} | Risk: ${EnterpriseP2Engine.evaluatePermissionRisk(app.requestedPermissions).level.badgeLabel} • Installs: ${app.installCount} • Rating: ${app.rating}/5',
+lib\features\enterprise\developer_portal_screen.dart:551: 'Conversion Funnel: ${funnel['storeViews']} Views -> ${funnel['permissionPrompts']} Consent -> ${funnel['activeInstalls']} Installs (${funnel['viewToInstallPercent']}% CVR)',
+lib\features\enterprise\executive_governance_center_screen.dart:9: import '../ai_center/domain/document_permissions.dart';
+lib\features\enterprise\executive_governance_center_screen.dart:106: 'Access Restricted: Business Owner or Authorized Manager permissions are required to view Executive Governance.',
+lib\features\enterprise\role_delegation_screen.dart:286: 'By: ${g.delegatorName} • ${g.reason}\nExpires: ${fmt.format(g.validTo)} • Perms: ${g.grantedPermissions.length}',
+lib\features\enterprise\role_tailored_workspace_screen.dart:8: import '../ai_center/domain/document_permissions.dart';
+lib\features\enterprise\role_tailored_workspace_screen.dart:72: permissions: TmgUserContext.permissionsForRole(normalizedRole),
+lib\features\operations\supplier_orders_view.dart:364: await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:365: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:367: await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:369: if (perm != LocationPermission.denied &&
+lib\features\operations\supplier_orders_view.dart:371: LocationPermission
+lib\features\operations\supplier_orders_view.dart:922: await Geolocator.checkPermission();
+lib\features\operations\supplier_orders_view.dart:923: if (perm == LocationPermission.denied) {
+lib\features\operations\supplier_orders_view.dart:925: await Geolocator.requestPermission();
+lib\features\operations\supplier_orders_view.dart:927: if (perm == LocationPermission.denied ||
+lib\features\operations\supplier_orders_view.dart:929: LocationPermission
+lib\features\operations\supplier_orders_view.dart:935: 'GPS permission denied \u2014 enter coordinates manually below.',
+lib\features\partners\partner_hub_screen.dart:357: 'Enable device location permissions to broadcast live GPS.',
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:32: import '../../ai_center/domain/document_permissions.dart';
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2565: 'Could not update RFQ status in cloud. Please check permissions and retry.',
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:722: 'Publish certified API/Webhook extensions, manage scoped permissions, and fulfill store data-privacy deletion requests.',
+lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:781: 'Category: ${app.category} \u2022 Scopes: ${app.requestedPermissions.join(', ')}',
+lib\features\platform_v2\presentation\widgets\marketplace_orders_panel.dart:30: child: Text('Could not load orders. Check permissions.'),
+lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart:9: import '../../ai_center/domain/document_permissions.dart';
+lib\features\platform_v2\services\tmg_p3_ecosystem_service.dart:259: autoApprove: user.hasPermission(DocumentPermission.approveDocuments),
+lib\features\retail\worker_terminal_screen.dart:554: child: TmgPermissionDeniedState(
+lib\features\settings\data_management_screen.dart:23: import '../../services/security/permission_service.dart';
+lib\features\settings\data_management_screen.dart:78: if (!PermissionService.canManageBackups(widget.store.currentUserRole)) {
+lib\features\settings\data_management_screen.dart:676: final canManageBackups = PermissionService.canManageBackups(
+lib\features\supplier\supplier_order_detail_screen.dart:352: await Geolocator.checkPermission();
+lib\features\supplier\supplier_order_detail_screen.dart:353: if (perm == LocationPermission.denied) {
+lib\features\supplier\supplier_order_detail_screen.dart:355: await Geolocator.requestPermission();
+lib\features\supplier\supplier_order_detail_screen.dart:357: if (perm == LocationPermission.denied ||
+lib\features\supplier\supplier_order_detail_screen.dart:359: LocationPermission.deniedForever) {
+lib\features\supplier\supplier_order_detail_screen.dart:364: 'GPS permission denied \u2014 enter coordinates manually below.',
+lib\features\vault\widgets\document_review_governance_sheet.dart:10: /// Permission-aware document review panel enforcing UI controls backed by service-layer authorization.
+lib\features\vault\widgets\document_review_governance_sheet.dart:53: 'Access Denied: You do not have permission to view this document.',
+lib\features\water\water_customer_registration_screen.dart:73: var perm = await Geolocator.checkPermission();
+lib\features\water\water_customer_registration_screen.dart:74: if (perm == LocationPermission.denied) {
+lib\features\water\water_customer_registration_screen.dart:75: perm = await Geolocator.requestPermission();
+lib\features\water\water_customer_registration_screen.dart:77: if (perm == LocationPermission.denied ||
+lib\features\water\water_customer_registration_screen.dart:78: perm == LocationPermission.deniedForever) {
+lib\features\water\water_customer_registration_screen.dart:83: 'GPS permission denied - enter coordinates manually if needed.',
+lib\l10n\app_localizations.dart:339: /// No description provided for @shellPermissionRequired.
+lib\l10n\app_localizations.dart:343: String get shellPermissionRequired;
+lib\l10n\app_localizations_ar.dart:135: String get shellPermissionRequired =>
+lib\l10n\app_localizations_en.dart:135: String get shellPermissionRequired =>
+lib\l10n\app_localizations_lg.dart:135: String get shellPermissionRequired =>
+lib\l10n\app_localizations_sw.dart:135: String get shellPermissionRequired =>
+lib\models\enterprise_collaboration_models.dart:3: class PermissionCheckResult {
+lib\models\enterprise_collaboration_models.dart:15: const PermissionCheckResult({
+lib\models\enterprise_collaboration_models.dart:28: Map<String, dynamic> effectivePermissionsMap() => {
+lib\repositories\marketplace\marketplace_persistence_repository.dart:37: 'requestedPermissions': app.requestedPermissions,
+lib\repositories\marketplace\marketplace_persistence_repository.dart:111: requestedPermissions: List<String>.from(
+lib\repositories\marketplace\marketplace_persistence_repository.dart:112: m['requestedPermissions'] ?? const [],
+lib\services\analytics\tmg_ai_intent_router.dart:19: r'bypass\s+(tenant|role|permission|subscription)',
+lib\services\analytics\tmg_ai_intent_router.dart:96: /// Builds a structured, deterministic, permission-aware CopilotResponse grounded in TmgStore.
+lib\services\analytics\tmg_ai_intent_router.dart:120: answer: 'Detailed financial totals and profit analytics require Manager, Business Owner, or Admin permissions.',
+lib\services\analytics\tmg_offline_feature_coach.dart:527: '2. Team & Branch Permissions: Assign role-isolated PINs in "Branches & Team" and enforce shift closing.\n'
+lib\services\developer\developer_authorization_service.dart:51: List<String> permissions,
+lib\services\developer\developer_authorization_service.dart:53: final normalized = permissions.map((p) => p.trim().toLowerCase()).toList();
+lib\services\developer\developer_authorization_service.dart:65: final risk = EnterpriseP2Engine.evaluatePermissionRisk(permissions);
+lib\services\developer\developer_authorization_service.dart:67: case PermissionRiskLevel.high:
+lib\services\developer\developer_authorization_service.dart:69: case PermissionRiskLevel.medium:
+lib\services\developer\developer_authorization_service.dart:71: case PermissionRiskLevel.low:
+lib\services\developer\developer_authorization_service.dart:92: final requiredTier = minimumRequiredTierForScopes(app.requestedPermissions);
+lib\services\enterprise\enterprise_organization_hierarchy_service.dart:43: PermissionAction action = PermissionAction.create,
+lib\services\enterprise\enterprise_p2_engine.dart:565: enum PermissionRiskLevel {
+lib\services\enterprise\enterprise_p2_engine.dart:573: class PermissionRiskAssessment {
+lib\services\enterprise\enterprise_p2_engine.dart:574: final PermissionRiskLevel level;
+lib\services\enterprise\enterprise_p2_engine.dart:579: const PermissionRiskAssessment({
+lib\services\enterprise\enterprise_p2_engine.dart:615: final PermissionRiskAssessment riskAssessment;
+lib\services\enterprise\enterprise_p2_engine.dart:660: final List<String> requestedPermissions;
+lib\services\enterprise\enterprise_p2_engine.dart:673: required this.requestedPermissions,
+lib\services\enterprise\enterprise_p2_engine.dart:692: requestedPermissions: requestedPermissions,
+lib\services\enterprise\enterprise_p2_engine.dart:706: final List<String> grantedPermissions;
+lib\services\enterprise\enterprise_p2_engine.dart:714: required this.grantedPermissions,
+lib\services\enterprise\enterprise_p2_engine.dart:1139: final permissionPrompts = (totalInstalls * 2) + 35;
+lib\services\enterprise\enterprise_p2_engine.dart:1168: 'permissionPrompts': permissionPrompts,
+lib\services\enterprise\enterprise_p2_engine.dart:1674: required List<String> requestedPermissions,
+lib\services\enterprise\enterprise_p2_engine.dart:1684: requestedPermissions: requestedPermissions,
+lib\services\enterprise\enterprise_p2_engine.dart:1718: static PermissionRiskAssessment evaluatePermissionRisk(
+lib\services\enterprise\enterprise_p2_engine.dart:1719: List<String> permissions,
+lib\services\enterprise\enterprise_p2_engine.dart:1725: for (final raw in permissions) {
+lib\services\enterprise\enterprise_p2_engine.dart:1743: ? PermissionRiskLevel.high
+lib\services\enterprise\enterprise_p2_engine.dart:1745: ? PermissionRiskLevel.medium
+lib\services\enterprise\enterprise_p2_engine.dart:1746: : PermissionRiskLevel.low);
+lib\services\enterprise\enterprise_p2_engine.dart:1748: return PermissionRiskAssessment(
+lib\services\enterprise\enterprise_p2_engine.dart:1820: final risk = evaluatePermissionRisk(app.requestedPermissions);
+lib\services\enterprise\enterprise_p2_engine.dart:1914: scopes: app.requestedPermissions,
+lib\services\enterprise\enterprise_p2_engine.dart:1922: grantedPermissions: app.requestedPermissions,
+lib\services\enterprise\enterprise_p2_engine.dart:3332: List<String> requestedPermissions = const [
+lib\services\enterprise\enterprise_p2_engine.dart:3341: requestedPermissions.isNotEmpty && requestedPermissions.length <= 6;
+lib\services\firebase\firebase_auth_guard.dart:159: // Permissions originate from the authenticated Firebase actor session.
+lib\services\firebase\firebase_auth_guard.dart:160: // Missing or malformed permissions never grant default authority.
+lib\services\firebase\firebase_auth_guard.dart:161: final rawPermissions = claims['permissions'];
+lib\services\firebase\firebase_auth_guard.dart:162: if (rawPermissions != null && rawPermissions is! List) {
+lib\services\firebase\firebase_auth_guard.dart:166: final permissions = <String>{};
+lib\services\firebase\firebase_auth_guard.dart:167: if (rawPermissions is List) {
+lib\services\firebase\firebase_auth_guard.dart:168: for (final permission in rawPermissions) {
+lib\services\firebase\firebase_auth_guard.dart:169: if (permission is! String || permission.trim().isEmpty) {
+lib\services\firebase\firebase_auth_guard.dart:172: permissions.add(permission.trim());
+lib\services\firebase\firebase_auth_guard.dart:183: 'permissions': permissions.toList(growable: false),
+lib\services\governance\approval_workflow_engine.dart:5: import '../../features/ai_center/domain/document_permissions.dart';
+lib\services\governance\enterprise_collaboration_service.dart:34: PermissionCheckResult checkAccess({
+lib\services\governance\enterprise_collaboration_service.dart:53: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:68: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:81: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:97: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:107: reason: 'Document owner has full permissions.',
+lib\services\governance\enterprise_collaboration_service.dart:113: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:123: reason: 'Administrator role grants full governance permissions.',
+lib\services\governance\enterprise_collaboration_service.dart:137: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:146: reason: 'No active permission grant for this document.',
+lib\services\governance\enterprise_collaboration_service.dart:157: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:172: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:184: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:197: return PermissionCheckResult(
+lib\services\governance\enterprise_collaboration_service.dart:212: Map<String, dynamic> effectivePermissions({
+lib\services\governance\enterprise_collaboration_service.dart:225: ).effectivePermissionsMap();
+lib\services\governance\enterprise_collaboration_service.dart:767: Map<String, dynamic>? permissionSnapshot,
+lib\services\governance\enterprise_collaboration_service.dart:854: 'permissionSnapshot': permissionSnapshot,
+lib\services\governance\enterprise_document_governance_service.dart:170: /// Transitions workflow state with role-based permissions and segregation-of-duties checks.
+lib\services\governance\enterprise_document_governance_service.dart:210: // Role permission enforcement
+lib\services\governance\enterprise_task_approval_engine.dart:7: import '../../features/ai_center/domain/document_permissions.dart';
+lib\services\governance\enterprise_workflow_automation_engine.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\services\governance\operational_readiness_service.dart:412: reason: 'DENY: Insufficient role permissions for write.',
+lib\services\governance\role_delegation_engine.dart:6: enum EnterprisePermission {
+lib\services\governance\role_delegation_engine.dart:18: const EnterprisePermission(this.code);
+lib\services\governance\role_delegation_engine.dart:31: Set<EnterprisePermission> get defaultPermissions {
+lib\services\governance\role_delegation_engine.dart:35: EnterprisePermission.salesCreate,
+lib\services\governance\role_delegation_engine.dart:36: EnterprisePermission.salesEdit,
+lib\services\governance\role_delegation_engine.dart:37: EnterprisePermission.inventoryView,
+lib\services\governance\role_delegation_engine.dart:38: EnterprisePermission.inventoryAdjust,
+lib\services\governance\role_delegation_engine.dart:39: EnterprisePermission.procurementCreatePo,
+lib\services\governance\role_delegation_engine.dart:43: EnterprisePermission.salesCreate,
+lib\services\governance\role_delegation_engine.dart:44: EnterprisePermission.salesEdit,
+lib\services\governance\role_delegation_engine.dart:45: EnterprisePermission.inventoryView,
+lib\services\governance\role_delegation_engine.dart:46: EnterprisePermission.inventoryAdjust,
+lib\services\governance\role_delegation_engine.dart:47: EnterprisePermission.inventoryTransfer,
+lib\services\governance\role_delegation_engine.dart:48: EnterprisePermission.procurementCreatePo,
+lib\services\governance\role_delegation_engine.dart:49: EnterprisePermission.procurementApprovePo,
+lib\services\governance\role_delegation_engine.dart:53: return EnterprisePermission.values.toSet();
+lib\services\governance\role_delegation_engine.dart:65: final Set<EnterprisePermission> grantedPermissions;
+lib\services\governance\role_delegation_engine.dart:78: required this.grantedPermissions,
+lib\services\governance\role_delegation_engine.dart:125: Set<EnterprisePermission>? customPermissions,
+lib\services\governance\role_delegation_engine.dart:136: grantedPermissions: customPermissions ?? grantedTier.defaultPermissions,
+lib\services\governance\role_delegation_engine.dart:176: required EnterprisePermission requiredPermission,
+lib\services\governance\role_delegation_engine.dart:199: final effectivePermissions = <EnterprisePermission>{
+lib\services\governance\role_delegation_engine.dart:200: ...baseTier.defaultPermissions,
+lib\services\governance\role_delegation_engine.dart:201: if (activeDelegation != null) ...activeDelegation.grantedPermissions,
+lib\services\governance\role_delegation_engine.dart:204: if (!effectivePermissions.contains(requiredPermission)) {
+lib\services\governance\role_delegation_engine.dart:212: '$actorName (${effectiveTier.label}) lacks permission ${requiredPermission.code}.',
+lib\services\governance\role_delegation_engine.dart:241: : 'Authorized for ${effectiveTier.label}$viaText (${requiredPermission.code}).',
+lib\services\governance\tenant_governance_repository.dart:531: action: 'PermissionDenied',
+lib\services\governance\tenant_governance_repository.dart:562: action: 'PermissionDenied',
+lib\services\governance\tenant_governance_repository.dart:810: // ---- P5.2 Space Permission Inheritance, Magic-Link Telemetry & Denied-Action Auditing ----
+lib\services\governance\tenant_governance_repository.dart:817: PermissionCheckResult checkDocumentAccess({
+lib\services\governance\tenant_governance_repository.dart:825: return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:839: return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:852: return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:873: return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:886: return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:899: return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:926: return PermissionCheckResult(
+lib\services\governance\tenant_governance_repository.dart:945: return PermissionCheckResult(
+lib\services\partners\partner_live_production_bridge.dart:283: /// Phase 4A: Initializes Firebase Cloud Messaging permissions, initial token
+lib\services\partners\partner_live_production_bridge.dart:294: await messaging.requestPermission(alert: true, badge: true, sound: true);
+lib\services\partners\partner_live_production_bridge.dart:329: // Safe no-op on platforms/browsers where FCM is unavailable or permissions are denied
+lib\services\partners\partner_location_tracker.dart:43: var permission = await Geolocator.checkPermission();
+lib\services\partners\partner_location_tracker.dart:44: if (permission == LocationPermission.denied) {
+lib\services\partners\partner_location_tracker.dart:45: permission = await Geolocator.requestPermission();
+lib\services\partners\partner_location_tracker.dart:47: if (permission == LocationPermission.denied ||
+lib\services\partners\partner_location_tracker.dart:48: permission == LocationPermission.deniedForever) {
+lib\services\platform_core\enterprise_architecture_core.dart:178: domainName: 'Roles & Permission Matrix',
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:19: rbacRoles('RBAC_ROLES', '12-Role Permission Matrix'),
+lib\services\platform_core\international_demo_seeder.dart:1: import '../../features/ai_center/domain/document_permissions.dart';
+lib\services\platform_core\international_demo_seeder.dart:111: permissions: Set<DocumentPermission>.from(DocumentPermission.values),
+lib\services\resilience\self_healing_resilience_engine.dart:39: rolePermissionChange('ROLE_PERMISSION_CHANGE'),
+lib\services\security\enterprise_rbac_engine.dart:48: enum PermissionAction {
+lib\services\security\enterprise_rbac_engine.dart:57: const PermissionAction(this.label);
+lib\services\security\enterprise_rbac_engine.dart:67: /// Phase 11.1 (v3.81.0): Enterprise Role-Based Access Control (RBAC) & Permission Matrix Engine
+lib\services\security\enterprise_rbac_engine.dart:76: PermissionAction act,
+lib\services\security\enterprise_rbac_engine.dart:79: static Set<PermissionAction> defaultPermissionsFor(
+lib\services\security\enterprise_rbac_engine.dart:86: return Set<PermissionAction>.from(PermissionAction.values);
+lib\services\security\enterprise_rbac_engine.dart:89: return {PermissionAction.view, PermissionAction.export};
+lib\services\security\enterprise_rbac_engine.dart:93: return {PermissionAction.view, PermissionAction.export};
+lib\services\security\enterprise_rbac_engine.dart:96: PermissionAction.view,
+lib\services\security\enterprise_rbac_engine.dart:97: PermissionAction.create,
+lib\services\security\enterprise_rbac_engine.dart:98: PermissionAction.approve,
+lib\services\security\enterprise_rbac_engine.dart:99: PermissionAction.export,
+lib\services\security\enterprise_rbac_engine.dart:105: PermissionAction.view,
+lib\services\security\enterprise_rbac_engine.dart:106: PermissionAction.create,
+lib\services\security\enterprise_rbac_engine.dart:107: PermissionAction.approve,
+lib\services\security\enterprise_rbac_engine.dart:108: PermissionAction.export,
+lib\services\security\enterprise_rbac_engine.dart:111: return {PermissionAction.view, PermissionAction.export};
+lib\services\security\enterprise_rbac_engine.dart:117: PermissionAction.view,
+lib\services\security\enterprise_rbac_engine.dart:118: PermissionAction.create,
+lib\services\security\enterprise_rbac_engine.dart:119: PermissionAction.approve,
+lib\services\security\enterprise_rbac_engine.dart:120: PermissionAction.export,
+lib\services\security\enterprise_rbac_engine.dart:123: return {PermissionAction.view};
+lib\services\security\enterprise_rbac_engine.dart:128: PermissionAction.view,
+lib\services\security\enterprise_rbac_engine.dart:129: PermissionAction.create,
+lib\services\security\enterprise_rbac_engine.dart:130: PermissionAction.approve,
+lib\services\security\enterprise_rbac_engine.dart:131: PermissionAction.export,
+lib\services\security\enterprise_rbac_engine.dart:134: return {PermissionAction.view};
+lib\services\security\enterprise_rbac_engine.dart:140: PermissionAction.view,
+lib\services\security\enterprise_rbac_engine.dart:141: PermissionAction.create,
+lib\services\security\enterprise_rbac_engine.dart:142: PermissionAction.approve,
+lib\services\security\enterprise_rbac_engine.dart:143: PermissionAction.export,
+lib\services\security\enterprise_rbac_engine.dart:146: return {PermissionAction.view, PermissionAction.export};
+lib\services\security\enterprise_rbac_engine.dart:151: PermissionAction.view,
+lib\services\security\enterprise_rbac_engine.dart:152: PermissionAction.create,
+lib\services\security\enterprise_rbac_engine.dart:153: PermissionAction.export,
+lib\services\security\enterprise_rbac_engine.dart:156: return {PermissionAction.view};
+lib\services\security\enterprise_rbac_engine.dart:163: PermissionAction.view,
+lib\services\security\enterprise_rbac_engine.dart:164: PermissionAction.create,
+lib\services\security\enterprise_rbac_engine.dart:165: PermissionAction.approve,
+lib\services\security\enterprise_rbac_engine.dart:168: return {PermissionAction.view};
+lib\services\security\enterprise_rbac_engine.dart:173: return {PermissionAction.view, PermissionAction.create};
+lib\services\security\enterprise_rbac_engine.dart:177: return {PermissionAction.view};
+lib\services\security\enterprise_rbac_engine.dart:179: return const <PermissionAction>{};
+lib\services\security\enterprise_rbac_engine.dart:183: return {PermissionAction.view, PermissionAction.approve};
+lib\services\security\enterprise_rbac_engine.dart:185: return const <PermissionAction>{};
+lib\services\security\enterprise_rbac_engine.dart:193: required PermissionAction action,
+lib\services\security\enterprise_rbac_engine.dart:198: return defaultPermissionsFor(role, module).contains(action);
+lib\services\security\enterprise_rbac_engine.dart:206: required PermissionAction action,
+lib\services\security\enterprise_rbac_engine.dart:223: 'Access denied: ${role.label} lacks ${action.label} permission on ${module.label}.',
+lib\services\security\enterprise_rbac_engine.dart:232: required PermissionAction action,
+lib\services\security\enterprise_rbac_engine.dart:258: static int grantedPermissionsCount(String businessId, EnterpriseRole role) {
+lib\services\security\enterprise_rbac_engine.dart:261: for (final a in PermissionAction.values) {
+lib\services\security\permission_service.dart:3: class PermissionService {
+lib\widgets\admin_audit_health_center.dart:668: 'Scopes: ${pendingApp.requestedPermissions.join(', ')}',
+lib\widgets\barcode_scanner_sheet.dart:183: 'Allow camera permission in your browser to scan with your phone/webcam, OR type/USB-scan any barcode below:',
+lib\widgets\tmg_chat_box.dart:271: final hasPerm = await _recorder.hasPermission();
+lib\widgets\tmg_chat_box.dart:276: 'Microphone permission required for voice notes.',
+lib\widgets\tmg_legal_sheet.dart:17: '1. Authorized Workspaces: Register accurate account details and safeguard staff PINs and device sessions.\n\n2. Multi-Role Accountability: Owners control branch permissions, approvals, and device revocation. Staff actions are logged in the audit trail.\n\n3. Tax & Regulatory Compliance: TMG provides configurable VAT/tax calculators and exports; each organization remains responsible for local statutory returns.\n\n4. Service Uptime: Core features operate offline and sync automatically once reconnected.',
+lib\widgets\tmg_marketplace_sheet.dart:28: void _promptPermissionConsentAndInstall(MarketplaceAppListing app) {
+lib\widgets\tmg_marketplace_sheet.dart:51: ...app.requestedPermissions.map(
+lib\widgets\tmg_marketplace_sheet.dart:326: _promptPermissionConsentAndInstall(app),
+lib\widgets\tmg_marketplace_sheet.dart:375: 'Scopes: ${inst.grantedPermissions.join(', ')}\nScoped API Key: ${inst.provisionedApiKeyId}',
+
+====================================
+CATEGORY: WORKPLACE ROUTING
+====================================
+
+PATTERN: initialRoute
+
+PATTERN: onGenerateRoute
+lib\main.dart:200: onGenerateRoute: (settings) {
+
+PATTERN: GoRouter
+
+PATTERN: Navigator.push
+lib\features\admin\admin_panel_screen.dart:643: onTap: () => Navigator.push(
+lib\features\authentication\auth_gate_screen.dart:3564: onOpenTools: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:739: onPressed: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:1497: onPressed: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:1527: onPressed: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:1557: onPressed: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:1586: onPressed: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:1935: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2001: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2020: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2053: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2071: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2104: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2122: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2155: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2172: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_screen.dart:2193: onTap: () => Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:807: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:814: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:821: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:828: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:835: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:842: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:849: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:856: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:863: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:870: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:877: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:889: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:896: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:1014: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:1036: Navigator.push(
+lib\features\dashboard\boss_dashboard_sections.dart:1073: Navigator.push(
+lib\features\enterprise\executive_governance_center_screen.dart:373: onTap: () => Navigator.push(
+lib\features\enterprise\multi_branch_command_center_screen.dart:116: onTap: () => Navigator.push(
+lib\features\enterprise\widgets\executive_governance_overview.dart:162: onTap: () => Navigator.push(
+lib\features\enterprise\widgets\executive_governance_overview.dart:182: onTap: () => Navigator.push(
+lib\features\enterprise\widgets\executive_governance_overview.dart:203: onTap: () => Navigator.push(
+lib\features\enterprise\widgets\executive_governance_overview.dart:223: onTap: () => Navigator.push(
+lib\features\enterprise\widgets\executive_governance_overview.dart:406: onPressed: () => Navigator.push(
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:219: onTap: () => Navigator.push(
+lib\features\platform_v2\presentation\executive_quick_hub_card.dart:235: onTap: () => Navigator.push(
+lib\features\settings\data_management_screen.dart:995: onPressed: () => Navigator.push(
+lib\features\supplier\supplier_home_screen.dart:426: onTap: () => Navigator.push(
+lib\features\water\water_customer_details_screen.dart:58: onPressed: () => Navigator.push(
+lib\features\water\water_customer_list_screen.dart:142: onPressed: () => Navigator.push(
+lib\features\water\water_customer_list_screen.dart:153: onPressed: () => Navigator.push(
+lib\features\water\water_customer_list_screen.dart:164: onPressed: () => Navigator.push(
+lib\features\water\water_customer_list_screen.dart:183: onPressed: () => Navigator.push(
+lib\features\water\water_customer_list_screen.dart:298: onTap: () => Navigator.push(
+lib\features\water\water_meter_scanner_screen.dart:41: Navigator.pushReplacement(
+lib\widgets\power_bi_chart.dart:477: Navigator.push(
+lib\widgets\proactive_daily_briefing_banner.dart:207: Navigator.push(
+lib\widgets\tmg_ai_copilot_sheet.dart:465: Navigator.push(
+lib\widgets\tmg_ai_copilot_sheet.dart:473: Navigator.push(
+lib\widgets\tmg_ai_copilot_sheet.dart:502: Navigator.push(
+lib\widgets\tmg_ai_copilot_sheet.dart:648: Navigator.push(
+lib\widgets\tmg_role_settings_sheet.dart:270: onPressed: () => Navigator.push(
+lib\widgets\tmg_role_settings_sheet.dart:281: onPressed: () => Navigator.push(
+
+PATTERN: Navigator.pushReplacement
+lib\features\water\water_meter_scanner_screen.dart:41: Navigator.pushReplacement(
+
+PATTERN: home:
+lib\byok_main.dart:71: home: homeOverride ?? const BuyerAuthenticatedWorkspaceGate(),
+lib\main.dart:230: home: _buildRemoteControlledHome(
+lib\features\dashboard\widgets\enterprise_blueprint_editions_card.dart:220: 'Role Home: ${roleHome.workspaceTitle} (${roleHome.primaryKpis.join(" • ")})',
+lib\l10n\app_localizations.dart:28: ///   home: MyApplicationHome(),
+
+PATTERN: DashboardScreen
+lib\main.dart:615: page: BossDashboardScreen(store: _store),
+lib\main.dart:639: page: BossDashboardScreen(store: _store),
+lib\main.dart:673: page: BossDashboardScreen(store: _store),
+lib\features\dashboard\boss_dashboard_screen.dart:84: class BossDashboardScreen extends StatefulWidget {
+lib\features\dashboard\boss_dashboard_screen.dart:86: const BossDashboardScreen({super.key, required this.store});
+lib\features\dashboard\boss_dashboard_screen.dart:88: State<BossDashboardScreen> createState() => _BossDashboardScreenState();
+lib\features\dashboard\boss_dashboard_screen.dart:91: class _BossDashboardScreenState extends State<BossDashboardScreen> {
+lib\features\dashboard\boss_dashboard_sections.dart:3: extension _BossSections on _BossDashboardScreenState {
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:14: class AuditComplianceDashboardScreen extends StatefulWidget {
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:17: const AuditComplianceDashboardScreen({super.key, required this.store});
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:20: State<AuditComplianceDashboardScreen> createState() =>
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:21: _AuditComplianceDashboardScreenState();
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:24: class _AuditComplianceDashboardScreenState
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:25: extends State<AuditComplianceDashboardScreen> {
+lib\features\enterprise\widgets\executive_governance_overview.dart:410: AuditComplianceDashboardScreen(
+
+PATTERN: WorkplaceScreen
+
+====================================
+CATEGORY: OPERATIONAL WORKPLACES
+====================================
+
+PATTERN: HRDashboard
+
+PATTERN: HumanResources
+
+PATTERN: DocumentController
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:749: case EnterpriseRole.documentController:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:225: case EnterpriseRole.documentController:
+lib\services\security\enterprise_rbac_engine.dart:15: documentController('DOCUMENT_CONTROLLER', 'Document Controller'),
+lib\services\security\enterprise_rbac_engine.dart:148: case EnterpriseRole.documentController:
+lib\services\security\enterprise_security_mfa_engine.dart:96: case EnterpriseRole.documentController:
+
+PATTERN: DocumentControl
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:749: case EnterpriseRole.documentController:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:225: case EnterpriseRole.documentController:
+lib\services\security\enterprise_rbac_engine.dart:15: documentController('DOCUMENT_CONTROLLER', 'Document Controller'),
+lib\services\security\enterprise_rbac_engine.dart:148: case EnterpriseRole.documentController:
+lib\services\security\enterprise_security_mfa_engine.dart:96: case EnterpriseRole.documentController:
+
+PATTERN: FinanceDashboard
+
+PATTERN: OperationsDashboard
+
+PATTERN: InventoryDashboard
+
+PATTERN: StaffDashboard
+
+PATTERN: DepartmentDashboard

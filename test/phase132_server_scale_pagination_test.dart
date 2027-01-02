@@ -9,12 +9,15 @@ void main() {
     expect(FirebaseSyncService.clampPageSize(500), 100);
   });
 
-  test('fetchReceiptsPage returns empty page cleanly when Firebase is offline', () async {
-    final res = await FirebaseSyncService.fetchReceiptsPage(
-      businessId: 'biz_scale_test',
-      pageSize: 25,
-    );
-    expect(res.items, isEmpty);
-    expect(res.nextCursor, isNull);
-  });
+  test(
+    'fetchReceiptsPage returns empty page cleanly when Firebase is offline',
+    () async {
+      final res = await FirebaseSyncService.fetchReceiptsPage(
+        businessId: 'biz_scale_test',
+        pageSize: 25,
+      );
+      expect(res.items, isEmpty);
+      expect(res.nextCursor, isNull);
+    },
+  );
 }

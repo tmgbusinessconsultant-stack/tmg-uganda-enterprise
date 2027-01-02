@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/business_audit_log.dart';
@@ -15,6 +16,8 @@ void main() {
   group('Enterprise Currency Policy, BusinessAuditLog, Migration & Mixed-Currency Reporting', () {
     test('1. Pre-sale currency change vs post-sale historical immutability & mixed-currency totals', () async {
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      store.enterDemoWorkspace(role: 'BOSS');
       store.allReceipts.clear();
       store.allRecords.clear();
 
@@ -64,7 +67,15 @@ void main() {
       expect(grouped['USD'], 500.0);
 
       final logs = store.businessAuditLogsForActiveCompany();
-      expect(logs.any((l) => l.fieldName == 'currencyCode' && l.oldValue == 'QAR' && l.newValue == 'USD'), isTrue);
+      expect(
+        logs.any(
+          (l) =>
+              l.fieldName == 'currencyCode' &&
+              l.oldValue == 'QAR' &&
+              l.newValue == 'USD',
+        ),
+        isTrue,
+      );
     });
 
     test('2. Migration resolveCurrency & central updateBusinessProfile audit logging', () async {
@@ -80,12 +91,17 @@ void main() {
         'finalTotalUGX': 25000,
         'createdAt': DateTime(2026, 10, 1).toIso8601String(),
       };
-      final migrated = PosReceiptModel.fromMap(legacyReceiptJson, fallbackCurrency: 'QAR');
+      final migrated = PosReceiptModel.fromMap(
+        legacyReceiptJson,
+        fallbackCurrency: 'QAR',
+      );
       expect(migrated.currencyCode, 'QAR');
       expect(migrated.toMap()['currencyCode'], 'QAR');
       expect(resolveCurrency(legacyReceiptJson, 'UGX'), 'UGX');
 
       final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
+      store.enterDemoWorkspace(role: 'BOSS');
       final countBefore = store.businessAuditLogsForActiveCompany().length;
       await store.updateBusinessProfile(store.activeBusiness);
       expect(store.businessAuditLogsForActiveCompany().length, countBefore);
@@ -100,11 +116,38 @@ void main() {
         ),
       );
       final updatedLogs = store.businessAuditLogsForActiveCompany();
-      expect(updatedLogs.any((l) => l.fieldName == 'businessName' && l.newValue == 'TMG Cafe and Restaurant'), isTrue);
-      expect(updatedLogs.any((l) => l.fieldName == 'phone' && l.newValue == '+97471111111'), isTrue);
-      expect(updatedLogs.any((l) => l.fieldName == 'email' && l.newValue == 'ops@tmgcafe.qa'), isTrue);
-      expect(updatedLogs.any((l) => l.fieldName == 'address' && l.newValue == 'West Bay, Doha'), isTrue);
-      expect(updatedLogs.any((l) => l.fieldName == 'taxNumber' && l.newValue == 'TAX-998877'), isTrue);
+      expect(
+        updatedLogs.any(
+          (l) =>
+              l.fieldName == 'businessName' &&
+              l.newValue == 'TMG Cafe and Restaurant',
+        ),
+        isTrue,
+      );
+      expect(
+        updatedLogs.any(
+          (l) => l.fieldName == 'phone' && l.newValue == '+97471111111',
+        ),
+        isTrue,
+      );
+      expect(
+        updatedLogs.any(
+          (l) => l.fieldName == 'email' && l.newValue == 'ops@tmgcafe.qa',
+        ),
+        isTrue,
+      );
+      expect(
+        updatedLogs.any(
+          (l) => l.fieldName == 'address' && l.newValue == 'West Bay, Doha',
+        ),
+        isTrue,
+      );
+      expect(
+        updatedLogs.any(
+          (l) => l.fieldName == 'taxNumber' && l.newValue == 'TAX-998877',
+        ),
+        isTrue,
+      );
     });
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:excel/excel.dart' as xl;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -18,7 +19,10 @@ import 'package:tmg_app/services/graph/business_graph_engine.dart';
 import 'package:tmg_app/services/intelligence/smart_data_ingestion_engine.dart';
 
 void main() {
-  TenantDataContext enterpriseTenant({String country = 'QA', String currency = 'QAR'}) {
+  TenantDataContext enterpriseTenant({
+    String country = 'QA',
+    String currency = 'QAR',
+  }) {
     return TenantDataContext(
       businessId: 'biz_lusail_01',
       workspaceId: 'ws_lusail_01',
@@ -48,7 +52,9 @@ void main() {
         featureFlags: IntelligenceFeatureFlags.forPlan('Starter Plan'),
       );
       expect(
-        () => starterTenant.assertFeatureEnabled(TmgIntelligenceFeature.forecastEngine),
+        () => starterTenant.assertFeatureEnabled(
+          TmgIntelligenceFeature.forecastEngine,
+        ),
         throwsUnsupportedError,
       );
     });
@@ -57,7 +63,10 @@ void main() {
       const qar = Money(amount: 500, currencyCode: 'QAR');
       const usd = Money(amount: 100, currencyCode: 'USD');
       expect(() => qar + usd, throwsStateError);
-      expect((qar + const Money(amount: 250, currencyCode: 'QAR')).amount, 750.0);
+      expect(
+        (qar + const Money(amount: 250, currencyCode: 'QAR')).amount,
+        750.0,
+      );
     });
 
     test('JurisdictionTaxEngine computes Qatar (0% VAT) vs Uganda (18% VAT + 6% WHT)', () {
@@ -80,34 +89,37 @@ void main() {
   });
 
   group('Layers 1 & 2: Data Fabric & Schema Inference (CSV + Real XLSX)', () {
-    test('cleans messy CSV headers, deduplicates rows, and normalizes currency', () {
-      final tenant = enterpriseTenant();
-      const messyCsv = '''
+    test(
+      'cleans messy CSV headers, deduplicates rows, and normalizes currency',
+      () {
+        final tenant = enterpriseTenant();
+        const messyCsv = '''
 Inv Dt,Outlet,Prod Desc,Qty,Amt
 2026-12-01,Lusail Marina,Specialty Latte,2,"QAR 50.00"
 2026-12-01,Lusail Marina,Specialty Latte,2,"QAR 50.00"
 ,,
 2026-12-02,West Bay,Club Sandwich,1,"QAR 45.00"
 ''';
-      final ds = SmartDataIngestionEngine.ingestCsvText(
-        tenant: tenant,
-        csvText: messyCsv,
-        sourceName: 'pos_export.csv',
-      );
+        final ds = SmartDataIngestionEngine.ingestCsvText(
+          tenant: tenant,
+          csvText: messyCsv,
+          sourceName: 'pos_export.csv',
+        );
 
-      expect(ds.columnMappings['Inv Dt'], CanonicalField.transactionDate);
-      expect(ds.columnMappings['Outlet'], CanonicalField.branch);
-      expect(ds.columnMappings['Prod Desc'], CanonicalField.product);
-      expect(ds.columnMappings['Qty'], CanonicalField.quantity);
-      expect(ds.columnMappings['Amt'], CanonicalField.revenue);
+        expect(ds.columnMappings['Inv Dt'], CanonicalField.transactionDate);
+        expect(ds.columnMappings['Outlet'], CanonicalField.branch);
+        expect(ds.columnMappings['Prod Desc'], CanonicalField.product);
+        expect(ds.columnMappings['Qty'], CanonicalField.quantity);
+        expect(ds.columnMappings['Amt'], CanonicalField.revenue);
 
-      expect(ds.qualityReport.rawRowCount, 4);
-      expect(ds.qualityReport.emptyRowsDropped, 1);
-      expect(ds.qualityReport.duplicateRowsDropped, 1);
-      expect(ds.records.length, 2);
-      expect(ds.records.first.revenue?.amount, 50.0);
-      expect(ds.records.first.revenue?.currencyCode, 'QAR');
-    });
+        expect(ds.qualityReport.rawRowCount, 4);
+        expect(ds.qualityReport.emptyRowsDropped, 1);
+        expect(ds.qualityReport.duplicateRowsDropped, 1);
+        expect(ds.records.length, 2);
+        expect(ds.records.first.revenue?.amount, 50.0);
+        expect(ds.records.first.revenue?.currencyCode, 'QAR');
+      },
+    );
 
     test('ingests real binary .xlsx Excel workbook bytes end-to-end', () {
       final tenant = enterpriseTenant();
@@ -161,8 +173,20 @@ Inv Dt,Outlet,Prod Desc,Qty,Amt
         monthlyFeeUGX: 499.0,
         amountPaidUGX: 499.0,
         branches: [
-          BranchModel(id: 'b_lusail', name: 'Lusail', openTime: '07:00', closeTime: '23:00', workers: []),
-          BranchModel(id: 'b_doha', name: 'Doha', openTime: '07:00', closeTime: '23:00', workers: []),
+          BranchModel(
+            id: 'b_lusail',
+            name: 'Lusail',
+            openTime: '07:00',
+            closeTime: '23:00',
+            workers: [],
+          ),
+          BranchModel(
+            id: 'b_doha',
+            name: 'Doha',
+            openTime: '07:00',
+            closeTime: '23:00',
+            workers: [],
+          ),
         ],
       );
 
@@ -240,7 +264,8 @@ Inv Dt,Outlet,Prod Desc,Qty,Amt
 
       final externalCsv = SmartDataIngestionEngine.ingestCsvText(
         tenant: tenant,
-        csvText: 'Date,Branch,Product,Qty,Revenue\n${now.toIso8601String()},Lusail,Spanish Latte,4,100',
+        csvText:
+            'Date,Branch,Product,Qty,Revenue\n${now.toIso8601String()},Lusail,Spanish Latte,4,100',
         sourceName: 'delivery_partner.csv',
       );
 
@@ -259,11 +284,21 @@ Inv Dt,Outlet,Prod Desc,Qty,Amt
       expect(graph.totalCogs.amount, 292.0);
       // Verify relational edges exist
       expect(
-        graph.edges.any((e) => e.fromNodeId == 'branch:Lusail' && e.relationType == 'SOLD_PRODUCT' && e.toNodeId == 'product:Spanish Latte'),
+        graph.edges.any(
+          (e) =>
+              e.fromNodeId == 'branch:Lusail' &&
+              e.relationType == 'SOLD_PRODUCT' &&
+              e.toNodeId == 'product:Spanish Latte',
+        ),
         isTrue,
       );
       expect(
-        graph.edges.any((e) => e.fromNodeId == 'customer:Corporate Client A' && e.relationType == 'PURCHASED' && e.toNodeId == 'product:Spanish Latte'),
+        graph.edges.any(
+          (e) =>
+              e.fromNodeId == 'customer:Corporate Client A' &&
+              e.relationType == 'PURCHASED' &&
+              e.toNodeId == 'product:Spanish Latte',
+        ),
         isTrue,
       );
       // Verify BiFilterContext cross-filtering
@@ -275,14 +310,20 @@ Inv Dt,Outlet,Prod Desc,Qty,Amt
       expect(rc.findings.any((f) => f.findingId == 'RC-SKU-LOSS'), isTrue);
       expect(rc.findings.any((f) => f.findingId == 'RC-BRANCH-Doha'), isTrue);
       // Verify ForecastEngine projections & What-If scenario
-      final baseForecast = ForecastEngine.generateForecast(tenant: tenant, graph: graph);
+      final baseForecast = ForecastEngine.generateForecast(
+        tenant: tenant,
+        graph: graph,
+      );
       final hikeForecast = ForecastEngine.generateForecast(
         tenant: tenant,
         graph: graph,
         scenario: const WhatIfScenarioInput(priceChangePercent: 5.0),
       );
       expect(baseForecast.horizons.length, 4);
-      expect(hikeForecast.horizon(30).projectedRevenue.amount, greaterThan(baseForecast.horizon(30).projectedRevenue.amount));
+      expect(
+        hikeForecast.horizon(30).projectedRevenue.amount,
+        greaterThan(baseForecast.horizon(30).projectedRevenue.amount),
+      );
       // Verify Autonomous Morning Briefing
       final briefing = AutonomousBriefingScheduler.generateMorningBriefing(
         tenant: tenant,

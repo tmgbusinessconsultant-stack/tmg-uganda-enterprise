@@ -1,5 +1,8 @@
 // F8 family: docs/families/F8.md
 import 'package:flutter/services.dart';
+
+import '../../core/config/device_context.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/config/market_config.dart';
@@ -64,9 +67,7 @@ class _FirstRunOnboardingWizardState extends State<FirstRunOnboardingWizard> {
   BusinessType _selectedSector = BusinessType.retail;
   // FIX 1: No widget access in initializer
   late String _currencyCode;
-  late String _countryIso = CountryDialService.detectDefaultCountry(
-    widget.marketConfig,
-  ).isoCode;
+  late String _countryIso = DeviceDetector.detect().country.iso;
   bool _obscureWizardPins = true;
   bool _showSectorForm = false;
   String? _errorText;

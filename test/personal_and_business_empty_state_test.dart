@@ -63,7 +63,14 @@ void main() {
 
     // Payment receipt uses tenant's own business name & currency (never hardcoded UGX or TMG Uganda)
     final msgs = store.messages;
-    expect(msgs.any((m) => m.text.contains('AL-NOOR TRADING DOHA') && m.text.contains('QAR 70')), isTrue);
+    expect(
+      msgs.any(
+        (m) =>
+            m.text.contains('AL-NOOR TRADING DOHA') &&
+            m.text.contains('QAR 70'),
+      ),
+      isTrue,
+    );
     expect(msgs.any((m) => m.text.contains('UGX')), isFalse);
 
     // Consulting export uses tenant's own business name

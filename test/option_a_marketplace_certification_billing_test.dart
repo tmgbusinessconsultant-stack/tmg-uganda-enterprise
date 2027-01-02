@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/enterprise/developer_portal_screen.dart';
 import 'package:tmg_app/services/enterprise/enterprise_p2_engine.dart';
+
 import 'helpers/test_app_harness.dart';
 
 void main() {
@@ -21,7 +22,11 @@ void main() {
         description: 'Real-time tax invoice signing and compliance connector.',
         category: 'Tax',
         monthlyPriceUsd: 49.0,
-        requestedPermissions: const ['read:invoices', 'accounting:write', 'webhooks:manage'],
+        requestedPermissions: const [
+          'read:invoices',
+          'accounting:write',
+          'webhooks:manage',
+        ],
       );
 
       expect(app.certificationTier, AppCertificationTier.uncertified);
@@ -60,22 +65,39 @@ void main() {
       expect(certifiedSecure.tier, AppCertificationTier.certifiedSecure);
       expect(certifiedSecure.penTestReportRef, 'PENTEST-2026-Q4-PASS');
 
-      final updatedApp = EnterpriseP2Engine.allMarketplaceApps.firstWhere((a) => a.appId == app.appId);
-      expect(updatedApp.certificationTier, AppCertificationTier.certifiedSecure);
+      final updatedApp = EnterpriseP2Engine.allMarketplaceApps.firstWhere(
+        (a) => a.appId == app.appId,
+      );
+      expect(
+        updatedApp.certificationTier,
+        AppCertificationTier.certifiedSecure,
+      );
     });
 
     test('2. Permission Risk Scoring classifies Low, Medium & High scopes accurately', () {
-      final lowRisk = EnterpriseP2Engine.evaluatePermissionRisk(const ['read:catalog', 'read:branches']);
+      final lowRisk = EnterpriseP2Engine.evaluatePermissionRisk(const [
+        'read:catalog',
+        'read:branches',
+      ]);
       expect(lowRisk.level, PermissionRiskLevel.low);
       expect(lowRisk.highRiskScopes, isEmpty);
 
-      final medRisk = EnterpriseP2Engine.evaluatePermissionRisk(const ['read:invoices', 'webhooks:manage']);
+      final medRisk = EnterpriseP2Engine.evaluatePermissionRisk(const [
+        'read:invoices',
+        'webhooks:manage',
+      ]);
       expect(medRisk.level, PermissionRiskLevel.medium);
       expect(medRisk.mediumRiskScopes, contains('webhooks:manage'));
 
-      final highRisk = EnterpriseP2Engine.evaluatePermissionRisk(const ['payments:refund', 'accounting:write']);
+      final highRisk = EnterpriseP2Engine.evaluatePermissionRisk(const [
+        'payments:refund',
+        'accounting:write',
+      ]);
       expect(highRisk.level, PermissionRiskLevel.high);
-      expect(highRisk.highRiskScopes, containsAll(['payments:refund', 'accounting:write']));
+      expect(
+        highRisk.highRiskScopes,
+        containsAll(['payments:refund', 'accounting:write']),
+      );
     });
 
     test('3. Enterprise App Install Approval enforces admin sign-off and executes 80/20 billing + tax statement', () {
@@ -105,7 +127,10 @@ void main() {
         pillar: 'bankVerified',
         verified: true,
       );
-      expect(EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId), isTrue);
+      expect(
+        EnterpriseP2Engine.isDeveloperFullyVerified(dev.developerId),
+        isTrue,
+      );
 
       final app = EnterpriseP2Engine.submitAppForReview(
         developerId: dev.developerId,
@@ -151,10 +176,14 @@ void main() {
       );
       expect(approvedReq.status, 'APPROVED');
 
-      final installed = EnterpriseP2Engine.installedAppsForBusiness('biz_ent_900');
+      final installed = EnterpriseP2Engine.installedAppsForBusiness(
+        'biz_ent_900',
+      );
       expect(installed.any((i) => i.appId == app.appId), isTrue);
 
-      final stmt = EnterpriseP2Engine.developerFinancialStatement(dev.developerId);
+      final stmt = EnterpriseP2Engine.developerFinancialStatement(
+        dev.developerId,
+      );
       expect(stmt['grossRevenueUsd'], 100.0);
       expect(stmt['developerGrossShareUsd'], 80.0);
       expect(stmt['tmgCommissionUsd'], 20.0);
@@ -162,41 +191,58 @@ void main() {
       expect(stmt['pendingNetUsd'], 72.0);
     });
 
-    testWidgets('4. DeveloperPortalScreen renders Certification Tier & Permission Risk badges', (tester) async {
-      final dev = EnterpriseP2Engine.registerDeveloper(
-        companyName: 'Doha Logistics Tech',
-        taxId: 'CR-991002',
-        country: 'Qatar',
-        payoutAccount: 'QNB-8821',
-      );
-      final app = EnterpriseP2Engine.submitAppForReview(
-        developerId: dev.developerId,
-        developerName: dev.companyName,
-        name: 'Fleet Customs Clearance Sync',
-        description: 'Automated customs manifest validation.',
-        category: 'Logistics',
-        monthlyPriceUsd: 35.0,
-        requestedPermissions: const ['read:orders', 'webhooks:manage'],
-      );
-      EnterpriseP2Engine.certifyMarketplaceApp(
-        appId: app.appId,
-        owaspValidated: true,
-        vulnerabilityScanPassed: true,
-        dpaSigned: true,
-      );
+    testWidgets(
+      '4. DeveloperPortalScreen renders Certification Tier & Permission Risk badges',
+      (tester) async {
+        final dev = EnterpriseP2Engine.registerDeveloper(
+          companyName: 'Doha Logistics Tech',
+          taxId: 'CR-991002',
+          country: 'Qatar',
+          payoutAccount: 'QNB-8821',
+        );
+        final app = EnterpriseP2Engine.submitAppForReview(
+          developerId: dev.developerId,
+          developerName: dev.companyName,
+          name: 'Fleet Customs Clearance Sync',
+          description: 'Automated customs manifest validation.',
+          category: 'Logistics',
+          monthlyPriceUsd: 35.0,
+          requestedPermissions: const ['read:orders', 'webhooks:manage'],
+        );
+        EnterpriseP2Engine.certifyMarketplaceApp(
+          appId: app.appId,
+          owaspValidated: true,
+          vulnerabilityScanPassed: true,
+          dpaSigned: true,
+        );
 
-      await tester.pumpWidget(
-        wrapTestableWidget(
-          Scaffold(
-            body: DeveloperPortalScreen(developerId: dev.developerId, session: DeveloperIdentity(developerId: dev.developerId, firebaseUid: 'uid_dev_01', organizationId: 'org_01', ownerUserId: 'uid_dev_01', companyName: dev.companyName, email: 'dev@tmg.test', emailVerified: true, mfaEnabled: true, status: 'APPROVED', registeredAtUtc: DateTime.utc(2026, 1, 1))),
+        await tester.pumpWidget(
+          wrapTestableWidget(
+            Scaffold(
+              body: DeveloperPortalScreen(
+                developerId: dev.developerId,
+                session: DeveloperIdentity(
+                  developerId: dev.developerId,
+                  firebaseUid: 'uid_dev_01',
+                  organizationId: 'org_01',
+                  ownerUserId: 'uid_dev_01',
+                  companyName: dev.companyName,
+                  email: 'dev@tmg.test',
+                  emailVerified: true,
+                  mfaEnabled: true,
+                  status: 'APPROVED',
+                  registeredAtUtc: DateTime.utc(2026, 1, 1),
+                ),
+              ),
+            ),
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.textContaining('Tier: GOLD'), findsOneWidget);
-      expect(find.textContaining('Risk: MEDIUM'), findsOneWidget);
-    });
+        expect(find.textContaining('Tier: GOLD'), findsOneWidget);
+        expect(find.textContaining('Risk: MEDIUM'), findsOneWidget);
+      },
+    );
   });
 }

@@ -186,13 +186,98 @@ class CurrencyService {
     CurrencyOption(code: 'INR', symbol: 'INR', name: 'Indian Rupee'),
     CurrencyOption(code: 'CAD', symbol: 'CAD', name: 'Canadian Dollar'),
     CurrencyOption(code: 'AUD', symbol: 'AUD', name: 'Australian Dollar'),
+    CurrencyOption(
+      code: 'JPY',
+      symbol: 'JPY',
+      name: 'Japanese Yen',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(code: 'CNY', symbol: 'CNY', name: 'Chinese Yuan'),
+    CurrencyOption(
+      code: 'KRW',
+      symbol: 'KRW',
+      name: 'South Korean Won',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(code: 'HKD', symbol: 'HKD', name: 'Hong Kong Dollar'),
+    CurrencyOption(code: 'SGD', symbol: 'SGD', name: 'Singapore Dollar'),
+    CurrencyOption(code: 'MYR', symbol: 'MYR', name: 'Malaysian Ringgit'),
+    CurrencyOption(
+      code: 'IDR',
+      symbol: 'IDR',
+      name: 'Indonesian Rupiah',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(code: 'PHP', symbol: 'PHP', name: 'Philippine Peso'),
+    CurrencyOption(
+      code: 'VND',
+      symbol: 'VND',
+      name: 'Vietnamese Dong',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(code: 'THB', symbol: 'THB', name: 'Thai Baht'),
+    CurrencyOption(code: 'PKR', symbol: 'PKR', name: 'Pakistani Rupee'),
+    CurrencyOption(code: 'BDT', symbol: 'BDT', name: 'Bangladeshi Taka'),
+    CurrencyOption(code: 'LKR', symbol: 'LKR', name: 'Sri Lankan Rupee'),
+    CurrencyOption(code: 'NPR', symbol: 'NPR', name: 'Nepalese Rupee'),
+    CurrencyOption(code: 'KWD', symbol: 'KWD', name: 'Kuwaiti Dinar'),
+    CurrencyOption(code: 'BHD', symbol: 'BHD', name: 'Bahraini Dinar'),
+    CurrencyOption(code: 'OMR', symbol: 'OMR', name: 'Omani Rial'),
+    CurrencyOption(code: 'JOD', symbol: 'JOD', name: 'Jordanian Dinar'),
+    CurrencyOption(code: 'ILS', symbol: 'ILS', name: 'Israeli Shekel'),
+    CurrencyOption(code: 'EGP', symbol: 'EGP', name: 'Egyptian Pound'),
+    CurrencyOption(code: 'MAD', symbol: 'MAD', name: 'Moroccan Dirham'),
+    CurrencyOption(code: 'GHS', symbol: 'GHS', name: 'Ghanaian Cedi'),
+    CurrencyOption(code: 'ETB', symbol: 'ETB', name: 'Ethiopian Birr'),
+    CurrencyOption(
+      code: 'XOF',
+      symbol: 'XOF',
+      name: 'West African CFA Franc',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(
+      code: 'XAF',
+      symbol: 'XAF',
+      name: 'Central African CFA Franc',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(code: 'ZMW', symbol: 'ZMW', name: 'Zambian Kwacha'),
+    CurrencyOption(code: 'MZN', symbol: 'MZN', name: 'Mozambican Metical'),
+    CurrencyOption(code: 'AOA', symbol: 'AOA', name: 'Angolan Kwanza'),
+    CurrencyOption(code: 'CHF', symbol: 'CHF', name: 'Swiss Franc'),
+    CurrencyOption(code: 'SEK', symbol: 'SEK', name: 'Swedish Krona'),
+    CurrencyOption(code: 'NOK', symbol: 'NOK', name: 'Norwegian Krone'),
+    CurrencyOption(code: 'DKK', symbol: 'DKK', name: 'Danish Krone'),
+    CurrencyOption(code: 'PLN', symbol: 'PLN', name: 'Polish Zloty'),
+    CurrencyOption(code: 'CZK', symbol: 'CZK', name: 'Czech Koruna'),
+    CurrencyOption(
+      code: 'HUF',
+      symbol: 'HUF',
+      name: 'Hungarian Forint',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(code: 'RON', symbol: 'RON', name: 'Romanian Leu'),
+    CurrencyOption(code: 'TRY', symbol: 'TRY', name: 'Turkish Lira'),
+    CurrencyOption(code: 'UAH', symbol: 'UAH', name: 'Ukrainian Hryvnia'),
+    CurrencyOption(code: 'NZD', symbol: 'NZD', name: 'New Zealand Dollar'),
+    CurrencyOption(code: 'MXN', symbol: 'MXN', name: 'Mexican Peso'),
+    CurrencyOption(code: 'BRL', symbol: 'BRL', name: 'Brazilian Real'),
+    CurrencyOption(code: 'ARS', symbol: 'ARS', name: 'Argentine Peso'),
+    CurrencyOption(code: 'COP', symbol: 'COP', name: 'Colombian Peso'),
+    CurrencyOption(
+      code: 'CLP',
+      symbol: 'CLP',
+      name: 'Chilean Peso',
+      zeroDecimals: true,
+    ),
+    CurrencyOption(code: 'PEN', symbol: 'PEN', name: 'Peruvian Sol'),
   ];
 
   static CurrencyOption byCode(String code) {
     final clean = code.trim().toUpperCase();
     return allCurrencies.firstWhere(
       (c) => c.code == clean,
-      orElse: () => allCurrencies.first,
+      orElse: () => CurrencyOption(code: clean, symbol: clean, name: clean),
     );
   }
 
@@ -205,6 +290,11 @@ class CurrencyService {
     if (opt.isNotEmpty && opt.first.zeroDecimals) {
       final fmt = NumberFormat('#,##0', 'en_US');
       return '${fmt.format(amount)} $clean';
+    }
+    const threeDecimal = {'KWD', 'BHD', 'OMR', 'JOD', 'LYD', 'TND', 'IQD'};
+    if (threeDecimal.contains(clean)) {
+      final fmt = NumberFormat('#,##0.000', 'en_US');
+      return '$clean ${fmt.format(amount)}';
     }
     final hasCents = (amount - amount.roundToDouble()).abs() >= 0.005;
     final fmt = NumberFormat(hasCents ? '#,##0.00' : '#,##0', 'en_US');
@@ -229,6 +319,52 @@ class CurrencyService {
     'INR': 84.0,
     'CAD': 1.39,
     'AUD': 1.53,
+    'JPY': 155.0,
+    'CNY': 7.2,
+    'KRW': 1370.0,
+    'HKD': 7.8,
+    'SGD': 1.34,
+    'MYR': 4.7,
+    'IDR': 16200.0,
+    'PHP': 58.0,
+    'VND': 25400.0,
+    'THB': 36.0,
+    'PKR': 278.0,
+    'BDT': 120.0,
+    'LKR': 300.0,
+    'NPR': 133.0,
+    'KWD': 0.31,
+    'BHD': 0.376,
+    'OMR': 0.385,
+    'JOD': 0.709,
+    'ILS': 3.7,
+    'EGP': 48.0,
+    'MAD': 10.0,
+    'GHS': 15.0,
+    'ETB': 120.0,
+    'XOF': 605.0,
+    'XAF': 605.0,
+    'ZMW': 25.0,
+    'MZN': 64.0,
+    'AOA': 920.0,
+    'CHF': 0.88,
+    'SEK': 10.5,
+    'NOK': 10.7,
+    'DKK': 6.9,
+    'PLN': 4.0,
+    'CZK': 23.0,
+    'HUF': 360.0,
+    'RON': 4.6,
+    'TRY': 34.0,
+    'RUB': 90.0,
+    'UAH': 41.0,
+    'NZD': 1.67,
+    'MXN': 17.0,
+    'BRL': 5.1,
+    'ARS': 1000.0,
+    'COP': 4200.0,
+    'CLP': 940.0,
+    'PEN': 3.75,
   };
 
   static double convert(double amount, String fromCurrency, String toCurrency) {

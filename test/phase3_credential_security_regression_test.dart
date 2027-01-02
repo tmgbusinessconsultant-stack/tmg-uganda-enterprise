@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -91,7 +92,13 @@ void main() {
       final registered = store.activeBusiness;
       expect(registered.bossPin, isEmpty);
       expect(registered.verifyBossPin('4829'), isTrue);
-      expect(store.verifySupervisorOrOwnerPin(branchId: registered.branches.first.id, pin: '4829'), isTrue);
+      expect(
+        store.verifySupervisorOrOwnerPin(
+          branchId: registered.branches.first.id,
+          pin: '4829',
+        ),
+        isTrue,
+      );
 
       final updated = store.updateBossPin('9173');
       expect(updated, isTrue);
@@ -122,8 +129,14 @@ void main() {
       final h1 = PinPolicyService.hashPin('7492');
       final h2 = PinPolicyService.hashPin('7492');
 
-      expect(h1.startsWith('pbkdf2:${PinSecurityService.defaultIterations}:'), isTrue);
-      expect(h2.startsWith('pbkdf2:${PinSecurityService.defaultIterations}:'), isTrue);
+      expect(
+        h1.startsWith('pbkdf2:${PinSecurityService.defaultIterations}:'),
+        isTrue,
+      );
+      expect(
+        h2.startsWith('pbkdf2:${PinSecurityService.defaultIterations}:'),
+        isTrue,
+      );
       expect(h1, isNot(equals(h2)));
       expect(PinPolicyService.verifyPin('7492', h1), isTrue);
       expect(PinPolicyService.verifyPin('7492', h2), isTrue);

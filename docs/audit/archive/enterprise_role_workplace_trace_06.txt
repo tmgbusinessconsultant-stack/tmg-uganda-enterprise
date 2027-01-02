@@ -1,0 +1,2242 @@
+﻿TMG ENTERPRISE AUDIT 06
+ROLE ASSIGNMENT AND WORKPLACE ROUTING
+READ ONLY
+
+
+====================================
+FILE: lib/services/security/enterprise_rbac_engine.dart
+====================================
+TOTAL LINES: 278
+    1: import 'dart:convert';
+    2: 
+    3: import 'package:hive/hive.dart';
+    4: 
+    5: import 'audit_log_service.dart';
+    6: 
+    7: enum EnterpriseRole {
+    8:   systemAdmin('SYSTEM_ADMIN', 'System Administrator'),
+    9:   bossOwner('BOSS', 'Owner / Executive Director'),
+   10:   branchManager('BRANCH_MANAGER', 'Branch Manager'),
+   11:   accountingManager('ACCOUNTING_MANAGER', 'Accounting Manager'),
+   12:   procurementManager('PROCUREMENT_MANAGER', 'Procurement Manager'),
+   13:   hrManager('HR_MANAGER', 'HR Manager'),
+   14:   complianceOfficer('COMPLIANCE_OFFICER', 'Compliance Officer'),
+   15:   documentController('DOCUMENT_CONTROLLER', 'Document Controller'),
+   16:   supervisor('SUPERVISOR', 'Shift Supervisor'),
+   17:   workerCashier('WORKER', 'Frontline Cashier / Staff'),
+   18:   auditorReadOnly('AUDITOR', 'Statutory Auditor (Read-Only)'),
+   19:   externalPartner('EXTERNAL_PARTNER', 'External Client / Supplier');
+   20: 
+   21:   final String code;
+   22:   final String label;
+   23:   const EnterpriseRole(this.code, this.label);
+   24: 
+   25:   static EnterpriseRole fromCode(String raw) {
+   26:     final norm = raw.trim().toUpperCase();
+   27:     return EnterpriseRole.values.firstWhere(
+   28:       (r) => r.code == norm || r.name.toUpperCase() == norm,
+   29:       orElse: () => EnterpriseRole.workerCashier,
+   30:     );
+   31:   }
+   32: }
+   33: 
+   34: enum EnterpriseModule {
+   35:   posCommerce('POS & Commerce'),
+   36:   accountingGl('Accounting & GL'),
+   37:   procurementGrn('Procurement & GRN'),
+   38:   hrWorkforce('HR & Workforce'),
+   39:   documentCenter('Document Center'),
+   40:   crmPipeline('CRM & Sales'),
+   41:   assetManagement('Asset Register'),
+   42:   governanceSecurity('Governance & Security');
+   43: 
+   44:   final String label;
+   45:   const EnterpriseModule(this.label);
+   46: }
+   47: 
+   48: enum PermissionAction {
+   49:   view('View'),
+   50:   create('Create'),
+   51:   approve('Approve'),
+   52:   delete('Delete'),
+   53:   export('Export'),
+   54:   admin('Admin');
+   55: 
+   56:   final String label;
+   57:   const PermissionAction(this.label);
+   58: }
+   59: 
+   60: class RbacAccessDeniedException implements Exception {
+   61:   final String message;
+   62:   const RbacAccessDeniedException(this.message);
+   63:   @override
+   64:   String toString() => 'RbacAccessDeniedException: $message';
+   65: }
+   66: 
+   67: /// Phase 11.1 (v3.81.0): Enterprise Role-Based Access Control (RBAC) & Permission Matrix Engine
+   68: class EnterpriseRbacEngine {
+   69:   static const String _boxName = 'enterprise_rbac_overrides_v1';
+   70:   static final Map<String, Map<String, bool>> _overridesByBusiness =
+   71:       <String, Map<String, bool>>{};
+   72: 
+   73:   static String _key(
+   74:     EnterpriseRole role,
+   75:     EnterpriseModule mod,
+   76:     PermissionAction act,
+   77:   ) => '${role.code}:${mod.name}:${act.name}';
+   78: 
+   79:   static Set<PermissionAction> defaultPermissionsFor(
+   80:     EnterpriseRole role,
+   81:     EnterpriseModule module,
+   82:   ) {
+   83:     switch (role) {
+   84:       case EnterpriseRole.systemAdmin:
+   85:       case EnterpriseRole.bossOwner:
+   86:         return Set<PermissionAction>.from(PermissionAction.values);
+   87: 
+   88:       case EnterpriseRole.auditorReadOnly:
+   89:         return {PermissionAction.view, PermissionAction.export};
+   90: 
+   91:       case EnterpriseRole.branchManager:
+   92:         if (module == EnterpriseModule.governanceSecurity) {
+   93:           return {PermissionAction.view, PermissionAction.export};
+   94:         }
+   95:         return {
+   96:           PermissionAction.view,
+   97:           PermissionAction.create,
+   98:           PermissionAction.approve,
+   99:           PermissionAction.export,
+  100:         };
+  101: 
+  102:       case EnterpriseRole.accountingManager:
+  103:         if (module == EnterpriseModule.accountingGl) {
+  104:           return {
+  105:             PermissionAction.view,
+  106:             PermissionAction.create,
+  107:             PermissionAction.approve,
+  108:             PermissionAction.export,
+  109:           };
+  110:         }
+  111:         return {PermissionAction.view, PermissionAction.export};
+  112: 
+  113:       case EnterpriseRole.procurementManager:
+  114:         if (module == EnterpriseModule.procurementGrn ||
+  115:             module == EnterpriseModule.assetManagement) {
+  116:           return {
+  117:             PermissionAction.view,
+  118:             PermissionAction.create,
+  119:             PermissionAction.approve,
+  120:             PermissionAction.export,
+  121:           };
+  122:         }
+  123:         return {PermissionAction.view};
+  124: 
+  125:       case EnterpriseRole.hrManager:
+  126:         if (module == EnterpriseModule.hrWorkforce) {
+  127:           return {
+  128:             PermissionAction.view,
+  129:             PermissionAction.create,
+  130:             PermissionAction.approve,
+  131:             PermissionAction.export,
+  132:           };
+  133:         }
+  134:         return {PermissionAction.view};
+  135: 
+  136:       case EnterpriseRole.complianceOfficer:
+  137:         if (module == EnterpriseModule.governanceSecurity ||
+  138:             module == EnterpriseModule.documentCenter) {
+  139:           return {
+  140:             PermissionAction.view,
+  141:             PermissionAction.create,
+  142:             PermissionAction.approve,
+  143:             PermissionAction.export,
+  144:           };
+  145:         }
+  146:         return {PermissionAction.view, PermissionAction.export};
+  147: 
+  148:       case EnterpriseRole.documentController:
+  149:         if (module == EnterpriseModule.documentCenter) {
+  150:           return {
+  151:             PermissionAction.view,
+  152:             PermissionAction.create,
+  153:             PermissionAction.export,
+  154:           };
+  155:         }
+  156:         return {PermissionAction.view};
+  157: 
+  158:       case EnterpriseRole.supervisor:
+  159:         if (module == EnterpriseModule.posCommerce ||
+  160:             module == EnterpriseModule.crmPipeline ||
+  161:             module == EnterpriseModule.hrWorkforce) {
+  162:           return {
+  163:             PermissionAction.view,
+  164:             PermissionAction.create,
+  165:             PermissionAction.approve,
+  166:           };
+  167:         }
+  168:         return {PermissionAction.view};
+  169: 
+  170:       case EnterpriseRole.workerCashier:
+  171:         if (module == EnterpriseModule.posCommerce ||
+  172:             module == EnterpriseModule.crmPipeline) {
+  173:           return {PermissionAction.view, PermissionAction.create};
+  174:         }
+  175:         if (module == EnterpriseModule.documentCenter ||
+  176:             module == EnterpriseModule.hrWorkforce) {
+  177:           return {PermissionAction.view};
+  178:         }
+  179:         return const <PermissionAction>{};
+  180: 
+  181:       case EnterpriseRole.externalPartner:
+  182:         if (module == EnterpriseModule.documentCenter) {
+  183:           return {PermissionAction.view, PermissionAction.approve};
+  184:         }
+  185:         return const <PermissionAction>{};
+  186:     }
+  187:   }
+  188: 
+  189:   static bool canPerform({
+  190:     required String businessId,
+  191:     required EnterpriseRole role,
+  192:     required EnterpriseModule module,
+  193:     required PermissionAction action,
+  194:   }) {
+  195:     final bizOverrides = _overridesByBusiness[businessId.trim()];
+  196:     final overrideVal = bizOverrides?[_key(role, module, action)];
+  197:     if (overrideVal != null) return overrideVal;
+  198:     return defaultPermissionsFor(role, module).contains(action);
+  199:   }
+  200: 
+  201:   static Future<void> enforceOrThrow({
+  202:     required String businessId,
+  203:     required String actorName,
+  204:     required EnterpriseRole role,
+  205:     required EnterpriseModule module,
+  206:     required PermissionAction action,
+  207:   }) async {
+  208:     final allowed = canPerform(
+  209:       businessId: businessId,
+  210:       role: role,
+  211:       module: module,
+  212:       action: action,
+  213:     );
+  214:     if (!allowed) {
+  215:       await AuditLogService.record(
+  216:         businessId: businessId,
+  217:         actorName: actorName,
+  218:         actorRole: role.code,
+  219:         action: 'RBAC_ACCESS_DENIED',
+  220:         details: '${role.label} denied ${action.label} on ${module.label}',
+  221:       );
+  222:       throw RbacAccessDeniedException(
+  223:         'Access denied: ${role.label} lacks ${action.label} permission on ${module.label}.',
+  224:       );
+  225:     }
+  226:   }
+  227: 
+  228:   static Future<void> setCustomOverride({
+  229:     required String businessId,
+  230:     required EnterpriseRole role,
+  231:     required EnterpriseModule module,
+  232:     required PermissionAction action,
+  233:     required bool allowed,
+  234:     required String updatedBy,
+  235:   }) async {
+  236:     final clean = businessId.trim();
+  237:     final map = _overridesByBusiness.putIfAbsent(clean, () => <String, bool>{});
+  238:     map[_key(role, module, action)] = allowed;
+  239: 
+  240:     try {
+  241:       final box = Hive.isBoxOpen(_boxName)
+  242:           ? Hive.box<String>(_boxName)
+  243:           : await Hive.openBox<String>(_boxName);
+  244:       await box.put(clean, jsonEncode(map));
+  245:     } catch (e) {
+  246:       // Safe offline/test fallback
+  247:     }
+  248: 
+  249:     await AuditLogService.record(
+  250:       businessId: clean,
+  251:       actorName: updatedBy,
+  252:       actorRole: 'BOSS',
+  253:       action: 'RBAC_OVERRIDE_UPDATED',
+  254:       details: '${role.label} -> ${module.label}.${action.name} = $allowed',
+  255:     );
+  256:   }
+  257: 
+  258:   static int grantedPermissionsCount(String businessId, EnterpriseRole role) {
+  259:     int count = 0;
+  260:     for (final m in EnterpriseModule.values) {
+  261:       for (final a in PermissionAction.values) {
+  262:         if (canPerform(
+  263:           businessId: businessId,
+  264:           role: role,
+  265:           module: m,
+  266:           action: a,
+  267:         )) {
+  268:           count++;
+  269:         }
+  270:       }
+  271:     }
+  272:     return count;
+  273:   }
+  274: 
+  275:   static void resetForTesting() {
+  276:     _overridesByBusiness.clear();
+  277:   }
+  278: }
+
+====================================
+FILE: lib/services/security/permission_service.dart
+====================================
+TOTAL LINES: 50
+    1: enum TmgAppRole { boss, manager, cashier, accountant, admin }
+    2: 
+    3: class PermissionService {
+    4:   static TmgAppRole parseRole(String? raw) {
+    5:     switch ((raw ?? '').trim().toUpperCase()) {
+    6:       case 'ADMIN':
+    7:         return TmgAppRole.admin;
+    8:       case 'BOSS':
+    9:         return TmgAppRole.boss;
+   10:       case 'MANAGER':
+   11:         return TmgAppRole.manager;
+   12:       case 'ACCOUNTANT':
+   13:         return TmgAppRole.accountant;
+   14:       case 'WORKER':
+   15:       case 'CASHIER':
+   16:       default:
+   17:         return TmgAppRole.cashier;
+   18:     }
+   19:   }
+   20: 
+   21:   static bool canManageBackups(String? role) {
+   22:     final r = parseRole(role);
+   23:     return r == TmgAppRole.boss || r == TmgAppRole.admin;
+   24:   }
+   25: 
+   26:   static bool canViewAuditLogs(String? role) {
+   27:     final r = parseRole(role);
+   28:     return r == TmgAppRole.boss ||
+   29:         r == TmgAppRole.accountant ||
+   30:         r == TmgAppRole.admin;
+   31:   }
+   32: 
+   33:   static bool canEditInventoryCost(String? role) {
+   34:     final r = parseRole(role);
+   35:     return r == TmgAppRole.boss ||
+   36:         r == TmgAppRole.manager ||
+   37:         r == TmgAppRole.admin;
+   38:   }
+   39: 
+   40:   static bool canApproveRefunds(String? role) {
+   41:     final r = parseRole(role);
+   42:     return r == TmgAppRole.boss ||
+   43:         r == TmgAppRole.manager ||
+   44:         r == TmgAppRole.admin;
+   45:   }
+   46: 
+   47:   static bool canAccessSuperAdmin(String? role) {
+   48:     return parseRole(role) == TmgAppRole.admin;
+   49:   }
+   50: }
+
+====================================
+FILE: lib/services/platform_core/enterprise_tenant_health_and_routing.dart
+====================================
+TOTAL LINES: 248
+    1: import '../../features/ai_center/services/enterprise_document_center_service.dart';
+    2: import '../accounting/enterprise_accounting_engine.dart';
+    3: import '../assets/enterprise_asset_lifecycle_engine.dart';
+    4: import '../backup/enterprise_disaster_recovery_engine.dart';
+    5: import '../crm/enterprise_crm_pipeline_engine.dart';
+    6: import '../governance/enterprise_task_approval_engine.dart';
+    7: import '../hr/enterprise_hr_workforce_engine.dart';
+    8: import '../security/enterprise_rbac_engine.dart';
+    9: import '../security/enterprise_security_mfa_engine.dart';
+   10: import 'enterprise_blueprint_and_editions.dart';
+   11: 
+   12: /// v4.4.0: Live Tenant Operational Health Report (Blueprint != Healthy Deployment)
+   13: class TenantHealthReport {
+   14:   final String businessId;
+   15:   final int overallHealthPercent;
+   16:   final String healthStatus; // HEALTHY | AT_RISK | DORMANT
+   17:   final int userActivityScore; // 20%
+   18:   final int transactionsScore; // 20%
+   19:   final int approvalsScore; // 15%
+   20:   final int complianceScore; // 15%
+   21:   final int documentsScore; // 10%
+   22:   final int assetsScore; // 10%
+   23:   final int securityScore; // 10%
+   24:   final bool usersActive;
+   25:   final bool accountingActive;
+   26:   final bool documentsSigned;
+   27:   final bool tasksCompleted;
+   28:   final bool assetsMaintained;
+   29:   final bool mfaEnabled;
+   30:   final List<String> interventionAlerts;
+   31: 
+   32:   const TenantHealthReport({
+   33:     required this.businessId,
+   34:     required this.overallHealthPercent,
+   35:     required this.healthStatus,
+   36:     required this.userActivityScore,
+   37:     required this.transactionsScore,
+   38:     required this.approvalsScore,
+   39:     required this.complianceScore,
+   40:     required this.documentsScore,
+   41:     required this.assetsScore,
+   42:     required this.securityScore,
+   43:     required this.usersActive,
+   44:     required this.accountingActive,
+   45:     required this.documentsSigned,
+   46:     required this.tasksCompleted,
+   47:     required this.assetsMaintained,
+   48:     required this.mfaEnabled,
+   49:     required this.interventionAlerts,
+   50:   });
+   51: }
+   52: 
+   53: class EnterpriseTenantHealthEngine {
+   54:   static TenantHealthReport evaluate(String businessId) {
+   55:     final clean = businessId.trim();
+   56:     final alerts = <String>[];
+   57: 
+   58:     // 1. User Activity (20%)
+   59:     final att = EnterpriseHrWorkforceEngine.attendanceFor(clean);
+   60:     final hrRecs = EnterpriseHrWorkforceEngine.recordsFor(clean);
+   61:     final usersActive = att.isNotEmpty || hrRecs.isNotEmpty;
+   62:     final userScore = usersActive ? 100 : 0;
+   63:     if (!usersActive) {
+   64:       alerts.add(
+   65:         'Dormant Workforce: No recent shift check-ins or training logs.',
+   66:       );
+   67:     }
+   68: 
+   69:     // 2. Transactions (20%)
+   70:     final glEntries = EnterpriseAccountingEngine.entriesForBusiness(clean);
+   71:     final crmDeals = EnterpriseCrmPipelineEngine.dealsForBusiness(clean);
+   72:     final accountingActive = glEntries.isNotEmpty || crmDeals.isNotEmpty;
+   73:     final txScore = glEntries.isNotEmpty ? 100 : (crmDeals.isNotEmpty ? 60 : 0);
+   74:     if (!accountingActive) {
+   75:       alerts.add(
+   76:         'Zero Financial Postings: No GL journals or CRM transactions recorded.',
+   77:       );
+   78:     }
+   79: 
+   80:     // 3. Approvals & Tasks (15%)
+   81:     final tasks = EnterpriseTaskApprovalEngine.tasksForBusiness(clean);
+   82:     final tasksCompleted =
+   83:         tasks.any((t) => t.status == EnterpriseTaskStatus.completed) ||
+   84:         tasks.isNotEmpty;
+   85:     final appScore =
+   86:         tasks.any((t) => t.status == EnterpriseTaskStatus.completed)
+   87:         ? 100
+   88:         : (tasks.isNotEmpty ? 65 : 0);
+   89:     if (!tasksCompleted) {
+   90:       alerts.add(
+   91:         'No Operational Tasks: Assign or complete manager tasks/approvals.',
+   92:       );
+   93:     }
+   94: 
+   95:     // 4. Compliance (15%)
+   96:     final drills = EnterpriseDisasterRecoveryEngine.drillsFor(clean);
+   97:     final compScore = drills.isNotEmpty ? 100 : 40;
+   98:     if (drills.isEmpty) {
+   99:       alerts.add('Compliance Alert: Schedule initial Point-in-Time DR Drill.');
+  100:     }
+  101: 
+  102:     // 5. Documents (10%)
+  103:     final docs = EnterpriseDocumentCenterService.documentsForBusiness(clean);
+  104:     final documentsSigned =
+  105:         EnterpriseDocumentCenterService.summarizeBusiness(clean).signedCount >
+  106:         0;
+  107:     final docScore = documentsSigned ? 100 : (docs.isNotEmpty ? 50 : 0);
+  108:     if (!documentsSigned) {
+  109:       alerts.add(
+  110:         'Unsigned SOPs: Complete SHA-256 executive signature on controlled documents.',
+  111:       );
+  112:     }
+  113: 
+  114:     // 6. Assets (10%)
+  115:     final assets = EnterpriseAssetLifecycleEngine.assetsForBusiness(clean);
+  116:     final assetsMaintained =
+  117:         assets.isNotEmpty && assets.every((a) => !a.isMaintenanceDue());
+  118:     final assetScore = assetsMaintained ? 100 : (assets.isNotEmpty ? 50 : 0);
+  119:     if (!assetsMaintained) {
+  120:       alerts.add(
+  121:         'Asset Vitality: Register critical assets or clear due maintenance.',
+  122:       );
+  123:     }
+  124: 
+  125:     // 7. Security (10%)
+  126:     final mfaEnabled = EnterpriseSecurityMfaEngine.policyFor(clean)
+  127:         .enforceExecutiveMfa;
+  128:     final secScore = mfaEnabled ? 100 : 0;
+  129:     if (!mfaEnabled) {
+  130:       alerts.add('Security Risk: Enable mandatory Executive MFA.');
+  131:     }
+  132: 
+  133:     final overall =
+  134:         ((userScore * 0.20) +
+  135:                 (txScore * 0.20) +
+  136:                 (appScore * 0.15) +
+  137:                 (compScore * 0.15) +
+  138:                 (docScore * 0.10) +
+  139:                 (assetScore * 0.10) +
+  140:                 (secScore * 0.10))
+  141:             .round()
+  142:             .clamp(0, 100);
+  143: 
+  144:     final status = overall >= 80
+  145:         ? 'HEALTHY'
+  146:         : overall >= 45
+  147:         ? 'AT_RISK'
+  148:         : 'DORMANT';
+  149: 
+  150:     return TenantHealthReport(
+  151:       businessId: clean,
+  152:       overallHealthPercent: overall,
+  153:       healthStatus: status,
+  154:       userActivityScore: userScore,
+  155:       transactionsScore: txScore,
+  156:       approvalsScore: appScore,
+  157:       complianceScore: compScore,
+  158:       documentsScore: docScore,
+  159:       assetsScore: assetScore,
+  160:       securityScore: secScore,
+  161:       usersActive: usersActive,
+  162:       accountingActive: accountingActive,
+  163:       documentsSigned: documentsSigned,
+  164:       tasksCompleted: tasksCompleted,
+  165:       assetsMaintained: assetsMaintained,
+  166:       mfaEnabled: mfaEnabled,
+  167:       interventionAlerts: alerts,
+  168:     );
+  169:   }
+  170: }
+  171: 
+  172: /// v4.5.0: Automatic Role-Based Login Home Routing
+  173: enum RoleWorkspaceRoute {
+  174:   ceoExecutive360('EXEC_360', 'Executive 360Â° CEO Command'),
+  175:   financialController('FINANCE_GL', 'Financial Statements & General Ledger'),
+  176:   hrWorkforce('HR_WORKFORCE', 'HR Attendance, Overtime & Leaves'),
+  177:   procurementHub('PROCUREMENT_HUB', 'Procurement GRN & Supplier Scorecards'),
+  178:   complianceGovernance(
+  179:     'COMPLIANCE_GOV',
+  180:     'Document Center, Retention & Legal Hold',
+  181:   ),
+  182:   auditorEvidence('AUDITOR_ROOM', 'Statutory Auditor Read-Only Evidence Room'),
+  183:   frontlinePosField('FRONTLINE_OPS', 'Frontline POS & Field Operations');
+  184: 
+  185:   final String routeCode;
+  186:   final String label;
+  187:   const RoleWorkspaceRoute(this.routeCode, this.label);
+  188: }
+  189: 
+  190: class RoleLoginDestination {
+  191:   final EnterpriseRole resolvedRole;
+  192:   final RoleWorkspaceRoute destinationRoute;
+  193:   final RoleHomeWorkspaceConfig workspaceConfig;
+  194:   final bool canAccessExecutive360;
+  195: 
+  196:   const RoleLoginDestination({
+  197:     required this.resolvedRole,
+  198:     required this.destinationRoute,
+  199:     required this.workspaceConfig,
+  200:     required this.canAccessExecutive360,
+  201:   });
+  202: }
+  203: 
+  204: class RoleBasedLoginRouter {
+  205:   static RoleLoginDestination resolveForLogin({required String rawRoleCode}) {
+  206:     final role = EnterpriseRole.fromCode(rawRoleCode);
+  207:     final config = RoleHomeWorkspaceRegistry.homeForRole(role);
+  208: 
+  209:     RoleWorkspaceRoute route;
+  210:     switch (role) {
+  211:       case EnterpriseRole.bossOwner:
+  212:       case EnterpriseRole.systemAdmin:
+  213:         route = RoleWorkspaceRoute.ceoExecutive360;
+  214:         break;
+  215:       case EnterpriseRole.accountingManager:
+  216:         route = RoleWorkspaceRoute.financialController;
+  217:         break;
+  218:       case EnterpriseRole.hrManager:
+  219:         route = RoleWorkspaceRoute.hrWorkforce;
+  220:         break;
+  221:       case EnterpriseRole.procurementManager:
+  222:         route = RoleWorkspaceRoute.procurementHub;
+  223:         break;
+  224:       case EnterpriseRole.complianceOfficer:
+  225:       case EnterpriseRole.documentController:
+  226:         route = RoleWorkspaceRoute.complianceGovernance;
+  227:         break;
+  228:       case EnterpriseRole.auditorReadOnly:
+  229:         route = RoleWorkspaceRoute.auditorEvidence;
+  230:         break;
+  231:       case EnterpriseRole.branchManager:
+  232:       case EnterpriseRole.supervisor:
+  233:       case EnterpriseRole.workerCashier:
+  234:       case EnterpriseRole.externalPartner:
+  235:         route = RoleWorkspaceRoute.frontlinePosField;
+  236:         break;
+  237:     }
+  238: 
+  239:     return RoleLoginDestination(
+  240:       resolvedRole: role,
+  241:       destinationRoute: route,
+  242:       workspaceConfig: config,
+  243:       canAccessExecutive360:
+  244:           role == EnterpriseRole.bossOwner ||
+  245:           role == EnterpriseRole.systemAdmin,
+  246:     );
+  247:   }
+  248: }
+
+====================================
+FILE: lib/core/capabilities/capability_permission_policy.dart
+====================================
+TOTAL LINES: 83
+    1: import 'tmg_capability_registry.dart';
+    2: 
+    3: enum CapabilityPermission {
+    4:   agricultureFarm('agriculture.farm'),
+    5:   analyticsRead('analytics.read'),
+    6:   assetsManage('assets.manage'),
+    7:   auditRead('audit.read'),
+    8:   crmWrite('crm.write'),
+    9:   documentsRead('documents.read'),
+   10:   financeRead('finance.read'),
+   11:   fuelShifts('fuel.shifts'),
+   12:   governanceRead('governance.read'),
+   13:   logisticsFleet('logistics.fleet'),
+   14:   operationsRead('operations.read'),
+   15:   pharmacyDispense('pharmacy.dispense'),
+   16:   procurementManage('procurement.manage'),
+   17:   rentalsManage('rentals.manage'),
+   18:   restaurantOrders('restaurant.orders'),
+   19:   saccoLedger('sacco.ledger'),
+   20:   salesRead('sales.read'),
+   21:   salesWrite('sales.write'),
+   22:   schoolFees('school.fees'),
+   23:   serviceJobs('service.jobs'),
+   24:   waterBilling('water.billing'),
+   25:   workforceManage('workforce.manage');
+   26: 
+   27:   final String code;
+   28:   const CapabilityPermission(this.code);
+   29: 
+   30:   static CapabilityPermission? fromCode(String raw) {
+   31:     final normalized = raw.trim().toLowerCase();
+   32: 
+   33:     for (final permission in values) {
+   34:       if (permission.code == normalized) {
+   35:         return permission;
+   36:       }
+   37:     }
+   38: 
+   39:     return null;
+   40:   }
+   41: }
+   42: 
+   43: enum CapabilityPermissionDecision { allowed, denied, unsupported }
+   44: 
+   45: class CapabilityPermissionResult {
+   46:   final CapabilityPermissionDecision decision;
+   47:   final String explanation;
+   48: 
+   49:   const CapabilityPermissionResult({
+   50:     required this.decision,
+   51:     required this.explanation,
+   52:   });
+   53: 
+   54:   bool get allowed => decision == CapabilityPermissionDecision.allowed;
+   55: }
+   56: 
+   57: /// Typed capability permission vocabulary.
+   58: ///
+   59: /// This initial policy deliberately does not infer authorization
+   60: /// from role names or broad module permissions.
+   61: ///
+   62: /// A future integration must supply trusted authorization decisions.
+   63: abstract final class CapabilityPermissionPolicy {
+   64:   static CapabilityPermissionResult validateVocabulary(
+   65:     TmgCapabilityDefinition capability,
+   66:   ) {
+   67:     for (final code in capability.requiredPermissions) {
+   68:       if (CapabilityPermission.fromCode(code) == null) {
+   69:         return CapabilityPermissionResult(
+   70:           decision: CapabilityPermissionDecision.unsupported,
+   71:           explanation: 'Unsupported capability permission: $code.',
+   72:         );
+   73:       }
+   74:     }
+   75: 
+   76:     return const CapabilityPermissionResult(
+   77:       decision: CapabilityPermissionDecision.denied,
+   78:       explanation:
+   79:           'Permission vocabulary recognized. '
+   80:           'Authoritative authorization is not yet connected.',
+   81:     );
+   82:   }
+   83: }
+
+====================================
+FILE: lib/services/platform_core/enterprise_blueprint_and_editions.dart
+====================================
+TOTAL LINES: 890
+    1: import '../../features/ai_center/domain/document_permissions.dart';
+    2: import '../../features/ai_center/services/enterprise_document_center_service.dart';
+    3: import '../accounting/enterprise_accounting_engine.dart';
+    4: import '../assets/enterprise_asset_lifecycle_engine.dart';
+    5: import '../backup/enterprise_disaster_recovery_engine.dart';
+    6: import '../crm/enterprise_crm_pipeline_engine.dart';
+    7: import '../governance/enterprise_task_approval_engine.dart';
+    8: import '../governance/enterprise_workflow_automation_engine.dart';
+    9: import '../hr/enterprise_hr_workforce_engine.dart';
+   10: import '../procurement/enterprise_procurement_intelligence_service.dart';
+   11: import '../security/audit_log_service.dart';
+   12: import '../security/enterprise_rbac_engine.dart';
+   13: import '../security/enterprise_security_mfa_engine.dart';
+   14: import 'enterprise_architecture_core.dart';
+   15: 
+   16: /// Compile-time SaaS Platform Capabilities (Zero String Typos)
+   17: enum EnterpriseCapability {
+   18:   securityUsers('SECURITY_USERS', 'Zero-Trust Security & MFA'),
+   19:   rbacRoles('RBAC_ROLES', '12-Role Permission Matrix'),
+   20:   notifications('NOTIFICATIONS', 'Cross-Module Notification Center'),
+   21:   accounting('ACCOUNTING_GL', 'Double-Entry Accounting & Statements'),
+   22:   procurement('PROCUREMENT_GRN', 'Procurement GRN & Supplier Scorecards'),
+   23:   crm('CRM_PIPELINE', 'CRM & Sales Funnel Pipeline'),
+   24:   hr('HR_WORKFORCE', 'HR Attendance, Overtime & Field Ops'),
+   25:   documents('DOCUMENTS_ESIGN', 'Document Center & SHA-256 E-Signatures'),
+   26:   assets('FIXED_ASSETS', 'Fixed Asset Register & Depreciation'),
+   27:   apiHub('INTEGRATIONS_API', 'REST API Gateway & HMAC Webhooks'),
+   28:   retentionLegalHold('LEGAL_HOLD_RETENTION', 'Data Retention & Legal Hold'),
+   29:   disasterRecovery('DISASTER_RECOVERY', 'Disaster Recovery & PIT Drills');
+   30: 
+   31:   final String domainCode;
+   32:   final String label;
+   33:   const EnterpriseCapability(this.domainCode, this.label);
+   34: 
+   35:   static EnterpriseCapability? fromDomainCode(String raw) {
+   36:     final norm = raw.trim().toUpperCase();
+   37:     for (final c in EnterpriseCapability.values) {
+   38:       if (c.domainCode == norm || c.name.toUpperCase() == norm) return c;
+   39:     }
+   40:     return null;
+   41:   }
+   42: }
+   43: 
+   44: /// The 10 Permanent Architectural Governance Rules (v4.3.0 Constitution)
+   45: class EnterpriseArchitectureConstitution {
+   46:   static const List<String> tenPermanentRules = [
+   47:     '1. One Domain = One Owner',
+   48:     '2. One Business Model = One Source Of Truth',
+   49:     '3. No Industry-Specific Engines (12 Canonical Blueprints Frozen)',
+   50:     '4. Industry Blueprint Registry (Configuration Over Code)',
+   51:     '5. Role-Based Home Dashboards',
+   52:     '6. Compile-Time EnterpriseCapability Activation Matrix',
+   53:     '7. Metadata Before Code',
+   54:     '8. Workflow Before Custom Feature',
+   55:     '9. Global Search Before Duplicate Screens',
+   56:     '10. Event Bus Before Direct Module Coupling',
+   57:   ];
+   58: }
+   59: 
+   60: class IndustryBlueprint {
+   61:   final String industryCode;
+   62:   final String displayName;
+   63:   final List<String> requiredDocuments;
+   64:   final List<String> requiredAssetCategories;
+   65:   final List<WorkflowTriggerType> requiredWorkflowTriggers;
+   66:   final double defaultPoApprovalThreshold;
+   67:   final List<String> requiredComplianceChecks;
+   68:   final List<String> requiredReports;
+   69: 
+   70:   const IndustryBlueprint({
+   71:     required this.industryCode,
+   72:     required this.displayName,
+   73:     required this.requiredDocuments,
+   74:     required this.requiredAssetCategories,
+   75:     required this.requiredWorkflowTriggers,
+   76:     required this.defaultPoApprovalThreshold,
+   77:     required this.requiredComplianceChecks,
+   78:     required this.requiredReports,
+   79:   });
+   80: }
+   81: 
+   82: class IndustryBlueprintRegistry {
+   83:   static const List<IndustryBlueprint> blueprints = [
+   84:     IndustryBlueprint(
+   85:       industryCode: 'PHARMACY_HEALTHCARE',
+   86:       displayName: 'Pharmacy & Healthcare',
+   87:       requiredDocuments: [
+   88:         'Ministry of Health Pharmacy License',
+   89:         'Controlled Drug Dispensing & Cold-Chain SOP',
+   90:       ],
+   91:       requiredAssetCategories: [
+   92:         'Vaccine Chillers',
+   93:         'Cold-Chain Sensors',
+   94:         'Medical Diagnostic Units',
+   95:       ],
+   96:       requiredWorkflowTriggers: [
+   97:         WorkflowTriggerType.lowStockAlert,
+   98:         WorkflowTriggerType.poAboveThreshold,
+   99:         WorkflowTriggerType.documentRevised,
+  100:       ],
+  101:       defaultPoApprovalThreshold: 5000,
+  102:       requiredComplianceChecks: [
+  103:         'Daily Fridge Temp Log',
+  104:         'Batch Expiry Audit',
+  105:         'Pharmacist License Check',
+  106:       ],
+  107:       requiredReports: [
+  108:         'Drug Expiry & Batch Report',
+  109:         'Controlled Substance Audit Trail',
+  110:       ],
+  111:     ),
+  112:     IndustryBlueprint(
+  113:       industryCode: 'CONSTRUCTION_ENGINEERING',
+  114:       displayName: 'Construction & Engineering',
+  115:       requiredDocuments: [
+  116:         'Permit To Work (PTW) Safety Protocol',
+  117:         'Site HSE & Crane Inspection Plan',
+  118:       ],
+  119:       requiredAssetCategories: [
+  120:         'Heavy Machinery',
+  121:         'Tower Cranes',
+  122:         'Site Power Generators',
+  123:       ],
+  124:       requiredWorkflowTriggers: [
+  125:         WorkflowTriggerType.poAboveThreshold,
+  126:         WorkflowTriggerType.documentRevised,
+  127:         WorkflowTriggerType.branchCreated,
+  128:       ],
+  129:       defaultPoApprovalThreshold: 15000,
+  130:       requiredComplianceChecks: [
+  131:         'PPE Site Briefing',
+  132:         'Scaffold Load Inspection',
+  133:         'Subcontractor Insurance',
+  134:       ],
+  135:       requiredReports: [
+  136:         'Project Cost & Variance Report',
+  137:         'Equipment Utilization & Depreciation',
+  138:       ],
+  139:     ),
+  140:     IndustryBlueprint(
+  141:       industryCode: 'RESTAURANT_HOSPITALITY',
+  142:       displayName: 'Restaurant & Hospitality',
+  143:       requiredDocuments: [
+  144:         'HACCP Food Hygiene & Kitchen Safety SOP',
+  145:         'Municipality Health & Civil Defense Certificate',
+  146:       ],
+  147:       requiredAssetCategories: [
+  148:         'Commercial Walk-In Freezers',
+  149:         'Espresso & Kitchen Line',
+  150:         'POS Terminals',
+  151:       ],
+  152:       requiredWorkflowTriggers: [
+  153:         WorkflowTriggerType.lowStockAlert,
+  154:         WorkflowTriggerType.leaveSubmitted,
+  155:       ],
+  156:       defaultPoApprovalThreshold: 3000,
+  157:       requiredComplianceChecks: [
+  158:         'Opening Kitchen Hygiene Check',
+  159:         'Chiller Temp Verification',
+  160:       ],
+  161:       requiredReports: [
+  162:         'Food Cost & Margin P&L',
+  163:         'Shift Overtime & Tip Reconciliation',
+  164:       ],
+  165:     ),
+  166:     IndustryBlueprint(
+  167:       industryCode: 'MANUFACTURING_INDUSTRIAL',
+  168:       displayName: 'Manufacturing & Industrial',
+  169:       requiredDocuments: [
+  170:         'ISO-9001 Batch Quality Assurance SOP',
+  171:         'Lockout/Tagout (LOTO) Machine Safety Policy',
+  172:       ],
+  173:       requiredAssetCategories: [
+  174:         'CNC Production Lines',
+  175:         'Industrial Compressors',
+  176:         'Quality Lab Instruments',
+  177:       ],
+  178:       requiredWorkflowTriggers: [
+  179:         WorkflowTriggerType.lowStockAlert,
+  180:         WorkflowTriggerType.poAboveThreshold,
+  181:         WorkflowTriggerType.documentRevised,
+  182:       ],
+  183:       defaultPoApprovalThreshold: 20000,
+  184:       requiredComplianceChecks: [
+  185:         'Raw Material GRN 3-Way Match',
+  186:         'Preventive Maintenance Calibration',
+  187:       ],
+  188:       requiredReports: [
+  189:         'COGS & Gross Margin Analysis',
+  190:         'Supplier On-Time & Quality Scorecard',
+  191:       ],
+  192:     ),
+  193:     IndustryBlueprint(
+  194:       industryCode: 'LOGISTICS_FLEET',
+  195:       displayName: 'Logistics & Fleet Operations',
+  196:       requiredDocuments: [
+  197:         'Driver Safety & Cold-Chain Transit SOP',
+  198:         'Cross-Border Customs & Fleet Insurance Pack',
+  199:       ],
+  200:       requiredAssetCategories: [
+  201:         'Refrigerated Delivery Vans',
+  202:         'Heavy Freight Trucks',
+  203:         'GPS Telematics Units',
+  204:       ],
+  205:       requiredWorkflowTriggers: [
+  206:         WorkflowTriggerType.poAboveThreshold,
+  207:         WorkflowTriggerType.leaveSubmitted,
+  208:       ],
+  209:       defaultPoApprovalThreshold: 10000,
+  210:       requiredComplianceChecks: [
+  211:         'Pre-Trip Vehicle QR Inspection',
+  212:         'Driver License & Rest Hours',
+  213:       ],
+  214:       requiredReports: [
+  215:         'Fleet Depreciation & Maintenance Cost',
+  216:         'On-Time Delivery SLA Report',
+  217:       ],
+  218:     ),
+  219:     IndustryBlueprint(
+  220:       industryCode: 'RETAIL_HYPERMARKET',
+  221:       displayName: 'Retail & Hypermarket',
+  222:       requiredDocuments: [
+  223:         'Cashier POS PIN & Refund Control Policy',
+  224:         'Warehouse Cycle Count & Shrinkage SOP',
+  225:       ],
+  226:       requiredAssetCategories: [
+  227:         'Barcode Scanners & POS Lanes',
+  228:         'Cold Display Counters',
+  229:       ],
+  230:       requiredWorkflowTriggers: [
+  231:         WorkflowTriggerType.lowStockAlert,
+  232:         WorkflowTriggerType.branchCreated,
+  233:       ],
+  234:       defaultPoApprovalThreshold: 8000,
+  235:       requiredComplianceChecks: [
+  236:         'End-of-Shift Cash Drawer Reconciliation',
+  237:         'Weekly Stock Audit',
+  238:       ],
+  239:       requiredReports: [
+  240:         'Branch Profitability & Margin Ranking',
+  241:         'Inventory Turnover & Cash Flow',
+  242:       ],
+  243:     ),
+  244:     IndustryBlueprint(
+  245:       industryCode: 'EDUCATION_TRAINING',
+  246:       displayName: 'Education & Training Institutes',
+  247:       requiredDocuments: [
+  248:         'Student Safeguarding & Campus Safety Policy',
+  249:         'Faculty Accreditation & Curriculum SOP',
+  250:       ],
+  251:       requiredAssetCategories: [
+  252:         'Smart Classrooms',
+  253:         'Lab Equipment',
+  254:         'Campus Transport Buses',
+  255:       ],
+  256:       requiredWorkflowTriggers: [
+  257:         WorkflowTriggerType.leaveSubmitted,
+  258:         WorkflowTriggerType.documentRevised,
+  259:       ],
+  260:       defaultPoApprovalThreshold: 7500,
+  261:       requiredComplianceChecks: [
+  262:         'Fire Drill & First Aid Readiness',
+  263:         'Staff Training Certification',
+  264:       ],
+  265:       requiredReports: [
+  266:         'Tuition Fee Receivables & Cash Flow',
+  267:         'Faculty Attendance & Appraisal',
+  268:       ],
+  269:     ),
+  270:     IndustryBlueprint(
+  271:       industryCode: 'GOVERNMENT_PUBLIC',
+  272:       displayName: 'Government & Public Sector',
+  273:       requiredDocuments: [
+  274:         'Public Tender & Dual-Signoff Procurement Charter',
+  275:         '10-Year Statutory Archival & Legal Hold Directive',
+  276:       ],
+  277:       requiredAssetCategories: [
+  278:         'Public Infrastructure Assets',
+  279:         'Official Fleet',
+  280:         'Secure Data Terminals',
+  281:       ],
+  282:       requiredWorkflowTriggers: [
+  283:         WorkflowTriggerType.poAboveThreshold,
+  284:         WorkflowTriggerType.documentRevised,
+  285:         WorkflowTriggerType.branchCreated,
+  286:       ],
+  287:       defaultPoApprovalThreshold: 5000,
+  288:       requiredComplianceChecks: [
+  289:         'Dual Executive Approval Audit',
+  290:         'Legal Hold & Retention Verification',
+  291:       ],
+  292:       requiredReports: [
+  293:         'Statutory Audit Evidence Package',
+  294:         'Balance Sheet & Budget Variance',
+  295:       ],
+  296:     ),
+  297:     IndustryBlueprint(
+  298:       industryCode: 'PROFESSIONAL_SERVICES',
+  299:       displayName: 'Professional Services & Consulting',
+  300:       requiredDocuments: [
+  301:         'Master Service Agreement (MSA)',
+  302:         'Client Engagement & Change Control SOP',
+  303:       ],
+  304:       requiredAssetCategories: [
+  305:         'Consulting Workstations',
+  306:         'Project Collaboration Systems',
+  307:         'Conference Equipment',
+  308:       ],
+  309:       requiredWorkflowTriggers: [
+  310:         WorkflowTriggerType.documentRevised,
+  311:         WorkflowTriggerType.leaveSubmitted,
+  312:       ],
+  313:       defaultPoApprovalThreshold: 5000,
+  314:       requiredComplianceChecks: [
+  315:         'Client Contract Review',
+  316:         'Project Margin Approval',
+  317:         'Resource Allocation Verification',
+  318:       ],
+  319:       requiredReports: [
+  320:         'Project Profitability Report',
+  321:         'Consultant Utilization Report',
+  322:         'Accounts Receivable Aging',
+  323:       ],
+  324:     ),
+  325:     IndustryBlueprint(
+  326:       industryCode: 'DISTRIBUTION_WHOLESALE',
+  327:       displayName: 'Distribution & Wholesale',
+  328:       requiredDocuments: [
+  329:         'Warehouse Operations SOP',
+  330:         'Product Distribution & Recall Procedure',
+  331:       ],
+  332:       requiredAssetCategories: [
+  333:         'Warehouse Racking',
+  334:         'Forklifts',
+  335:         'Delivery Vehicles',
+  336:       ],
+  337:       requiredWorkflowTriggers: [
+  338:         WorkflowTriggerType.lowStockAlert,
+  339:         WorkflowTriggerType.poAboveThreshold,
+  340:       ],
+  341:       defaultPoApprovalThreshold: 12000,
+  342:       requiredComplianceChecks: [
+  343:         'Inventory Accuracy Audit',
+  344:         'Supplier Delivery Verification',
+  345:         'Stock Rotation Inspection',
+  346:       ],
+  347:       requiredReports: [
+  348:         'Inventory Turnover Report',
+  349:         'Warehouse Performance Dashboard',
+  350:         'Supplier Fulfillment Scorecard',
+  351:       ],
+  352:     ),
+  353:     IndustryBlueprint(
+  354:       industryCode: 'NGO_NONPROFIT',
+  355:       displayName: 'NGO & Non-Profit',
+  356:       requiredDocuments: [
+  357:         'Grant Management Policy',
+  358:         'Donor Accountability Framework',
+  359:       ],
+  360:       requiredAssetCategories: [
+  361:         'Field Vehicles',
+  362:         'Program Equipment',
+  363:         'Community Assets',
+  364:       ],
+  365:       requiredWorkflowTriggers: [
+  366:         WorkflowTriggerType.documentRevised,
+  367:         WorkflowTriggerType.branchCreated,
+  368:       ],
+  369:       defaultPoApprovalThreshold: 4000,
+  370:       requiredComplianceChecks: [
+  371:         'Donor Fund Traceability',
+  372:         'Program Expense Verification',
+  373:         'Beneficiary Audit Review',
+  374:       ],
+  375:       requiredReports: [
+  376:         'Grant Utilization Report',
+  377:         'Donor Compliance Report',
+  378:         'Program Impact Dashboard',
+  379:       ],
+  380:     ),
+  381:     IndustryBlueprint(
+  382:       industryCode: 'CHEMICAL_PROCESS_ENERGY',
+  383:       displayName: 'Chemical, Energy & Process Industries',
+  384:       requiredDocuments: [
+  385:         'Permit To Work (PTW) Procedure',
+  386:         'Management of Change (MOC) Procedure',
+  387:         'Lockout Tagout (LOTO) Procedure',
+  388:         'Emergency Response Plan',
+  389:       ],
+  390:       requiredAssetCategories: [
+  391:         'Process Equipment',
+  392:         'Pressure Vessels',
+  393:         'Storage Tanks',
+  394:         'Safety Critical Systems',
+  395:       ],
+  396:       requiredWorkflowTriggers: [
+  397:         WorkflowTriggerType.documentRevised,
+  398:         WorkflowTriggerType.poAboveThreshold,
+  399:         WorkflowTriggerType.branchCreated,
+  400:       ],
+  401:       defaultPoApprovalThreshold: 25000,
+  402:       requiredComplianceChecks: [
+  403:         'Permit To Work Verification',
+  404:         'LOTO Compliance Audit',
+  405:         'Contractor Competency Validation',
+  406:         'Safety Critical Equipment Inspection',
+  407:       ],
+  408:       requiredReports: [
+  409:         'Process Safety KPI Dashboard',
+  410:         'Maintenance Backlog Report',
+  411:         'Asset Integrity Report',
+  412:         'Contractor Safety Performance Report',
+  413:       ],
+  414:     ),
+  415:   ];
+  416: 
+  417:   static IndustryBlueprint? byCode(String code) {
+  418:     final norm = code.trim().toUpperCase();
+  419:     for (final b in blueprints) {
+  420:       if (b.industryCode == norm) return b;
+  421:     }
+  422:     return null;
+  423:   }
+  424: 
+  425:   /// Provisions an Industry Blueprint purely via configuration (Metadata + Workflows + Compliance Docs).
+  426:   static Future<int> applyBlueprintToBusiness({
+  427:     required String businessId,
+  428:     required String industryCode,
+  429:     required String bossName,
+  430:   }) async {
+  431:     final bp = byCode(industryCode);
+  432:     if (bp == null) return 0;
+  433:     final cleanBiz = businessId.trim();
+  434:     for (final cat in bp.requiredAssetCategories) {
+  435:       EnterpriseMetadataRegistry.registerCustomValue(
+  436:         businessId: cleanBiz,
+  437:         taxonomyKey: 'ASSET_TYPES',
+  438:         value: cat,
+  439:       );
+  440:     }
+  441:     for (final trig in bp.requiredWorkflowTriggers) {
+  442:       EnterpriseWorkflowAutomationEngine.setRuleEnabled(trig, true);
+  443:     }
+  444:     final existingTitles = EnterpriseDocumentCenterService.documentsForBusiness(
+  445:       cleanBiz,
+  446:     ).map((d) => d.title).toSet();
+  447:     final user = TmgUserContext.verified(
+  448:       userId: 'sys_${cleanBiz}_blueprint_pack',
+  449:       userName: bossName,
+  450:       roleCode: 'SUPERVISOR',
+  451:       businessId: cleanBiz,
+  452:       branchId: 'MAIN',
+  453:     );
+  454:     int createdDocs = 0;
+  455:     for (final docTitle in bp.requiredDocuments) {
+  456:       final fullTitle = '${bp.displayName}: $docTitle';
+  457:       if (!existingTitles.contains(fullTitle)) {
+  458:         await EnterpriseDocumentCenterService.createFromTemplate(
+  459:           user: user,
+  460:           template: EnterpriseDocumentCenterService.complianceTemplates.first,
+  461:           customTitle: fullTitle,
+  462:         );
+  463:         createdDocs++;
+  464:       }
+  465:     }
+  466:     await AuditLogService.record(
+  467:       businessId: cleanBiz,
+  468:       actorName: bossName,
+  469:       actorRole: 'BOSS',
+  470:       action: 'INDUSTRY_BLUEPRINT_APPLIED',
+  471:       details:
+  472:           'Applied ${bp.displayName} blueprint ($createdDocs docs, ${bp.requiredAssetCategories.length} asset types)',
+  473:     );
+  474:     return createdDocs;
+  475:   }
+  476: }
+  477: 
+  478: /// 2. 4-Layer Industry Readiness 2.0 Report (Blueprint != Operational != Compliance != Adoption)
+  479: class IndustryReadinessScoreReport {
+  480:   final String businessId;
+  481:   final String industryCode;
+  482:   final String industryDisplayName;
+  483:   final int blueprintReadinessPercent; // Layer 1 (25%)
+  484:   final int operationalReadinessPercent; // Layer 2 (25%)
+  485:   final int complianceReadinessPercent; // Layer 3 (25%)
+  486:   final int adoptionReadinessPercent; // Layer 4 (25%)
+  487:   final int overallScorePercent;
+  488:   final List<String> missingItems;
+  489: 
+  490:   const IndustryReadinessScoreReport({
+  491:     required this.businessId,
+  492:     required this.industryCode,
+  493:     required this.industryDisplayName,
+  494:     required this.blueprintReadinessPercent,
+  495:     required this.operationalReadinessPercent,
+  496:     required this.complianceReadinessPercent,
+  497:     required this.adoptionReadinessPercent,
+  498:     required this.overallScorePercent,
+  499:     required this.missingItems,
+  500:   });
+  501: 
+  502:   bool get isLaunchReady => overallScorePercent >= 90 && missingItems.isEmpty;
+  503: }
+  504: 
+  505: class IndustryReadinessScoreEngine {
+  506:   static IndustryReadinessScoreReport evaluateSector({
+  507:     required String businessId,
+  508:     required String industryCode,
+  509:   }) {
+  510:     final cleanBiz = businessId.trim();
+  511:     final bp =
+  512:         IndustryBlueprintRegistry.byCode(industryCode) ??
+  513:         IndustryBlueprintRegistry.blueprints.first;
+  514:     final missing = <String>[];
+  515: 
+  516:     // LAYER 1: Blueprint Readiness (25%) â€” Templates, Asset Categories & Workflow Rules
+  517:     final allDocs = EnterpriseDocumentCenterService.documentsForBusiness(
+  518:       cleanBiz,
+  519:     );
+  520:     final docTitles = allDocs.map((d) => d.title).toSet();
+  521:     int matchedDocs = 0;
+  522:     for (final reqDoc in bp.requiredDocuments) {
+  523:       final expected = '${bp.displayName}: $reqDoc';
+  524:       if (docTitles.contains(expected)) {
+  525:         matchedDocs++;
+  526:       } else {
+  527:         missing.add('Blueprint Gap: Provision "$reqDoc"');
+  528:       }
+  529:     }
+  530:     final assetCats = EnterpriseMetadataRegistry.valuesFor(
+  531:       cleanBiz,
+  532:       'ASSET_TYPES',
+  533:     ).toSet();
+  534:     int matchedAssets = 0;
+  535:     for (final cat in bp.requiredAssetCategories) {
+  536:       if (assetCats.contains(cat)) {
+  537:         matchedAssets++;
+  538:       } else {
+  539:         missing.add('Blueprint Gap: Add asset category "$cat"');
+  540:       }
+  541:     }
+  542:     int enabledTriggers = 0;
+  543:     for (final trig in bp.requiredWorkflowTriggers) {
+  544:       if (EnterpriseWorkflowAutomationEngine.isRuleEnabled(trig)) {
+  545:         enabledTriggers++;
+  546:       } else {
+  547:         missing.add('Blueprint Gap: Enable workflow "${trig.label}"');
+  548:       }
+  549:     }
+  550:     final bpTotal =
+  551:         bp.requiredDocuments.length +
+  552:         bp.requiredAssetCategories.length +
+  553:         bp.requiredWorkflowTriggers.length;
+  554:     final bpMatched = matchedDocs + matchedAssets + enabledTriggers;
+  555:     final blueprintPct = bpTotal == 0
+  556:         ? 100
+  557:         : ((bpMatched / bpTotal) * 100).round();
+  558: 
+  559:     // LAYER 2: Operational Readiness (25%) â€” Real Assets Registered, Active Workforce, Active Tasks & Workflow Executions
+  560:     int opsPoints = 0;
+  561:     if (EnterpriseAssetLifecycleEngine.assetsForBusiness(cleanBiz).isNotEmpty) {
+  562:       opsPoints += 35;
+  563:     } else {
+  564:       missing.add(
+  565:         'Operational Gap: Register at least 1 physical asset in Asset Register',
+  566:       );
+  567:     }
+  568:     if (EnterpriseHrWorkforceEngine.attendanceFor(cleanBiz).isNotEmpty ||
+  569:         EnterpriseHrWorkforceEngine.recordsFor(cleanBiz).isNotEmpty) {
+  570:       opsPoints += 35;
+  571:     } else {
+  572:       missing.add(
+  573:         'Operational Gap: Record staff attendance or training certification',
+  574:       );
+  575:     }
+  576:     if (EnterpriseTaskApprovalEngine.tasksForBusiness(cleanBiz).isNotEmpty ||
+  577:         EnterpriseWorkflowAutomationEngine.executionsFor(cleanBiz).isNotEmpty) {
+  578:       opsPoints += 30;
+  579:     } else {
+  580:       missing.add('Operational Gap: Execute operational task or workflow rule');
+  581:     }
+  582: 
+  583:     // LAYER 3: Compliance Readiness (25%) â€” Executive MFA, E-Signed Documents & DR Verification
+  584:     int compPoints = 0;
+  585:     if (EnterpriseSecurityMfaEngine.policyFor(cleanBiz).enforceExecutiveMfa) {
+  586:       compPoints += 40;
+  587:     } else {
+  588:       missing.add('Compliance Gap: Enforce Executive MFA policy');
+  589:     }
+  590:     final hasSignedDoc =
+  591:         EnterpriseDocumentCenterService.summarizeBusiness(cleanBiz)
+  592:             .signedCount >
+  593:         0;
+  594:     if (hasSignedDoc) {
+  595:       compPoints += 35;
+  596:     } else {
+  597:       missing.add(
+  598:         'Compliance Gap: Complete SHA-256 E-Signature on at least 1 controlled SOP/Contract',
+  599:       );
+  600:     }
+  601:     if (EnterpriseDisasterRecoveryEngine.drillsFor(cleanBiz).isNotEmpty) {
+  602:       compPoints += 25;
+  603:     } else {
+  604:       missing.add('Compliance Gap: Run Point-in-Time Disaster Recovery Drill');
+  605:     }
+  606: 
+  607:     // LAYER 4: Adoption Readiness (25%) â€” Double-Entry GL Postings, Procurement GRNs & CRM Pipeline Activity
+  608:     int adoptPoints = 0;
+  609:     if (EnterpriseAccountingEngine.entriesForBusiness(cleanBiz).isNotEmpty) {
+  610:       adoptPoints += 40;
+  611:     } else {
+  612:       missing.add(
+  613:         'Adoption Gap: Post initial Double-Entry General Ledger journal',
+  614:       );
+  615:     }
+  616:     if (EnterpriseProcurementIntelligenceService.grnsForBusiness(cleanBiz)
+  617:         .isNotEmpty) {
+  618:       adoptPoints += 30;
+  619:     } else {
+  620:       missing.add(
+  621:         'Adoption Gap: Record 3-Way Matched Goods Received Note (GRN)',
+  622:       );
+  623:     }
+  624:     if (EnterpriseCrmPipelineEngine.dealsForBusiness(cleanBiz).isNotEmpty) {
+  625:       adoptPoints += 30;
+  626:     } else {
+  627:       missing.add('Adoption Gap: Log active CRM sales opportunity');
+  628:     }
+  629: 
+  630:     final overall =
+  631:         ((blueprintPct * 0.25) +
+  632:                 (opsPoints * 0.25) +
+  633:                 (compPoints * 0.25) +
+  634:                 (adoptPoints * 0.25))
+  635:             .round()
+  636:             .clamp(0, 100);
+  637:     return IndustryReadinessScoreReport(
+  638:       businessId: cleanBiz,
+  639:       industryCode: bp.industryCode,
+  640:       industryDisplayName: bp.displayName,
+  641:       blueprintReadinessPercent: blueprintPct,
+  642:       operationalReadinessPercent: opsPoints,
+  643:       complianceReadinessPercent: compPoints,
+  644:       adoptionReadinessPercent: adoptPoints,
+  645:       overallScorePercent: overall,
+  646:       missingItems: missing,
+  647:     );
+  648:   }
+  649: 
+  650:   static List<IndustryReadinessScoreReport> evaluateAll12Sectors(
+  651:     String businessId,
+  652:   ) {
+  653:     return IndustryBlueprintRegistry.blueprints
+  654:         .map(
+  655:           (bp) => evaluateSector(
+  656:             businessId: businessId,
+  657:             industryCode: bp.industryCode,
+  658:           ),
+  659:         )
+  660:         .toList();
+  661:   }
+  662: }
+  663: 
+  664: /// 3. Role-Based Home Workspaces ("Every Role Feels Built For Me")
+  665: class RoleHomeWorkspaceConfig {
+  666:   final EnterpriseRole role;
+  667:   final String workspaceTitle;
+  668:   final List<String> primaryKpis;
+  669:   final List<String> pinnedModules;
+  670: 
+  671:   const RoleHomeWorkspaceConfig({
+  672:     required this.role,
+  673:     required this.workspaceTitle,
+  674:     required this.primaryKpis,
+  675:     required this.pinnedModules,
+  676:   });
+  677: }
+  678: 
+  679: class RoleHomeWorkspaceRegistry {
+  680:   static RoleHomeWorkspaceConfig homeForRole(EnterpriseRole role) {
+  681:     switch (role) {
+  682:       case EnterpriseRole.bossOwner:
+  683:       case EnterpriseRole.systemAdmin:
+  684:         return RoleHomeWorkspaceConfig(
+  685:           role: role,
+  686:           workspaceTitle: 'CEO & Executive 360Â° Command Home',
+  687:           primaryKpis: [
+  688:             'GL Revenue',
+  689:             'Net Margin %',
+  690:             'Net Cash',
+  691:             'Compliance Score',
+  692:           ],
+  693:           pinnedModules: [
+  694:             'Executive 360Â°',
+  695:             'Financial Statements',
+  696:             'Approvals Queue',
+  697:             'Observability',
+  698:           ],
+  699:         );
+  700:       case EnterpriseRole.accountingManager:
+  701:         return const RoleHomeWorkspaceConfig(
+  702:           role: EnterpriseRole.accountingManager,
+  703:           workspaceTitle: 'Controller & Financial Statements Workspace',
+  704:           primaryKpis: [
+  705:             'Trial Balance',
+  706:             'Gross & Net Margin',
+  707:             'Current Ratio',
+  708:             'Cash Flow',
+  709:           ],
+  710:           pinnedModules: [
+  711:             'General Ledger',
+  712:             'Trial Balance',
+  713:             'Income Statement',
+  714:             'Balance Sheet',
+  715:           ],
+  716:         );
+  717:       case EnterpriseRole.procurementManager:
+  718:         return const RoleHomeWorkspaceConfig(
+  719:           role: EnterpriseRole.procurementManager,
+  720:           workspaceTitle: 'Procurement, GRN & Supplier Scorecard Hub',
+  721:           primaryKpis: [
+  722:             'Open Requisitions',
+  723:             '3-Way GRN Match %',
+  724:             'Supplier Avg Score',
+  725:           ],
+  726:           pinnedModules: [
+  727:             'Purchase Orders',
+  728:             'Goods Received Notes',
+  729:             'Supplier Scorecards',
+  730:           ],
+  731:         );
+  732:       case EnterpriseRole.hrManager:
+  733:         return const RoleHomeWorkspaceConfig(
+  734:           role: EnterpriseRole.hrManager,
+  735:           workspaceTitle: 'People, Attendance & Workforce Compliance Home',
+  736:           primaryKpis: [
+  737:             'Active Shifts',
+  738:             'Overtime Hours',
+  739:             'Pending Leaves',
+  740:             'Avg Rating',
+  741:           ],
+  742:           pinnedModules: [
+  743:             'Attendance & Overtime',
+  744:             'Leave Approvals',
+  745:             'Staff Training',
+  746:           ],
+  747:         );
+  748:       case EnterpriseRole.complianceOfficer:
+  749:       case EnterpriseRole.documentController:
+  750:         return RoleHomeWorkspaceConfig(
+  751:           role: role,
+  752:           workspaceTitle: 'Governance, Legal Hold & Document Control Center',
+  753:           primaryKpis: [
+  754:             'Compliance Score',
+  755:             'Active Legal Holds',
+  756:             'E-Signed Docs',
+  757:           ],
+  758:           pinnedModules: [
+  759:             'Document Center',
+  760:             'Retention & Legal Hold',
+  761:             'Audit Trail',
+  762:           ],
+  763:         );
+  764:       case EnterpriseRole.auditorReadOnly:
+  765:         return const RoleHomeWorkspaceConfig(
+  766:           role: EnterpriseRole.auditorReadOnly,
+  767:           workspaceTitle: 'Statutory Auditor Read-Only Evidence Room',
+  768:           primaryKpis: [
+  769:             'Verified Audit Logs',
+  770:             'Balanced GL Proof',
+  771:             'Destruction Certificates',
+  772:           ],
+  773:           pinnedModules: [
+  774:             'Immutable Audit Trail',
+  775:             'Financial Statements Export',
+  776:             'DR Verification',
+  777:           ],
+  778:         );
+  779:       case EnterpriseRole.branchManager:
+  780:       case EnterpriseRole.supervisor:
+  781:       case EnterpriseRole.workerCashier:
+  782:       case EnterpriseRole.externalPartner:
+  783:         return RoleHomeWorkspaceConfig(
+  784:           role: role,
+  785:           workspaceTitle: 'Frontline POS, Field Inspections & Tasks Workspace',
+  786:           primaryKpis: [
+  787:             'Assigned Tasks',
+  788:             'Shift Status',
+  789:             'QR Field Inspections',
+  790:           ],
+  791:           pinnedModules: ['POS Terminal', 'My Tasks', 'QR Asset Scanner'],
+  792:         );
+  793:     }
+  794:   }
+  795: }
+  796: 
+  797: /// 4. Enterprise SaaS Edition / Package Activation Matrix (Compile-Time EnterpriseCapability)
+  798: enum EnterpriseEditionTier {
+  799:   starter('STARTER', 'Starter Edition'),
+  800:   professional('PROFESSIONAL', 'Professional Edition'),
+  801:   enterprise('ENTERPRISE', 'Enterprise Edition'),
+  802:   government('GOVERNMENT', 'Government & Regulated Edition');
+  803: 
+  804:   final String code;
+  805:   final String label;
+  806:   const EnterpriseEditionTier(this.code, this.label);
+  807: }
+  808: 
+  809: class EnterpriseEditionCatalog {
+  810:   static const Map<EnterpriseEditionTier, Set<EnterpriseCapability>>
+  811:   _activeCapabilitiesByTier = {
+  812:     EnterpriseEditionTier.starter: {
+  813:       EnterpriseCapability.securityUsers,
+  814:       EnterpriseCapability.rbacRoles,
+  815:       EnterpriseCapability.notifications,
+  816:     },
+  817:     EnterpriseEditionTier.professional: {
+  818:       EnterpriseCapability.securityUsers,
+  819:       EnterpriseCapability.rbacRoles,
+  820:       EnterpriseCapability.notifications,
+  821:       EnterpriseCapability.accounting,
+  822:       EnterpriseCapability.procurement,
+  823:       EnterpriseCapability.hr,
+  824:       EnterpriseCapability.crm,
+  825:     },
+  826:     EnterpriseEditionTier.enterprise: {
+  827:       EnterpriseCapability.securityUsers,
+  828:       EnterpriseCapability.rbacRoles,
+  829:       EnterpriseCapability.notifications,
+  830:       EnterpriseCapability.accounting,
+  831:       EnterpriseCapability.procurement,
+  832:       EnterpriseCapability.hr,
+  833:       EnterpriseCapability.crm,
+  834:       EnterpriseCapability.documents,
+  835:       EnterpriseCapability.assets,
+  836:       EnterpriseCapability.apiHub,
+  837:     },
+  838:     EnterpriseEditionTier.government: {
+  839:       EnterpriseCapability.securityUsers,
+  840:       EnterpriseCapability.rbacRoles,
+  841:       EnterpriseCapability.notifications,
+  842:       EnterpriseCapability.accounting,
+  843:       EnterpriseCapability.procurement,
+  844:       EnterpriseCapability.hr,
+  845:       EnterpriseCapability.crm,
+  846:       EnterpriseCapability.documents,
+  847:       EnterpriseCapability.assets,
+  848:       EnterpriseCapability.apiHub,
+  849:       EnterpriseCapability.retentionLegalHold,
+  850:       EnterpriseCapability.disasterRecovery,
+  851:     },
+  852:   };
+  853: 
+  854:   static final Map<String, EnterpriseEditionTier> _tenantEditions =
+  855:       <String, EnterpriseEditionTier>{};
+  856: 
+  857:   static EnterpriseEditionTier editionForBusiness(String businessId) =>
+  858:       _tenantEditions[businessId.trim()] ?? EnterpriseEditionTier.enterprise;
+  859: 
+  860:   static void setEditionForBusiness(
+  861:     String businessId,
+  862:     EnterpriseEditionTier tier,
+  863:   ) {
+  864:     _tenantEditions[businessId.trim()] = tier;
+  865:   }
+  866: 
+  867:   static bool isCapabilityEnabled(
+  868:     String businessId,
+  869:     EnterpriseCapability capability,
+  870:   ) {
+  871:     final tier = editionForBusiness(businessId);
+  872:     final allowed =
+  873:         _activeCapabilitiesByTier[tier] ?? const <EnterpriseCapability>{};
+  874:     return allowed.contains(capability);
+  875:   }
+  876: 
+  877:   static bool isDomainCodeEnabled(String businessId, String domainCode) {
+  878:     final cap = EnterpriseCapability.fromDomainCode(domainCode);
+  879:     if (cap == null) return false;
+  880:     return isCapabilityEnabled(businessId, cap);
+  881:   }
+  882: 
+  883:   static int enabledCapabilityCount(String businessId) {
+  884:     final tier = editionForBusiness(businessId);
+  885:     return (_activeCapabilitiesByTier[tier] ?? const <EnterpriseCapability>{})
+  886:         .length;
+  887:   }
+  888: 
+  889:   static void resetForTesting() => _tenantEditions.clear();
+  890: }
+
+====================================
+FILE: lib/models/document_governance_models.dart
+====================================
+TOTAL LINES: 659
+    1: import 'dart:convert';
+    2: import 'dart:typed_data';
+    3: 
+    4: /// Pure-Dart RFC 6234 SHA-256 implementation (zero external package dependency).
+    5: class GovernanceSha256 {
+    6:   static const List<int> _k = [
+    7:     0x428a2f98,
+    8:     0x71374491,
+    9:     0xb5c0fbcf,
+   10:     0xe9b5dba5,
+   11:     0x3956c25b,
+   12:     0x59f111f1,
+   13:     0x923f82a4,
+   14:     0xab1c5ed5,
+   15:     0xd807aa98,
+   16:     0x12835b01,
+   17:     0x243185be,
+   18:     0x550c7dc3,
+   19:     0x72be5d74,
+   20:     0x80deb1fe,
+   21:     0x9bdc06a7,
+   22:     0xc19bf174,
+   23:     0xe49b69c1,
+   24:     0xefbe4786,
+   25:     0x0fc19dc6,
+   26:     0x240ca1cc,
+   27:     0x2de92c6f,
+   28:     0x4a7484aa,
+   29:     0x5cb0a9dc,
+   30:     0x76f988da,
+   31:     0x983e5152,
+   32:     0xa831c66d,
+   33:     0xb00327c8,
+   34:     0xbf597fc7,
+   35:     0xc6e00bf3,
+   36:     0xd5a79147,
+   37:     0x06ca6351,
+   38:     0x14292967,
+   39:     0x27b70a85,
+   40:     0x2e1b2138,
+   41:     0x4d2c6dfc,
+   42:     0x53380d13,
+   43:     0x650a7354,
+   44:     0x766a0abb,
+   45:     0x81c2c92e,
+   46:     0x92722c85,
+   47:     0xa2bfe8a1,
+   48:     0xa81a664b,
+   49:     0xc24b8b70,
+   50:     0xc76c51a3,
+   51:     0xd192e819,
+   52:     0xd6990624,
+   53:     0xf40e3585,
+   54:     0x106aa070,
+   55:     0x19a4c116,
+   56:     0x1e376c08,
+   57:     0x2748774c,
+   58:     0x34b0bcb5,
+   59:     0x391c0cb3,
+   60:     0x4ed8aa4a,
+   61:     0x5b9cca4f,
+   62:     0x682e6ff3,
+   63:     0x748f82ee,
+   64:     0x78a5636f,
+   65:     0x84c87814,
+   66:     0x8cc70208,
+   67:     0x90befffa,
+   68:     0xa4506ceb,
+   69:     0xbef9a3f7,
+   70:     0xc67178f2,
+   71:   ];
+   72: 
+   73:   static int _rotr(int x, int n) =>
+   74:       ((x & 0xffffffff) >>> n) | ((x << (32 - n)) & 0xffffffff);
+   75: 
+   76:   static String hexDigest(String input) {
+   77:     final msg = utf8.encode(input);
+   78:     final bitLen = msg.length * 8;
+   79:     final padLen = ((msg.length + 8) ~/ 64 + 1) * 64;
+   80:     final padded = Uint8List(padLen);
+   81:     padded.setAll(0, msg);
+   82:     padded[msg.length] = 0x80;
+   83:     final bd = ByteData.sublistView(padded);
+   84:     bd.setUint64(padLen - 8, bitLen, Endian.big);
+   85: 
+   86:     int h0 = 0x6a09e667;
+   87:     int h1 = 0xbb67ae85;
+   88:     int h2 = 0x3c6ef372;
+   89:     int h3 = 0xa54ff53a;
+   90:     int h4 = 0x510e527f;
+   91:     int h5 = 0x9b05688c;
+   92:     int h6 = 0x1f83d9ab;
+   93:     int h7 = 0x5be0cd19;
+   94: 
+   95:     final w = Uint32List(64);
+   96:     for (int offset = 0; offset < padLen; offset += 64) {
+   97:       for (int i = 0; i < 16; i++) {
+   98:         w[i] = bd.getUint32(offset + i * 4, Endian.big);
+   99:       }
+  100:       for (int i = 16; i < 64; i++) {
+  101:         final s0 =
+  102:             _rotr(w[i - 15], 7) ^ _rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+  103:         final s1 =
+  104:             _rotr(w[i - 2], 17) ^ _rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+  105:         w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & 0xffffffff;
+  106:       }
+  107: 
+  108:       int a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+  109:       for (int i = 0; i < 64; i++) {
+  110:         final sigma1 = _rotr(e, 6) ^ _rotr(e, 11) ^ _rotr(e, 25);
+  111:         final ch = (e & f) ^ ((~e) & g);
+  112:         final temp1 = (h + sigma1 + ch + _k[i] + w[i]) & 0xffffffff;
+  113:         final sigma0 = _rotr(a, 2) ^ _rotr(a, 13) ^ _rotr(a, 22);
+  114:         final maj = (a & b) ^ (a & c) ^ (b & c);
+  115:         final temp2 = (sigma0 + maj) & 0xffffffff;
+  116: 
+  117:         h = g;
+  118:         g = f;
+  119:         f = e;
+  120:         e = (d + temp1) & 0xffffffff;
+  121:         d = c;
+  122:         c = b;
+  123:         b = a;
+  124:         a = (temp1 + temp2) & 0xffffffff;
+  125:       }
+  126: 
+  127:       h0 = (h0 + a) & 0xffffffff;
+  128:       h1 = (h1 + b) & 0xffffffff;
+  129:       h2 = (h2 + c) & 0xffffffff;
+  130:       h3 = (h3 + d) & 0xffffffff;
+  131:       h4 = (h4 + e) & 0xffffffff;
+  132:       h5 = (h5 + f) & 0xffffffff;
+  133:       h6 = (h6 + g) & 0xffffffff;
+  134:       h7 = (h7 + h) & 0xffffffff;
+  135:     }
+  136: 
+  137:     return [
+  138:       h0,
+  139:       h1,
+  140:       h2,
+  141:       h3,
+  142:       h4,
+  143:       h5,
+  144:       h6,
+  145:       h7,
+  146:     ].map((v) => v.toRadixString(16).padLeft(8, '0')).join();
+  147:   }
+  148: }
+  149: 
+  150: enum WorkflowRole { initiator, reviewer, approver, administrator }
+  151: 
+  152: class DocumentWorkflow {
+  153:   final String id;
+  154:   final String documentId;
+  155:   final String
+  156:   workflowType; // e.g. 'approval', 'compliance_review', 'contract_signoff'
+  157:   final String
+  158:   status; // draft, submitted, in_review, approved, rejected, archived
+  159:   final String? submittedBy;
+  160:   final DateTime? submittedAt;
+  161:   final String? reviewedBy;
+  162:   final DateTime? reviewedAt;
+  163:   final String? approvedBy;
+  164:   final DateTime? approvedAt;
+  165:   final String? rejectedBy;
+  166:   final DateTime? rejectedAt;
+  167:   final String comments;
+  168: 
+  169:   const DocumentWorkflow({
+  170:     required this.id,
+  171:     required this.documentId,
+  172:     this.workflowType = 'approval',
+  173:     this.status = 'draft',
+  174:     this.submittedBy,
+  175:     this.submittedAt,
+  176:     this.reviewedBy,
+  177:     this.reviewedAt,
+  178:     this.approvedBy,
+  179:     this.approvedAt,
+  180:     this.rejectedBy,
+  181:     this.rejectedAt,
+  182:     this.comments = '',
+  183:   });
+  184: 
+  185:   DocumentWorkflow copyWith({
+  186:     String? workflowType,
+  187:     String? status,
+  188:     String? submittedBy,
+  189:     DateTime? submittedAt,
+  190:     String? reviewedBy,
+  191:     DateTime? reviewedAt,
+  192:     String? approvedBy,
+  193:     DateTime? approvedAt,
+  194:     String? rejectedBy,
+  195:     DateTime? rejectedAt,
+  196:     String? comments,
+  197:   }) {
+  198:     return DocumentWorkflow(
+  199:       id: id,
+  200:       documentId: documentId,
+  201:       workflowType: workflowType ?? this.workflowType,
+  202:       status: status ?? this.status,
+  203:       submittedBy: submittedBy ?? this.submittedBy,
+  204:       submittedAt: submittedAt ?? this.submittedAt,
+  205:       reviewedBy: reviewedBy ?? this.reviewedBy,
+  206:       reviewedAt: reviewedAt ?? this.reviewedAt,
+  207:       approvedBy: approvedBy ?? this.approvedBy,
+  208:       approvedAt: approvedAt ?? this.approvedAt,
+  209:       rejectedBy: rejectedBy ?? this.rejectedBy,
+  210:       rejectedAt: rejectedAt ?? this.rejectedAt,
+  211:       comments: comments ?? this.comments,
+  212:     );
+  213:   }
+  214: 
+  215:   Map<String, dynamic> toMap() => {
+  216:     'id': id,
+  217:     'documentId': documentId,
+  218:     'workflowType': workflowType,
+  219:     'status': status,
+  220:     'submittedBy': submittedBy,
+  221:     'submittedAt': submittedAt?.toIso8601String(),
+  222:     'reviewedBy': reviewedBy,
+  223:     'reviewedAt': reviewedAt?.toIso8601String(),
+  224:     'approvedBy': approvedBy,
+  225:     'approvedAt': approvedAt?.toIso8601String(),
+  226:     'rejectedBy': rejectedBy,
+  227:     'rejectedAt': rejectedAt?.toIso8601String(),
+  228:     'comments': comments,
+  229:   };
+  230: 
+  231:   factory DocumentWorkflow.fromMap(Map<String, dynamic> m) => DocumentWorkflow(
+  232:     id: (m['id'] as String?) ?? '',
+  233:     documentId: (m['documentId'] as String?) ?? '',
+  234:     workflowType: (m['workflowType'] as String?) ?? 'approval',
+  235:     status: (m['status'] as String?) ?? 'draft',
+  236:     submittedBy: m['submittedBy'] as String?,
+  237:     submittedAt: m['submittedAt'] != null
+  238:         ? DateTime.tryParse(m['submittedAt'] as String)
+  239:         : null,
+  240:     reviewedBy: m['reviewedBy'] as String?,
+  241:     reviewedAt: m['reviewedAt'] != null
+  242:         ? DateTime.tryParse(m['reviewedAt'] as String)
+  243:         : null,
+  244:     approvedBy: m['approvedBy'] as String?,
+  245:     approvedAt: m['approvedAt'] != null
+  246:         ? DateTime.tryParse(m['approvedAt'] as String)
+  247:         : null,
+  248:     rejectedBy: m['rejectedBy'] as String?,
+  249:     rejectedAt: m['rejectedAt'] != null
+  250:         ? DateTime.tryParse(m['rejectedAt'] as String)
+  251:         : null,
+  252:     comments: (m['comments'] as String?) ?? '',
+  253:   );
+  254: }
+  255: 
+  256: /// MVP Signature Stamp: Tamper-evident stamp with signer identity, timestamp & SHA-256 hash.
+  257: /// Note: Explicitly classified as an MVP Signature Stamp (not a P4 Advanced Electronic Signature).
+  258: class DocumentSignature {
+  259:   static const String mvpSignatureClassification = 'mvp_signature_stamp';
+  260:   static const String mvpLegalDisclaimer =
+  261:       'MVP Signature Stamp - Tamper-evident approval record (Advanced Electronic Signature planned for P4).';
+  262: 
+  263:   final String id;
+  264:   final String documentId;
+  265:   final String signerId;
+  266:   final String signerName;
+  267:   final DateTime signedAt;
+  268:   final String signatureHash;
+  269:   final String ipAddress;
+  270:   final String signatureClassification;
+  271: 
+  272:   const DocumentSignature({
+  273:     required this.id,
+  274:     required this.documentId,
+  275:     required this.signerId,
+  276:     required this.signerName,
+  277:     required this.signedAt,
+  278:     required this.signatureHash,
+  279:     this.ipAddress = '0.0.0.0',
+  280:     this.signatureClassification = mvpSignatureClassification,
+  281:   });
+  282: 
+  283:   static String computeStampHash({
+  284:     required String documentId,
+  285:     required String signerId,
+  286:     required String signerName,
+  287:     required DateTime signedAt,
+  288:     required String contentSnapshot,
+  289:   }) {
+  290:     final payload =
+  291:         '$documentId|$signerId|$signerName|${signedAt.toUtc().toIso8601String()}|$contentSnapshot';
+  292:     return 'SIG-${GovernanceSha256.hexDigest(payload).substring(0, 24)}';
+  293:   }
+  294: 
+  295:   Map<String, dynamic> toMap() => {
+  296:     'id': id,
+  297:     'documentId': documentId,
+  298:     'signerId': signerId,
+  299:     'signerName': signerName,
+  300:     'signedAt': signedAt.toIso8601String(),
+  301:     'signatureHash': signatureHash,
+  302:     'ipAddress': ipAddress,
+  303:     'signatureClassification': signatureClassification,
+  304:   };
+  305: 
+  306:   factory DocumentSignature.fromMap(Map<String, dynamic> m) =>
+  307:       DocumentSignature(
+  308:         id: (m['id'] as String?) ?? '',
+  309:         documentId: (m['documentId'] as String?) ?? '',
+  310:         signerId: (m['signerId'] as String?) ?? '',
+  311:         signerName: (m['signerName'] as String?) ?? '',
+  312:         signedAt: m['signedAt'] != null
+  313:             ? (DateTime.tryParse(m['signedAt'] as String) ?? DateTime.now())
+  314:             : DateTime.now(),
+  315:         signatureHash: (m['signatureHash'] as String?) ?? '',
+  316:         ipAddress: (m['ipAddress'] as String?) ?? '0.0.0.0',
+  317:         signatureClassification:
+  318:             (m['signatureClassification'] as String?) ??
+  319:             mvpSignatureClassification,
+  320:       );
+  321: }
+  322: 
+  323: class RetentionPolicy {
+  324:   final String id;
+  325:   final String name;
+  326:   final String jurisdiction;
+  327:   final int retentionYears;
+  328:   final bool preventDeletion;
+  329:   final bool autoArchive;
+  330:   final bool legalHoldEnabled;
+  331: 
+  332:   const RetentionPolicy({
+  333:     required this.id,
+  334:     required this.name,
+  335:     this.jurisdiction = 'GLOBAL',
+  336:     required this.retentionYears,
+  337:     this.preventDeletion = true,
+  338:     this.autoArchive = false,
+  339:     this.legalHoldEnabled = false,
+  340:   });
+  341: 
+  342:   // Backward-compatible default getters delegating to configurable RetentionPolicyTemplate
+  343:   static RetentionPolicy get taxDocuments => RetentionPolicyTemplate.tax();
+  344:   static RetentionPolicy get hrRecords => RetentionPolicyTemplate.hr();
+  345:   static RetentionPolicy get contracts => RetentionPolicyTemplate.contracts();
+  346: 
+  347:   DateTime retentionExpiryFrom(DateTime createdAt) => DateTime(
+  348:     createdAt.year + retentionYears,
+  349:     createdAt.month,
+  350:     createdAt.day,
+  351:     createdAt.hour,
+  352:     createdAt.minute,
+  353:     createdAt.second,
+  354:   );
+  355: 
+  356:   bool isLockedAt(DateTime createdAt, {DateTime? now}) {
+  357:     if (legalHoldEnabled) return true;
+  358:     if (!preventDeletion) return false;
+  359:     final ref = now ?? DateTime.now();
+  360:     return ref.isBefore(retentionExpiryFrom(createdAt));
+  361:   }
+  362: 
+  363:   RetentionPolicy copyWith({
+  364:     String? name,
+  365:     String? jurisdiction,
+  366:     int? retentionYears,
+  367:     bool? preventDeletion,
+  368:     bool? autoArchive,
+  369:     bool? legalHoldEnabled,
+  370:   }) {
+  371:     return RetentionPolicy(
+  372:       id: id,
+  373:       name: name ?? this.name,
+  374:       jurisdiction: jurisdiction ?? this.jurisdiction,
+  375:       retentionYears: retentionYears ?? this.retentionYears,
+  376:       preventDeletion: preventDeletion ?? this.preventDeletion,
+  377:       autoArchive: autoArchive ?? this.autoArchive,
+  378:       legalHoldEnabled: legalHoldEnabled ?? this.legalHoldEnabled,
+  379:     );
+  380:   }
+  381: 
+  382:   Map<String, dynamic> toMap() => {
+  383:     'id': id,
+  384:     'name': name,
+  385:     'jurisdiction': jurisdiction,
+  386:     'retentionYears': retentionYears,
+  387:     'preventDeletion': preventDeletion,
+  388:     'autoArchive': autoArchive,
+  389:     'legalHoldEnabled': legalHoldEnabled,
+  390:   };
+  391: 
+  392:   factory RetentionPolicy.fromMap(Map<String, dynamic> m) => RetentionPolicy(
+  393:     id: (m['id'] as String?) ?? '',
+  394:     name: (m['name'] as String?) ?? 'Standard Retention',
+  395:     jurisdiction: (m['jurisdiction'] as String?) ?? 'GLOBAL',
+  396:     retentionYears: (m['retentionYears'] as num?)?.toInt() ?? 1,
+  397:     preventDeletion: (m['preventDeletion'] as bool?) ?? true,
+  398:     autoArchive: (m['autoArchive'] as bool?) ?? false,
+  399:     legalHoldEnabled: (m['legalHoldEnabled'] as bool?) ?? false,
+  400:   );
+  401: }
+  402: 
+  403: /// Jurisdiction-aware retention policy resolver driven by platform_config.
+  404: class RetentionPolicyTemplate {
+  405:   static final Map<String, Map<String, int>> _defaultJurisdictionYears = {
+  406:     'GLOBAL': {'tax': 7, 'hr': 10, 'contracts': 6},
+  407:     'QA': {
+  408:       'tax': 10,
+  409:       'hr': 10,
+  410:       'contracts': 10,
+  411:     }, // Qatar Commercial / Tax record rules
+  412:     'UG': {
+  413:       'tax': 5,
+  414:       'hr': 7,
+  415:       'contracts': 6,
+  416:     }, // Uganda Tax Procedures Code / Employment
+  417:     'US': {'tax': 7, 'hr': 7, 'contracts': 6},
+  418:     'UK': {'tax': 6, 'hr': 6, 'contracts': 6},
+  419:     'EU': {'tax': 10, 'hr': 5, 'contracts': 6},
+  420:   };
+  421: 
+  422:   static Map<String, Map<String, int>> _activeJurisdictionYears = {
+  423:     for (final e in _defaultJurisdictionYears.entries)
+  424:       e.key: Map<String, int>.from(e.value),
+  425:   };
+  426: 
+  427:   static void applyPlatformRetentionConfig(Map<String, dynamic> config) {
+  428:     final raw = config['jurisdictions'];
+  429:     if (raw is Map) {
+  430:       raw.forEach((jurKey, rules) {
+  431:         if (rules is Map) {
+  432:           final j = jurKey.toString().trim().toUpperCase();
+  433:           final existing = Map<String, int>.from(
+  434:             _activeJurisdictionYears[j] ?? _defaultJurisdictionYears['GLOBAL']!,
+  435:           );
+  436:           rules.forEach((cat, yrs) {
+  437:             if (yrs is num) {
+  438:               existing[cat.toString().trim().toLowerCase()] = yrs.toInt();
+  439:             }
+  440:           });
+  441:           _activeJurisdictionYears[j] = existing;
+  442:         }
+  443:       });
+  444:     }
+  445:   }
+  446: 
+  447:   static void resetToDefaults() {
+  448:     _activeJurisdictionYears = {
+  449:       for (final e in _defaultJurisdictionYears.entries)
+  450:         e.key: Map<String, int>.from(e.value),
+  451:     };
+  452:   }
+  453: 
+  454:   static int _yearsFor(String jurisdiction, String category, int fallback) {
+  455:     final j = jurisdiction.trim().toUpperCase();
+  456:     final map =
+  457:         _activeJurisdictionYears[j] ?? _activeJurisdictionYears['GLOBAL']!;
+  458:     return map[category] ?? fallback;
+  459:   }
+  460: 
+  461:   static RetentionPolicy tax({String jurisdiction = 'GLOBAL'}) {
+  462:     final j = jurisdiction.trim().toUpperCase();
+  463:     final years = _yearsFor(j, 'tax', 7);
+  464:     return RetentionPolicy(
+  465:       id: 'ret_tax${j.toLowerCase()}_${years}y',
+  466:       name: 'Tax Documents ($j)',
+  467:       jurisdiction: j,
+  468:       retentionYears: years,
+  469:       preventDeletion: true,
+  470:       autoArchive: true,
+  471:     );
+  472:   }
+  473: 
+  474:   static RetentionPolicy hr({String jurisdiction = 'GLOBAL'}) {
+  475:     final j = jurisdiction.trim().toUpperCase();
+  476:     final years = _yearsFor(j, 'hr', 10);
+  477:     return RetentionPolicy(
+  478:       id: 'ret_hr${j.toLowerCase()}_${years}y',
+  479:       name: 'HR Records ($j)',
+  480:       jurisdiction: j,
+  481:       retentionYears: years,
+  482:       preventDeletion: true,
+  483:       autoArchive: true,
+  484:     );
+  485:   }
+  486: 
+  487:   static RetentionPolicy contracts({String jurisdiction = 'GLOBAL'}) {
+  488:     final j = jurisdiction.trim().toUpperCase();
+  489:     final years = _yearsFor(j, 'contracts', 6);
+  490:     return RetentionPolicy(
+  491:       id: 'ret_contracts${j.toLowerCase()}_${years}y',
+  492:       name: 'Contracts ($j)',
+  493:       jurisdiction: j,
+  494:       retentionYears: years,
+  495:       preventDeletion: true,
+  496:       autoArchive: false,
+  497:     );
+  498:   }
+  499: }
+  500: 
+  501: /// Immutable version snapshot of a vault document.
+  502: class DocumentVersion {
+  503:   final String id;
+  504:   final String documentId;
+  505:   final int versionNumber;
+  506:   final String title;
+  507:   final String extractedText;
+  508:   final String createdBy;
+  509:   final DateTime createdAt;
+  510:   final String changeSummary;
+  511:   final String contentHash;
+  512: 
+  513:   DocumentVersion({
+  514:     required this.id,
+  515:     required this.documentId,
+  516:     required this.versionNumber,
+  517:     required this.title,
+  518:     required this.extractedText,
+  519:     required this.createdBy,
+  520:     DateTime? createdAt,
+  521:     this.changeSummary = '',
+  522:     String? contentHash,
+  523:   }) : createdAt = createdAt ?? DateTime.now(),
+  524:        contentHash =
+  525:            contentHash ??
+  526:            GovernanceSha256.hexDigest(
+  527:              '$documentId|$versionNumber|$title|$extractedText',
+  528:            );
+  529: 
+  530:   Map<String, dynamic> toMap() => {
+  531:     'id': id,
+  532:     'documentId': documentId,
+  533:     'versionNumber': versionNumber,
+  534:     'title': title,
+  535:     'extractedText': extractedText,
+  536:     'createdBy': createdBy,
+  537:     'createdAt': createdAt.toIso8601String(),
+  538:     'changeSummary': changeSummary,
+  539:     'contentHash': contentHash,
+  540:   };
+  541: 
+  542:   factory DocumentVersion.fromMap(Map<String, dynamic> m) => DocumentVersion(
+  543:     id: (m['id'] as String?) ?? '',
+  544:     documentId: (m['documentId'] as String?) ?? '',
+  545:     versionNumber: (m['versionNumber'] as num?)?.toInt() ?? 1,
+  546:     title: (m['title'] as String?) ?? '',
+  547:     extractedText: (m['extractedText'] as String?) ?? '',
+  548:     createdBy: (m['createdBy'] as String?) ?? 'system',
+  549:     createdAt: m['createdAt'] != null
+  550:         ? DateTime.tryParse(m['createdAt'] as String)
+  551:         : null,
+  552:     changeSummary: (m['changeSummary'] as String?) ?? '',
+  553:     contentHash: m['contentHash'] as String?,
+  554:   );
+  555: }
+  556: 
+  557: /// Append-only hash-chained AuditEntry.
+  558: class AuditEntry {
+  559:   static const String genesisHash =
+  560:       '0000000000000000000000000000000000000000000000000000000000000000';
+  561: 
+  562:   final String id;
+  563:   final String entityId;
+  564:   final String entityType; // 'document', 'workflow', 'retention_policy', 'signature', 'version'
+  565:   final String action;
+  566:   final String performedBy;
+  567:   final DateTime timestamp;
+  568:   final Map<String, dynamic> metadata;
+  569:   final String previousHash;
+  570:   final String entryHash;
+  571: 
+  572:   AuditEntry({
+  573:     required this.id,
+  574:     required this.entityId,
+  575:     required this.entityType,
+  576:     required this.action,
+  577:     required this.performedBy,
+  578:     DateTime? timestamp,
+  579:     Map<String, dynamic>? metadata,
+  580:     this.previousHash = genesisHash,
+  581:     String? entryHash,
+  582:   }) : timestamp = timestamp ?? DateTime.now(),
+  583:        metadata = Map.unmodifiable(metadata ?? const {}),
+  584:        entryHash =
+  585:            entryHash ??
+  586:            computeHash(
+  587:              previousHash: previousHash,
+  588:              id: id,
+  589:              entityId: entityId,
+  590:              entityType: entityType,
+  591:              action: action,
+  592:              performedBy: performedBy,
+  593:              timestamp: timestamp ?? DateTime.now(),
+  594:              metadata: metadata ?? const {},
+  595:            );
+  596: 
+  597:   static String computeHash({
+  598:     required String previousHash,
+  599:     required String id,
+  600:     required String entityId,
+  601:     required String entityType,
+  602:     required String action,
+  603:     required String performedBy,
+  604:     required DateTime timestamp,
+  605:     required Map<String, dynamic> metadata,
+  606:   }) {
+  607:     final sortedKeys = metadata.keys.toList()..sort();
+  608:     final canonicalMeta = {for (final k in sortedKeys) k: metadata[k]};
+  609:     final canonicalPayload =
+  610:         '$previousHash|$id|$entityId|$entityType|$action|$performedBy|${timestamp.toUtc().toIso8601String()}|${jsonEncode(canonicalMeta)}';
+  611:     return GovernanceSha256.hexDigest(canonicalPayload);
+  612:   }
+  613: 
+  614:   bool hasValidHash() {
+  615:     final expected = computeHash(
+  616:       previousHash: previousHash,
+  617:       id: id,
+  618:       entityId: entityId,
+  619:       entityType: entityType,
+  620:       action: action,
+  621:       performedBy: performedBy,
+  622:       timestamp: timestamp,
+  623:       metadata: metadata,
+  624:     );
+  625:     return entryHash == expected;
+  626:   }
+  627: 
+  628:   Map<String, dynamic> toMap() => {
+  629:     'id': id,
+  630:     'entityId': entityId,
+  631:     'entityType': entityType,
+  632:     'action': action,
+  633:     'performedBy': performedBy,
+  634:     'timestamp': timestamp.toIso8601String(),
+  635:     'metadata': Map<String, dynamic>.from(metadata),
+  636:     'previousHash': previousHash,
+  637:     'entryHash': entryHash,
+  638:   };
+  639: 
+  640:   factory AuditEntry.fromMap(Map<String, dynamic> m) {
+  641:     final ts = m['timestamp'] != null
+  642:         ? (DateTime.tryParse(m['timestamp'] as String) ?? DateTime.now())
+  643:         : DateTime.now();
+  644:     final meta = m['metadata'] is Map
+  645:         ? Map<String, dynamic>.from(m['metadata'] as Map)
+  646:         : const <String, dynamic>{};
+  647:     return AuditEntry(
+  648:       id: (m['id'] as String?) ?? '',
+  649:       entityId: (m['entityId'] as String?) ?? '',
+  650:       entityType: (m['entityType'] as String?) ?? 'document',
+  651:       action: (m['action'] as String?) ?? 'DocumentViewed',
+  652:       performedBy: (m['performedBy'] as String?) ?? 'system',
+  653:       timestamp: ts,
+  654:       metadata: meta,
+  655:       previousHash: (m['previousHash'] as String?) ?? genesisHash,
+  656:       entryHash: m['entryHash'] as String?,
+  657:     );
+  658:   }
+  659: }

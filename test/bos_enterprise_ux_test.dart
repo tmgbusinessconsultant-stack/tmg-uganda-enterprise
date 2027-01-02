@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:tmg_app/services/customers/crm_pipeline_engine.dart';
 import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/procurement/procurement_engine.dart';
+
 void main() {
   group('BOS Workspace UX, Deep-Link Routing & IdGenerator (v3.23)', () {
     setUpAll(() {
@@ -74,37 +76,51 @@ void main() {
         amount: 900000,
       );
       final verdicts = PerformanceInspectorEngine.inspect(store);
-      final stockVerdict = verdicts.firstWhere((v) => v.deepLinkTab == BosEnterpriseTab.procurement);
-      expect(stockVerdict.deepLinkPrimaryLabel, equals('Create Purchase Order'));
+      final stockVerdict = verdicts.firstWhere(
+        (v) => v.deepLinkTab == BosEnterpriseTab.procurement,
+      );
+      expect(
+        stockVerdict.deepLinkPrimaryLabel,
+        equals('Create Purchase Order'),
+      );
       expect(stockVerdict.prefillItemName, equals('Roofing Sheets Gauge 28'));
-      final assetVerdict = verdicts.firstWhere((v) => v.deepLinkTab == BosEnterpriseTab.assets);
+      final assetVerdict = verdicts.firstWhere(
+        (v) => v.deepLinkTab == BosEnterpriseTab.assets,
+      );
       expect(assetVerdict.deepLinkPrimaryLabel, equals('Schedule Maintenance'));
       expect(assetVerdict.prefillAssetId, equals(gen.id));
-      final crmVerdict = verdicts.firstWhere((v) => v.deepLinkTab == BosEnterpriseTab.crm);
+      final crmVerdict = verdicts.firstWhere(
+        (v) => v.deepLinkTab == BosEnterpriseTab.crm,
+      );
       expect(crmVerdict.deepLinkPrimaryLabel, equals('Follow Up Lead'));
       expect(crmVerdict.prefillLeadId, equals(lead.id));
-      final aprVerdict = verdicts.firstWhere((v) => v.deepLinkTab == BosEnterpriseTab.approvals);
+      final aprVerdict = verdicts.firstWhere(
+        (v) => v.deepLinkTab == BosEnterpriseTab.approvals,
+      );
       expect(aprVerdict.deepLinkPrimaryLabel, equals('Review Now'));
     });
-    testWidgets('3. BosEnterpriseWorkspaceScreen deep-links directly into Procurement & pre-fills Purchase Request dialog', (tester) async {
-      final store = TmgStore();
-      store.enterDemoWorkspace(role: 'BOSS');
-      await tester.pumpWidget(
-        MaterialApp(
-          home: BosEnterpriseWorkspaceScreen(
-            store: store,
-            branchId: 'ALL',
-            initialTab: BosEnterpriseTab.procurement,
-            prefillItemName: 'Roofing Sheets Gauge 28',
-            prefillQty: 40,
-            prefillUnitCost: 32000,
+    testWidgets(
+      '3. BosEnterpriseWorkspaceScreen deep-links directly into Procurement & pre-fills Purchase Request dialog',
+      (tester) async {
+        final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
+        await tester.pumpWidget(
+          MaterialApp(
+            home: BosEnterpriseWorkspaceScreen(
+              store: store,
+              branchId: 'ALL',
+              initialTab: BosEnterpriseTab.procurement,
+              prefillItemName: 'Roofing Sheets Gauge 28',
+              prefillQty: 40,
+              prefillUnitCost: 32000,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('New Purchase Request'), findsWidgets);
-      expect(find.text('Roofing Sheets Gauge 28'), findsOneWidget);
-      expect(find.text('40'), findsOneWidget);
-    });
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('New Purchase Request'), findsWidgets);
+        expect(find.text('Roofing Sheets Gauge 28'), findsOneWidget);
+        expect(find.text('40'), findsOneWidget);
+      },
+    );
   });
 }

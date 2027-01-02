@@ -61,7 +61,8 @@ class _State extends State<LogisticsWorkspaceScreen> {
                     _kpi('Active trips', '$active'),
                     _kpi('Freight', store.formatMoney(billed)),
                     _kpi('Unpaid', store.formatMoney(unpaid)),
-                    _kpi('Profit', store.formatMoney(profit)),
+                    if (store.isOwnerRole)
+                      _kpi('Profit', store.formatMoney(profit)),
                   ],
                 ),
               ),
@@ -218,10 +219,12 @@ class _State extends State<LogisticsWorkspaceScreen> {
               '\n${vTrips.length} trips',
             ),
             isThreeLine: true,
-            trailing: Text(
-              store.formatMoney(vProfit),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
+            trailing: store.isOwnerRole
+                ? Text(
+                    store.formatMoney(vProfit),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  )
+                : null,
           ),
         );
       },
@@ -236,7 +239,7 @@ class _State extends State<LogisticsWorkspaceScreen> {
       'Total trips': '${store.trips.length}',
       'Delivered': '$delivered',
       'Collected': store.formatMoney(collected),
-      'Fuel cost': store.formatMoney(fuel),
+      if (store.isOwnerRole) 'Fuel cost': store.formatMoney(fuel),
       'Vehicles': '${store.fleetVehicles.length}',
     };
     return ListView(
@@ -442,10 +445,8 @@ class _State extends State<LogisticsWorkspaceScreen> {
               Text(
                 '${t.plate} - ${_statusLabel(t.status)}\n'
                 'Cargo: ${t.cargo}\nClient: ${t.clientName} ${t.clientPhone}\n'
-                'Freight ${store.formatMoney(t.freightCharge)} '
-                'Fuel ${store.formatMoney(t.fuelCost)} '
-                'Other ${store.formatMoney(t.otherCost)}\n'
-                'Profit ${store.formatMoney(t.profit)} '
+                'Freight ${store.formatMoney(t.freightCharge)}\n'
+                '${store.isOwnerRole ? 'Fuel ${store.formatMoney(t.fuelCost)} Other ${store.formatMoney(t.otherCost)} Profit ${store.formatMoney(t.profit)}\n' : ''}'
                 'Balance ${store.formatMoney(t.balance)}',
               ),
               const SizedBox(height: 10),

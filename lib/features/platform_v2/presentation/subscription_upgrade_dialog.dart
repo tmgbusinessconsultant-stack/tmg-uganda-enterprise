@@ -3,6 +3,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../../widgets/country_phone_field.dart';
+import '../../../widgets/tmg_legal_sheet.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -190,15 +194,9 @@ Future<void> showSubscriptionUpgradeDialog({
                   ],
                   if (provider == PaymentGatewayProvider.mobileMoney) ...[
                     const SizedBox(height: 8),
-                    TextField(
+                    CountryPhoneField(
                       controller: momoPhoneController,
-                      keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Mobile Money Phone Number',
-                        hintText: '+256 7XX XXX XXX',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
+                      labelText: 'Mobile Money Phone Number',
                     ),
                   ],
                   const SizedBox(height: 10),
@@ -257,6 +255,8 @@ Future<void> showSubscriptionUpgradeDialog({
                       ),
                     ),
                   ],
+                  const SizedBox(height: 8),
+                  const TmgLegalLinks(),
                 ],
               ),
             ),

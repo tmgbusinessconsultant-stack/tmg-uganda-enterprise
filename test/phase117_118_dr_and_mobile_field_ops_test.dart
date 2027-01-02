@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -7,6 +8,7 @@ import 'package:tmg_app/services/assets/enterprise_asset_lifecycle_engine.dart';
 import 'package:tmg_app/services/backup/enterprise_disaster_recovery_engine.dart';
 import 'package:tmg_app/services/field_ops/mobile_field_workforce_engine.dart';
 import 'package:tmg_app/services/hr/enterprise_hr_workforce_engine.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p117_');
@@ -21,12 +23,13 @@ void main() {
   group('Phase 11.7 & 11.8 (v3.87.0 - v3.88.0): Disaster Recovery Drills & Mobile Field Workforce', () {
     test('1. Captures SHA-256 Point-in-Time Snapshot & executes automated DR Readiness Drill (98/100)', () async {
       const bizId = 'biz_phase117_dr';
-      final snap = await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
-        businessId: bizId,
-        label: 'Doha Nightly Checkpoint',
-        statePayload: {'glEntries': 42, 'sales': 185},
-        triggeredBy: 'System Admin',
-      );
+      final snap =
+          await EnterpriseDisasterRecoveryEngine.capturePointInTimeSnapshot(
+            businessId: bizId,
+            label: 'Doha Nightly Checkpoint',
+            statePayload: {'glEntries': 42, 'sales': 185},
+            triggeredBy: 'System Admin',
+          );
       expect(snap.sha256Checksum.length, 64);
       final drill = await EnterpriseDisasterRecoveryEngine.runRecoveryDrill(
         businessId: bizId,
@@ -70,8 +73,12 @@ void main() {
         name: 'Pharmacy Vaccine Chiller',
         category: 'Cold-Chain',
         purchaseCost: 9000,
-        warrantyExpiryUtc: DateTime.now().toUtc().add(const Duration(days: 200)),
-        nextMaintenanceUtc: DateTime.now().toUtc().add(const Duration(days: 30)),
+        warrantyExpiryUtc: DateTime.now().toUtc().add(
+          const Duration(days: 200),
+        ),
+        nextMaintenanceUtc: DateTime.now().toUtc().add(
+          const Duration(days: 30),
+        ),
         registeredBy: 'Boss',
         postCapitalizationToGl: false,
       );
@@ -87,24 +94,39 @@ void main() {
       expect(insp.passedChecklist, isTrue);
       expect(asset.serviceHistory.length, 1);
     });
-    testWidgets('3. EnterpriseDrAndFieldOpsCard renders DR Drill & QR Field Inspection actions', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseDrAndFieldOpsCard(
-                businessId: 'biz_phase118_ui',
-                bossName: 'Boss Tariq',
+    testWidgets(
+      '3. EnterpriseDrAndFieldOpsCard renders DR Drill & QR Field Inspection actions',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseDrAndFieldOpsCard(
+                  businessId: 'biz_phase118_ui',
+                  bossName: 'Boss Tariq',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('enterprise_dr_field_ops_card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('run_dr_snapshot_drill_btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey('run_qr_field_inspection_btn')), findsOneWidget);
-      expect(find.textContaining('DEMO 95/100 (no drill run)'), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const Key('enterprise_dr_field_ops_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('run_dr_snapshot_drill_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('run_qr_field_inspection_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('DEMO 95/100 (no drill run)'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

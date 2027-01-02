@@ -312,17 +312,27 @@ class SubscriptionPaymentService extends ChangeNotifier {
     return (status: 'PENDING', planId: 'business', billingCycle: 'monthly');
   }
 
+  final Map<String, String> locallyRequestedPlans = {};
+
+  /// Records a pending client-side plan display state while awaiting a
+  /// server-issued RSA-signed workspace license. Never grants paid
+  /// capabilities or sets authoritative ACTIVE status locally.
   void applyLocalPlanActivation({required String uid, required String planId}) {
+    final cleanUid = uid.trim();
+    final cleanPlan = planId.trim().toLowerCase();
+    if (cleanPlan.isEmpty) return;
+    if (cleanUid.isNotEmpty) {
+      locallyRequestedPlans[cleanUid] = cleanPlan;
+    }
     final v2 = TmgPlatformV2Service.instance;
     for (final u in v2.allUsers) {
-      if (u.uid == uid) {
-        u.subscriptionPlanId = planId;
-        u.status = 'ACTIVE';
+      if (u.uid == cleanUid) {
+        u.subscriptionPlanId = cleanPlan;
       }
     }
-    if (v2.activeUser != null) {
-      v2.activeUser!.subscriptionPlanId = planId;
-      v2.activeUser!.status = 'ACTIVE';
+    if (v2.activeUser != null &&
+        (cleanUid.isEmpty || v2.activeUser!.uid == cleanUid)) {
+      v2.activeUser!.subscriptionPlanId = cleanPlan;
     }
     notifyListeners();
   }

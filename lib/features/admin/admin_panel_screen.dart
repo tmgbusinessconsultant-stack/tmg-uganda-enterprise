@@ -1393,9 +1393,9 @@ class _TmgAdminPanelScreenState extends State<TmgAdminPanelScreen> {
 
   void _showRegisterClientDialog(BuildContext context) {
     final bossCtrl = TextEditingController();
-    final defaultCountry = CountryDialService.countries.firstWhere(
+    final defaultCountry = CountryDialService.sortedCountries.firstWhere(
       (c) => c.isoCode == widget.store.defaultAdminCountryCode,
-      orElse: () => CountryDialService.countries.first,
+      orElse: () => CountryDialService.sortedCountries.first,
     );
     String selectedCountryCode = defaultCountry.isoCode;
     String selectedDialCode = defaultCountry.dialCode;

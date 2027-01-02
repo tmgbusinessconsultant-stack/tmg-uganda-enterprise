@@ -10,7 +10,7 @@ void main() {
     test('Blocker 1 & 2: POS Calculator Math, Discounts & Negative Stock Prevention', () {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
-            final branch = store.activeBusiness.branches.first;
+      final branch = store.activeBusiness.branches.first;
 
       final item = CatalogItemModel(
         id: 'qa_item_1',
@@ -43,15 +43,23 @@ void main() {
       expect(receipt!.subtotalUGX, 96000);
       expect(receipt.discountUGX, 6000);
       expect(receipt.finalTotalUGX, 90000);
-      final catalogCopy = store.allCatalogItems.firstWhere((e) => e.id == item.id);
+      final catalogCopy = store.allCatalogItems.firstWhere(
+        (e) => e.id == item.id,
+      );
       expect(catalogCopy.stockQty, 2); // 5 - 3 = 2 (catalog is single source of truth, loose item object is stale)
     });
 
     test('Blocker 3 & 4: Inventory CRUD, Search Accuracy & Report Profit Verification', () {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
-      final baselineSales = store.records.fold<double>(0, (s, r) => s + r.totalSalesUGX);
-      final baselineExpenses = store.expenses.fold<double>(0, (s, e) => s + e.amountUGX);
+      final baselineSales = store.records.fold<double>(
+        0,
+        (s, r) => s + r.totalSalesUGX,
+      );
+      final baselineExpenses = store.expenses.fold<double>(
+        0,
+        (s, e) => s + e.amountUGX,
+      );
       final branch = store.activeBusiness.branches.first;
 
       // Create & Read product
@@ -68,7 +76,10 @@ void main() {
         barcode: '777111222',
       );
       store.addCatalogItem(prod);
-      expect(store.itemsForBranch(branch.id).any((i) => i.id == 'crud_1'), isTrue);
+      expect(
+        store.itemsForBranch(branch.id).any((i) => i.id == 'crud_1'),
+        isTrue,
+      );
 
       // Search test: partial match, case-insensitive, zero duplicates
       final matches = store
@@ -94,8 +105,14 @@ void main() {
         recordedBy: 'Boss',
       );
 
-      final totalSales = store.records.fold<double>(0, (s, r) => s + r.totalSalesUGX);
-      final totalExpenses = store.expenses.fold<double>(0, (s, e) => s + e.amountUGX);
+      final totalSales = store.records.fold<double>(
+        0,
+        (s, r) => s + r.totalSalesUGX,
+      );
+      final totalExpenses = store.expenses.fold<double>(
+        0,
+        (s, e) => s + e.amountUGX,
+      );
       expect(totalSales - baselineSales, 30000);
       expect(totalExpenses - baselineExpenses, 3000);
 
@@ -111,7 +128,7 @@ void main() {
     test('Point 14 & 15: Performance Benchmark (10,000 Records) & Security Isolation', () {
       final store = TmgStore();
       store.enterDemoWorkspace(role: 'BOSS');
-            final branchId = store.activeBusiness.branches.first.id;
+      final branchId = store.activeBusiness.branches.first.id;
 
       // Reject weak PINs (Security test)
       final weakErr = store.tryRegisterAndLoginBoss(
@@ -146,11 +163,17 @@ void main() {
           ),
         );
       }
-      final searchHits = store.catalogItems.where((x) => x.barcode == '900009999').toList();
+      final searchHits = store.catalogItems
+          .where((x) => x.barcode == '900009999')
+          .toList();
       sw.stop();
 
       expect(searchHits.length, 1);
-      expect(sw.elapsedMilliseconds < 2000, isTrue, reason: '10,000-record load & lookup took ${sw.elapsedMilliseconds}ms');
+      expect(
+        sw.elapsedMilliseconds < 2000,
+        isTrue,
+        reason: '10,000-record load & lookup took ${sw.elapsedMilliseconds}ms',
+      );
     });
   });
 }

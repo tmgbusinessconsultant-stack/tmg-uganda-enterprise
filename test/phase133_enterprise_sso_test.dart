@@ -5,11 +5,15 @@ import 'package:tmg_app/services/security/enterprise_sso_service.dart';
 void main() {
   test('EnterpriseSsoService maps provider labels & handles offline Firebase gracefully', () async {
     expect(
-      EnterpriseSsoService.providerDisplayName(EnterpriseSsoProvider.googleWorkspace),
+      EnterpriseSsoService.providerDisplayName(
+        EnterpriseSsoProvider.googleWorkspace,
+      ),
       'Google Workspace',
     );
     expect(
-      EnterpriseSsoService.providerDisplayName(EnterpriseSsoProvider.microsoftEntraId),
+      EnterpriseSsoService.providerDisplayName(
+        EnterpriseSsoProvider.microsoftEntraId,
+      ),
       'Microsoft Entra ID',
     );
 

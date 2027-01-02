@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -53,7 +54,6 @@ void main() {
     );
     store.verifyPartnerProfile(partner.partnerId, approved: true);
 
-
     const reqId = 'WD-P4-001';
     store.allPartnerWithdrawals.add(
       PartnerWithdrawalRequest(
@@ -65,18 +65,25 @@ void main() {
         payoutMethod: 'Bank / QPay',
         payoutAccount: 'QA58DOHB00001234567890ABCDEFG',
         requestedAt: DateTime.now(),
+        status: PartnerWithdrawalStatus.approved,
+        processedBy: 'Sara Al-Thani (admin-001)',
       ),
     );
 
     // Without auth token -> returns clear sign-in error
-    PartnerLiveProductionBridge.installLivePayoutExecutor(overwriteExisting: true);
-    final unauthErr = await store.executeAutomatedPartnerPayout(requestId: reqId);
+    PartnerLiveProductionBridge.installLivePayoutExecutor(
+      overwriteExisting: true,
+    );
+    final unauthErr = await store.executeAutomatedPartnerPayout(
+      requestId: reqId,
+    );
     expect(unauthErr, contains('Sign in with Firebase Auth'));
 
     // With valid Firebase ID token -> posts to executePartnerPayout and marks PAID
     Map<String, dynamic>? capturedBody;
     String? capturedAuthHeader;
-    PartnerLiveProductionBridge.customIdTokenProvider = () async => 'firebase-test-id-token-xyz';
+    PartnerLiveProductionBridge.customIdTokenProvider = () async =>
+        'firebase-test-id-token-xyz';
     PartnerLiveProductionBridge.httpClient = MockClient((httpRequest) async {
       capturedAuthHeader = httpRequest.headers['Authorization'];
       capturedBody = jsonDecode(httpRequest.body) as Map<String, dynamic>;
@@ -98,7 +105,9 @@ void main() {
     expect(capturedBody?['amount'], 350.0);
     expect(capturedBody?['currencyCode'], 'QAR');
 
-    final updated = store.allPartnerWithdrawals.firstWhere((w) => w.requestId == reqId);
+    final updated = store.allPartnerWithdrawals.firstWhere(
+      (w) => w.requestId == reqId,
+    );
     expect(updated.referenceCode, 'QPAY_QATAR_LIVE_998877');
     expect(updated.status, PartnerWithdrawalStatus.paid);
   });
@@ -107,7 +116,8 @@ void main() {
     final store = TmgStore();
     store.enterDemoWorkspace(role: 'BOSS');
 
-    PartnerLiveProductionBridge.customIdTokenProvider = () async => 'firebase-boss-token-123';
+    PartnerLiveProductionBridge.customIdTokenProvider = () async =>
+        'firebase-boss-token-123';
     PartnerLiveProductionBridge.httpClient = MockClient((httpRequest) async {
       final body = jsonDecode(httpRequest.body) as Map<String, dynamic>;
       final gw = body['gateway'];
@@ -147,47 +157,56 @@ void main() {
     expect(invalidOk, isFalse);
   });
 
-  testWidgets('Phase 4B UI: Top-Up Escrow dialog launches Tap/MyFatoorah/Stripe session', (tester) async {
-    final store = TmgStore();
-    store.enterDemoWorkspace(role: 'BOSS');
+  testWidgets(
+    'Phase 4B UI: Top-Up Escrow dialog launches Tap/MyFatoorah/Stripe session',
+    (tester) async {
+      final store = TmgStore();
+      store.enterDemoWorkspace(role: 'BOSS');
 
-    PartnerLiveProductionBridge.customIdTokenProvider = () async => 'firebase-boss-ui-token';
-    PartnerLiveProductionBridge.httpClient = MockClient((http.Request httpRequest) async {
-      final body = jsonDecode(httpRequest.body) as Map<String, dynamic>;
-      return http.Response(
-        jsonEncode({
-          'ok': true,
-          'sessionId': 'DEP_TAP_UI_9001',
-          'gateway': body['gateway'],
-          'amount': body['amount'],
-          'currencyCode': body['currencyCode'],
-          'checkoutUrl': '',
-          'status': 'PENDING',
-        }),
-        200,
-      );
-    });
+      PartnerLiveProductionBridge.customIdTokenProvider = () async =>
+          'firebase-boss-ui-token';
+      PartnerLiveProductionBridge.httpClient = MockClient((
+        http.Request httpRequest,
+      ) async {
+        final body = jsonDecode(httpRequest.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'ok': true,
+            'sessionId': 'DEP_TAP_UI_9001',
+            'gateway': body['gateway'],
+            'amount': body['amount'],
+            'currencyCode': body['currencyCode'],
+            'checkoutUrl': '',
+            'status': 'PENDING',
+          }),
+          200,
+        );
+      });
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: PartnerAdminOversightCard(store: store),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PartnerAdminOversightCard(store: store),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Top-Up Escrow'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Top-Up Escrow'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Top-Up Escrow'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Top-Up Escrow'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Top-Up Partner Escrow'), findsOneWidget);
-    await tester.tap(find.text('Proceed to Checkout'));
-    await tester.pumpAndSettle();
+      expect(find.text('Top-Up Partner Escrow'), findsOneWidget);
+      await tester.tap(find.text('Proceed to Checkout'));
+      await tester.pumpAndSettle();
 
-    expect(find.textContaining('Escrow checkout ready (TAP): DEP_TAP_UI_9001'), findsOneWidget);
-  });
+      expect(
+        find.textContaining('Escrow checkout ready (TAP): DEP_TAP_UI_9001'),
+        findsOneWidget,
+      );
+    },
+  );
 }

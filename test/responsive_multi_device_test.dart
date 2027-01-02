@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +10,9 @@ import 'package:tmg_app/features/retail/worker_terminal_screen.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
-  setUpAll(() => Hive.init(Directory.systemTemp.createTempSync('tmg_rmd_').path));
+  setUpAll(
+    () => Hive.init(Directory.systemTemp.createTempSync('tmg_rmd_').path),
+  );
   final viewports = <String, Size>{
     'Small Android Phone (360x800)': const Size(360, 800),
     'iPhone 14 / Standard Mobile (390x844)': const Size(390, 844),
@@ -27,19 +30,25 @@ void main() {
       final store = TmgStore();
 
       // 1. Auth Gate & Landing Showcase (Sign In & Create Workspace tabs)
-      await tester.pumpWidget(MaterialApp(home: TmgAuthGateScreen(store: store)));
+      await tester.pumpWidget(
+        MaterialApp(home: TmgAuthGateScreen(store: store)),
+      );
       await tester.pumpAndSettle();
 
-      if (find.text('Create Workspace').evaluate().isNotEmpty) {
-        await tester.ensureVisible(find.text('Create Workspace').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Create Workspace').first);
+      if (find.text('Create Account').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.text('Create Account').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Create Account').first);
         await tester.pumpAndSettle();
       }
 
       // 2. Boss Dashboard (Demo Workspace)
       store.enterDemoWorkspace(role: 'BOSS');
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: BossDashboardScreen(store: store))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: BossDashboardScreen(store: store)),
+        ),
+      );
       await tester.pumpAndSettle();
 
       // 3. Operations Hub (Suppliers, Categorized Expenses & Payroll)
@@ -55,7 +64,11 @@ void main() {
 
       // 4. Worker POS Terminal
       store.enterDemoWorkspace(role: 'WORKER');
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: WorkerTerminalScreen(store: store))));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: WorkerTerminalScreen(store: store)),
+        ),
+      );
       await tester.pumpAndSettle();
     });
   }

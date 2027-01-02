@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tmg_app/models/partners/partner_job.dart';
@@ -15,8 +16,14 @@ void main() {
   });
 
   tearDownAll(() async {
-    try { await Hive.close(); } catch (_) {}
-    try { if (tempHiveDir.existsSync()) { tempHiveDir.deleteSync(recursive: true); } } catch (_) {}
+    try {
+      await Hive.close();
+    } catch (_) {}
+    try {
+      if (tempHiveDir.existsSync()) {
+        tempHiveDir.deleteSync(recursive: true);
+      }
+    } catch (_) {}
   });
 
   test('Phase 2C: Revenue split, Escrow hold/release, Dispute resolution & Withdrawal settlement', () async {
@@ -58,7 +65,10 @@ void main() {
     expect(job.platformFeeAmount, 10.0);
     expect(job.partnerPayoutAmount, 90.0);
 
-    expect(store.acceptPartnerJob(jobId: job.jobId, partnerId: partner.partnerId), isNull);
+    expect(
+      store.acceptPartnerJob(jobId: job.jobId, partnerId: partner.partnerId),
+      isNull,
+    );
 
     expect(
       store.submitPartnerJobForApproval(
@@ -73,7 +83,10 @@ void main() {
     expect(store.totalPlatformMarketplaceRevenue(currencyCode: 'QAR'), 0.0);
 
     expect(
-      store.approveAndReleasePartnerJobEscrow(jobId: job.jobId, approvedBy: 'Branch Manager'),
+      store.approveAndReleasePartnerJobEscrow(
+        jobId: job.jobId,
+        approvedBy: 'Branch Manager',
+      ),
       isNull,
     );
     wallet = store.allPartnerWallets[partner.partnerId]!;
@@ -91,29 +104,53 @@ void main() {
     expect(store.allPartnerWallets[partner.partnerId]!.availableBalance, 90.0);
 
     expect(
-      store.requestPartnerWithdrawal(partnerId: partner.partnerId, amount: 50.0),
+      store.requestPartnerWithdrawal(
+        partnerId: partner.partnerId,
+        amount: 50.0,
+      ),
       isNull,
     );
     expect(store.allPartnerWallets[partner.partnerId]!.availableBalance, 40.0);
     final req1 = store.allPartnerWithdrawals.first;
     expect(req1.status, PartnerWithdrawalStatus.pending);
 
-    expect(store.approvePartnerWithdrawal(requestId: req1.requestId), isNull);
     expect(
-      store.markPartnerWithdrawalPaid(requestId: req1.requestId, referenceCode: 'QNB-TX-88991'),
+      store.approvePartnerWithdrawal(
+        requestId: req1.requestId,
+        approvedBy: 'Director Amina',
+        approverUserId: 'usr_director_amina',
+      ),
       isNull,
     );
-    expect(store.allPartnerWithdrawals.first.status, PartnerWithdrawalStatus.paid);
+    expect(
+      store.markPartnerWithdrawalPaid(
+        requestId: req1.requestId,
+        referenceCode: 'QNB-TX-88991',
+        paidBy: 'Director Amina',
+        providerSettlementConfirmed: true,
+      ),
+      isNull,
+    );
+    expect(
+      store.allPartnerWithdrawals.first.status,
+      PartnerWithdrawalStatus.paid,
+    );
     expect(store.allPartnerWithdrawals.first.referenceCode, 'QNB-TX-88991');
 
     expect(
-      store.requestPartnerWithdrawal(partnerId: partner.partnerId, amount: 20.0),
+      store.requestPartnerWithdrawal(
+        partnerId: partner.partnerId,
+        amount: 20.0,
+      ),
       isNull,
     );
     expect(store.allPartnerWallets[partner.partnerId]!.availableBalance, 20.0);
     final req2 = store.allPartnerWithdrawals.first;
     expect(
-      store.rejectPartnerWithdrawal(requestId: req2.requestId, reason: 'Daily limit reached'),
+      store.rejectPartnerWithdrawal(
+        requestId: req2.requestId,
+        reason: 'Daily limit reached',
+      ),
       isNull,
     );
     expect(store.allPartnerWallets[partner.partnerId]!.availableBalance, 40.0);
@@ -134,12 +171,21 @@ void main() {
         createdAt: DateTime(2026, 12, 5),
       ),
     );
-    expect(store.acceptPartnerJob(jobId: job2.jobId, partnerId: partner.partnerId), isNull);
+    expect(
+      store.acceptPartnerJob(jobId: job2.jobId, partnerId: partner.partnerId),
+      isNull,
+    );
     expect(store.submitPartnerJobForApproval(jobId: job2.jobId), isNull);
     expect(store.allPartnerWallets[partner.partnerId]!.pendingPayouts, 45.0);
-    expect(store.disputePartnerJobEscrow(jobId: job2.jobId, reason: 'Damaged crate'), isNull);
     expect(
-      store.resolveDisputedPartnerJobEscrow(jobId: job2.jobId, releaseToPartner: false),
+      store.disputePartnerJobEscrow(jobId: job2.jobId, reason: 'Damaged crate'),
+      isNull,
+    );
+    expect(
+      store.resolveDisputedPartnerJobEscrow(
+        jobId: job2.jobId,
+        releaseToPartner: false,
+      ),
       isNull,
     );
     expect(store.allPartnerWallets[partner.partnerId]!.pendingPayouts, 0.0);

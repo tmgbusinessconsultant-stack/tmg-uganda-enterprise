@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -25,39 +26,54 @@ void main() {
   });
 
   TenantDataContext buildTenant(String bizId) => TenantDataContext(
-        businessId: bizId,
-        workspaceId: 'ws_$bizId',
-        countryCode: 'QA',
-        currencyCode: 'QAR',
-        actorRole: 'CEO',
-        featureFlags: IntelligenceFeatureFlags.forPlan('Enterprise Plan'),
-      );
+    businessId: bizId,
+    workspaceId: 'ws_$bizId',
+    countryCode: 'QA',
+    currencyCode: 'QAR',
+    actorRole: 'CEO',
+    featureFlags: IntelligenceFeatureFlags.forPlan('Enterprise Plan'),
+  );
 
   BusinessModel buildBusiness(String bizId) => BusinessModel(
-        id: bizId,
-        bossName: 'Executive Owner',
-        businessName: 'Enterprise Tenant $bizId',
-        phone: '+97470001122',
-        bossPin: '4829',
-        businessType: BusinessType.retail,
-        currencyCode: 'QAR',
-        planName: 'Enterprise Plan',
-        monthlyFeeUGX: 499.0,
-        amountPaidUGX: 499.0,
-        branches: [
-          BranchModel(id: '${bizId}_b1', name: 'Lusail HQ', openTime: '08:00', closeTime: '22:00', workers: []),
-          BranchModel(id: '${bizId}_b2', name: 'Doha West Bay', openTime: '08:00', closeTime: '22:00', workers: []),
-        ],
-      );
+    id: bizId,
+    bossName: 'Executive Owner',
+    businessName: 'Enterprise Tenant $bizId',
+    phone: '+97470001122',
+    bossPin: '4829',
+    businessType: BusinessType.retail,
+    currencyCode: 'QAR',
+    planName: 'Enterprise Plan',
+    monthlyFeeUGX: 499.0,
+    amountPaidUGX: 499.0,
+    branches: [
+      BranchModel(
+        id: '${bizId}_b1',
+        name: 'Lusail HQ',
+        openTime: '08:00',
+        closeTime: '22:00',
+        workers: [],
+      ),
+      BranchModel(
+        id: '${bizId}_b2',
+        name: 'Doha West Bay',
+        openTime: '08:00',
+        closeTime: '22:00',
+        workers: [],
+      ),
+    ],
+  );
 
-  List<CatalogItemModel> buildCatalog(String bizId) => List<CatalogItemModel>.generate(
+  List<CatalogItemModel> buildCatalog(String bizId) =>
+      List<CatalogItemModel>.generate(
         50,
         (i) => CatalogItemModel(
           id: '${bizId}_sku_$i',
           businessId: bizId,
           branchId: i.isEven ? '${bizId}_b1' : '${bizId}_b2',
           name: 'Enterprise SKU #$i',
-          category: i % 3 == 0 ? 'Beverages' : (i % 3 == 1 ? 'Groceries' : 'Electronics'),
+          category: i % 3 == 0
+              ? 'Beverages'
+              : (i % 3 == 1 ? 'Groceries' : 'Electronics'),
           costPriceUGX: 10.0 + (i % 20),
           sellingPriceUGX: 18.0 + (i % 25),
           stockQty: 500,
@@ -90,7 +106,9 @@ void main() {
           ReceiptLineItem(
             itemId: '${bizId}_sku_$skuIdx',
             name: 'Enterprise SKU #$skuIdx',
-            category: skuIdx % 3 == 0 ? 'Beverages' : (skuIdx % 3 == 1 ? 'Groceries' : 'Electronics'),
+            category: skuIdx % 3 == 0
+                ? 'Beverages'
+                : (skuIdx % 3 == 1 ? 'Groceries' : 'Electronics'),
             quantity: qty,
             unitPriceUGX: price,
           ),
@@ -109,7 +127,9 @@ void main() {
       // 100,000 CSV rows ingestion
       final csvBuf = StringBuffer('Date,Branch,Product,Qty,Revenue\n');
       for (int i = 0; i < 100000; i++) {
-        csvBuf.writeln('2026-11-${(i % 28 + 1).toString().padLeft(2, '0')},Lusail HQ,Enterprise SKU #${i % 50},2,${50.0 + i}');
+        csvBuf.writeln(
+          '2026-11-${(i % 28 + 1).toString().padLeft(2, '0')},Lusail HQ,Enterprise SKU #${i % 50},2,${50.0 + i}',
+        );
       }
       final swImport = Stopwatch()..start();
       final ds = SmartDataIngestionEngine.ingestCsvText(
@@ -119,7 +139,10 @@ void main() {
       );
       swImport.stop();
       expect(ds.records.length, 100000);
-      expect(swImport.elapsedMilliseconds, lessThan(Platform.environment.containsKey('CI') ? 30000 : 15000)); // perf smoke, not correctness gate
+      expect(
+        swImport.elapsedMilliseconds,
+        lessThan(Platform.environment.containsKey('CI') ? 30000 : 15000),
+      ); // perf smoke, not correctness gate
 
       // 100,000 POS receipts + 100,000 external records through Graph + RootCause + Forecast + Copilot
       final receipts = buildReceipts(bizId, 100000);
@@ -133,7 +156,10 @@ void main() {
         externalDatasets: [ds],
       );
       final rc = RootCauseEngine.analyze(tenant: tenant, graph: graph);
-      final forecast = ForecastEngine.generateForecast(tenant: tenant, graph: graph);
+      final forecast = ForecastEngine.generateForecast(
+        tenant: tenant,
+        graph: graph,
+      );
       final copilot = AskBusinessCopilot.ask(
         tenant: tenant,
         graph: graph,
@@ -145,7 +171,10 @@ void main() {
       expect(rc.findings, isNotNull);
       expect(forecast.horizons.length, 4);
       expect(copilot.answerBody, isNotEmpty);
-      expect(swEngine.elapsedMilliseconds, lessThan(Platform.environment.containsKey('CI') ? 90000 : 30000));
+      expect(
+        swEngine.elapsedMilliseconds,
+        lessThan(Platform.environment.containsKey('CI') ? 90000 : 30000),
+      );
     });
 
     test('2. 500,000 records: Graph + Forecast + CEO Copilot sustained enterprise scale', () {
@@ -163,7 +192,10 @@ void main() {
         internalItems: items,
         internalReceipts: receipts,
       );
-      final forecast = ForecastEngine.generateForecast(tenant: tenant, graph: graph);
+      final forecast = ForecastEngine.generateForecast(
+        tenant: tenant,
+        graph: graph,
+      );
       final copilot = AskBusinessCopilot.ask(
         tenant: tenant,
         graph: graph,
@@ -175,7 +207,10 @@ void main() {
       expect(graph.totalRevenue.amount, greaterThan(0));
       expect(forecast.horizons.length, 4);
       expect(copilot.answerBody, isNotEmpty);
-      expect(sw.elapsedMilliseconds, lessThan(Platform.environment.containsKey('CI') ? 120000 : 45000));
+      expect(
+        sw.elapsedMilliseconds,
+        lessThan(Platform.environment.containsKey('CI') ? 120000 : 45000),
+      );
     });
   });
 
@@ -202,13 +237,17 @@ void main() {
       );
 
       // 1. Backup
-      final backupPayload = await BackupService.createEncryptedBackupFileContent(store);
+      final backupPayload =
+          await BackupService.createEncryptedBackupFileContent(store);
       final inspection = RestoreValidationService.inspectBackup(backupPayload);
       expect(inspection.isValid, isTrue);
 
       // 2. Delete (simulate catastrophic local workspace wipe)
       store.clearWorkspace();
-      expect(store.catalogItems.any((i) => i.id == 'dr_item_tenant_a'), isFalse);
+      expect(
+        store.catalogItems.any((i) => i.id == 'dr_item_tenant_a'),
+        isFalse,
+      );
 
       // 3. Restore
       final restoreError = await RestoreService.restoreFromBackup(
@@ -223,4 +262,3 @@ void main() {
     });
   });
 }
-

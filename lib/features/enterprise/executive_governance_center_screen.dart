@@ -1,46 +1,40 @@
 // F7 family: docs/families/F7.md
-import '../dashboard/widgets/commercial_marketplace_card.dart';
-import '../dashboard/widgets/p3_ai_governance_card.dart';
-import '../dashboard/widgets/p4_ecosystem_marketplace_card.dart';
-import '../dashboard/widgets/customer_success_adoption_card.dart';
-import '../dashboard/widgets/enterprise_blueprint_editions_card.dart';
-import '../dashboard/widgets/enterprise_architecture_console_card.dart';
-import '../dashboard/widgets/enterprise_dr_and_field_ops_card.dart';
-import '../dashboard/widgets/enterprise_retention_legal_hold_card.dart';
-import '../dashboard/widgets/enterprise_api_integration_hub_card.dart';
-import '../dashboard/widgets/enterprise_security_mfa_card.dart';
-import '../dashboard/widgets/executive_360_ceo_dashboard_card.dart';
-import '../dashboard/widgets/enterprise_notification_center_card.dart';
-import '../dashboard/widgets/enterprise_rbac_matrix_card.dart';
-import '../dashboard/widgets/external_partner_portal_card.dart';
-import '../dashboard/widgets/enterprise_asset_lifecycle_card.dart';
-import '../dashboard/widgets/enterprise_crm_pipeline_card.dart';
-import '../dashboard/widgets/enterprise_workflow_automation_card.dart';
-import '../dashboard/widgets/enterprise_hr_workforce_card.dart';
-import '../dashboard/widgets/enterprise_procurement_grn_card.dart';
-import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
-import '../dashboard/widgets/statutory_tax_reconciliation_card.dart';
-import '../dashboard/widgets/enterprise_tasks_approvals_card.dart';
-import '../dashboard/widgets/enterprise_document_center_card.dart';
-import '../dashboard/widgets/multi_branch_governance_command_card.dart';
-
+import 'package:flutter/material.dart';
 import 'package:flutter/material.dart' as fl;
 
-import '../dashboard/widgets/boss_language_and_scorecard_console.dart';
-import 'audit_compliance_dashboard_screen.dart';
-import '../../services/firebase/enterprise_cloud_sync_service.dart';
-
-import 'package:intl/intl.dart';
-import 'package:flutter/material.dart';
-
 import '../../core/theme/app_theme.dart';
-import '../../services/backup/backup_service.dart';
+import '../../core/theme/tmg_components.dart';
 import '../../services/governance/executive_governance_engine.dart';
 import '../../services/offline/tmg_store.dart';
-import 'bos_enterprise_workspace_screen.dart';
+import '../ai_center/domain/document_permissions.dart';
+import '../dashboard/widgets/boss_language_and_scorecard_console.dart';
+import '../dashboard/widgets/commercial_marketplace_card.dart';
+import '../dashboard/widgets/customer_success_adoption_card.dart';
+import '../dashboard/widgets/enterprise_account_treasury_card.dart';
+import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
+import '../dashboard/widgets/enterprise_api_integration_hub_card.dart';
+import '../dashboard/widgets/enterprise_architecture_console_card.dart';
+import '../dashboard/widgets/enterprise_asset_lifecycle_card.dart';
+import '../dashboard/widgets/enterprise_blueprint_editions_card.dart';
+import '../dashboard/widgets/enterprise_crm_pipeline_card.dart';
+import '../dashboard/widgets/enterprise_document_center_card.dart';
+import '../dashboard/widgets/enterprise_dr_and_field_ops_card.dart';
+import '../dashboard/widgets/enterprise_hr_workforce_card.dart';
+import '../dashboard/widgets/enterprise_notification_center_card.dart';
+import '../dashboard/widgets/enterprise_procurement_grn_card.dart';
+import '../dashboard/widgets/enterprise_rbac_matrix_card.dart';
+import '../dashboard/widgets/enterprise_retention_legal_hold_card.dart';
+import '../dashboard/widgets/enterprise_security_mfa_card.dart';
+import '../dashboard/widgets/enterprise_tasks_approvals_card.dart';
+import '../dashboard/widgets/enterprise_workflow_automation_card.dart';
+import '../dashboard/widgets/executive_360_ceo_dashboard_card.dart';
+import '../dashboard/widgets/external_partner_portal_card.dart';
+import '../dashboard/widgets/multi_branch_governance_command_card.dart';
+import '../dashboard/widgets/p3_ai_governance_card.dart';
+import '../dashboard/widgets/p4_ecosystem_marketplace_card.dart';
+import '../dashboard/widgets/statutory_tax_reconciliation_card.dart';
 import 'enterprise_sso_screen.dart';
-
-import '../../widgets/tmg_messenger.dart';
+import 'widgets/executive_governance_overview.dart';
 
 class ExecutiveGovernanceCenterScreen extends StatefulWidget {
   final TmgStore store;
@@ -61,7 +55,17 @@ class ExecutiveGovernanceCenterScreen extends StatefulWidget {
 
 class _ExecutiveGovernanceCenterScreenState
     extends State<ExecutiveGovernanceCenterScreen> {
-  late String _section = widget.initialSection;
+  static const List<String> _sectionKeys = [
+    'exec',
+    'finance',
+    'security',
+    'all',
+  ];
+
+  late String _section = _sectionKeys.contains(widget.initialSection)
+      ? widget.initialSection
+      : 'exec';
+
   late Future<ExecutiveGovernanceSnapshot> _future =
       ExecutiveGovernanceEngine.evaluate(widget.store);
 
@@ -71,14 +75,15 @@ class _ExecutiveGovernanceCenterScreenState
     });
   }
 
-  String _fmtDate(DateTime? dt) {
-    if (dt == null) return 'Never recorded';
-    return DateFormat('dd MMM yyyy, HH:mm').format(dt);
+  int get _selectedNavIndex {
+    final idx = _sectionKeys.indexOf(_section);
+    return idx < 0 ? 0 : idx;
   }
 
   @override
   Widget build(BuildContext context) {
-    final role = (widget.store.currentUserRole ?? '').trim().toUpperCase();
+    final actor = TmgUserContext.fromStore(widget.store);
+    final role = actor.roleCode.trim().toUpperCase();
     final canAccessGovernance = const {
       'ADMIN',
       'BOSS',
@@ -86,6 +91,7 @@ class _ExecutiveGovernanceCenterScreenState
       'MANAGER',
       'SUPERVISOR',
     }.contains(role);
+
     if (!canAccessGovernance) {
       return Scaffold(
         appBar: AppBar(
@@ -105,7 +111,8 @@ class _ExecutiveGovernanceCenterScreenState
         ),
       );
     }
-    return Scaffold(
+
+    return TmgAdaptiveShell(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: TmgColors.onBrand,
@@ -121,375 +128,79 @@ class _ExecutiveGovernanceCenterScreenState
           ),
         ],
       ),
+      destinations: const [
+        TmgNavDestination(
+          label: 'Overview',
+          icon: Icons.insights_outlined,
+          selectedIcon: Icons.insights,
+        ),
+        TmgNavDestination(
+          label: 'Finance & Ops',
+          icon: Icons.account_balance_outlined,
+          selectedIcon: Icons.account_balance,
+        ),
+        TmgNavDestination(
+          label: 'Security & Risk',
+          icon: Icons.shield_outlined,
+          selectedIcon: Icons.shield,
+        ),
+        TmgNavDestination(
+          label: 'All Modules',
+          icon: Icons.apps_outlined,
+          selectedIcon: Icons.apps,
+        ),
+      ],
+      selectedIndex: _selectedNavIndex,
+      onDestinationSelected: (idx) => setState(() {
+        _section = _sectionKeys[idx];
+      }),
       body: FutureBuilder<ExecutiveGovernanceSnapshot>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      color: TmgColors.statusRed,
-                      size: 36,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Unable to load Business Governance snapshot.',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton.icon(
-                      onPressed: _reload,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                    ),
-                  ],
-                ),
+            return Padding(
+              padding: const EdgeInsets.all(TmgSpacing.md),
+              child: TmgErrorState(
+                message: 'Unable to load Business Governance snapshot.',
+                onRetry: _reload,
               ),
             );
           }
           if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const TmgLoadingState(
+              message: 'Evaluating enterprise governance snapshot...',
+            );
           }
+
           final data = snap.data!;
-          final scoreColor = data.healthScore >= 85
-              ? TmgColors.statusGreen
-              : data.healthScore >= 65
-              ? TmgColors.warning
-              : TmgColors.statusRed;
+          final biz = widget.store.activeBusiness;
 
           return ListView(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(TmgSpacing.md),
             children: [
-              Card(
-                color: TmgColors.primaryNavy,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'BUSINESS HEALTH SCORE',
-                              style: TextStyle(
-                                color: TmgColors.onBrandMuted,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scoreColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${data.healthScore}/100 \u2022 ${data.healthLabel}',
-                              style: const TextStyle(
-                                color: TmgColors.onBrand,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'What Needs My Attention Today:',
-                        style: TextStyle(
-                          color: TmgColors.executiveGold,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      ...data.attentionToday.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                '\u2022 ',
-                                style: TextStyle(
-                                  color: TmgColors.onBrand,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  item,
-                                  style: const TextStyle(
-                                    color: TmgColors.onBrand,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _govCard(
-                      icon: Icons.shopping_bag,
-                      title: 'Procurement',
-                      line1: 'Open POs: ${data.openPurchaseOrders}',
-                      line2: 'Supplier Delays: ${data.delayedDeliveries}',
-                      accent: TmgColors.primaryNavy,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BosEnterpriseWorkspaceScreen(
-                            store: widget.store,
-                            branchId: widget.branchId,
-                            initialTab: BosEnterpriseTab.procurement,
-                          ),
-                        ),
-                      ).then((_) => _reload()),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _govCard(
-                      icon: Icons.precision_manufacturing,
-                      title: 'Assets',
-                      line1: 'Due Service: ${data.assetsDueService}',
-                      line2: 'Breakdowns: ${data.activeBreakdowns}',
-                      accent: TmgColors.warning,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BosEnterpriseWorkspaceScreen(
-                            store: widget.store,
-                            branchId: widget.branchId,
-                            initialTab: BosEnterpriseTab.assets,
-                          ),
-                        ),
-                      ).then((_) => _reload()),
-                    ),
+              TmgEnterprisePageHeader(
+                title: biz.businessName,
+                subtitle:
+                    'Executive Command Center • Role: ${actor.roleCode} • Currency: ${widget.store.currencyCode}',
+                contextChips: [
+                  TmgStatusBadge(
+                    label: '${data.healthScore}/100 ${data.healthLabel}',
+                    tone: data.healthScore >= 85
+                        ? TmgBadgeTone.positive
+                        : data.healthScore >= 65
+                        ? TmgBadgeTone.warning
+                        : TmgBadgeTone.negative,
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _govCard(
-                      icon: Icons.filter_alt,
-                      title: 'CRM Pipeline',
-                      line1:
-                          'Pipeline: ${widget.store.formatMoney(data.pipelineValue)}',
-                      line2:
-                          'Conversion: ${data.conversionRatePercent.toStringAsFixed(0)}%',
-                      accent: TmgColors.statusGreen,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BosEnterpriseWorkspaceScreen(
-                            store: widget.store,
-                            branchId: widget.branchId,
-                            initialTab: BosEnterpriseTab.crm,
-                          ),
-                        ),
-                      ).then((_) => _reload()),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _govCard(
-                      icon: Icons.verified_user,
-                      title: 'Approvals',
-                      line1: 'Pending: ${data.pendingApprovals}',
-                      line2: 'Completed: ${data.decidedApprovals}',
-                      accent: TmgColors.info,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BosEnterpriseWorkspaceScreen(
-                            store: widget.store,
-                            branchId: widget.branchId,
-                            initialTab: BosEnterpriseTab.approvals,
-                          ),
-                        ),
-                      ).then((_) => _reload()),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: TmgSpacing.md),
+              ExecutiveGovernanceOverview(
+                store: widget.store,
+                branchId: widget.branchId,
+                data: data,
+                onReload: _reload,
               ),
-              const SizedBox(height: 10),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(
-                            Icons.backup,
-                            size: 20,
-                            color: TmgColors.primaryNavy,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'BACKUP & DISASTER RECOVERY STATUS',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Last Backup: ${_fmtDate(data.lastBackupAt)}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      Text(
-                        'Last Restore Test: ${_fmtDate(data.lastRestoreAt)}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      const SizedBox(height: 8),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: TmgColors.statusGreen,
-                          foregroundColor: TmgColors.onBrand,
-                        ),
-                        onPressed: () async {
-                          await BackupService.createEncryptedBackupFileContent(
-                            widget.store,
-                          );
-                          if (!context.mounted) return;
-                          TmgMessenger.success(
-                            context,
-                            'Encrypted Workspace & Enterprise Backup Snapshot Created!',
-                          );
-                          _reload();
-                        },
-                        icon: const Icon(Icons.shield, size: 16),
-                        label: const Text(
-                          'Run Instant Encrypted Backup',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(
-                            Icons.fact_check,
-                            size: 20,
-                            color: TmgColors.primaryNavy,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'BUSINESS WORKSPACE HEALTH & AUDIT TRAIL',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Sync Queue: ${data.pendingSyncCount} pending \u2022 Local Storage: ${data.storageHealthy ? "VERIFIED ACTIVE" : "UNVERIFIED"} \u2022 Scope: ${widget.store.activeBusiness.businessName}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final biz = widget.store.activeBusiness;
-                          final report =
-                              await EnterpriseCloudSyncService.pushPendingForBusiness(
-                                businessId: biz.id,
-                                actorName: biz.bossName,
-                              );
-                          if (!context.mounted) return;
-                          TmgMessenger.info(context, report.statusMessage);
-                          _reload();
-                        },
-                        icon: const Icon(Icons.cloud_sync, size: 16),
-                        label: const Text(
-                          'Sync Enterprise Cloud Now',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: TmgColors.primaryNavy,
-                          foregroundColor: TmgColors.onBrand,
-                        ),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => AuditComplianceDashboardScreen(
-                              store: widget.store,
-                            ),
-                          ),
-                        ).then((_) => _reload()),
-                        icon: const Icon(Icons.policy, size: 16),
-                        label: const Text(
-                          'Open Full Audit & Compliance Center',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      const Divider(),
-                      if (data.recentAuditEntries.isEmpty)
-                        const Text(
-                          'No audit trail records logged yet.',
-                          style: TextStyle(fontSize: 12),
-                        )
-                      else
-                        ...data.recentAuditEntries.map(
-                          (e) => Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Text(
-                              '[${DateFormat('HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) \u2022 ${e.action}: ${e.details}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: TmgColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: TmgSpacing.md),
               fl.Localizations.override(
                 context: context,
                 delegates: const [
@@ -527,116 +238,129 @@ class _ExecutiveGovernanceCenterScreenState
                       ),
                       const fl.SizedBox(height: 12),
                       if (_section == 'all' || _section == 'exec') ...[
+                        const TmgSectionHeader(
+                          title: 'Business Overview & Multi-Branch Governance',
+                          subtitle: 'Executive 360 KPIs, branch scorecards & editions',
+                        ),
+                        const fl.SizedBox(height: 8),
                         Executive360CeoDashboardCard(
-                          businessId: widget.store.activeBusiness.id,
-                          businessName:
-                              widget.store.activeBusiness.businessName,
+                          businessId: biz.id,
+                          businessName: biz.businessName,
                           currencyCode: widget.store.currencyCode,
-                          branches: widget.store.activeBusiness.branches,
+                          branches: biz.branches,
                         ),
                         const fl.SizedBox(height: 12),
                         MultiBranchGovernanceCommandCard(
-                          businessId: widget.store.activeBusiness.id,
-                          branches: widget.store.activeBusiness.branches,
+                          businessId: biz.id,
+                          branches: biz.branches,
                         ),
                         const fl.SizedBox(height: 12),
                         CustomerSuccessAdoptionCard(
-                          businessId: widget.store.activeBusiness.id,
-                          businessName:
-                              widget.store.activeBusiness.businessName,
-                          branchCount:
-                              widget.store.activeBusiness.branches.length,
+                          businessId: biz.id,
+                          businessName: biz.businessName,
+                          branchCount: biz.branches.length,
                         ),
                         const fl.SizedBox(height: 12),
                         BossLanguageAndScorecardConsole(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                           currencyCode: widget.store.currencyCode,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseBlueprintEditionsCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                       ],
                       if (_section == 'all' || _section == 'finance') ...[
-                        EnterpriseAccountingLedgerCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                        const TmgSectionHeader(
+                          title:
+                              'Financial Performance, Workforce & Operations',
+                          subtitle: 'Ledger, statutory tax, procurement, HR & controlled documents',
+                        ),
+                        const fl.SizedBox(height: 8),
+                        EnterpriseAccountTreasuryCard(
+                          tenantId: biz.id,
+                          accountId: 'EA-${biz.id}',
                           currencyCode: widget.store.currencyCode,
                         ),
                         const fl.SizedBox(height: 12),
+                        EnterpriseAccountingLedgerCard(
+                          businessId: biz.id,
+                          bossName: biz.bossName,
+                          currencyCode: widget.store.currencyCode,
+                          isDemo: biz.isDemo,
+                          canManageAccounting:
+                              widget.store.isOwnerRole ||
+                              widget.store.isSupervisorRole,
+                        ),
+                        const fl.SizedBox(height: 12),
                         StatutoryTaxReconciliationCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                           currencyCode: widget.store.currencyCode,
                           grossTaxableSales: widget.store.records
-                              .where(
-                                (r) =>
-                                    r.businessId ==
-                                    widget.store.activeBusiness.id,
-                              )
+                              .where((r) => r.businessId == biz.id)
                               .fold<double>(0, (s, r) => s + r.totalSalesUGX),
                           taxablePurchases: widget.store.records
-                              .where(
-                                (r) =>
-                                    r.businessId ==
-                                    widget.store.activeBusiness.id,
-                              )
+                              .where((r) => r.businessId == biz.id)
                               .fold<double>(
                                 0,
                                 (s, r) => s + r.totalExpensesUGX,
                               ),
                           expectedBatchAmount: widget.store.receipts
-                              .where(
-                                (r) =>
-                                    r.businessId ==
-                                    widget.store.activeBusiness.id,
-                              )
+                              .where((r) => r.businessId == biz.id)
                               .fold<double>(0, (s, r) => s + r.finalTotalUGX),
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseProcurementGrnCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                           currencyCode: widget.store.currencyCode,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseTasksApprovalsCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseHrWorkforceCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseCrmPipelineCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                           currencyCode: widget.store.currencyCode,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseAssetLifecycleCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                           currencyCode: widget.store.currencyCode,
                         ),
                         const fl.SizedBox(height: 12),
                         ExternalPartnerPortalCard(
-                          businessId: widget.store.activeBusiness.id,
+                          businessId: biz.id,
                           currencyCode: widget.store.currencyCode,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseDocumentCenterCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
+                          currentUser: actor,
+                          store: widget.store,
                         ),
                         const fl.SizedBox(height: 12),
                       ],
                       if (_section == 'all' || _section == 'security') ...[
+                        const TmgSectionHeader(
+                          title: 'Risk, Security & Enterprise Integrations',
+                          subtitle: 'Corporate SSO, RBAC matrix, MFA, retention & disaster recovery',
+                        ),
+                        const fl.SizedBox(height: 8),
                         Card(
                           child: ListTile(
                             leading: const fl.Icon(
@@ -657,60 +381,56 @@ class _ExecutiveGovernanceCenterScreenState
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseArchitectureConsoleCard(
-                          businessId: widget.store.activeBusiness.id,
-                          businessName:
-                              widget.store.activeBusiness.businessName,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          businessName: biz.businessName,
+                          bossName: biz.bossName,
                           currencyCode: widget.store.currencyCode,
-                          languageCode: widget.store.activeBusiness.language,
+                          languageCode: biz.language,
                         ),
                         const fl.SizedBox(height: 12),
                         CommercialMarketplaceCard(
-                          businessId: widget.store.activeBusiness.id,
-                          businessName:
-                              widget.store.activeBusiness.businessName,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          businessName: biz.businessName,
+                          bossName: biz.bossName,
                         ),
                         const SizedBox(height: 12),
                         P3AiGovernanceCard(store: widget.store),
                         const SizedBox(height: 12),
                         P4EcosystemMarketplaceCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseWorkflowAutomationCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseRbacMatrixCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
-                        EnterpriseNotificationCenterCard(
-                          businessId: widget.store.activeBusiness.id,
-                        ),
+                        EnterpriseNotificationCenterCard(businessId: biz.id),
                         const fl.SizedBox(height: 12),
                         EnterpriseSecurityMfaCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseApiIntegrationHubCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseRetentionLegalHoldCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                         const fl.SizedBox(height: 12),
                         EnterpriseDrAndFieldOpsCard(
-                          businessId: widget.store.activeBusiness.id,
-                          bossName: widget.store.activeBusiness.bossName,
+                          businessId: biz.id,
+                          bossName: biz.bossName,
                         ),
                       ],
                     ],
@@ -720,60 +440,6 @@ class _ExecutiveGovernanceCenterScreenState
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _govCard({
-    required IconData icon,
-    required String title,
-    required String line1,
-    required String line2,
-    required Color accent,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 16, color: accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                line1,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Text(
-                line2,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: TmgColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

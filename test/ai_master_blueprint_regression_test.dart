@@ -120,7 +120,8 @@ void main() {
       );
 
       int gatewayCalls = 0;
-      TmgAiGatewayClient.idTokenProviderOverride = () async => 'firebase_token_a';
+      TmgAiGatewayClient.idTokenProviderOverride = () async =>
+          'firebase_token_a';
       TmgAiGatewayClient.httpClientOverride = MockClient((req) async {
         gatewayCalls++;
         final body = jsonDecode(req.body) as Map<String, dynamic>;
@@ -199,8 +200,12 @@ Note: [TODO: insert verified revenue] and debug hash pbkdf2:10000:salt:hash.
         usedLiveGemini: true,
       );
 
-      final alphaDocs = await AiDocumentHistoryService.all(businessId: 'biz_iso_alpha');
-      final betaDocs = await AiDocumentHistoryService.all(businessId: 'biz_iso_beta');
+      final alphaDocs = await AiDocumentHistoryService.all(
+        businessId: 'biz_iso_alpha',
+      );
+      final betaDocs = await AiDocumentHistoryService.all(
+        businessId: 'biz_iso_beta',
+      );
       final guestDocs = await AiDocumentHistoryService.all();
 
       expect(alphaDocs.map((d) => d.toolTitle), ['Alpha Plan']);

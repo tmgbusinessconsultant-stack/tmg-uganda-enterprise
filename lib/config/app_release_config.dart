@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 
 class AppReleaseConfig {
   static const String repoSlug =
@@ -17,10 +18,55 @@ class AppReleaseConfig {
   static const String windowsZipUrl =
       '$releasesBaseUrl/download/TMG-Business-Suite-Windows.zip';
 
-  static const String installedVersion = String.fromEnvironment(
+  static String _installedVersion = const String.fromEnvironment(
     'TMG_APP_VERSION',
-    defaultValue: '5.6.8',
+    defaultValue: '',
   );
+  static String _buildNumber = '';
+  static String get installedVersion =>
+      _installedVersion.isEmpty ? '0.0.0' : _installedVersion;
+  static String get buildNumber => _buildNumber;
+  static bool get hasInstalledVersion =>
+      _installedVersion.isNotEmpty && _installedVersion != '0.0.0';
+
+  /// Semver compare. Null when either side is not a valid x.y.z version,
+  /// so callers must fail closed instead of guessing.
+  static int? compareVersions(String a, String b) {
+    List<int>? parse(String v) {
+      final m = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)').firstMatch(v.trim());
+      if (m == null) return null;
+      return [
+        int.parse(m.group(1)!),
+        int.parse(m.group(2)!),
+        int.parse(m.group(3)!),
+      ];
+    }
+
+    final pa = parse(a);
+    final pb = parse(b);
+    if (pa == null || pb == null) return null;
+    for (var i = 0; i < 3; i++) {
+      if (pa[i] != pb[i]) return pa[i].compareTo(pb[i]);
+    }
+    return 0;
+  }
+
+  static bool isNewerVersion(String candidate, String current) =>
+      hasInstalledVersion && (compareVersions(candidate, current) ?? 0) > 0;
+
+  @visibleForTesting
+  static void setInstalledVersionForTest(String version) =>
+      _installedVersion = version;
+  static String get versionLabel => _buildNumber.isEmpty
+      ? installedVersion
+      : '$installedVersion+$_buildNumber';
+  static Future<void> init() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (info.version.isNotEmpty) _installedVersion = info.version;
+      _buildNumber = info.buildNumber;
+    } catch (_) {}
+  }
 
   static String? _cachedLiveInstallerVersion;
   static String? _cachedLiveWebVersion;
@@ -133,4 +179,18 @@ class AppReleaseConfig {
     }
     return resolveLatestInstallerVersion();
   }
+}
+
+/// Single source of truth for TMG brand, domain and legal links.
+class TmgBrand {
+  static const String appName = 'TMG Business Suite';
+  static const String companyName = 'TMG Business Consulting';
+  static const String domain = 'tmgbusinessconsulting.com';
+  static const String websiteUrl = 'https://tmgbusinessconsulting.com';
+  static const String privacyUrl = '$websiteUrl/privacy';
+  static const String termsUrl = '$websiteUrl/terms';
+  static const String refundUrl = '$websiteUrl/refund-policy';
+  static const String supportUrl = '$websiteUrl/support';
+  static const String deleteAccountUrl = '$websiteUrl/delete-account';
+  static const String supportEmail = 'info@tmgbusinessconsulting.com';
 }

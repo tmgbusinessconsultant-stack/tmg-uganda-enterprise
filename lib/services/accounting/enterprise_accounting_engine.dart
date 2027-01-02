@@ -64,6 +64,7 @@ class JournalEntry {
   final DateTime postedAtUtc;
   final String postedBy;
   final bool isClosingEntry;
+  final String? idempotencyKey;
   final List<JournalLine> lines;
 
   const JournalEntry({
@@ -74,6 +75,7 @@ class JournalEntry {
     required this.postedAtUtc,
     required this.postedBy,
     this.isClosingEntry = false,
+    this.idempotencyKey,
     required this.lines,
   });
 
@@ -88,8 +90,31 @@ class JournalEntry {
     'postedAtUtc': postedAtUtc.toIso8601String(),
     'postedBy': postedBy,
     'isClosingEntry': isClosingEntry,
+    if (idempotencyKey != null && idempotencyKey!.trim().isNotEmpty)
+      'idempotencyKey': idempotencyKey!.trim(),
     'lines': lines.map((l) => l.toMap()).toList(),
   };
+
+  factory JournalEntry.fromMap(Map<String, dynamic> m) {
+    final rawLines = (m['lines'] as List<dynamic>?) ?? const [];
+    return JournalEntry(
+      id: (m['id'] ?? '').toString(),
+      businessId: (m['businessId'] ?? '').toString(),
+      reference: (m['reference'] ?? '').toString(),
+      description: (m['description'] ?? '').toString(),
+      postedAtUtc:
+          DateTime.tryParse((m['postedAtUtc'] ?? '').toString())?.toUtc() ??
+          DateTime.now().toUtc(),
+      postedBy: (m['postedBy'] ?? '').toString(),
+      isClosingEntry: m['isClosingEntry'] == true,
+      idempotencyKey: (m['idempotencyKey'] as String?)?.trim(),
+      lines: List<JournalLine>.unmodifiable(
+        rawLines.whereType<Map>().map(
+          (l) => JournalLine.fromMap(Map<String, dynamic>.from(l)),
+        ),
+      ),
+    );
+  }
 }
 
 class TrialBalanceRow {
@@ -295,18 +320,67 @@ class EnterpriseAccountingEngine {
       ..sort((a, b) => b.postedAtUtc.compareTo(a.postedAtUtc));
   }
 
-  static Future<void> _persist(String businessId) async {
+  static Future<void> Function(String businessId, List<JournalEntry> entries)?
+  persistOverride;
+
+  static Future<void> _persistEntries(
+    String businessId,
+    List<JournalEntry> entries,
+  ) async {
+    final cleanBiz = businessId.trim();
+    if (persistOverride != null) {
+      await persistOverride!(cleanBiz, entries);
+      return;
+    }
     try {
       final box = Hive.isBoxOpen(_boxName)
           ? Hive.box<String>(_boxName)
           : await Hive.openBox<String>(_boxName);
-      final encoded = jsonEncode(
-        entriesForBusiness(businessId).map((e) => e.toMap()).toList(),
-      );
-      await box.put(businessId.trim(), encoded);
+      final encoded = jsonEncode(entries.map((e) => e.toMap()).toList());
+      await box.put(cleanBiz, encoded);
     } catch (e) {
-      // Offline/test fallback
+      throw StateError(
+        'Authoritative journal storage failed for $cleanBiz; posting aborted: $e',
+      );
     }
+  }
+
+  static Future<int> hydrateFromDisk({String? businessId}) async {
+    final box = Hive.isBoxOpen(_boxName)
+        ? Hive.box<String>(_boxName)
+        : await Hive.openBox<String>(_boxName);
+    final keys = businessId != null && businessId.trim().isNotEmpty
+        ? <dynamic>[businessId.trim()]
+        : box.keys.toList();
+    int restoredCount = 0;
+    final seenIds = _entries.map((e) => e.id).toSet();
+    for (final key in keys) {
+      final raw = box.get(key);
+      if (raw == null || raw.trim().isEmpty) continue;
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      for (final item in decoded.whereType<Map>()) {
+        final entry = JournalEntry.fromMap(Map<String, dynamic>.from(item));
+        if (entry.id.isEmpty || entry.businessId.isEmpty) continue;
+        if (seenIds.contains(entry.id)) continue;
+        final debitMinor = entry.lines.fold<int>(
+          0,
+          (s, l) => s + (l.debit * 100).round(),
+        );
+        final creditMinor = entry.lines.fold<int>(
+          0,
+          (s, l) => s + (l.credit * 100).round(),
+        );
+        if (entry.lines.length < 2 ||
+            debitMinor != creditMinor ||
+            debitMinor <= 0) {
+          continue;
+        }
+        _entries.add(entry);
+        seenIds.add(entry.id);
+        restoredCount++;
+      }
+    }
+    return restoredCount;
   }
 
   static Future<JournalEntry> postJournalEntry({
@@ -316,7 +390,25 @@ class EnterpriseAccountingEngine {
     required String postedBy,
     required List<JournalLine> lines,
     bool isClosingEntry = false,
+    String? idempotencyKey,
   }) async {
+    final cleanBiz = businessId.trim();
+    if (cleanBiz.isEmpty) {
+      throw ArgumentError.value(
+        businessId,
+        'businessId',
+        'Journal entry requires a non-empty tenant businessId.',
+      );
+    }
+    final cleanIdem = idempotencyKey?.trim() ?? '';
+    if (cleanIdem.isNotEmpty) {
+      final existing = _entries.where(
+        (e) => e.businessId == cleanBiz && e.idempotencyKey == cleanIdem,
+      );
+      if (existing.isNotEmpty) {
+        return existing.first;
+      }
+    }
     if (lines.length < 2) {
       throw const AccountingBalanceException(
         'Journal entry requires at least 2 lines.',
@@ -341,25 +433,31 @@ class EnterpriseAccountingEngine {
     final now = DateTime.now().toUtc();
     final entry = JournalEntry(
       id: 'JE-${now.microsecondsSinceEpoch}',
-      businessId: businessId.trim(),
+      businessId: cleanBiz,
       reference: reference.trim(),
       description: description.trim(),
       postedAtUtc: now,
       postedBy: postedBy.trim(),
       isClosingEntry: isClosingEntry,
+      idempotencyKey: cleanIdem.isEmpty ? null : cleanIdem,
       lines: List<JournalLine>.unmodifiable(lines),
     );
+
+    final candidateEntries = <JournalEntry>[
+      entry,
+      ...entriesForBusiness(cleanBiz),
+    ];
+    await _persistEntries(cleanBiz, candidateEntries);
     _entries.insert(0, entry);
 
     await AuditLogService.record(
-      businessId: businessId,
+      businessId: cleanBiz,
       actorName: postedBy,
       actorRole: 'ACCOUNTANT',
       action: isClosingEntry ? 'FISCAL_PERIOD_CLOSED' : 'JOURNAL_ENTRY_POSTED',
       details:
           '${entry.reference}: ${entry.description} (DR ${debits.toStringAsFixed(2)})',
     );
-    await _persist(businessId);
     return entry;
   }
 
@@ -606,5 +704,6 @@ class EnterpriseAccountingEngine {
 
   static void resetForTesting() {
     _entries.clear();
+    persistOverride = null;
   }
 }

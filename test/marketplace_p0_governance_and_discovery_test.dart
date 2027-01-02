@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/features/platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import 'package:tmg_app/models/business_model.dart';
@@ -209,16 +209,19 @@ void main() {
       expect(rfq.buyerBusinessId, 'biz_buyer_02');
     });
     test('5. Fail-closed RFQ buyerUid binding rejects empty buyerBusinessId spoofing', () {
-      final legacyEmptyBuyer = MarketplaceRfqRecord.fromFirestore('RFQ-EMPTY-BUYER', {
-        'sellerBusinessId': 'biz_seller_01',
-        'sellerName': 'Doha Steel & Timber',
-        'buyerBusinessId': '',
-        'buyerUid': 'uid_verified_buyer_99',
-        'buyerName': 'Verified Public Buyer',
-        'currency': 'QAR',
-        'totalAmount': 4200,
-        'status': 'PENDING',
-      });
+      final legacyEmptyBuyer = MarketplaceRfqRecord.fromFirestore(
+        'RFQ-EMPTY-BUYER',
+        {
+          'sellerBusinessId': 'biz_seller_01',
+          'sellerName': 'Doha Steel & Timber',
+          'buyerBusinessId': '',
+          'buyerUid': 'uid_verified_buyer_99',
+          'buyerName': 'Verified Public Buyer',
+          'currency': 'QAR',
+          'totalAmount': 4200,
+          'status': 'PENDING',
+        },
+      );
       expect(legacyEmptyBuyer.buyerBusinessId, isEmpty);
       expect(legacyEmptyBuyer.buyerUid, 'uid_verified_buyer_99');
     });

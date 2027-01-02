@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
@@ -22,9 +23,33 @@ void main() {
     UpdateService.clearCache();
 
     // 1. SemVer + BuildNumber comparison
-    expect(UpdateService.isNewerRelease(currentVersion: '1.0.0', currentBuild: 1, remoteVersion: '1.0.0', remoteBuild: 2), isTrue);
-    expect(UpdateService.isNewerRelease(currentVersion: '1.0.0', currentBuild: 5, remoteVersion: '1.1.0', remoteBuild: 1), isTrue);
-    expect(UpdateService.isNewerRelease(currentVersion: '1.0.0', currentBuild: 2, remoteVersion: '1.0.0', remoteBuild: 2), isFalse);
+    expect(
+      UpdateService.isNewerRelease(
+        currentVersion: '1.0.0',
+        currentBuild: 1,
+        remoteVersion: '1.0.0',
+        remoteBuild: 2,
+      ),
+      isTrue,
+    );
+    expect(
+      UpdateService.isNewerRelease(
+        currentVersion: '1.0.0',
+        currentBuild: 5,
+        remoteVersion: '1.1.0',
+        remoteBuild: 1,
+      ),
+      isTrue,
+    );
+    expect(
+      UpdateService.isNewerRelease(
+        currentVersion: '1.0.0',
+        currentBuild: 2,
+        remoteVersion: '1.0.0',
+        remoteBuild: 2,
+      ),
+      isFalse,
+    );
 
     // 2. Cached HTTP update detection
     var networkCalls = 0;
@@ -51,17 +76,55 @@ void main() {
 
     // 3. Non-destructive IntegrityValidator flags duplicates without deleting records
     final dupList = [
-      BusinessModel(id: 'dup_biz', bossName: 'A', phone: '+256700000001', bossPin: '4829', businessType: BusinessType.retail, planName: 'Free', monthlyFeeUGX: 0, amountPaidUGX: 0, branches: []),
-      BusinessModel(id: 'dup_biz', bossName: 'B', phone: '+256700000002', bossPin: '7391', businessType: BusinessType.retail, planName: 'Free', monthlyFeeUGX: 0, amountPaidUGX: 0, branches: []),
+      BusinessModel(
+        id: 'dup_biz',
+        bossName: 'A',
+        phone: '+256700000001',
+        bossPin: '4829',
+        businessType: BusinessType.retail,
+        planName: 'Free',
+        monthlyFeeUGX: 0,
+        amountPaidUGX: 0,
+        branches: [],
+      ),
+      BusinessModel(
+        id: 'dup_biz',
+        bossName: 'B',
+        phone: '+256700000002',
+        bossPin: '7391',
+        businessType: BusinessType.retail,
+        planName: 'Free',
+        monthlyFeeUGX: 0,
+        amountPaidUGX: 0,
+        branches: [],
+      ),
     ];
-    final report = IntegrityValidator.validate(businesses: dupList, suppliers: const [], orders: const [], waterCustomers: const []);
+    final report = IntegrityValidator.validate(
+      businesses: dupList,
+      suppliers: const [],
+      orders: const [],
+      waterCustomers: const [],
+    );
     expect(report.isClean, isFalse);
     expect(report.issues.first.code, 'DUPLICATE_BUSINESS_ID');
     expect(dupList.length, 2);
 
     // 4. MigrationService backfills missing currency/dial metadata safely
     final legacyList = [
-      BusinessModel(id: 'leg_1', bossName: 'Legacy', phone: '+256700000003', bossPin: '5192', businessType: BusinessType.retail, planName: 'Free', monthlyFeeUGX: 0, amountPaidUGX: 0, currencyCode: '', dialCode: '', countryCode: '', branches: []),
+      BusinessModel(
+        id: 'leg_1',
+        bossName: 'Legacy',
+        phone: '+256700000003',
+        bossPin: '5192',
+        businessType: BusinessType.retail,
+        planName: 'Free',
+        monthlyFeeUGX: 0,
+        amountPaidUGX: 0,
+        currencyCode: '',
+        dialCode: '',
+        countryCode: '',
+        branches: [],
+      ),
     ];
     final mig = MigrationService.runMigrations(businesses: legacyList);
     expect(mig.migratedCount, 1);
@@ -71,6 +134,9 @@ void main() {
     final store = TmgStore();
     final snap = await store.runSystemHealthDiagnostics();
     expect(snap.isHealthy, isTrue);
-    expect(store.healthAuditTrail.any((a) => a.contains('HEALTH_CHECK_OK')), isTrue);
+    expect(
+      store.healthAuditTrail.any((a) => a.contains('HEALTH_CHECK_OK')),
+      isTrue,
+    );
   });
 }

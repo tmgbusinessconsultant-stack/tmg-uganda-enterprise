@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/config/market_config.dart';
 import 'package:tmg_app/services/analytics/tmg_ai_tools_engine.dart';
 import 'package:tmg_app/services/document_standards/document_quality_scorer.dart';
@@ -23,7 +23,10 @@ void main() {
     expect(doc.contains('Recommendations'), isTrue);
     expect(doc.contains('Implementation Plan'), isTrue);
 
-    final score = DocumentQualityScorer.evaluate(slug: 'proposal-packs', content: doc);
+    final score = DocumentQualityScorer.evaluate(
+      slug: 'proposal-packs',
+      content: doc,
+    );
     expect(score.overallScore, greaterThanOrEqualTo(90));
   });
 }

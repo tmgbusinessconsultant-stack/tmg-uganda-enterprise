@@ -6,6 +6,9 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/country_phone_field.dart';
+import '../../widgets/tmg_pin_field.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/delivery_company_models.dart';
 import '../../models/partners/partner_job.dart';
@@ -100,13 +103,9 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              TextField(
+              CountryPhoneField(
                 controller: phoneCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Admin Phone',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                labelText: 'Admin Phone',
               ),
               const SizedBox(height: 10),
               TextField(
@@ -118,15 +117,9 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              TextField(
+              TmgPinField(
                 controller: pinCtrl,
-                obscureText: true,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Admin Security PIN (6 digits, non-sequential)',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                label: 'Admin Security PIN (6 digits, non-sequential)',
               ),
               const SizedBox(height: 10),
               Row(
@@ -231,16 +224,7 @@ class _DeliveryCompanyFleetScreenState
                 },
               ),
               const SizedBox(height: 10),
-              TextField(
-                controller: pinCtrl,
-                obscureText: true,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Admin Security PIN',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
+              TmgPinField(controller: pinCtrl, label: 'Admin Security PIN'),
             ],
           ),
           actions: [
@@ -325,16 +309,7 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              TextField(
-                controller: pinCtrl,
-                obscureText: true,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Driver Security PIN',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
+              TmgPinField(controller: pinCtrl, label: 'Driver Security PIN'),
             ],
           ),
           actions: [
@@ -481,13 +456,9 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              TextField(
+              CountryPhoneField(
                 controller: phoneCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Driver Phone',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                labelText: 'Driver Phone',
               ),
               const SizedBox(height: 10),
               TextField(
@@ -499,15 +470,9 @@ class _DeliveryCompanyFleetScreenState
                 ),
               ),
               const SizedBox(height: 10),
-              TextField(
+              TmgPinField(
                 controller: pinCtrl,
-                obscureText: true,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Driver Security PIN (6 digits, non-sequential)',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                label: 'Driver Security PIN (6 digits, non-sequential)',
               ),
               if (vehicles.isNotEmpty) ...[
                 const SizedBox(height: 10),

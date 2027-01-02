@@ -1,5 +1,6 @@
 // F9 family: docs/families/F9.md
 import '../../../widgets/country_phone_field.dart';
+import '../../../core/config/device_context.dart';
 import '../../../core/localization/language_governance_engine.dart';
 import '../../../core/utils/country_dial_service.dart';
 import '../../../core/utils/product_photo_helper.dart';
@@ -560,8 +561,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
   final TextEditingController _searchCtrl = TextEditingController();
 
   String? _detectVisitorHub() {
-    final cCode = CountryDialService.detectDefaultCountry(widget.market)
-        .isoCode;
+    final cCode = DeviceDetector.detect().country.dial.isoCode;
     final cur = widget.market.currencyCode.trim().toUpperCase();
     final tz = DateTime.now().timeZoneName.toLowerCase();
     if (cCode == 'QA' ||
@@ -1354,8 +1354,7 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
     );
     final buyerEmailCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
-    String buyerDialIso = CountryDialService.detectDefaultCountry(widget.market)
-        .isoCode;
+    String buyerDialIso = DeviceDetector.detect().country.dial.isoCode;
     String? cartError;
     showModalBottomSheet(
       context: context,
@@ -1442,59 +1441,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         const SizedBox(height: 8),
                         Builder(
                           builder: (pCtx) {
-                            final selCountry = CountryDialService.byIso(
-                              buyerDialIso,
-                            );
-                            return TextField(
+                            return CountryPhoneField(
                               controller: buyerPhoneCtrl,
-                              keyboardType: TextInputType.phone,
-                              decoration: InputDecoration(
-                                labelText: 'WhatsApp / Mobile Number *',
-                                hintText: selCountry.sampleLocalNumber,
-                                prefixIcon: InkWell(
-                                  onTap: () async {
-                                    final picked =
-                                        await showEnterpriseCountryPicker(
-                                          context: pCtx,
-                                          selectedCountry: selCountry,
-                                        );
-                                    if (picked != null) {
-                                      setSheet(
-                                        () => buyerDialIso = picked.isoCode,
-                                      );
-                                    }
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          selCountry.flagEmoji,
-                                          style: const TextStyle(fontSize: 16),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          selCountry.dialCode,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: TmgColors.primaryNavy,
-                                          ),
-                                        ),
-                                        const Icon(
-                                          Icons.arrow_drop_down,
-                                          size: 16,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
+                              labelText: 'WhatsApp / Mobile Number *',
                             );
                           },
                         ),
@@ -3326,16 +3275,9 @@ class _P3MarketplaceGrowthTabState extends State<P3MarketplaceGrowthTab> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      TextField(
+                      CountryPhoneField(
                         controller: waCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'WhatsApp Order Number *',
-                          hintText: 'e.g. +256772123456 or +97455123456',
-                          prefixIcon: Icon(Icons.chat_outlined),
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
+                        labelText: 'WhatsApp Order Number *',
                       ),
                       const SizedBox(height: 8),
                       TextField(

@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/utils/currency_service.dart';
@@ -13,6 +14,7 @@ void main() {
 
   test('CompanySettings & CurrencyService act as single source of truth across all branches', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
 
     await store.updateCompanyCurrency('QAR');
     expect(store.companySettings.currencyCode, 'QAR');

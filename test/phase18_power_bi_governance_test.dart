@@ -8,62 +8,59 @@ import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/widgets/power_bi_chart.dart';
 
 void main() {
-  test(
-    'Phase 18 Gate 1: BusinessGraphEngine blocks cross-tenant datasets',
-    () {
-      final store = TmgStore();
-      store.registerNewClient(
-        businessName: 'Doha Apex Retail',
-        bossName: 'Khalid Al-Mansoori',
-        bossPin: '8492',
-        phone: '+97470454450',
-        type: BusinessType.retail,
-        planName: 'Enterprise Plan',
-        feeUGX: 0,
-        currencyCode: 'QAR',
-        branchName: 'Doha HQ',
-        openTime: '08:00',
-        closeTime: '22:00',
-      managerPin: '6193'
-      );
-      final biz = store.activeBusiness;
-      final tenant = TenantDataContext(
-        businessId: biz.id,
-        workspaceId: biz.id,
-        branchScope: 'ALL',
-        countryCode: 'QA',
-        currencyCode: 'QAR',
-        actorRole: 'BOSS',
-        featureFlags: IntelligenceFeatureFlags.forPlan(biz.planName),
-      );
-      final foreignTenant = TenantDataContext(
-        businessId: 'biz_foreign_tenant',
-        workspaceId: 'biz_foreign_tenant',
-        branchScope: 'ALL',
-        countryCode: 'QA',
-        currencyCode: 'QAR',
-        actorRole: 'BOSS',
-        featureFlags: IntelligenceFeatureFlags.forPlan(biz.planName),
-      );
-      final foreignDataset = UnifiedDataset.empty(
-        tenant: foreignTenant,
-        sourceName: 'Leaked Competitor Sheet.xlsx',
-        format: IngestedSourceFormat.xlsx,
-      );
+  test('Phase 18 Gate 1: BusinessGraphEngine blocks cross-tenant datasets', () {
+    final store = TmgStore();
+    store.registerNewClient(
+      businessName: 'Doha Apex Retail',
+      bossName: 'Khalid Al-Mansoori',
+      bossPin: '8492',
+      phone: '+97470454450',
+      type: BusinessType.retail,
+      planName: 'Enterprise Plan',
+      feeUGX: 0,
+      currencyCode: 'QAR',
+      branchName: 'Doha HQ',
+      openTime: '08:00',
+      closeTime: '22:00',
+      managerPin: '6193',
+    );
+    final biz = store.activeBusiness;
+    final tenant = TenantDataContext(
+      businessId: biz.id,
+      workspaceId: biz.id,
+      branchScope: 'ALL',
+      countryCode: 'QA',
+      currencyCode: 'QAR',
+      actorRole: 'BOSS',
+      featureFlags: IntelligenceFeatureFlags.forPlan(biz.planName),
+    );
+    final foreignTenant = TenantDataContext(
+      businessId: 'biz_foreign_tenant',
+      workspaceId: 'biz_foreign_tenant',
+      branchScope: 'ALL',
+      countryCode: 'QA',
+      currencyCode: 'QAR',
+      actorRole: 'BOSS',
+      featureFlags: IntelligenceFeatureFlags.forPlan(biz.planName),
+    );
+    final foreignDataset = UnifiedDataset.empty(
+      tenant: foreignTenant,
+      sourceName: 'Leaked Competitor Sheet.xlsx',
+      format: IngestedSourceFormat.xlsx,
+    );
 
-      expect(
-        () => BusinessGraphEngine.buildGraph(
-          tenant: tenant,
-          business: biz,
-          internalRecords: const [],
-          internalItems: const [],
-          internalReceipts: const [],
-          externalDatasets: [foreignDataset],
-        ),
-        throwsA(isA<StateError>()),
-      );
-    },
-  );
+    expect(
+      () => BusinessGraphEngine.buildGraph(
+        tenant: tenant,
+        business: biz,
+        internalRecords: const [],
+        internalItems: const [],
+        internalReceipts: const [],
+        externalDatasets: [foreignDataset],
+      ),
+      throwsA(isA<StateError>()),
+    );
+  });
 
   testWidgets(
     'Phase 18 Gate 2: PowerBiSuite enforces RBAC lock for WORKER and unlocks Executive BI for BOSS',
@@ -85,7 +82,7 @@ void main() {
         branchName: 'Doha HQ',
         openTime: '08:00',
         closeTime: '22:00',
-      managerPin: '6193'
+        managerPin: '6193',
       );
 
       // 1. WORKER role cannot access CEO Cockpit or Data Fabric
@@ -93,9 +90,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(
-              child: PowerBiSuite(store: store),
-            ),
+            body: SingleChildScrollView(child: PowerBiSuite(store: store)),
           ),
         ),
       );

@@ -6,7 +6,14 @@ import '../services/offline/tmg_store.dart';
 
 class TmgNotificationCenter extends StatelessWidget {
   final TmgStore store;
-  const TmgNotificationCenter({super.key, required this.store});
+  final bool iconOnly;
+  final String Function(int alertCount)? labelBuilder;
+  const TmgNotificationCenter({
+    super.key,
+    required this.store,
+    this.iconOnly = false,
+    this.labelBuilder,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +21,16 @@ class TmgNotificationCenter extends StatelessWidget {
       ...store.platformAdminAlerts,
       ...store.activeClientAlerts.where((a) => a.severity != 'INFO'),
     ];
-    return OutlinedButton.icon(
+    final notificationLabel =
+        labelBuilder?.call(alerts.length) ?? 'Alerts (${alerts.length})';
+    final button = OutlinedButton.icon(
+      style: iconOnly
+          ? OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: EdgeInsets.zero,
+              side: BorderSide.none,
+            )
+          : null,
       onPressed: () {
         showModalBottomSheet(
           context: context,
@@ -158,11 +174,24 @@ class TmgNotificationCenter extends StatelessWidget {
         Icons.notifications_active,
         size: 20,
         color: alerts.isNotEmpty ? TmgColors.statusRed : TmgColors.primaryNavy,
+        semanticLabel: notificationLabel,
       ),
-      label: Text(
-        'Alerts (${alerts.length})',
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-      ),
+      label: iconOnly
+          ? const SizedBox.shrink()
+          : Text(
+              'Alerts (${alerts.length})',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
     );
+    return iconOnly
+        ? Tooltip(
+            message: notificationLabel,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(child: button),
+            ),
+          )
+        : button;
   }
 }

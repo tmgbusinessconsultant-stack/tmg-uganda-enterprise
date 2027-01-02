@@ -1,9 +1,11 @@
 import 'dart:io';
+
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/features/dashboard/widgets/enterprise_accounting_ledger_card.dart';
 import 'package:tmg_app/services/accounting/enterprise_accounting_engine.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p107_');
@@ -47,7 +49,9 @@ void main() {
           JournalLine(accountCode: '1200', credit: 8000),
         ],
       );
-      final pack = EnterpriseAccountingEngine.buildFinancialStatementsPack(bizId);
+      final pack = EnterpriseAccountingEngine.buildFinancialStatementsPack(
+        bizId,
+      );
       expect(pack.trialBalance.isBalanced, isTrue);
       expect(pack.balanceSheet.isBalanced, isTrue);
       expect(pack.ratios.grossProfit, 12000);
@@ -55,27 +59,43 @@ void main() {
       expect(pack.ratios.netMarginPercent, 60.0);
       // Current Assets = 60,000 Cash + 2,000 Inv = 62,000; Current Liab = 10,000 AP -> 6.2x
       expect(pack.ratios.currentRatio, 6.2);
-      expect(pack.toExecutiveSummaryText('QAR'), contains('Key Financial Ratios: Gross Margin 60.0%'));
+      expect(
+        pack.toExecutiveSummaryText('QAR'),
+        contains('Key Financial Ratios: Gross Margin 60.0%'),
+      );
     });
-    testWidgets('2. EnterpriseAccountingLedgerCard renders Financial Ratios & Financial Statements Summary button', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseAccountingLedgerCard(
-                businessId: 'biz_phase107_ui',
-                bossName: 'Boss Tariq',
-                currencyCode: 'QAR',
+    testWidgets(
+      '2. EnterpriseAccountingLedgerCard renders Financial Ratios & Financial Statements Summary button',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseAccountingLedgerCard(
+                  businessId: 'biz_phase107_ui',
+                  bossName: 'Boss Tariq',
+                  currencyCode: 'QAR',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const ValueKey('view_financial_statements_btn')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('view_financial_statements_btn')));
-      await tester.pump();
-      expect(find.textContaining('TMG ENTERPRISE — EXECUTIVE FINANCIAL STATEMENTS'), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byKey(const ValueKey('view_financial_statements_btn')),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('view_financial_statements_btn')),
+        );
+        await tester.pump();
+        expect(
+          find.textContaining(
+            'TMG ENTERPRISE — EXECUTIVE FINANCIAL STATEMENTS',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

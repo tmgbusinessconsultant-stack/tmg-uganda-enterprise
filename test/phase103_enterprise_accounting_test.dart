@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -32,22 +33,25 @@ void main() {
     EnterpriseAccountingEngine.resetForTesting();
   });
   group('Phase 10.3 (v3.73.0): Double-Entry Accounting & Financial Statements', () {
-    test('1. Enforces double-entry balance and rejects unbalanced journal entries', () async {
-      const bizId = 'biz_phase103_guard';
-      expect(
-        () => EnterpriseAccountingEngine.postJournalEntry(
-          businessId: bizId,
-          reference: 'BAD-1',
-          description: 'Unbalanced entry',
-          postedBy: 'Accountant',
-          lines: const [
-            JournalLine(accountCode: '1000', debit: 1000),
-            JournalLine(accountCode: '4000', credit: 900),
-          ],
-        ),
-        throwsA(isA()),
-      );
-    });
+    test(
+      '1. Enforces double-entry balance and rejects unbalanced journal entries',
+      () async {
+        const bizId = 'biz_phase103_guard';
+        expect(
+          () => EnterpriseAccountingEngine.postJournalEntry(
+            businessId: bizId,
+            reference: 'BAD-1',
+            description: 'Unbalanced entry',
+            postedBy: 'Accountant',
+            lines: const [
+              JournalLine(accountCode: '1000', debit: 1000),
+              JournalLine(accountCode: '4000', credit: 900),
+            ],
+          ),
+          throwsA(isA()),
+        );
+      },
+    );
     test('2. Generates balanced Trial Balance, P&L, Balance Sheet, Cash Flow & closes Fiscal Period', () async {
       const bizId = 'biz_phase103_statements';
       // 1. Owner capital injection
@@ -107,30 +111,43 @@ void main() {
       );
       expect(closing, isNotNull);
       expect(closing!.isClosingEntry, isTrue);
-      final pnlAfterClose = EnterpriseAccountingEngine.generateIncomeStatement(bizId);
+      final pnlAfterClose = EnterpriseAccountingEngine.generateIncomeStatement(
+        bizId,
+      );
       expect(pnlAfterClose.netIncome, 0);
-      final bsAfterClose = EnterpriseAccountingEngine.generateBalanceSheet(bizId);
+      final bsAfterClose = EnterpriseAccountingEngine.generateBalanceSheet(
+        bizId,
+      );
       expect(bsAfterClose.isBalanced, isTrue);
       expect(bsAfterClose.totalEquity, 58000);
     });
-    testWidgets('3. EnterpriseAccountingLedgerCard renders Trial Balance, P&L, BS & Post Journal button', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseAccountingLedgerCard(
-                businessId: 'biz_phase103_ui',
-                bossName: 'Boss Tariq',
-                currencyCode: 'QAR',
+    testWidgets(
+      '3. EnterpriseAccountingLedgerCard renders Trial Balance, P&L, BS & Post Journal button',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseAccountingLedgerCard(
+                  businessId: 'biz_phase103_ui',
+                  bossName: 'Boss Tariq',
+                  currencyCode: 'QAR',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('enterprise_accounting_ledger_card')), findsOneWidget);
-      expect(find.text('GL BALANCED'), findsOneWidget);
-      expect(find.byKey(const ValueKey('post_sample_gl_sale_btn')), findsOneWidget);
-    });
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('enterprise_accounting_ledger_card')),
+          findsOneWidget,
+        );
+        expect(find.text('GL BALANCED'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('post_sample_gl_sale_btn')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

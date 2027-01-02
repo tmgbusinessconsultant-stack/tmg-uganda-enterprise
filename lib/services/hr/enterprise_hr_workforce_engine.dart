@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:hive/hive.dart';
 
 import '../security/audit_log_service.dart';
+import '../security/enterprise_rbac_engine.dart';
 
 class AttendanceLogEntry {
   final String id;
@@ -248,7 +249,16 @@ class EnterpriseHrWorkforceEngine {
     required String leaveId,
     required bool approve,
     required String decidedBy,
+    String actorRole = 'HR_MANAGER',
   }) async {
+    final resolvedRole = EnterpriseRole.fromCode(actorRole);
+    await EnterpriseRbacEngine.enforceOrThrow(
+      businessId: businessId,
+      actorName: decidedBy,
+      role: resolvedRole,
+      module: EnterpriseModule.hrWorkforce,
+      action: PermissionAction.approve,
+    );
     final idx = _leaves.indexWhere(
       (l) => l.businessId == businessId.trim() && l.id == leaveId,
     );
@@ -259,7 +269,7 @@ class EnterpriseHrWorkforceEngine {
     await AuditLogService.record(
       businessId: businessId,
       actorName: decidedBy,
-      actorRole: 'BOSS',
+      actorRole: resolvedRole.code,
       action: approve ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
       details:
           '${req.workerName} (${req.leaveType} ${req.daysRequested}d) -> ${req.status}',
@@ -276,7 +286,17 @@ class EnterpriseHrWorkforceEngine {
     required String title,
     double ratingOutOfFive = 5.0,
     String notes = '',
+    String actorName = 'HR Management',
+    String actorRole = 'HR_MANAGER',
   }) async {
+    final resolvedRole = EnterpriseRole.fromCode(actorRole);
+    await EnterpriseRbacEngine.enforceOrThrow(
+      businessId: businessId,
+      actorName: actorName,
+      role: resolvedRole,
+      module: EnterpriseModule.hrWorkforce,
+      action: PermissionAction.create,
+    );
     final now = DateTime.now().toUtc();
     final rec = WorkforceComplianceRecord(
       id: 'HR-${now.microsecondsSinceEpoch}',
@@ -292,8 +312,8 @@ class EnterpriseHrWorkforceEngine {
     _records.insert(0, rec);
     await AuditLogService.record(
       businessId: businessId,
-      actorName: 'HR Management',
-      actorRole: 'BOSS',
+      actorName: actorName,
+      actorRole: resolvedRole.code,
       action: 'HR_${rec.recordType}',
       details: '${rec.workerName}: ${rec.title} (${rec.ratingOutOfFive}/5.0)',
     );

@@ -36,6 +36,7 @@ void main() {
       'Renders without overflow on Mobile (375x812), Tablet (768x1024), and Desktop (1440x900)',
       (tester) async {
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
         store.currentUserRole = 'BOSS';
         final repo = MarketingRepository(
           enableCloudSync: false,
@@ -89,6 +90,7 @@ void main() {
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(1280, 1400));
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
         store.currentUserRole = 'BOSS';
         store.allCatalogItems.add(
           CatalogItemModel(
@@ -187,6 +189,7 @@ void main() {
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(1280, 900));
         final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
         store.currentUserRole = 'BOSS';
 
         await tester.pumpWidget(

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,7 +60,10 @@ void main() {
       ),
       isNotNull,
     );
-    expect(store.acceptPartnerJob(jobId: job.jobId, partnerId: partner.partnerId), isNull);
+    expect(
+      store.acceptPartnerJob(jobId: job.jobId, partnerId: partner.partnerId),
+      isNull,
+    );
     expect(
       store.sendPartnerJobMessage(
         jobId: job.jobId,
@@ -69,7 +73,10 @@ void main() {
       ),
       isNull,
     );
-    expect(store.loginAsPartner(phoneOrId: partner.phone, plainPin: '2468'), isNull); // switch actor to PARTNER
+    expect(
+      store.loginAsPartner(phoneOrId: partner.phone, plainPin: '2468'),
+      isNull,
+    ); // switch actor to PARTNER
     expect(
       store.sendPartnerJobMessage(
         jobId: job.jobId,
@@ -84,11 +91,15 @@ void main() {
     expect(thread.length, 2);
     expect(thread.last.attachmentUrl, 'googleapis.com');
     expect(
-      store.notificationsForPartner(partner.partnerId).any((n) => n.type == 'CHAT_MESSAGE'),
+      store
+          .notificationsForPartner(partner.partnerId)
+          .any((n) => n.type == 'CHAT_MESSAGE'),
       isTrue,
     );
     expect(
-      store.notificationsForBusiness(store.activeBusinessId).any((n) => n.type == 'CHAT_MESSAGE'),
+      store
+          .notificationsForBusiness(store.activeBusinessId)
+          .any((n) => n.type == 'CHAT_MESSAGE'),
       isTrue,
     );
   });
@@ -111,9 +122,15 @@ void main() {
     );
     store.verifyPartnerProfile(partner.partnerId, approved: true);
     // Authenticate partner ownership first, then bind Firebase Auth UID
-    expect(store.loginAsPartner(phoneOrId: partner.phone, plainPin: '9753'), isNull);
     expect(
-      store.bindPartnerFirebaseUid(partnerId: partner.partnerId, firebaseUid: 'fb_uid_nadia_99'),
+      store.loginAsPartner(phoneOrId: partner.phone, plainPin: '9753'),
+      isNull,
+    );
+    expect(
+      store.bindPartnerFirebaseUid(
+        partnerId: partner.partnerId,
+        firebaseUid: 'fb_uid_nadia_99',
+      ),
       isNull,
     );
     expect(store.loginPartnerWithFirebaseUid('fb_uid_nadia_99'), isNull);
@@ -137,7 +154,9 @@ void main() {
       ),
       isNull,
     );
-    final updatedDispute = store.allPartnerDisputes.firstWhere((d) => d.disputeId == 'DSP-EVID-01');
+    final updatedDispute = store.allPartnerDisputes.firstWhere(
+      (d) => d.disputeId == 'DSP-EVID-01',
+    );
     expect(updatedDispute.evidenceUrls, ['googleapis.com']);
     // Verify firestore.rules covers marketplace_partner_messages
     final rules = File('firestore.rules').readAsStringSync();

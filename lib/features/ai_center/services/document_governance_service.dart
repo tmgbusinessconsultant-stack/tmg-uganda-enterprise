@@ -170,12 +170,23 @@ class DocumentGovernanceService extends ChangeNotifier {
     required SignatureCaptureType captureType,
     String typedValue = '',
   }) {
+    if (!user.hasVerifiedIdentity) {
+      return 'Signature denied: Unverified signer identity.';
+    }
     if (document.businessId.trim().isEmpty ||
-        document.businessId != user.businessId) {
+        document.businessId.trim() != user.businessId.trim()) {
       return 'Cross-tenant document signature denied.';
+    }
+    if (!user.hasPermission(DocumentPermission.approveDocuments)) {
+      return 'Signature denied: ${user.roleCode} lacks electronic signature authority.';
     }
     if (!TmgPlatformV2Service.instance.featureFlags.eSignatureEnabled) {
       return 'E-Signature is disabled by administrator.';
+    }
+    final existingRec = recordFor(document.id);
+    if (existingRec.lifecycleState == DocumentLifecycleState.legalHold ||
+        existingRec.lifecycleState == DocumentLifecycleState.archived) {
+      return 'Signature denied: Document is in ${existingRec.lifecycleState.name} state.';
     }
     final nowUtc = DateTime.now().toUtc();
     final sigHash = DocumentSignatureRecord.computeHash(
@@ -207,8 +218,41 @@ class DocumentGovernanceService extends ChangeNotifier {
       details:
           'Signed ${document.title} (${captureType.label}) \u2022 Hash: ${sigHash.substring(0, 12)}...',
     );
-    DocumentRepository.instance.saveAndSync(document);
+    if (DocumentRepository.simulatePersistenceFailureForTest) {
+      rec.signatures.removeLast();
+      rec.signatureStatus = rec.signatures.isEmpty ? 'pending' : 'signed';
+      return 'Persistence failure: signature could not be durably saved.';
+    }
+    DocumentRepository.instance.saveAndSync(document, false);
     _save(rec, businessId: document.businessId);
+    return null;
+  }
+
+  Future<String?> signDocumentAsync({
+    required TmgUserContext user,
+    required EnterpriseDocument document,
+    required SignatureCaptureType captureType,
+    String typedValue = '',
+  }) async {
+    final err = signDocument(
+      user: user,
+      document: document,
+      captureType: captureType,
+      typedValue: typedValue,
+    );
+    if (err != null) return err;
+    final outcome = await DocumentRepository.instance.saveAndSync(
+      document,
+      false,
+    );
+    if (outcome == PersistenceOutcome.failed) {
+      final rec = recordFor(document.id);
+      if (rec.signatures.isNotEmpty) {
+        rec.signatures.removeLast();
+      }
+      rec.signatureStatus = rec.signatures.isEmpty ? 'pending' : 'signed';
+      return 'Persistence failure: signature could not be durably saved.';
+    }
     return null;
   }
 

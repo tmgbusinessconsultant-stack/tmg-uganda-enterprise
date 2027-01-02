@@ -1,0 +1,419 @@
+﻿TMG ENTERPRISE
+F1-F13 FAMILY ARCHITECTURE AUDIT
+Generated: 12/31/2026 10:29:40
+Mode: READ ONLY
+
+
+======================================
+FAMILY DOCUMENT: F1.md
+======================================
+TOTAL LINES: 12
+   1: # F1 DASHBOARD complete standard (PowerBI/Tableau/Carbon/SAP ALP/Few)
+   2: Purpose: 5-second answer, one audience one question. Boss acts, not explores raw data.
+   3: Anatomy: Header(title, period selector, refresh, max3 filters) / KPI row 3-5 / Main trend 50-60% + breakdown / Exception table / Drill links. Total visuals 6-8.
+   4: KPI card: label12, value28-36 tabular 3-4 sig digits compact suffix, delta arrow+percent+vs label, sparkline optional, icon top-right muted, equal heights, most important first largest. No KPI repeated below.
+   5: Charts: title=takeaway sentence, direct labels, bar zero baseline sorted desc top10+Other, line max4 series, stacked share, donut 2-4 only, no gauge/3D/pie>4/dual axis. Same category same color all screens, grey context navy primary gold highlight, status green/red/amber+icon.
+   6: Visual: margin16/24 gutter16, card radius12 pad16, chart height240 compact 320 expanded, axis12 secondary, gridlines horizontal only light.
+   7: Responsive: compact KPI2col charts stacked table3-4col; medium KPI3; expanded KPI row chart/breakdown 2col; large max1440 KPI5. Height<480 KPI row scroll-x snap.
+   8: Interaction: period/filter updates all, tap chart filters exception table, tap KPI drill F2 filtered, pull refresh, last-updated timestamp, stale badge offline.
+   9: States per card: skeleton, empty No data this period, error retry, zero is data show 0 not empty.
+  10: A11y: chart summary semantics + data table toggle, color never alone, scale2 KPI1col, RTL time axis direction documented LTR charts.
+  11: Acceptance: 360/600/840/1200, scale2, ar, zero data, huge numbers.
+  12: Reference: boss_dashboard, ceo_cockpit.
+
+======================================
+FAMILY DOCUMENT: F10_MARKETPLACE.md
+======================================
+TOTAL LINES: 14
+   1: # F10 MARKETPLACE complete standard (Baymard + Amazon/Jumia + Shopify storefront + Africa social commerce)
+   2: Three products, never mix in one screen: A Public marketplace buyer, B Tenant storefront buyer, C Seller center, D Platform admin moderation.
+   3: AUDIT NOW: p3_marketplace_growth_tab 4601 lines mixes A+C+RFQ; publication policy strong (KYC separate moderation); URL service slug/custom domain exists; customer cart/order models exist; WhatsApp order exists; NO public web storefront screen, NO checkout, NO reviews/ratings proof, NO delivery/pickup choice.
+   4: A PUBLIC BUYER: header search input visible + location + cart badge; category rail; curated collections if <500 listings, search-first if >5k. Listing grid compact2col medium3 expanded4 large5 max1440. Card: photo 1:1, name14 2lines, price16 tabular, unit price, old price+discount, rating+count, seller name+verified, location/distance, delivery hint, favourite. Variants one card swatches.
+   5: Filters essential: price, category, location/distance, rating, availability, seller verified + industry attributes. Multi-select, counts per value, applied chips removable, mobile full-screen filter Apply+live count, desktop sidebar260. Sort Featured, Price low/high, Rating, Best selling, Newest, Distance. Search autocomplete typo/synonym, zero-result alternatives never dead end.
+   6: Product page F3 commerce: gallery swipe+thumbs, price, variants, qty, stock, seller card verified+response time+sales, delivery/pickup options+fee, returns policy, specs, reviews, related, sticky bottom Add to cart + WhatsApp secondary. Report listing.
+   7: Cart grouped by seller, per-seller delivery fee+estimate, qty edit, save for later. Checkout guest allowed, phone OTP, address/pickup station, MoMo/card/COD, order summary fees transparent, buyer protection line. Order tracking timeline + seller chat + dispute.
+   8: B TENANT STOREFRONT: slug.tmg.global/store or custom domain, tenant brand header logo/banner, own categories, same card/product/cart, powered-by TMG footer, share link+QR, WhatsApp catalog export. Buyer sees one shop trust, no competitors inside.
+   9: C SELLER CENTER: F1 overview tasks first (orders to confirm, RFQ waiting, listings rejected, low stock), verification checklist ring, listing health score fix buttons, F2 listings status Live/Draft/Review/Rejected/Out, quick price/stock edit, bulk publish, F6 orders queue, RFQ quotes, payouts/fees transparent, analytics views-conversion, storefront preview+share.
+  10: D ADMIN: F6 moderation queue list360+detail approve/reject reason pinned, seller KYC queue, disputes, featured/curation, category attributes, fee/payout ledger.
+  11: Africa rules: mobile-first low-data images compressed lazy, WhatsApp order/chat always, MoMo+COD+pickup, prices local currency, language switch, offline browse cached, USSD/SMS order status later.
+  12: Trust: verified only criteria actually checked, badge tap explains, ratings only with count, response/delivery performance, policies before payment, escrow/buyer protection wording exact.
+  13: Acceptance: guest browse to WhatsApp order 360, filter zero-result, multi-seller cart, seller rejected listing fix, admin moderation, ar RTL, scale1.3.
+  14: Split plan: p3 file -> marketplace_public_screen, storefront_screen, seller_center_screen, listing_detail, cart_checkout, rfq, admin_moderation. Models stay.
+
+======================================
+FAMILY DOCUMENT: F11_CHAT.md
+======================================
+TOTAL LINES: 3
+   1: # F11 CHAT/COMMUNICATIONS (WhatsApp/Telegram/Slack)
+   2: List F2 variant: avatar, name, last msg 1line, time, unread badge, online/last seen, pinned/archived, search. Thread: bubbles max75% width, own right navy tint other left surface, tail none radius12, time+ticks in bubble, date dividers, reply quote, reactions, media thumb, voice waveform, doc card. Composer pinned: attach, text grows max5lines, mic/send swap, emoji. Context header: avatar name status, call/video, overflow profile/block/report. Business: catalog/product card, order card, quick replies, labels, away msg. Expanded list360+thread. Offline queued clock, failed retry. A11y bubble semantics sender+time.
+   3: Reference tmg_chat_box, communications_hub.
+
+======================================
+FAMILY DOCUMENT: F12_STUDIO_EDITOR.md
+======================================
+TOTAL LINES: 3
+   1: # F12 STUDIO/EDITOR (Canva/CapCut/Google Docs)
+   2: Canvas center dominant, tools never cover canvas compact: bottom tool bar icons+labels scroll-x, tap opens sheet panel max45% height; expanded left rail72+panel320 canvas flexible; large right properties320. Topbar undo/redo, title autosaved, preview, export primary. Timeline bottom filmstrip, playhead, trim handles48, zoom pinch. Layers list, templates feed F9, text styles presets not font chaos, brand colors first. Every edit undoable, autosave draft, export progress+cancel, format presets WhatsApp/IG/print with size labels. Document editor: page white max800, ruler optional, styles H1/H2/body, toolbar sticky, comments supporting pane, word count, PDF preview exact.
+   3: Reference marketing_media_studio, document_editor, universal_editor.
+
+======================================
+FAMILY DOCUMENT: F13_MAP_FIELD.md
+======================================
+TOTAL LINES: 3
+   1: # F13 MAP/FIELD/SCANNER (Google Maps/Uber/ODK Collect)
+   2: Map full bleed, search/filters floating top safe, bottom sheet peek120 half full snap points, pins clustered count, selected pin enlarged card, my-location FAB above sheet, layer toggle. List-map toggle same data. Field task card: customer, address, distance, Call/Navigate/WhatsApp, checklist, photo proof, signature, complete. Offline tiles/queue badge, GPS accuracy shown, stale location timestamp. Scanner: camera full, frame guide, torch, manual entry fallback always, success haptic+beep+result sheet, continuous mode count. Fleet: vehicle list+map, status moving/idle/offline color+label, trip timeline, geofence alerts.
+   3: Reference delivery_fleet, water_meter_scanner, barcode_scanner.
+
+======================================
+FAMILY DOCUMENT: F2.md
+======================================
+TOTAL LINES: 14
+   1: # F2 LIST REPORT complete standard (SAP Fiori ListReport + Carbon DataTable + M3 Lists + NNg)
+   2: Purpose: find, compare, act on many same-type objects. Not mixed types, not tasks (F6), not navigation (F9).
+   3: Anatomy top-bottom: AppBar(title+count, max2 icons compact/3 regular) / View selector(Standard, saved views) / Search pinned / Filter bar max3 + Adapt Filters sheet, active chips / Table toolbar(count, Create primary, export, settings; max5) / Header row / Rows / Pagination or LoadMore bottom. Batch bar replaces toolbar on selection: N selected + actions + Cancel, row actions disabled.
+   4: Visual: margin16 compact 24 else, surface bg, no card per row compact (divider inset to text), card container radius12 expanded+. Title22/16, row title16 body, supporting14 secondary, trailing amount16 tabular semibold, status pill icon+label11. Navy primary, gold accent only, status colors only.
+   5: Row: M3 heights 56 1line,72 2line,88 3line; padding16, leading avatar40/icon24 gap16, trailing gap16 pad24, target48. Same slots every row, never vary. Compact row=leading, title, supporting(2 facts), trailing amount/status, chevron. Table row48 touch,40 desktop dense,64 two-line; header matches row height, header label12 semibold secondary, sort arrow only sorted col, cycle asc/desc/none.
+   6: Columns: priority order scan-first left, identity, status, date, amount right. Compact 3-4 facts, medium 5, expanded table all, freeze identity+actions if h-scroll. Text left, numbers/dates right tabular, empty value dash, totals footer amount cols.
+   7: Responsive: compact 1pane list, tap F3 full; medium 1pane wider rows; expanded840 list360+detail, selected marked; large list412 or full table max1440; XL table+detail 3pane. Height<480 collapse filter bar to search+chips.
+   8: Actions: 1 primary Create FAB compact/toolbar expanded, row tap detail, overflow max1 visible + menu, <3 actions inline icons, swipe only destructive-with-undo or complete. Longpress starts selection.
+   9: Data: live search debounce300ms matches name/code/phone, filters AND, count updates, sort/filter/search state preserved on back, saved views store filters+columns+sort not data, default view, asterisk if modified.
+  10: States: skeleton rows same height, empty icon+line+Create CTA, no-results+Clear, error+Retry keep filters, offline cached+timestamp banner, permission hide actions not disable, loading more spinner footer.
+  11: Motion: row insert fade, batch bar slide, detail shared-axis, 200-300ms, reduced-motion instant.
+  12: A11y/RTL: semantics row label title+status+amount, sort announced, focus order toolbar-header-rows, contrast4.5, textScale2 row grows no truncation of amount/status, RTL mirror leading/trailing, numbers LTR.
+  13: Acceptance: test 360x800,600x900,840x900,1200x900,800x400,textScale1.3/2, ar RTL, 0/1/1000 items, long names.
+  14: Reference screens: catalog_inventory, water_customer_list, supplier_orders.
+
+======================================
+FAMILY DOCUMENT: F3.md
+======================================
+TOTAL LINES: 14
+   1: # F3 OBJECT PAGE complete standard (SAP ObjectPage + Salesforce Record Page + M3 supporting pane)
+   2: Purpose: one object, confirm identity in 3s, see status, act, drill related. Not list, not dashboard.
+   3: Anatomy: AppBar(back, object type, overflow) / Dynamic header: avatar/image, title22, subtitle code, status pill, highlights max5 facts label12 secondary value16, actions / Anchor bar or Tabs(Details, Items/Related, Activity, Docs) / Sections / Footer only in edit.
+   4: Header: expanded on open, collapses on scroll to title+status+primary action pinned. Facets max5 label-value pairs per group, wrap never truncate value. Path/stepper under header if lifecycle stages exist.
+   5: Visual: margin16/24, section card radius12 pad16 gap16, section title16 semibold, label12 secondary above value16, amount tabular, divider between fact groups, no nested cards, related list inside section flat rows.
+   6: Sections order by frequency: General, Money/Balance, Items table, Related, Activity timeline, Docs, Audit last. Empty section hidden or empty-line+Add, never blank card.
+   7: Responsive: compact 1col, facts 2col grid, tabs scrollable; medium facts 3col; expanded main+supporting360(Activity/Related); large main max960+supporting412; XL 3col. Height<480 header collapsed default.
+   8: Modes: Display actions in header max3+overflow, 1 primary. Edit explicit, footer Save/Cancel sticky, header facts become fields first section, draft autosave+Draft pill, cancel confirms discard, save returns display+toast+updated highlight. Partial edit dialog if <=5 fields. Delete in overflow red confirm with consequence.
+   9: Related: each related list title+count+Add, show max5 rows + View all to F2 filtered, row tap own F3, quick links counts for secondary.
+  10: Data: criticality color+icon on overdue/blocked, links for phone/email/map/related object, copy code on longpress, share/PDF action standard position overflow.
+  11: States: skeleton header+sections, not-found+back, permission masked fields, offline cached+stale banner edit queued, conflict on save show server vs mine.
+  12: Motion/a11y/RTL: header collapse 200ms, anchor scroll spy, semantics header first, tabs labelled counts, textScale2 facts 1col, RTL mirror, numbers LTR.
+  13: Acceptance: 360x800,600x900,840x900,1200x900,800x400,scale2,ar, long title, no related, 100 items.
+  14: Reference: water_customer_details, supplier_order_detail, partner_job detail.
+
+======================================
+FAMILY DOCUMENT: F4.md
+======================================
+TOTAL LINES: 12
+   1: # F4 FORM complete standard (GOV.UK + Carbon + NNg + M3)
+   2: Purpose: capture correct data fast, fewest fields. Every field must justify existence; derive/prefill/default before asking.
+   3: Anatomy: AppBar(title verb+object) / Error summary if failed / Sections(group title16, fields) / Sticky footer Cancel+Save. Wizard: progress Step n of m + bar, Back, Continue, Check-answers before final submit for money/irreversible.
+   4: Field anatomy: label14 semibold above, hint12 secondary below label, control56 touch/48 dense, helper/error12 below, gap label-field8, fields24, sections32, footer buttons margin32. Mark (optional), no asterisk. Sentence case, no colon, 1-3 word labels.
+   5: Controls: text, number(keypad, unit suffix, thousand sep), money(currency prefix fixed), phone(country code picker), date picker+typed, select <=5 radio/chips, >5 searchable sheet, multi checkbox list, switch immediate-effect only, segmented 2-4, textarea counter if limit, photo/scan with preview+retake, location picker+manual.
+   6: Width=expected answer: code short, qty 120, amount 180, name full. Max form width640 compact/medium, expanded 2col only paired short fields gutter32, row grows together on error. Never 2col long text.
+   7: Validation: on submit + blur after touched, never typing except clear error when fixed. Error summary top There is a problem, focus it, links to fields, same wording inline icon+red border+left bar, instruction style Enter meter reading / Reading must be above 1234. Never clear input, accept format variants strip spaces, server errors mapped to fields.
+   8: Logic: conditional reveal directly under trigger, dependent fields reset with notice, totals live read-only computed panel, duplicate warning inline with View existing.
+   9: States: draft autosave indicator, saving spinner button disabled only while saving, success toast+return F3, offline queued pill, permission read-only values not disabled fields, unsaved back confirm.
+  10: Keyboard/a11y/RTL: correct keyboard+autofill hints, next/done actions, focus scrolls field above keyboard, semantics label+hint+error, scale2 1col, RTL labels right controls mirror, numbers LTR.
+  11: Acceptance: empty submit, each error, keyboard open 360x800, scale2, ar, long labels lg, 30-field form.
+  12: Reference: water_customer_registration, dynamic_industry_form, boss_profile_editor.
+
+======================================
+FAMILY DOCUMENT: F5.md
+======================================
+TOTAL LINES: 12
+   1: # F5 POS complete standard (Shopify POS smart grid + Square + Carbon density)
+   2: Purpose: build cart in seconds, queue behind customer. Cashier scans, never reads paragraphs. Max ~12 interactive zones compact.
+   3: Anatomy: Topbar56(search/scan always reachable, cashier, held sales, overflow) / Category chips frozen / Product grid scroll / Cart(lines scroll, totals pinned, Charge pinned). Only grid and cart lines scroll, Charge never moves.
+   4: Tile: min140-160 wide, image/icon, name14 2lines, price16 tabular semibold, stock pill, add affordance, in-cart qty badge, out-of-stock dimmed+label manager override. Gap12, target56+. Bestsellers pinned first page smart grid.
+   5: Cart line: name, unit price, qty stepper44, line total right tabular, swipe remove+undo, tap edit price/discount role-gated. Totals: subtotal, discount, tax, TOTAL24-40 tabular contrast7:1. Charge button label includes amount.
+   6: Responsive: compact grid2col + floating cart bar(items+total+Charge) tap sheet full cart; medium grid3-4 cart sheet/bar; expanded840 grid+cart360; large cart412 grid fills; height<480 collapse topbar chips one row.
+   7: Payment: methods grid64 targets cash/mobile/card/credit/split, cash tendered quick amounts + change big, split remaining always visible, confirm only when covered. Success: receipt print/share/WhatsApp, New sale primary, auto ready next.
+   8: Speed rules: scan adds+beep+haptic refocus, search fragment matches, no modal in happy path, defaults remembered, held/parked sales, offline queue count badge sync later, printer error non-blocking retry.
+   9: States: empty cart scan prompt, no results + custom item, low stock warn not block unless policy, refund/void PIN role gate, shift open/close counts.
+  10: A11y/RTL: amounts announced, stepper labels, scale1.3 max tile text grows grid fewer cols, RTL cart side mirrors, numbers LTR.
+  11: Acceptance: 360x800,800x400,840,1200, 100 items cart, split pay, offline sale.
+  12: Reference: worker_terminal, telecom_counter.
+
+======================================
+FAMILY DOCUMENT: F6.md
+======================================
+TOTAL LINES: 10
+   1: # F6 WORKLIST complete standard (SAP Worklist + Linear/GitHub inbox triage)
+   2: Purpose: process queue to zero. Decision per item, not browsing.
+   3: Anatomy: Header title+remaining count / Tabs Open|In progress|Done counts / Search only, sort Priority default / Items / Bulk bar on select. No filter bar, saved queues as tabs if roles differ.
+   4: Item card/row72-88: priority icon+label, title16, requester+age supporting14, amount/deadline trailing, status pill. Overdue red age, due today amber. Same slots always.
+   5: Actions inline: Approve primary, Reject/Return secondary, tap opens F3 with same actions pinned footer. Reject requires reason sheet. After action item leaves, next highlighted, undo snackbar 5s. Bulk approve only same type, count in confirm.
+   6: Responsive: compact cards actions row; expanded list360+detail decision pane; large list412. Height<480 tabs+search merge row.
+   7: States: all-clear empty celebration minimal + Done today count, error retry keeps queue, offline actions queued pill, permission item read-only reason.
+   8: Data: priority formula documented urgency+age+value, SLA countdown, assignment mine/team toggle, audit every decision actor+time+reason.
+   9: A11y/RTL/scale2 as F2. Acceptance: 0/1/50 items, bulk, reject reason, offline approve.
+  10: Reference: unified_agenda, approvals, repair tickets, notifications.
+
+======================================
+FAMILY DOCUMENT: F7.md
+======================================
+TOTAL LINES: 10
+   1: # F7 SETTINGS/ADMIN complete standard (M3 settings + Apple HIG + SAP admin)
+   2: Purpose: find setting in 10s, change safely, see current value without opening.
+   3: Anatomy: Search settings pinned / Groups(section title12 caps secondary, rows) / Row56-72 icon24 label16 value14 secondary trailing chevron/switch / Danger zone last.
+   4: Row shows current value always. Switch only immediate reversible. Choice row opens sheet radio with descriptions. Form group opens F4 with explicit Save. Never mix instant and save in same group without label.
+   5: Admin tables use F2, admin object F3, roles matrix table sticky first col checkbox48, permission change confirm+summary diff.
+   6: Responsive: compact drill-in; expanded list360+detail; large max1200. Search highlights match, no-results clear.
+   7: States: locked by plan/role row lock icon + reason sheet upgrade/request, saving indicator, change audit log link, destructive confirm type name for tenant-level.
+   8: Visual: grouped card radius12 dividers inset56, icon muted navy, destructive red text only last group.
+   9: Acceptance: search, scale2, ar, role without permission.
+  10: Reference: settings, admin_panel, rbac, sso, mfa.
+
+======================================
+FAMILY DOCUMENT: F8.md
+======================================
+TOTAL LINES: 10
+   1: # F8 AUTH/LANDING complete standard (M3 + GOV.UK + WCAG)
+   2: Purpose: one decision, trust, zero dead ends.
+   3: Auth anatomy: logo, title24, subtitle14, language+market selectors first visit, form max560 centered pad24, primary56 full width, secondary link, help/support link, version footer. One CTA per screen.
+   4: Fields F4 rules, email/phone autocomplete, password show toggle, paste allowed, OTP 6 boxes autofill advance backspace, resend timer, biometric prompt after first success only.
+   5: Errors inline + summary, never reveal account existence on reset, lockout countdown + support path, session expired returns to intended screen.
+   6: Landing: max1200, hero headline36 value line, 1 CTA + secondary demo, industry feed grid F9, proof numbers, pricing cards equal height one highlighted, footer language. Compact stacked CTA sticky bottom.
+   7: Responsive: compact full bleed pad16, medium card centered, expanded split brand/form 50/50, height<480 logo shrinks form scrolls CTA pinned.
+   8: A11y: contrast, focus visible, scale2 scroll no clipping, RTL mirror, reduced motion no hero animation.
+   9: Acceptance: wrong password, OTP, offline, scale2, ar.
+  10: Reference: auth_gate, market_gate, app_lock, landing.
+
+======================================
+FAMILY DOCUMENT: F9.md
+======================================
+TOTAL LINES: 10
+   1: # F9 FEED/HUB complete standard (M3 Feed canonical + SAP Overview Page)
+   2: Purpose: choose destination / scan equal cards. Navigation, not analysis: no charts, no tables.
+   3: Anatomy: Header title+search if >12 cards / Optional summary strip max3 stats / Card grid / Section titles if grouped by job.
+   4: Card: radius16 pad16, icon40 in tinted container, title16 semibold, supporting14 2lines or 1 metric+status, badge count top-right, chevron optional, whole card tap target, equal height per row, no nested buttons except 1 quick action.
+   5: Grid: compact 2col if icon cards, 1col if rich cards; medium 3; expanded 4; large max1440 4-5; gap12 compact 16 else. Card min160.
+   6: Order by frequency/role/industry config, disabled modules hidden not greyed unless upsell labelled, new badge temporary.
+   7: States: skeleton cards, search no-results, permission hidden, offline cached counts stale dot.
+   8: Motion: staggered fade max8 cards 30ms, press scale.98. A11y card semantics title+metric, scale2 1col, RTL mirror.
+   9: Acceptance: 4/12/30 modules, scale2, ar, role variants.
+  10: Reference: ecosystem_hub, industry_modules, ai_center, marketplace, studio.
+
+========== FAMILY REFERENCES ==========
+
+FAMILY: F1
+REFERENCES: 58
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:19 | static const Color textDark = Color(0xFF1F2937);
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:318 | const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\core\utils\country_dial_service.dart:27 | final first = upper.codeUnitAt(0) - 0x41 + 0x1F1E6;
+C:\Projects\tmg_app\lib\core\utils\country_dial_service.dart:28 | final second = upper.codeUnitAt(1) - 0x41 + 0x1F1E6;
+C:\Projects\tmg_app\lib\core\utils\product_photo_helper.dart:148 | primary: Color(0xFF1D4ED8),
+C:\Projects\tmg_app\lib\core\utils\product_photo_helper.dart:261 | secondary: Color(0xFF6366F1),
+C:\Projects\tmg_app\lib\core\utils\product_photo_helper.dart:298 | secondary: Color(0xFF1E40AF),
+C:\Projects\tmg_app\lib\core\utils\product_photo_helper.dart:307 | secondary: Color(0xFF1E3A8A),
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:1308 | color: hovered ? const Color(0xFFF1F5F9) : Colors.white,
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:1788 | ? const Color(0xFFF1F5F9)
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:2030 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\authentication\market_gate_screen.dart:165 | color: const Color(0xFF0F1E36),
+C:\Projects\tmg_app\lib\features\authentication\landing\unified_landing_sections.dart:81 | dropdownColor: const Color(0xFF0F1E36),
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:1 | // F1 family: docs/families/F1.md
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:211 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:1838 | Color(0xFF1E3A5F),
+C:\Projects\tmg_app\lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:231 | color: Color(0xFF1E293B),
+C:\Projects\tmg_app\lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:684 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\dashboard\widgets\ceo_cockpit_screen.dart:1 | // F1 family: docs/families/F1.md
+C:\Projects\tmg_app\lib\features\dashboard\widgets\customer_success_adoption_card.dart:128 | color: Color(0xFF1E293B),
+
+FAMILY: F2
+REFERENCES: 53
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:22 | static const Color negativeSurface = Color(0xFFFEF2F2);
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\generator_tab.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\share_dialog.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\vault_tab.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\presentation\widgets\marketing_folders_tab.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:212 | final fill = Paint()..color = const Color(0xFFDCE6F2);
+C:\Projects\tmg_app\lib\features\enterprise\ai_executive_copilot_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\enterprise\external_api_webhooks_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\enterprise\role_delegation_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\enterprise\scheduled_executive_digests_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\inventory\catalog_inventory_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\operations\business_operations_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\partners\delivery_company_fleet_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\partners\partner_realtime_alert_overlay.dart:269 | : const Color(0xFFEEF2F7),
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\subscription_upgrade_dialog.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\rentals\rental_management_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\sacco\sacco_management_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\supplier\supplier_home_screen.dart:1 | // F2 family: docs/families/F2.md
+C:\Projects\tmg_app\lib\features\supplier\supplier_order_detail_screen.dart:255 | color: const Color(0xFFE3F2FD),
+C:\Projects\tmg_app\lib\features\vault\tmg_document_vault_screen.dart:1 | // F2 family: docs/families/F2.md
+
+FAMILY: F3
+REFERENCES: 23
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:3829 | : '\u{1F3E2} Business Workspace \u2022 ${_regBizCtrl.text.trim().isEmpty ? 'Your Business' : _regBizCtrl.text.trim()} (${_sectorTitle(_regSector)})',
+C:\Projects\tmg_app\lib\features\authentication\landing\unified_landing_sections.dart:1589 | colors: [Color(0xFF132A4A), Color(0xFF0F3D3E)],
+C:\Projects\tmg_app\lib\features\dashboard\widgets\ceo_cockpit_screen.dart:207 | colors: [Color(0xFF0A1F3A), Color(0xFF173F73)],
+C:\Projects\tmg_app\lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:74 | colors: [Color(0xFF0A1F3A), Color(0xFF173F73)],
+C:\Projects\tmg_app\lib\features\device_intelligence\widgets\b2b_sla_licensing_sheet.dart:147 | border: Border.all(color: const Color(0xFFA7F3D0)),
+C:\Projects\tmg_app\lib\features\enterprise\bos_enterprise_workspace_screen.dart:1 | // F3 family: docs/families/F3.md
+C:\Projects\tmg_app\lib\features\enterprise\role_tailored_workspace_screen.dart:1 | // F3 family: docs/families/F3.md
+C:\Projects\tmg_app\lib\features\settings\data_management_screen.dart:825 | color: isOk ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+C:\Projects\tmg_app\lib\features\supplier\supplier_order_detail_screen.dart:1 | // F3 family: docs/families/F3.md
+C:\Projects\tmg_app\lib\features\vault\tmg_document_vault_screen.dart:261 | : const Color(0xFFFEF3C7),
+C:\Projects\tmg_app\lib\features\vault\widgets\enterprise_document_detail_screen.dart:1 | // F3 family: docs/families/F3.md
+C:\Projects\tmg_app\lib\features\water\water_billing_screen.dart:237 | ? const Color(0xFFFFF3E0)
+C:\Projects\tmg_app\lib\features\water\water_customer_details_screen.dart:1 | // F3 family: docs/families/F3.md
+C:\Projects\tmg_app\lib\models\document_governance_models.dart:35 | 0xc6e00bf3,
+C:\Projects\tmg_app\lib\models\document_governance_models.dart:62 | 0x682e6ff3,
+C:\Projects\tmg_app\lib\models\supplier_order.dart:53 | return const Color(0xFF3B82F6);
+C:\Projects\tmg_app\lib\services\exports\tmg_pdf_text.dart:45 | 0x64A: [0xFEF1, 0xFEF2, 0xFEF3, 0xFEF4],
+C:\Projects\tmg_app\lib\services\exports\voucher_print_service.dart:117 | color: PdfColor.fromHex('#EEF3F8'),
+C:\Projects\tmg_app\lib\services\security\tmg_workspace_authorization_service.dart:105 | Zzu/Hp+fYTsgKQj3NnpF3pnmi0vZofsfvaWAtcu3M9oiHilq6L4uEebmB5egElH1
+C:\Projects\tmg_app\lib\widgets\demo_workspace_banner.dart:20 | colors: [Color(0xFF0F3D3E), Color(0xFF132A4A)],
+
+FAMILY: F4
+REFERENCES: 24
+C:\Projects\tmg_app\lib\core\forms\responsive_form_framework.dart:8 | /// F4: Compact<600 1col, Medium/Expanded 2col, Large1200+ up to maxColumns
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:11 | static const Color executiveGold = Color(0xFFF4B400);
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:1 | // F4 family: docs/families/F4.md
+C:\Projects\tmg_app\lib\features\authentication\auth_gate_screen.dart:1293 | color: const Color(0xFFF0FDF4),
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:3 | // Functional standard: F8 (M3+GOV.UK+WCAG) + F4 forms. No auth logic here.
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:19 | static const fieldHeight = 56.0; // F4/F8
+C:\Projects\tmg_app\lib\features\device_intelligence\widgets\b2b_sla_licensing_sheet.dart:1 | // F4 family: docs/families/F4.md
+C:\Projects\tmg_app\lib\features\onboarding\first_run_wizard_sheet.dart:466 | color: const Color(0xFFF0F4FF),
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:801 | ? const Color(0xFFE6F4EA)
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:846 | : const Color(0xFFE6F4EA),
+C:\Projects\tmg_app\lib\features\partners\partner_onboarding_sheet.dart:456 | color: Color(0xFFF4F7FB),
+C:\Projects\tmg_app\lib\features\water\water_collector_sheet_screen.dart:1 | // F4 family: docs/families/F4.md
+C:\Projects\tmg_app\lib\features\water\water_customer_registration_screen.dart:1 | // F4 family: docs/families/F4.md
+C:\Projects\tmg_app\lib\services\document_standards\document_table_formatter.dart:1 | // F4 family: docs/families/F4.md
+C:\Projects\tmg_app\lib\services\exports\tmg_pdf_design.dart:9 | static const executiveGold = PdfColor(0.9569, 0.7059, 0.0000); // 0xFFF4B400
+C:\Projects\tmg_app\lib\services\exports\tmg_pdf_text.dart:45 | 0x64A: [0xFEF1, 0xFEF2, 0xFEF3, 0xFEF4],
+C:\Projects\tmg_app\lib\services\exports\voucher_print_service.dart:103 | color: PdfColor.fromHex('#F4D03F'),
+C:\Projects\tmg_app\lib\widgets\barcode_scanner_sheet.dart:1 | // F4 family: docs/families/F4.md
+C:\Projects\tmg_app\lib\widgets\enterprise_phase6_sheet.dart:1 | // F4 family: docs/families/F4.md
+C:\Projects\tmg_app\lib\widgets\external_stakeholder_portal_sheet.dart:1 | // F4 family: docs/families/F4.md
+
+FAMILY: F5
+REFERENCES: 30
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:14 | static const Color activeSurface = Color(0xFFE8F5EE);
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:318 | const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\core\utils\product_photo_helper.dart:216 | secondary: Color(0xFFF43F5E),
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:1308 | color: hovered ? const Color(0xFFF1F5F9) : Colors.white,
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:1788 | ? const Color(0xFFF1F5F9)
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:2030 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\authentication\auth_gate_screen.dart:3556 | backgroundColor: const Color(0xFFF5F7FB),
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:211 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:684 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\device_intelligence\presentation\device_intelligence_admin_tab.dart:859 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\device_intelligence\widgets\b2b_sla_licensing_sheet.dart:145 | color: const Color(0xFFECFDF5),
+C:\Projects\tmg_app\lib\features\operations\supplier_orders_view.dart:872 | color: const Color(0xFFE8F5EE),
+C:\Projects\tmg_app\lib\features\operations\supplier_orders_view.dart:1628 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\partners\partner_analytics_command_card.dart:146 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:163 | backgroundColor: const Color(0xFFF5F7FB),
+C:\Projects\tmg_app\lib\features\partners\post_partner_job_sheet.dart:1 | // F5 family: docs/families/F5.md
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3897 | : const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\widgets\marketplace_listing_card.dart:262 | const Divider(height: 1, color: Color(0xFFF1F5F9)),
+C:\Projects\tmg_app\lib\features\retail\pos_receipts_customers_sheet.dart:1 | // F5 family: docs/families/F5.md
+C:\Projects\tmg_app\lib\features\retail\worker_terminal_screen.dart:1 | // F5 family: docs/families/F5.md
+
+FAMILY: F6
+REFERENCES: 24
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:20 | static const Color textMuted = Color(0xFF6B7280);
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:23 | static const Color infoSurface = Color(0xFFEFF6FF);
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\audit_tab.dart:1 | // F6 family: docs/families/F6.md
+C:\Projects\tmg_app\lib\features\ai_center\presentation\widgets\generator_tab.dart:415 | backgroundColor: Color(0xFFEFF6FF),
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:2120 | 0xFFEFF6FF,
+C:\Projects\tmg_app\lib\features\authentication\auth_gate_screen.dart:1993 | color: const Color(0xFFF0F6FF),
+C:\Projects\tmg_app\lib\features\device_intelligence\widgets\repair_job_ticket_sheet.dart:1 | // F6 family: docs/families/F6.md
+C:\Projects\tmg_app\lib\features\operations\supplier_audit_export_sheet.dart:1 | // F6 family: docs/families/F6.md
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:235 | ? const Color(0xFF6EE7B7)
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:285 | ? const Color(0xFF6EE7B7)
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:303 | activeThumbColor: const Color(0xFF6EE7B7),
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:321 | ? const Color(0xFF6EE7B7)
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:339 | activeThumbColor: const Color(0xFF6EE7B7),
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:459 | color: const Color(0xFF6EE7B7),
+C:\Projects\tmg_app\lib\features\partners\partner_realtime_alert_overlay.dart:118 | color: Color(0xFF6EE7B7),
+C:\Projects\tmg_app\lib\features\partners\partner_realtime_alert_overlay.dart:308 | ? const Color(0xFF6EE7B7)
+C:\Projects\tmg_app\lib\features\telecom_counter\telecom_counter_sheet.dart:356 | border: Border.all(color: const Color(0xFF99F6E4)),
+C:\Projects\tmg_app\lib\features\unified_agenda\presentation\unified_agenda_sheet.dart:1 | // F6 family: docs/families/F6.md
+C:\Projects\tmg_app\lib\features\water\water_repair_tickets_screen.dart:1 | // F6 family: docs/families/F6.md
+C:\Projects\tmg_app\lib\models\supplier_order.dart:53 | return const Color(0xFF3B82F6);
+
+FAMILY: F7
+REFERENCES: 23
+C:\Projects\tmg_app\lib\features\admin\admin_panel_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\authentication\auth_gate_screen.dart:3556 | backgroundColor: const Color(0xFFF5F7FB),
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:279 | sq(const Color(0xFF7FBA00)),
+C:\Projects\tmg_app\lib\features\device_intelligence\presentation\device_intelligence_admin_tab.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\enterprise\developer_portal_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\enterprise\enterprise_sso_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\enterprise\executive_governance_center_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\enterprise\release_packaging_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:163 | backgroundColor: const Color(0xFFF5F7FB),
+C:\Projects\tmg_app\lib\features\partners\partner_onboarding_sheet.dart:456 | color: Color(0xFFF4F7FB),
+C:\Projects\tmg_app\lib\features\partners\partner_realtime_alert_overlay.dart:269 | : const Color(0xFFEEF2F7),
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\platform_v2_admin_tab.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\settings\boss_profile_editor_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\settings\business_audit_history_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\settings\data_management_screen.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\features\unified_agenda\domain\agenda_event_model.dart:7 | countryHoliday('Public Holiday', 0xFF7C3AED);
+C:\Projects\tmg_app\lib\features\vault\widgets\document_review_governance_sheet.dart:1 | // F7 family: docs/families/F7.md
+C:\Projects\tmg_app\lib\models\document_governance_models.dart:69 | 0xbef9a3f7,
+C:\Projects\tmg_app\lib\services\exports\tmg_pdf_text.dart:49 | 0x623: [0xFEF7, 0xFEF8],
+C:\Projects\tmg_app\lib\widgets\outcome_marketplace_widgets.dart:164 | color: const Color(0xFFF5F7FB),
+
+FAMILY: F8
+REFERENCES: 108
+C:\Projects\tmg_app\lib\firebase_options.dart:63 | apiKey: 'AIzaSyD60oEM8_1C2FJlvvMB9J3aNmhDeWeYIF8',
+C:\Projects\tmg_app\lib\firebase_options.dart:74 | apiKey: 'AIzaSyD60oEM8_1C2FJlvvMB9J3aNmhDeWeYIF8',
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:13 | static const Color executiveGreen = Color(0xFF0F8A5F);
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:18 | static const Color bgLight = Color(0xFFF8FAFC);
+C:\Projects\tmg_app\lib\core\theme\app_theme.dart:207 | static const Color textPrimary = Color(0xFFF8FAFC);
+C:\Projects\tmg_app\lib\core\utils\product_photo_helper.dart:286 | secondary: Color(0xFF38BDF8),
+C:\Projects\tmg_app\lib\features\ai_center\domain\document_permissions.dart:93 | return sha256.convert(utf8.encode(payload)).toString();
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\data\services\marketing_analytics_ingestion_service.dart:62 | return sha256.convert(utf8.encode(canonical)).toString();
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\data\services\marketing_export_service.dart:125 | utf8.encode(buildCampaignJson(campaign: campaign, brand: brand)),
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\data\services\marketing_export_service.dart:157 | final sumsBytes = Uint8List.fromList(utf8.encode(sumsBuf.toString()));
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\domain\models\marketing_models.dart:358 | return sha256.convert(utf8.encode(canonical)).toString();
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:1 | // F8 family: docs/families/F8.md
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:3353 | 0xFFF8FAFC,
+C:\Projects\tmg_app\lib\features\authentication\auth_gate_screen.dart:1 | // F8 family: docs/families/F8.md
+C:\Projects\tmg_app\lib\features\authentication\market_gate_screen.dart:1 | // F8 family: docs/families/F8.md
+C:\Projects\tmg_app\lib\features\authentication\verified_email_identity_dialog.dart:1 | // F8 family: docs/families/F8.md
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:1 | // F8 family: docs/families/F8.md
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:3 | // Functional standard: F8 (M3+GOV.UK+WCAG) + F4 forms. No auth logic here.
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:19 | static const fieldHeight = 56.0; // F4/F8
+C:\Projects\tmg_app\lib\features\authentication\presentation\tmg_premium_login_widgets.dart:20 | static const primaryHeight = 56.0; // F8
+
+FAMILY: F9
+REFERENCES: 26
+C:\Projects\tmg_app\lib\core\theme\tmg_components.dart:318 | const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\core\utils\product_photo_helper.dart:245 | primary: Color(0xFF9A3412),
+C:\Projects\tmg_app\lib\features\ai_center\presentation\tmg_ai_center_screen.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\presentation\widgets\marketing_media_studio_screen.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\ai_marketing_studio\presentation\widgets\marketing_studio_tab.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:1308 | color: hovered ? const Color(0xFFF1F5F9) : Colors.white,
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:1788 | ? const Color(0xFFF1F5F9)
+C:\Projects\tmg_app\lib\features\authentication\app_lock_entry_screen.dart:2030 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\communications\presentation\communications_hub_screen.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\dashboard\boss_dashboard_screen.dart:211 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:684 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\device_intelligence\presentation\device_intelligence_admin_tab.dart:859 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\ecosystem\tmg_ecosystem_hub_screen.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\enterprise\multi_branch_command_center_screen.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\operations\supplier_orders_view.dart:1628 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\partners\partner_analytics_command_card.dart:146 | color: const Color(0xFFF1F5F9),
+C:\Projects\tmg_app\lib\features\partners\partner_hub_screen.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\billing_center_screen.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:1 | // F9 family: docs/families/F9.md
+C:\Projects\tmg_app\lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:3897 | : const Color(0xFFF1F5F9),
+
+FAMILY: F10
+REFERENCES: 1
+C:\Projects\tmg_app\lib\models\supplier_order.dart:56 | return const Color(0xFF10B981);
+
+FAMILY: F11
+REFERENCES: 0
+
+FAMILY: F12
+REFERENCES: 0
+
+FAMILY: F13
+REFERENCES: 0

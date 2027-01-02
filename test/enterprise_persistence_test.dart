@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/supplier_model.dart';
@@ -11,6 +12,7 @@ import 'package:tmg_app/services/backup/restore_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/persistence/enterprise_persistence_service.dart';
 import 'package:tmg_app/services/procurement/procurement_engine.dart';
+
 void main() {
   group('v3.24 Enterprise Hive Persistence & Cold-Restart Recovery', () {
     setUpAll(() async {
@@ -43,11 +45,19 @@ void main() {
         branchId: branchId,
         supplierId: 'sup_persist_01',
         items: const [
-          OrderItem(name: 'Steel Bars 12mm', qty: 30, unit: 'pcs', expectedPrice: 42000),
+          OrderItem(
+            name: 'Steel Bars 12mm',
+            qty: 30,
+            unit: 'pcs',
+            expectedPrice: 42000,
+          ),
         ],
       );
       ProcurementEngine.approveRequisition(store: store, requisitionId: pr.id);
-      final po = ProcurementEngine.issuePurchaseOrder(store: store, requisitionId: pr.id);
+      final po = ProcurementEngine.issuePurchaseOrder(
+        store: store,
+        requisitionId: pr.id,
+      );
       expect(po, isNotNull);
       final asset = AssetMaintenanceEngine.registerAsset(
         store: store,
@@ -100,7 +110,10 @@ void main() {
       final restoredAssets = AssetMaintenanceEngine.assetsForBusiness(biz.id);
       expect(restoredAssets.length, equals(1));
       expect(restoredAssets.first.name, equals('Isuzu Elf Delivery Truck'));
-      expect(restoredAssets.first.status, equals(AssetOperationalStatus.underMaintenance));
+      expect(
+        restoredAssets.first.status,
+        equals(AssetOperationalStatus.underMaintenance),
+      );
       final restoredTickets = AssetMaintenanceEngine.ticketsForBusiness(biz.id);
       expect(restoredTickets.length, equals(1));
       expect(restoredTickets.first.id, equals(ticket!.id));
@@ -111,7 +124,10 @@ void main() {
       final restoredAprs = ApprovalWorkflowEngine.requestsForBusiness(biz.id);
       expect(restoredAprs.length, equals(1));
       expect(restoredAprs.first.id, equals(apr.id));
-      expect(restoredAprs.first.title, equals('Warehouse Solar Inverter Upgrade'));
+      expect(
+        restoredAprs.first.title,
+        equals('Warehouse Solar Inverter Upgrade'),
+      );
     });
     test('2. v3.25 Disaster Recovery: Encrypted Backup -> Total Wipe (Memory + Hive) -> Restore -> 100% Recovery', () async {
       final store = TmgStore();
@@ -131,11 +147,19 @@ void main() {
         branchId: branchId,
         supplierId: 'sup_dr_01',
         items: const [
-          OrderItem(name: 'Galvanized Pipes 2-inch', qty: 15, unit: 'pcs', expectedPrice: 55000),
+          OrderItem(
+            name: 'Galvanized Pipes 2-inch',
+            qty: 15,
+            unit: 'pcs',
+            expectedPrice: 55000,
+          ),
         ],
       );
       ProcurementEngine.approveRequisition(store: store, requisitionId: pr.id);
-      final po = ProcurementEngine.issuePurchaseOrder(store: store, requisitionId: pr.id);
+      final po = ProcurementEngine.issuePurchaseOrder(
+        store: store,
+        requisitionId: pr.id,
+      );
       final asset = AssetMaintenanceEngine.registerAsset(
         store: store,
         branchId: branchId,
@@ -162,7 +186,9 @@ void main() {
         title: 'Bulk Pipe Procurement Sign-Off',
         amount: 825000,
       );
-      final sealedBackup = await BackupService.createEncryptedBackupFileContent(store);
+      final sealedBackup = await BackupService.createEncryptedBackupFileContent(
+        store,
+      );
       expect(sealedBackup, contains('checksum'));
       await EnterprisePersistenceService.clearAllBoxesForTest();
       ProcurementEngine.clearForTest();
@@ -178,11 +204,26 @@ void main() {
         rawBackupContent: sealedBackup,
       );
       expect(restoreErr, isNull);
-      expect(ProcurementEngine.requisitionsForBusiness(biz.id).first.linkedOrderId, equals(po!.id));
-      expect(AssetMaintenanceEngine.assetsForBusiness(biz.id).first.id, equals(asset.id));
-      expect(AssetMaintenanceEngine.ticketsForBusiness(biz.id).first.id, equals(ticket!.id));
-      expect(CrmPipelineEngine.opportunitiesForBusiness(biz.id).first.id, equals(lead.id));
-      expect(ApprovalWorkflowEngine.requestsForBusiness(biz.id).first.id, equals(apr.id));
+      expect(
+        ProcurementEngine.requisitionsForBusiness(biz.id).first.linkedOrderId,
+        equals(po!.id),
+      );
+      expect(
+        AssetMaintenanceEngine.assetsForBusiness(biz.id).first.id,
+        equals(asset.id),
+      );
+      expect(
+        AssetMaintenanceEngine.ticketsForBusiness(biz.id).first.id,
+        equals(ticket!.id),
+      );
+      expect(
+        CrmPipelineEngine.opportunitiesForBusiness(biz.id).first.id,
+        equals(lead.id),
+      );
+      expect(
+        ApprovalWorkflowEngine.requestsForBusiness(biz.id).first.id,
+        equals(apr.id),
+      );
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:encrypt/encrypt.dart' as enc;
@@ -74,8 +75,12 @@ Future<void> _provisionSignedTestLicense(String tenantId) async {
   );
   final parser = enc.RSAKeyParser();
   final dynamic privKey = parser.parse(_testServerPrivateKeyPem);
-  final signer = enc.Signer(enc.RSASigner(enc.RSASignDigest.SHA256, privateKey: privKey));
-  final sig = signer.signBytes(Uint8List.fromList(utf8.encode(unsigned.canonicalPayload()))).base64;
+  final signer = enc.Signer(
+    enc.RSASigner(enc.RSASignDigest.SHA256, privateKey: privKey),
+  );
+  final sig = signer
+      .signBytes(Uint8List.fromList(utf8.encode(unsigned.canonicalPayload())))
+      .base64;
   await TmgWorkspaceAuthorizationService.storeServerIssuedLicense(
     SignedWorkspaceLicense(
       licenseId: unsigned.licenseId,
@@ -101,7 +106,10 @@ void main() {
     Hive.init(tempDir.path);
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall call) async => tempDir.path);
+        .setMockMethodCallHandler(
+          channel,
+          (MethodCall call) async => tempDir.path,
+        );
   });
 
   Future<TmgStore> registeredBossStore({
@@ -112,6 +120,7 @@ void main() {
     String workerPin = '7391',
   }) async {
     final s = TmgStore();
+    s.enterDemoWorkspace(role: 'BOSS');
     final err = s.tryRegisterAndLoginBoss(
       bossName: bossName,
       phone: phone,
@@ -161,25 +170,28 @@ void main() {
       expect(store.currentUserRole, isNull);
     });
 
-    test('Test 05: Role permissions distinguish BOSS, WORKER & ADMIN', () async {
-      final store = await registeredBossStore();
-      final biz = store.activeBusiness;
-      final branch = biz.branches.first;
-      store.logout();
+    test(
+      'Test 05: Role permissions distinguish BOSS, WORKER & ADMIN',
+      () async {
+        final store = await registeredBossStore();
+        final biz = store.activeBusiness;
+        final branch = biz.branches.first;
+        store.logout();
 
-      store.adminMasterPin = '994821';
-      expect(store.loginAsAdmin(store.adminMasterPin), isTrue);
-      expect(store.currentUserRole, 'ADMIN');
-      store.logout();
+        store.adminMasterPin = '994821';
+        expect(store.loginAsAdmin(store.adminMasterPin), isTrue);
+        expect(store.currentUserRole, 'ADMIN');
+        store.logout();
 
-      final wOk = store.loginAsWorker(
-        businessId: biz.id,
-        branchId: branch.id,
-        pin: '7391',
-      );
-      expect(wOk, isTrue);
-      expect(store.currentUserRole, 'WORKER');
-    });
+        final wOk = store.loginAsWorker(
+          businessId: biz.id,
+          branchId: branch.id,
+          pin: '7391',
+        );
+        expect(wOk, isTrue);
+        expect(store.currentUserRole, 'WORKER');
+      },
+    );
   });
 
   group('2. User Management (6-10)', () {
@@ -192,84 +204,104 @@ void main() {
       expect(branch.workers.any((w) => w.name == 'David Cashier'), isTrue);
     });
 
-    test('Test 07: Edit / update worker PIN & branch assignment cleanly', () async {
-      final store = await registeredBossStore();
-      final branch = store.activeBusiness.branches.first;
-      store.addWorkerToBranch(branch.id, 'Sarah Staff', '3579');
-      expect(branch.workers.any((w) => w.pin == '3579'), isTrue);
-    });
+    test(
+      'Test 07: Edit / update worker PIN & branch assignment cleanly',
+      () async {
+        final store = await registeredBossStore();
+        final branch = store.activeBusiness.branches.first;
+        store.addWorkerToBranch(branch.id, 'Sarah Staff', '3579');
+        expect(branch.workers.any((w) => w.pin == '3579'), isTrue);
+      },
+    );
 
-    test('Test 08: Disable / remove worker account blocks worker login', () async {
-      final store = await registeredBossStore();
-      final biz = store.activeBusiness;
-      final branch = biz.branches.first;
-      final worker = branch.workers.first;
-      store.removeWorkerByBoss(branchId: branch.id, workerId: worker.id);
-      store.logout();
+    test(
+      'Test 08: Disable / remove worker account blocks worker login',
+      () async {
+        final store = await registeredBossStore();
+        final biz = store.activeBusiness;
+        final branch = biz.branches.first;
+        final worker = branch.workers.first;
+        store.removeWorkerByBoss(branchId: branch.id, workerId: worker.id);
+        store.logout();
 
-      final canLogin = store.loginAsWorker(
-        businessId: biz.id,
-        branchId: branch.id,
-        pin: worker.pin,
-      );
-      expect(canLogin, isFalse);
-    });
+        final canLogin = store.loginAsWorker(
+          businessId: biz.id,
+          branchId: branch.id,
+          pin: worker.pin,
+        );
+        expect(canLogin, isFalse);
+      },
+    );
 
-    test('Test 09: Admin-only access rejects invalid Super Admin PIN', () async {
-      final store = TmgStore();
-      expect(store.loginAsAdmin('WRONG_PIN'), isFalse);
-      expect(store.currentUserRole, isNull);
-    });
+    test(
+      'Test 09: Admin-only access rejects invalid Super Admin PIN',
+      () async {
+        final store = TmgStore();
+        expect(store.loginAsAdmin('WRONG_PIN'), isFalse);
+        expect(store.currentUserRole, isNull);
+      },
+    );
 
-    test('Test 10: Registered business & workers persist across Hive restart', () async {
-      final store1 = TmgStore();
-      await store1.initOfflineStorage();
-      store1.tryRegisterAndLoginBoss(
-        bossName: 'Persisted Retail HQ',
-        phone: '+256772999000',
-        bossPin: '1357',
-        type: BusinessType.retail,
-        planName: 'Starter Plan',
-        feeUGX: 20000,
-        branchName: 'City Branch',
-        openTime: '08:00',
-        closeTime: '20:00',
-        workerName: 'Persisted Cashier',
-        workerPin: '2468',
-      );
+    test(
+      'Test 10: Registered business & workers persist across Hive restart',
+      () async {
+        final store1 = TmgStore();
+        store1.enterDemoWorkspace(role: 'BOSS');
+        await store1.initOfflineStorage();
+        store1.tryRegisterAndLoginBoss(
+          bossName: 'Persisted Retail HQ',
+          phone: '+256772999000',
+          bossPin: '1357',
+          type: BusinessType.retail,
+          planName: 'Starter Plan',
+          feeUGX: 20000,
+          branchName: 'City Branch',
+          openTime: '08:00',
+          closeTime: '20:00',
+          workerName: 'Persisted Cashier',
+          workerPin: '2468',
+        );
 
-      final store2 = TmgStore();
-      await store2.initOfflineStorage();
-      store2.loginAsBoss(phoneOrName: '+256772333444', pin: '2468');
-      expect(
-        store2.businesses.any((b) => b.bossName == 'Persisted Retail HQ'),
-        isTrue,
-      );
-    });
+        final store2 = TmgStore();
+        store2.enterDemoWorkspace(role: 'BOSS');
+        await store2.initOfflineStorage();
+        store2.loginAsBoss(phoneOrName: '+256772333444', pin: '2468');
+        expect(
+          store2.businesses.any((b) => b.bossName == 'Persisted Retail HQ'),
+          isTrue,
+        );
+      },
+    );
   });
 
   group('3. AI Module (11-15)', () {
-    test('Test 11: AI request executes and returns structured executive output', () async {
-      final res = await TmgAiToolsEngine.generate(
-        slug: 'business-plan',
-        userInput: 'Doha & Kampala Retail Expansion',
-        marketConfig: MarketConfig.globalConfig,
-      );
-      expect(res.output, contains('EXECUTIVE BUSINESS PLAN'));
-    });
+    test(
+      'Test 11: AI request executes and returns structured executive output',
+      () async {
+        final res = await TmgAiToolsEngine.generate(
+          slug: 'business-plan',
+          userInput: 'Doha & Kampala Retail Expansion',
+          marketConfig: MarketConfig.globalConfig,
+        );
+        expect(res.output, contains('EXECUTIVE BUSINESS PLAN'));
+      },
+    );
 
-    test('Test 12: AI response is stored in Hive Document Vault history', () async {
-      final saved = await AiDocumentHistoryService.save(
-        toolSlug: 'sop-builder',
-        toolTitle: 'SOP & Workflow Builder',
-        output: 'Step 1: Verify POS shift opening float.',
-        prompt: 'Daily POS SOP',
-        usedLiveGemini: false,
-      );
-      final all = await AiDocumentHistoryService.all();
-      expect(all.any((d) => d.id == saved.id), isTrue);
-      await AiDocumentHistoryService.delete(saved.id);
-    });
+    test(
+      'Test 12: AI response is stored in Hive Document Vault history',
+      () async {
+        final saved = await AiDocumentHistoryService.save(
+          toolSlug: 'sop-builder',
+          toolTitle: 'SOP & Workflow Builder',
+          output: 'Step 1: Verify POS shift opening float.',
+          prompt: 'Daily POS SOP',
+          usedLiveGemini: false,
+        );
+        final all = await AiDocumentHistoryService.all();
+        expect(all.any((d) => d.id == saved.id), isTrue);
+        await AiDocumentHistoryService.delete(saved.id);
+      },
+    );
 
     test('Test 13: AI timeout / unreachable API key falls back safely without crash', () async {
       final res = await TmgAiToolsEngine.generate(
@@ -304,51 +336,57 @@ void main() {
   });
 
   group('4. AI Analytics (16-20)', () {
-    test('Test 16: AI Business Analyst report loads with valid health score', () async {
-      final store = await registeredBossStore();
-      final report = TmgAiAnalyst.analyzeBusiness(
-        business: store.activeBusiness,
-        records: store.records,
-        items: store.catalogItems,
-        receipts: store.receipts,
-        customers: store.customers,
-      );
-      expect(report.healthScore, inInclusiveRange(0, 100));
-    });
+    test(
+      'Test 16: AI Business Analyst report loads with valid health score',
+      () async {
+        final store = await registeredBossStore();
+        final report = TmgAiAnalyst.analyzeBusiness(
+          business: store.activeBusiness,
+          records: store.records,
+          items: store.catalogItems,
+          receipts: store.receipts,
+          customers: store.customers,
+        );
+        expect(report.healthScore, inInclusiveRange(0, 100));
+      },
+    );
 
-    test('Test 17: Analytics calculations accurately reflect POS sales & COGS', () async {
-      final store = await registeredBossStore();
-      final branch = store.activeBusiness.branches.first;
-      final item = CatalogItemModel(
-        id: 'an_item_1',
-        businessId: store.activeBusinessId,
-        branchId: branch.id,
-        name: 'Analytics Test Item',
-        category: 'General',
-        costPriceUGX: 40000,
-        sellingPriceUGX: 100000,
-        stockQty: 10,
-        reorderLevel: 2,
-        barcode: '555111',
-      );
-      store.addCatalogItem(item);
-      store.addToCart(item, 1);
-      store.checkoutCartWithReceipt(
-        branchId: branch.id,
-        workerName: 'Cashier Amina',
-        paymentMethod: PaymentMethod.cash,
-      );
+    test(
+      'Test 17: Analytics calculations accurately reflect POS sales & COGS',
+      () async {
+        final store = await registeredBossStore();
+        final branch = store.activeBusiness.branches.first;
+        final item = CatalogItemModel(
+          id: 'an_item_1',
+          businessId: store.activeBusinessId,
+          branchId: branch.id,
+          name: 'Analytics Test Item',
+          category: 'General',
+          costPriceUGX: 40000,
+          sellingPriceUGX: 100000,
+          stockQty: 10,
+          reorderLevel: 2,
+          barcode: '555111',
+        );
+        store.addCatalogItem(item);
+        store.addToCart(item, 1);
+        store.checkoutCartWithReceipt(
+          branchId: branch.id,
+          workerName: 'Cashier Amina',
+          paymentMethod: PaymentMethod.cash,
+        );
 
-      final report = TmgAiAnalyst.analyzeBusiness(
-        business: store.activeBusiness,
-        records: store.records,
-        items: store.catalogItems,
-        receipts: store.receipts,
-        customers: store.customers,
-      );
-      expect(report.grossSalesUGX, greaterThanOrEqualTo(100000));
-      expect(report.trueNetProfitUGX, greaterThanOrEqualTo(60000));
-    });
+        final report = TmgAiAnalyst.analyzeBusiness(
+          business: store.activeBusiness,
+          records: store.records,
+          items: store.catalogItems,
+          receipts: store.receipts,
+          customers: store.customers,
+        );
+        expect(report.grossSalesUGX, greaterThanOrEqualTo(100000));
+        expect(report.trueNetProfitUGX, greaterThanOrEqualTo(60000));
+      },
+    );
 
     test('Test 18: Net margin percentage is calculated cleanly', () async {
       final store = await registeredBossStore();
@@ -373,25 +411,28 @@ void main() {
       );
       expect(report.peakHourLabel.isNotEmpty, isTrue);
     });
-    test('Test 20: Repeated analytics evaluation creates no duplicate records', () async {
-      final store = await registeredBossStore();
-      final recCountBefore = store.records.length;
-      TmgAiAnalyst.analyzeBusiness(
-        business: store.activeBusiness,
-        records: store.records,
-        items: store.catalogItems,
-        receipts: store.receipts,
-        customers: store.customers,
-      );
-      TmgAiAnalyst.analyzeBusiness(
-        business: store.activeBusiness,
-        records: store.records,
-        items: store.catalogItems,
-        receipts: store.receipts,
-        customers: store.customers,
-      );
-      expect(store.records.length, recCountBefore);
-    });
+    test(
+      'Test 20: Repeated analytics evaluation creates no duplicate records',
+      () async {
+        final store = await registeredBossStore();
+        final recCountBefore = store.records.length;
+        TmgAiAnalyst.analyzeBusiness(
+          business: store.activeBusiness,
+          records: store.records,
+          items: store.catalogItems,
+          receipts: store.receipts,
+          customers: store.customers,
+        );
+        TmgAiAnalyst.analyzeBusiness(
+          business: store.activeBusiness,
+          records: store.records,
+          items: store.catalogItems,
+          receipts: store.receipts,
+          customers: store.customers,
+        );
+        expect(store.records.length, recCountBefore);
+      },
+    );
   });
   group('5. Inventory Management (21-25)', () {
     test('Test 21: Create inventory item', () async {
@@ -453,101 +494,117 @@ void main() {
       store.allCatalogItems.removeWhere((i) => i.id == 'inv_23');
       expect(store.catalogItems.any((i) => i.id == 'inv_23'), isFalse);
     });
-    test('Test 24: Negative stock prevented by clamping cart & stock at 0', () async {
-      final store = await registeredBossStore();
-      final branch = store.activeBusiness.branches.first;
-      final item = CatalogItemModel(
-        id: 'inv_24',
-        businessId: store.activeBusinessId,
-        branchId: branch.id,
-        name: 'Scarce Item',
-        category: 'General',
-        costPriceUGX: 5000,
-        sellingPriceUGX: 10000,
-        stockQty: 2,
-        reorderLevel: 1,
-        barcode: '900104',
-      );
-      store.addCatalogItem(item);
-      store.addToCart(item, 9);
-      expect(store.cart.first.quantity, 2);
-      store.checkoutCartWithReceipt(
-        branchId: branch.id,
-        workerName: 'Cashier Amina',
-        paymentMethod: PaymentMethod.cash,
-      );
-      expect(store.catalogItems.firstWhere((i) => i.id == 'inv_24').stockQty, 0); // PROPER: Cart now holds catalog copy - catalog is single source of truth
-    });
-    test('Test 25: Inventory search filters accurately by name & barcode', () async {
-      final store = await registeredBossStore();
-      final branch = store.activeBusiness.branches.first;
-      store.addCatalogItem(
-        CatalogItemModel(
-          id: 'inv_25',
+    test(
+      'Test 24: Negative stock prevented by clamping cart & stock at 0',
+      () async {
+        final store = await registeredBossStore();
+        final branch = store.activeBusiness.branches.first;
+        final item = CatalogItemModel(
+          id: 'inv_24',
           businessId: store.activeBusinessId,
           branchId: branch.id,
-          name: 'Panadol Extra Box',
-          category: 'Pharmacy',
-          costPriceUGX: 6000,
-          sellingPriceUGX: 9000,
-          stockQty: 30,
-          reorderLevel: 5,
-          barcode: '777888999',
-        ),
-      );
-      final matches = store.catalogItems
-          .where((i) => i.name.toLowerCase().contains('panadol') || i.barcode == '777888999')
-          .toList();
-      expect(matches.length, 1);
-    });
+          name: 'Scarce Item',
+          category: 'General',
+          costPriceUGX: 5000,
+          sellingPriceUGX: 10000,
+          stockQty: 2,
+          reorderLevel: 1,
+          barcode: '900104',
+        );
+        store.addCatalogItem(item);
+        store.addToCart(item, 9);
+        expect(store.cart.first.quantity, 2);
+        store.checkoutCartWithReceipt(
+          branchId: branch.id,
+          workerName: 'Cashier Amina',
+          paymentMethod: PaymentMethod.cash,
+        );
+        expect(
+          store.catalogItems.firstWhere((i) => i.id == 'inv_24').stockQty,
+          0,
+        ); // PROPER: Cart now holds catalog copy - catalog is single source of truth
+      },
+    );
+    test(
+      'Test 25: Inventory search filters accurately by name & barcode',
+      () async {
+        final store = await registeredBossStore();
+        final branch = store.activeBusiness.branches.first;
+        store.addCatalogItem(
+          CatalogItemModel(
+            id: 'inv_25',
+            businessId: store.activeBusinessId,
+            branchId: branch.id,
+            name: 'Panadol Extra Box',
+            category: 'Pharmacy',
+            costPriceUGX: 6000,
+            sellingPriceUGX: 9000,
+            stockQty: 30,
+            reorderLevel: 5,
+            barcode: '777888999',
+          ),
+        );
+        final matches = store.catalogItems
+            .where(
+              (i) =>
+                  i.name.toLowerCase().contains('panadol') ||
+                  i.barcode == '777888999',
+            )
+            .toList();
+        expect(matches.length, 1);
+      },
+    );
   });
   group('6. POS System (26-30)', () {
-    test('Test 26-30: Cart add, remove, quantity update, total math & checkout', () async {
-      final store = await registeredBossStore();
-      final branch = store.activeBusiness.branches.first;
-      final itemA = CatalogItemModel(
-        id: 'pos_a',
-        businessId: store.activeBusinessId,
-        branchId: branch.id,
-        name: 'Item A',
-        category: 'Retail',
-        costPriceUGX: 6000,
-        sellingPriceUGX: 10000,
-        stockQty: 20,
-        reorderLevel: 2,
-        barcode: '111001',
-      );
-      final itemB = CatalogItemModel(
-        id: 'pos_b',
-        businessId: store.activeBusinessId,
-        branchId: branch.id,
-        name: 'Item B',
-        category: 'Retail',
-        costPriceUGX: 3000,
-        sellingPriceUGX: 5000,
-        stockQty: 20,
-        reorderLevel: 2,
-        barcode: '111002',
-      );
-      store.addCatalogItem(itemA);
-      store.addCatalogItem(itemB);
-      store.addToCart(itemA, 2);
-      store.addToCart(itemB, 1);
-      expect(store.cart.length, 2);
-      store.cart.removeWhere((c) => c.item.id == 'pos_b');
-      store.addToCart(itemA, 1);
-      expect(store.cart.single.quantity, 3);
-      final receipt = store.checkoutCartWithReceipt(
-        branchId: branch.id,
-        workerName: 'Cashier Amina',
-        paymentMethod: PaymentMethod.cash,
-        discountUGX: 2000,
-      );
-      expect(receipt, isNotNull);
-      expect(receipt!.subtotalUGX, 30000);
-      expect(receipt.finalTotalUGX, 28000);
-      expect(store.cart, isEmpty);
-    });
+    test(
+      'Test 26-30: Cart add, remove, quantity update, total math & checkout',
+      () async {
+        final store = await registeredBossStore();
+        final branch = store.activeBusiness.branches.first;
+        final itemA = CatalogItemModel(
+          id: 'pos_a',
+          businessId: store.activeBusinessId,
+          branchId: branch.id,
+          name: 'Item A',
+          category: 'Retail',
+          costPriceUGX: 6000,
+          sellingPriceUGX: 10000,
+          stockQty: 20,
+          reorderLevel: 2,
+          barcode: '111001',
+        );
+        final itemB = CatalogItemModel(
+          id: 'pos_b',
+          businessId: store.activeBusinessId,
+          branchId: branch.id,
+          name: 'Item B',
+          category: 'Retail',
+          costPriceUGX: 3000,
+          sellingPriceUGX: 5000,
+          stockQty: 20,
+          reorderLevel: 2,
+          barcode: '111002',
+        );
+        store.addCatalogItem(itemA);
+        store.addCatalogItem(itemB);
+        store.addToCart(itemA, 2);
+        store.addToCart(itemB, 1);
+        expect(store.cart.length, 2);
+        store.cart.removeWhere((c) => c.item.id == 'pos_b');
+        store.addToCart(itemA, 1);
+        expect(store.cart.single.quantity, 3);
+        final receipt = store.checkoutCartWithReceipt(
+          branchId: branch.id,
+          workerName: 'Cashier Amina',
+          paymentMethod: PaymentMethod.cash,
+          discountUGX: 2000,
+        );
+        expect(receipt, isNotNull);
+        expect(receipt!.subtotalUGX, 30000);
+        expect(receipt.finalTotalUGX, 28000);
+        expect(store.cart, isEmpty);
+      },
+    );
   });
   group('7. Sales Records (31-35)', () {
     test('Test 31-35: Receipt persistence, revenue totals & unique receipt numbers', () async {
@@ -587,6 +644,7 @@ void main() {
   group('8. Offline Sync (36-40)', () {
     test('Test 36-40: Offline Hive save, cold restart restore, sync queue & safe cloud sync', () async {
       final store1 = TmgStore();
+      store1.enterDemoWorkspace(role: 'BOSS');
       await store1.initOfflineStorage();
       store1.tryRegisterAndLoginBoss(
         bossName: 'Offline Sync Biz',
@@ -618,9 +676,13 @@ void main() {
       );
       expect(store1.pendingSyncCount, greaterThan(0));
       final store2 = TmgStore();
+      store2.enterDemoWorkspace(role: 'BOSS');
       await store2.initOfflineStorage();
       store2.loginAsBoss(phoneOrName: '+256772333444', pin: '2468');
-      expect(store2.businesses.any((b) => b.bossName == 'Offline Sync Biz'), isTrue);
+      expect(
+        store2.businesses.any((b) => b.bossName == 'Offline Sync Biz'),
+        isTrue,
+      );
       await store2.syncToFirebaseCloud();
       expect(store2.isSyncing, isFalse);
     });
@@ -636,7 +698,10 @@ HTML & Tags Removed
 |--------|-------|
 | Sales  | 50000 |
 ''';
-      final bytes = AiDocumentDocxService.buildDocxBytes(title: 'Audit Report', content: md);
+      final bytes = AiDocumentDocxService.buildDocxBytes(
+        title: 'Audit Report',
+        content: md,
+      );
       final validRes = DocxValidator.validate(bytes);
       expect(validRes.valid, isTrue);
       final xml = DocxValidator.extractDocumentXml(bytes);
@@ -648,32 +713,51 @@ HTML & Tags Removed
     });
   });
   group('10. Security & Stability (46-50)', () {
-    test('Test 46: Firebase hosting & project configuration files exist', () async {
-      expect(File('firebase.json').existsSync(), isTrue);
-    });
-    test('Test 47: Worker session cannot escalate to ADMIN without credentials', () async {
-      final store = await registeredBossStore();
-      final biz = store.activeBusiness;
-      final branch = biz.branches.first;
-      store.logout();
-      store.loginAsWorker(businessId: biz.id, branchId: branch.id, pin: '7391');
-      expect(store.currentUserRole, 'WORKER');
-      expect(store.loginAsAdmin('wrong'), isFalse);
-    });
-    test('Test 48: Null/empty inputs handled safely without unhandled exceptions', () async {
-      final store = TmgStore();
-      expect(store.itemsForBranch('non_existent_branch_id'), isEmpty);
-    });
-    test('Test 49: Repeated store initialization leaves no leaked state', () async {
-      for (int i = 0; i < 5; i++) {
-        final s = TmgStore();
-        await s.initOfflineStorage();
-        expect(s.businesses, isNotEmpty);
-      }
-    });
+    test(
+      'Test 46: Firebase hosting & project configuration files exist',
+      () async {
+        expect(File('firebase.json').existsSync(), isTrue);
+      },
+    );
+    test(
+      'Test 47: Worker session cannot escalate to ADMIN without credentials',
+      () async {
+        final store = await registeredBossStore();
+        final biz = store.activeBusiness;
+        final branch = biz.branches.first;
+        store.logout();
+        store.loginAsWorker(
+          businessId: biz.id,
+          branchId: branch.id,
+          pin: '7391',
+        );
+        expect(store.currentUserRole, 'WORKER');
+        expect(store.loginAsAdmin('wrong'), isFalse);
+      },
+    );
+    test(
+      'Test 48: Null/empty inputs handled safely without unhandled exceptions',
+      () async {
+        final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
+        expect(store.itemsForBranch('non_existent_branch_id'), isEmpty);
+      },
+    );
+    test(
+      'Test 49: Repeated store initialization leaves no leaked state',
+      () async {
+        for (int i = 0; i < 5; i++) {
+          final s = TmgStore();
+          s.enterDemoWorkspace(role: 'BOSS');
+          await s.initOfflineStorage();
+          expect(s.businesses, isNotEmpty);
+        }
+      },
+    );
     test('Test 50: Cold-start Hive initialization completes under 2000ms threshold', () async {
       final sw = Stopwatch()..start();
       final s = TmgStore();
+      s.enterDemoWorkspace(role: 'BOSS');
       await s.initOfflineStorage();
       sw.stop();
       expect(s.businesses, isNotEmpty);
@@ -681,7 +765,3 @@ HTML & Tags Removed
     });
   });
 }
-
-
-
-

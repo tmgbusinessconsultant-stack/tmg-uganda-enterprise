@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tmg_app/models/partners/partner_dispute.dart';
@@ -53,7 +54,9 @@ void main() {
       verificationReference: 'TMG-KYC-2026-0091',
     );
 
-    final verified = store.allPartners.firstWhere((p) => p.partnerId == partner.partnerId);
+    final verified = store.allPartners.firstWhere(
+      (p) => p.partnerId == partner.partnerId,
+    );
     expect(verified.isVerified, isTrue);
     expect(verified.verifiedBy, 'Compliance Lead');
     expect(verified.verificationReference, 'TMG-KYC-2026-0091');
@@ -78,12 +81,24 @@ void main() {
     );
     // Disputing an OPEN job without held escrow must be rejected
     expect(
-      store.disputePartnerJobEscrow(jobId: job1.jobId, reason: 'Invalid early dispute'),
+      store.disputePartnerJobEscrow(
+        jobId: job1.jobId,
+        reason: 'Invalid early dispute',
+      ),
       isNotNull,
     );
 
-    expect(store.acceptPartnerJob(jobId: job1.jobId, partnerId: verified.partnerId), isNull);
-    expect(store.submitPartnerJobForApproval(jobId: job1.jobId, proofPhotoUrl: 'hvac_report.jpg'), isNull);
+    expect(
+      store.acceptPartnerJob(jobId: job1.jobId, partnerId: verified.partnerId),
+      isNull,
+    );
+    expect(
+      store.submitPartnerJobForApproval(
+        jobId: job1.jobId,
+        proofPhotoUrl: 'hvac_report.jpg',
+      ),
+      isNull,
+    );
     expect(store.approveAndReleasePartnerJobEscrow(jobId: job1.jobId), isNull);
 
     expect(
@@ -101,7 +116,9 @@ void main() {
       isNotNull,
     );
 
-    final afterReview = store.allPartners.firstWhere((p) => p.partnerId == verified.partnerId);
+    final afterReview = store.allPartners.firstWhere(
+      (p) => p.partnerId == verified.partnerId,
+    );
     expect(afterReview.averageRating, 4.0);
     expect(store.reviewsForPartner(verified.partnerId).length, 1);
 
@@ -122,8 +139,17 @@ void main() {
         createdAt: DateTime(2026, 12, 5),
       ),
     );
-    expect(store.acceptPartnerJob(jobId: job2.jobId, partnerId: verified.partnerId), isNull);
-    expect(store.submitPartnerJobForApproval(jobId: job2.jobId, proofPhotoUrl: 'gen_test.jpg'), isNull);
+    expect(
+      store.acceptPartnerJob(jobId: job2.jobId, partnerId: verified.partnerId),
+      isNull,
+    );
+    expect(
+      store.submitPartnerJobForApproval(
+        jobId: job2.jobId,
+        proofPhotoUrl: 'gen_test.jpg',
+      ),
+      isNull,
+    );
 
     expect(
       store.disputePartnerJobEscrow(
@@ -135,7 +161,9 @@ void main() {
       isNull,
     );
     expect(store.openDisputesForBusiness(store.activeBusiness.id).length, 1);
-    final openCase = store.openDisputesForBusiness(store.activeBusiness.id).first;
+    final openCase = store
+        .openDisputesForBusiness(store.activeBusiness.id)
+        .first;
     expect(openCase.category, PartnerDisputeCategory.lateDelivery);
     expect(openCase.evidenceUrls, ['gate_log_photo.png']);
     expect(
@@ -148,9 +176,14 @@ void main() {
       isNull,
     );
     expect(store.openDisputesForBusiness(store.activeBusiness.id), isEmpty);
-    final closedCase = store.allPartnerDisputes.firstWhere((d) => d.disputeId == openCase.disputeId);
+    final closedCase = store.allPartnerDisputes.firstWhere(
+      (d) => d.disputeId == openCase.disputeId,
+    );
     expect(closedCase.status, PartnerDisputeStatus.resolvedPartnerFavored);
-    expect(closedCase.resolutionNotes, 'Traffic delay verified; work completed to spec.');
+    expect(
+      closedCase.resolutionNotes,
+      'Traffic delay verified; work completed to spec.',
+    );
     expect(closedCase.resolvedAt, isNotNull);
     // 4. Suspend partner with compliance reason & clear verifiedAt
     store.suspendPartnerProfile(
@@ -158,9 +191,14 @@ void main() {
       suspensionReason: 'Annual electrical license renewal required',
       suspendedBy: 'Compliance Lead',
     );
-    final suspended = store.allPartners.firstWhere((p) => p.partnerId == verified.partnerId);
+    final suspended = store.allPartners.firstWhere(
+      (p) => p.partnerId == verified.partnerId,
+    );
     expect(suspended.verificationStatus, PartnerVerificationStatus.suspended);
-    expect(suspended.suspensionReason, 'Annual electrical license renewal required');
+    expect(
+      suspended.suspensionReason,
+      'Annual electrical license renewal required',
+    );
     expect(suspended.verifiedAt, isNull);
     // 5. Rejecting a partner clears stale verificationReference & verifiedAt
     store.verifyPartnerProfile(
@@ -168,7 +206,9 @@ void main() {
       approved: false,
       rejectionReason: 'Expired trade license',
     );
-    final rejected = store.allPartners.firstWhere((p) => p.partnerId == verified.partnerId);
+    final rejected = store.allPartners.firstWhere(
+      (p) => p.partnerId == verified.partnerId,
+    );
     expect(rejected.verificationStatus, PartnerVerificationStatus.rejected);
     expect(rejected.verificationReference, isNull);
     expect(rejected.verifiedAt, isNull);

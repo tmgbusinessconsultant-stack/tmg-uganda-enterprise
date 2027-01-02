@@ -6,6 +6,8 @@ import '../../widgets/tmg_ai_copilot_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/tmg_pin_field.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_service.dart';
 import '../../models/supplier_order.dart';
@@ -99,40 +101,22 @@ class _SupplierHomeScreenState extends State<SupplierHomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          TextField(
+                          TmgPinField(
                             controller: _oldPinCtrl,
-                            keyboardType: TextInputType.number,
+                            label: 'Temporary Initial PIN *',
                             maxLength: 6,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Temporary Initial PIN *',
-                              counterText: '',
-                              border: OutlineInputBorder(),
-                            ),
                           ),
                           const SizedBox(height: 10),
-                          TextField(
+                          TmgPinField(
                             controller: _newPinCtrl,
-                            keyboardType: TextInputType.number,
+                            label: 'New 6-Digit PIN *',
                             maxLength: 6,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText: 'New 6-Digit PIN *',
-                              counterText: '',
-                              border: OutlineInputBorder(),
-                            ),
                           ),
                           const SizedBox(height: 10),
-                          TextField(
+                          TmgPinField(
                             controller: _confirmPinCtrl,
-                            keyboardType: TextInputType.number,
+                            label: 'Confirm New 6-Digit PIN *',
                             maxLength: 6,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Confirm New 6-Digit PIN *',
-                              counterText: '',
-                              border: OutlineInputBorder(),
-                            ),
                           ),
                           if (_pinError != null) ...[
                             const SizedBox(height: 8),

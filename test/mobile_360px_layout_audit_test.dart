@@ -1,5 +1,7 @@
 import 'package:tmg_app/services/analytics/ai_executive_copilot_engine.dart';
+
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -49,7 +51,9 @@ void main() {
         ),
       ],
     );
-    store.businesses..clear()..add(biz);
+    store.businesses
+      ..clear()
+      ..add(biz);
     store.activeBusinessId = biz.id;
     store.currentUserRole = 'BOSS';
     store.loggedInUserName = 'Boss Sarah';
@@ -57,58 +61,84 @@ void main() {
     return store;
   }
 
-  testWidgets('Small phone (360x800) renders AI Executive Co-Pilot without overflow or mid-word clipping', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'Small phone (360x800) renders AI Executive Co-Pilot without overflow or mid-word clipping',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    final store = createMobileStore();
-    await tester.runAsync(() => AiExecutiveCopilotEngine.generateBriefing(store: store));
-    await tester.pumpWidget(MaterialApp(home: AiExecutiveCopilotScreen(store: store)));
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 3)));
-    await tester.pump();
+      final store = createMobileStore();
+      await tester.runAsync(
+        () => AiExecutiveCopilotEngine.generateBriefing(store: store),
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: AiExecutiveCopilotScreen(store: store)),
+      );
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 3)),
+      );
+      await tester.pump();
 
-    expect(find.text('EXECUTIVE BOARD BRIEFING'), findsOneWidget);
-    expect(find.text('OPPORTUNITIES'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('EXECUTIVE BOARD BRIEFING'), findsOneWidget);
+      expect(find.text('OPPORTUNITIES'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('Small phone (360x800) renders POS Receipts & Customer Credit sheet & Worker Terminal cleanly', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'Small phone (360x800) renders POS Receipts & Customer Credit sheet & Worker Terminal cleanly',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    final store = createMobileStore(currencyCode: '');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PosReceiptsAndCustomersSheet(store: store, branchId: 'br_mob_1'),
+      final store = createMobileStore(currencyCode: '');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PosReceiptsAndCustomersSheet(
+              store: store,
+              branchId: 'br_mob_1',
+            ),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(find.textContaining('Customers & Credit'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      );
+      await tester.pump();
+      expect(find.textContaining('Customers & Credit'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: WorkerTerminalScreen(store: store))));
-    await tester.pump();
-    expect(find.text('Shift Expenses ( - Optional)'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: WorkerTerminalScreen(store: store)),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Shift Expenses ( - Optional)'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('Small phone (360x800) renders Rental & SACCO SegmentedButtons without overflow', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'Small phone (360x800) renders Rental & SACCO SegmentedButtons without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    final store = createMobileStore();
-    await tester.pumpWidget(MaterialApp(home: RentalManagementScreen(store: store)));
-    await tester.pump();
-    expect(tester.takeException(), isNull);
+      final store = createMobileStore();
+      await tester.pumpWidget(
+        MaterialApp(home: RentalManagementScreen(store: store)),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
 
-    await tester.pumpWidget(MaterialApp(home: SaccoManagementScreen(store: store)));
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpWidget(
+        MaterialApp(home: SaccoManagementScreen(store: store)),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

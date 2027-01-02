@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
@@ -15,6 +16,7 @@ void main() {
 
   test('AI Co-Pilot answers sector-specific questions accurately across all BusinessTypes and isolates Supplier from Owner financials', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
 
     // Verify every BusinessType receives a tailored sector guide without errors
     for (final sector in BusinessType.values) {
@@ -34,9 +36,14 @@ void main() {
       store.currentUserRole = 'BOSS';
       final bossReply = await TmgLiveAiService.askCoPilot(
         store: store,
-        question: 'Give me the sector guide and how to use features for my business',
+        question:
+            'Give me the sector guide and how to use features for my business',
       );
-      expect(bossReply.text.trim().length, greaterThan(40), reason: 'Empty BOSS reply for $sector');
+      expect(
+        bossReply.text.trim().length,
+        greaterThan(40),
+        reason: 'Empty BOSS reply for $sector',
+      );
       expect(bossReply.text.contains('\u2022'), isFalse);
 
       store.currentUserRole = 'WORKER';
@@ -44,7 +51,11 @@ void main() {
         store: store,
         question: 'Give me the worker sector guide for POS',
       );
-      expect(workerReply.text.trim().length, greaterThan(40), reason: 'Empty WORKER reply for $sector');
+      expect(
+        workerReply.text.trim().length,
+        greaterThan(40),
+        reason: 'Empty WORKER reply for $sector',
+      );
     }
 
     // Verify SUPPLIER never receives Owner financial figures
@@ -67,6 +78,7 @@ void main() {
 
   test('Supervisor AI Co-Pilot reports goods movement rates & stock alerts while hiding Owner net profit and wholesale costs', () async {
     final store = TmgStore();
+    store.enterDemoWorkspace(role: 'BOSS');
     store.currentUserRole = 'SUPERVISOR';
     store.loggedInUserName = 'Grace Supervisor';
 

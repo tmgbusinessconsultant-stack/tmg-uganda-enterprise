@@ -1,0 +1,185 @@
+﻿TMG ENTERPRISE AUDIT 07
+LOGIN TO PROFESSIONAL WORKPLACE INTEGRATION
+READ ONLY
+
+
+====================================
+PATTERN: RoleBasedLoginRouter
+====================================
+MATCH COUNT: 2
+lib\features\enterprise\role_tailored_workspace_screen.dart:99: final dest = RoleBasedLoginRouter.resolveForLogin(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:204: class RoleBasedLoginRouter {
+
+====================================
+PATTERN: RoleHomeWorkspaceRegistry
+====================================
+MATCH COUNT: 3
+lib\features\dashboard\widgets\enterprise_blueprint_editions_card.dart:37: final roleHome = RoleHomeWorkspaceRegistry.homeForRole(_previewRole);
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:679: class RoleHomeWorkspaceRegistry {
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:207: final config = RoleHomeWorkspaceRegistry.homeForRole(role);
+
+====================================
+PATTERN: RoleWorkspaceRoute
+====================================
+MATCH COUNT: 16
+lib\features\enterprise\role_tailored_workspace_screen.dart:111: RoleWorkspaceRoute.financialController => Column(
+lib\features\enterprise\role_tailored_workspace_screen.dart:131: RoleWorkspaceRoute.hrWorkforce => EnterpriseHrWorkforceCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:135: RoleWorkspaceRoute.procurementHub => EnterpriseProcurementGrnCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:140: RoleWorkspaceRoute.complianceGovernance ||
+lib\features\enterprise\role_tailored_workspace_screen.dart:141: RoleWorkspaceRoute.auditorEvidence => Column(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:173: enum RoleWorkspaceRoute {
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:187: const RoleWorkspaceRoute(this.routeCode, this.label);
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:192: final RoleWorkspaceRoute destinationRoute;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:209: RoleWorkspaceRoute route;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:213: route = RoleWorkspaceRoute.ceoExecutive360;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:216: route = RoleWorkspaceRoute.financialController;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:219: route = RoleWorkspaceRoute.hrWorkforce;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:222: route = RoleWorkspaceRoute.procurementHub;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:226: route = RoleWorkspaceRoute.complianceGovernance;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:229: route = RoleWorkspaceRoute.auditorEvidence;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:235: route = RoleWorkspaceRoute.frontlinePosField;
+
+====================================
+PATTERN: destinationRoute
+====================================
+MATCH COUNT: 4
+lib\features\enterprise\role_tailored_workspace_screen.dart:110: final primaryRoleModule = switch (dest.destinationRoute) {
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:192: final RoleWorkspaceRoute destinationRoute;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:198: required this.destinationRoute,
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:241: destinationRoute: route,
+
+====================================
+PATTERN: workspaceConfig
+====================================
+MATCH COUNT: 16
+lib\features\enterprise\role_tailored_workspace_screen.dart:167: '${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
+lib\features\enterprise\role_tailored_workspace_screen.dart:196: title: dest.workspaceConfig.workspaceTitle,
+lib\features\enterprise\role_tailored_workspace_screen.dart:220: final kpis = dest.workspaceConfig.primaryKpis;
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:665: class RoleHomeWorkspaceConfig {
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:671: const RoleHomeWorkspaceConfig({
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:680: static RoleHomeWorkspaceConfig homeForRole(EnterpriseRole role) {
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:684: return RoleHomeWorkspaceConfig(
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:701: return const RoleHomeWorkspaceConfig(
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:718: return const RoleHomeWorkspaceConfig(
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:733: return const RoleHomeWorkspaceConfig(
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:750: return RoleHomeWorkspaceConfig(
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:765: return const RoleHomeWorkspaceConfig(
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:783: return RoleHomeWorkspaceConfig(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:193: final RoleHomeWorkspaceConfig workspaceConfig;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:199: required this.workspaceConfig,
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:242: workspaceConfig: config,
+
+====================================
+PATTERN: EnterpriseRbacEngine.canPerform
+====================================
+MATCH COUNT: 4
+lib\core\capabilities\capability_rbac_adapter.dart:93: final allowed = EnterpriseRbacEngine.canPerform(
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:336: final canApprove = EnterpriseRbacEngine.canPerform(
+lib\features\ai_marketing_studio\data\services\marketing_publishing_service.dart:136: final canPublish = EnterpriseRbacEngine.canPerform(
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:129: final allowed = EnterpriseRbacEngine.canPerform(
+
+====================================
+PATTERN: EnterpriseRbacEngine.enforceOrThrow
+====================================
+MATCH COUNT: 0
+
+====================================
+PATTERN: EnterpriseRbacEngine.setCustomOverride
+====================================
+MATCH COUNT: 1
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:140: await EnterpriseRbacEngine.setCustomOverride(
+
+====================================
+PATTERN: EnterpriseRole.fromCode
+====================================
+MATCH COUNT: 4
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:90: role: EnterpriseRole.fromCode(claimRole),
+lib\services\enterprise\enterprise_organization_hierarchy_service.dart:45: final role = EnterpriseRole.fromCode(roleCode);
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:206: final role = EnterpriseRole.fromCode(rawRoleCode);
+lib\services\security\enterprise_security_mfa_engine.dart:87: final role = EnterpriseRole.fromCode(norm);
+
+====================================
+PATTERN: hrWorkforce
+====================================
+MATCH COUNT: 35
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:7: class EnterpriseHrWorkforceCard extends StatefulWidget {
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:11: const EnterpriseHrWorkforceCard({
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:18: State<EnterpriseHrWorkforceCard> createState() =>
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:19: _EnterpriseHrWorkforceCardState();
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:22: class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:27: final summary = EnterpriseHrWorkforceEngine.summarize(widget.businessId);
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:28: final pendingLeaves = EnterpriseHrWorkforceEngine.leavesFor(
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:115: final att = await EnterpriseHrWorkforceEngine.clockIn(
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:121: await EnterpriseHrWorkforceEngine.clockOut(
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:140: await EnterpriseHrWorkforceEngine.recordWorkforceEvent(
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:201: await EnterpriseHrWorkforceEngine.decideLeaveRequest(
+lib\features\enterprise\executive_governance_center_screen.dart:328: EnterpriseHrWorkforceCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:131: RoleWorkspaceRoute.hrWorkforce => EnterpriseHrWorkforceCard(
+lib\services\analytics\executive_360_command_engine.dart:86: final hrSummary = EnterpriseHrWorkforceEngine.summarize(businessId);
+lib\services\field_ops\mobile_field_workforce_engine.dart:87: return EnterpriseHrWorkforceEngine.clockIn(
+lib\services\hr\enterprise_hr_workforce_engine.dart:143: class EnterpriseHrWorkforceEngine {
+lib\services\notifications\enterprise_notification_center_engine.dart:113: for (final lv in EnterpriseHrWorkforceEngine.leavesFor(clean)) {
+lib\services\platform_core\customer_success_adoption_engine.dart:184: EnterpriseHrWorkforceEngine.attendanceFor(clean).length +
+lib\services\platform_core\customer_success_adoption_engine.dart:185: EnterpriseHrWorkforceEngine.recordsFor(clean).length;
+lib\services\platform_core\customer_success_adoption_engine.dart:299: final attCount = EnterpriseHrWorkforceEngine.attendanceFor(clean).length;
+lib\services\platform_core\enterprise_architecture_core.dart:200: ownerEngineName: 'EnterpriseHrWorkforceEngine',
+lib\services\platform_core\enterprise_architecture_core.dart:201: rbacModule: EnterpriseModule.hrWorkforce,
+lib\services\platform_core\enterprise_architecture_core.dart:552: for (final lv in EnterpriseHrWorkforceEngine.leavesFor(cleanBiz)) {
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:568: if (EnterpriseHrWorkforceEngine.attendanceFor(cleanBiz).isNotEmpty ||
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:569: EnterpriseHrWorkforceEngine.recordsFor(cleanBiz).isNotEmpty) {
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:59: final att = EnterpriseHrWorkforceEngine.attendanceFor(clean);
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:60: final hrRecs = EnterpriseHrWorkforceEngine.recordsFor(clean);
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:176: hrWorkforce('HR_WORKFORCE', 'HR Attendance, Overtime & Leaves'),
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:219: route = RoleWorkspaceRoute.hrWorkforce;
+lib\services\platform_core\international_demo_seeder.dart:63: if (EnterpriseHrWorkforceEngine.attendanceFor(cleanBiz).isEmpty) {
+lib\services\platform_core\international_demo_seeder.dart:64: await EnterpriseHrWorkforceEngine.clockIn(
+lib\services\security\enterprise_rbac_engine.dart:38: hrWorkforce('HR & Workforce'),
+lib\services\security\enterprise_rbac_engine.dart:126: if (module == EnterpriseModule.hrWorkforce) {
+lib\services\security\enterprise_rbac_engine.dart:161: module == EnterpriseModule.hrWorkforce) {
+lib\services\security\enterprise_rbac_engine.dart:176: module == EnterpriseModule.hrWorkforce) {
+
+====================================
+PATTERN: financialController
+====================================
+MATCH COUNT: 3
+lib\features\enterprise\role_tailored_workspace_screen.dart:111: RoleWorkspaceRoute.financialController => Column(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:175: financialController('FINANCE_GL', 'Financial Statements & General Ledger'),
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:216: route = RoleWorkspaceRoute.financialController;
+
+====================================
+PATTERN: procurementHub
+====================================
+MATCH COUNT: 3
+lib\features\enterprise\role_tailored_workspace_screen.dart:135: RoleWorkspaceRoute.procurementHub => EnterpriseProcurementGrnCard(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:177: procurementHub('PROCUREMENT_HUB', 'Procurement GRN & Supplier Scorecards'),
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:222: route = RoleWorkspaceRoute.procurementHub;
+
+====================================
+PATTERN: complianceGovernance
+====================================
+MATCH COUNT: 3
+lib\features\enterprise\role_tailored_workspace_screen.dart:140: RoleWorkspaceRoute.complianceGovernance ||
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:178: complianceGovernance(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:226: route = RoleWorkspaceRoute.complianceGovernance;
+
+====================================
+PATTERN: auditorEvidence
+====================================
+MATCH COUNT: 3
+lib\features\enterprise\role_tailored_workspace_screen.dart:141: RoleWorkspaceRoute.auditorEvidence => Column(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:182: auditorEvidence('AUDITOR_ROOM', 'Statutory Auditor Read-Only Evidence Room'),
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:229: route = RoleWorkspaceRoute.auditorEvidence;
+
+====================================
+PATTERN: frontlinePosField
+====================================
+MATCH COUNT: 2
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:183: frontlinePosField('FRONTLINE_OPS', 'Frontline POS & Field Operations');
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:235: route = RoleWorkspaceRoute.frontlinePosField;
+
+====================================
+PATTERN: ceoExecutive360
+====================================
+MATCH COUNT: 2
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:174: ceoExecutive360('EXEC_360', 'Executive 360° CEO Command'),
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:213: route = RoleWorkspaceRoute.ceoExecutive360;

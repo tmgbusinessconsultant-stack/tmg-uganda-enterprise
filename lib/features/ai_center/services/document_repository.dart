@@ -11,6 +11,8 @@ import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
 import 'document_audit_service.dart';
 
+enum PersistenceOutcome { committed, queuedOffline, failed }
+
 class DocumentRepository extends ChangeNotifier {
   static final DocumentRepository instance = DocumentRepository._();
   DocumentRepository._();
@@ -112,8 +114,19 @@ class DocumentRepository extends ChangeNotifier {
     await saveAndSync(doc);
   }
 
-  Future<void> saveAndSync([EnterpriseDocument? changedDoc]) async {
+  static bool simulatePersistenceFailureForTest = false;
+
+  PersistenceOutcome _lastPersistenceOutcome = PersistenceOutcome.queuedOffline;
+  PersistenceOutcome get lastPersistenceOutcome => _lastPersistenceOutcome;
+
+  Future<PersistenceOutcome> saveAndSync([
+    EnterpriseDocument? changedDoc,
+    bool throwOnLocalFailure = true,
+  ]) async {
     try {
+      if (simulatePersistenceFailureForTest) {
+        throw StateError('Simulated local persistence failure');
+      }
       final box = Hive.isBoxOpen(_boxName)
           ? Hive.box(_boxName)
           : await Hive.openBox(_boxName);
@@ -125,10 +138,16 @@ class DocumentRepository extends ChangeNotifier {
         'audits',
         jsonEncode(DocumentAuditService.instance.toJsonList()),
       );
-    } on Exception catch (err) {
-      debugPrint('DocumentRepository local persist warning: $err');
+    } catch (err) {
+      _lastPersistenceOutcome = PersistenceOutcome.failed;
+      debugPrint('DocumentRepository local persist error: $err');
+      if (throwOnLocalFailure) {
+        throw StateError('Document persistence failed: $err');
+      }
+      return PersistenceOutcome.failed;
     }
 
+    var outcome = PersistenceOutcome.queuedOffline;
     if (changedDoc != null &&
         changedDoc.businessId.trim().isNotEmpty &&
         DefaultFirebaseOptions.isConfigured &&
@@ -149,12 +168,16 @@ class DocumentRepository extends ChangeNotifier {
                     : changedDoc.branchId!.trim(),
                 'serverUpdatedAt': FieldValue.serverTimestamp(),
               }, SetOptions(merge: true));
+          outcome = PersistenceOutcome.committed;
         }
       } on Exception catch (err) {
         debugPrint('DocumentRepository offline queue: $err');
+        outcome = PersistenceOutcome.queuedOffline;
       }
     }
+    _lastPersistenceOutcome = outcome;
     notifyListeners();
+    return outcome;
   }
 
   Future<void> saveRecoveryDraft({
@@ -510,6 +533,9 @@ class DocumentRepository extends ChangeNotifier {
     required String changeSummary,
     bool majorBump = false,
   }) {
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.editDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot edit documents.';
     }
@@ -569,6 +595,9 @@ class DocumentRepository extends ChangeNotifier {
     required String documentId,
     required DocumentVersion versionToRestore,
   }) {
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.editDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot restore versions.';
     }
@@ -610,6 +639,9 @@ class DocumentRepository extends ChangeNotifier {
     required TmgUserContext user,
     required String documentId,
   }) {
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot delete documents.';
     }
@@ -631,6 +663,9 @@ class DocumentRepository extends ChangeNotifier {
     required TmgUserContext user,
     required String documentId,
   }) {
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot restore deleted documents.';
     }
@@ -645,6 +680,52 @@ class DocumentRepository extends ChangeNotifier {
       details: 'Restored ${doc.title} (${doc.version}) from Recycle Bin',
     );
     saveAndSync(doc);
+    return null;
+  }
+
+  Future<String?> saveNewVersionAsync({
+    required TmgUserContext user,
+    required String documentId,
+    String? updatedDeltaJson,
+    String? updatedPlainText,
+    String? updatedContent,
+    required String changeSummary,
+    bool majorBump = false,
+  }) async {
+    final err = saveNewVersion(
+      user: user,
+      documentId: documentId,
+      updatedDeltaJson: updatedDeltaJson,
+      updatedPlainText: updatedPlainText,
+      updatedContent: updatedContent,
+      changeSummary: changeSummary,
+      majorBump: majorBump,
+    );
+    if (err != null) return err;
+    final doc = findByIdForTenant(user.businessId, documentId);
+    final outcome = await saveAndSync(doc, false);
+    if (outcome == PersistenceOutcome.failed) {
+      return 'Persistence failure: revision could not be saved.';
+    }
+    return null;
+  }
+
+  Future<String?> restoreVersionAsync({
+    required TmgUserContext user,
+    required String documentId,
+    required DocumentVersion versionToRestore,
+  }) async {
+    final err = restoreVersion(
+      user: user,
+      documentId: documentId,
+      versionToRestore: versionToRestore,
+    );
+    if (err != null) return err;
+    final doc = findByIdForTenant(user.businessId, documentId);
+    final outcome = await saveAndSync(doc, false);
+    if (outcome == PersistenceOutcome.failed) {
+      return 'Persistence failure: restored version could not be saved.';
+    }
     return null;
   }
 }

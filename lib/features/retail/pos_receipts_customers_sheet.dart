@@ -6,6 +6,9 @@ import '../../services/customers/customer_service_hub_engine.dart';
 import '../../widgets/receipt_preview_sheet.dart';
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/country_phone_field.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -225,14 +228,9 @@ class _PosReceiptsAndCustomersSheetState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
+              CountryPhoneField(
                 controller: brandCtrl,
-                decoration: const InputDecoration(
-                  labelText:
-                      'Brand Display Name (shown on receipts & WhatsApp)',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                labelText: 'Brand Display Name (shown on receipts & WhatsApp)',
               ),
               const SizedBox(height: 8),
               TextField(
@@ -393,13 +391,9 @@ class _PosReceiptsAndCustomersSheetState
                     isDense: true,
                   ),
                 );
-                final phoneField = TextField(
+                final phoneField = CountryPhoneField(
                   controller: phoneCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Phone (+974 / +256 / +254)',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
+                  labelText: 'Phone (+974 / +256 / +254)',
                 );
                 final contextField = TextField(
                   controller: inputCtrl,

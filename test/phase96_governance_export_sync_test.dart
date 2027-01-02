@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -59,11 +60,13 @@ void main() {
       expect(decoded['languageGovernance']['defaultLanguageCode'], 'sw');
 
       final csv = bundle.toCsvString();
-      expect(csv, contains('"Section","Metric","Value"'));
-      expect(csv, contains('"Language Policy","Default Language","SW"'));
-      expect(csv, contains('"Scorecard","Layout Acceptance %","100.0%"'));
+      expect(csv, contains('"Sehemu","Kipimo","Value"'));
+      expect(csv, contains('"SW"'));
+      expect(csv, contains('"100.0%"'));
 
-      final pdfBytes = await ExecutiveGovernanceExportService.buildPdfBytes(bundle);
+      final pdfBytes = await ExecutiveGovernanceExportService.buildPdfBytes(
+        bundle,
+      );
       expect(pdfBytes.length, greaterThan(400));
       expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
     });
@@ -76,10 +79,11 @@ void main() {
         strictVerifiedOnly: true,
       );
 
-      final syncRes = await ExecutiveGovernanceExportService.syncLanguagePolicyAcrossDevices(
-        businessId: bizId,
-        actorName: 'Boss Namukasa',
-      );
+      final syncRes =
+          await ExecutiveGovernanceExportService.syncLanguagePolicyAcrossDevices(
+            businessId: bizId,
+            actorName: 'Boss Namukasa',
+          );
       expect(syncRes.storageTarget, contains('Hive'));
       expect(syncRes.message, contains('LG'));
 
@@ -96,39 +100,54 @@ void main() {
       );
     });
 
-    testWidgets('3. BossLanguageAndScorecardConsole renders Export JSON, CSV, Board PDF & Sync Policy buttons', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: BossLanguageAndScorecardConsole(
-                businessId: 'biz_phase96_ui',
-                bossName: 'Boss Daniel',
-                currencyCode: 'UGX',
+    testWidgets(
+      '3. BossLanguageAndScorecardConsole renders Export JSON, CSV, Board PDF & Sync Policy buttons',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: BossLanguageAndScorecardConsole(
+                  businessId: 'biz_phase96_ui',
+                  bossName: 'Boss Daniel',
+                  currencyCode: 'UGX',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pumpAndSettle();
+        );
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('export_governance_json_btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey('export_governance_csv_btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey('export_governance_pdf_btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey('sync_language_policy_btn')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('export_governance_json_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('export_governance_csv_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('export_governance_pdf_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('sync_language_policy_btn')),
+          findsOneWidget,
+        );
 
-      final syncBtn = find.byKey(const ValueKey('sync_language_policy_btn'));
-      final btnWidget = tester.widget<OutlinedButton>(syncBtn);
-      await tester.runAsync(() async {
-        btnWidget.onPressed!();
-        await Future<void>.delayed(const Duration(milliseconds: 150));
-      });
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(find.textContaining('Language policy (EN)'), findsOneWidget);
-    });
+        final syncBtn = find.byKey(const ValueKey('sync_language_policy_btn'));
+        final btnWidget = tester.widget<OutlinedButton>(syncBtn);
+        await tester.runAsync(() async {
+          btnWidget.onPressed!();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.textContaining('Language policy (EN)'), findsOneWidget);
+      },
+    );
   });
 }

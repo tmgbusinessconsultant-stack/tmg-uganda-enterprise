@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -23,49 +24,59 @@ void main() {
     test('1. Executes Low Stock -> Auto Task, PO Threshold -> Director Approval & Doc Revision -> Review Task', () async {
       const bizId = 'biz_phase106_wf';
 
-      final stockExec = await EnterpriseWorkflowAutomationEngine.triggerLowStock(
-        businessId: bizId,
-        itemName: 'Insulin Pen Box',
-        remainingQty: 2,
-        triggeredBy: 'Inventory Monitor',
-      );
+      final stockExec =
+          await EnterpriseWorkflowAutomationEngine.triggerLowStock(
+            businessId: bizId,
+            itemName: 'Insulin Pen Box',
+            remainingQty: 2,
+            triggeredBy: 'Inventory Monitor',
+          );
       expect(stockExec, isNotNull);
       expect(EnterpriseTaskApprovalEngine.tasksForBusiness(bizId).length, 1);
 
-      final poExec = await EnterpriseWorkflowAutomationEngine.triggerPoThreshold(
-        businessId: bizId,
-        supplierName: 'Qatar Pharma Supply',
-        amount: 15000,
-        currencyCode: 'QAR',
-        requestedBy: 'Store Manager',
-      );
+      final poExec =
+          await EnterpriseWorkflowAutomationEngine.triggerPoThreshold(
+            businessId: bizId,
+            supplierName: 'Qatar Pharma Supply',
+            amount: 15000,
+            currencyCode: 'QAR',
+            requestedBy: 'Store Manager',
+          );
       expect(poExec, isNotNull);
-      expect(EnterpriseTaskApprovalEngine.pendingApprovalsForBusiness(bizId).length, 1);
-
-      final docExec = await EnterpriseWorkflowAutomationEngine.triggerDocumentRevisionReview(
-        businessId: bizId,
-        documentTitle: 'Controlled Drug License SOP',
-        versionLabel: 'v1.1',
-        editorName: 'Pharmacist Amina',
+      expect(
+        EnterpriseTaskApprovalEngine.pendingApprovalsForBusiness(bizId).length,
+        1,
       );
+
+      final docExec =
+          await EnterpriseWorkflowAutomationEngine.triggerDocumentRevisionReview(
+            businessId: bizId,
+            documentTitle: 'Controlled Drug License SOP',
+            versionLabel: 'v1.1',
+            editorName: 'Pharmacist Amina',
+          );
       expect(docExec, isNotNull);
       expect(EnterpriseTaskApprovalEngine.tasksForBusiness(bizId).length, 2);
     });
 
     test('2. Generates 5-document Compliance Pack on New Branch creation & respects rule toggles', () async {
       const bizId = 'biz_phase106_branch';
-      final branchExec = await EnterpriseWorkflowAutomationEngine.triggerNewBranchCompliancePack(
-        businessId: bizId,
-        branchId: 'BR_WEST_BAY',
-        branchName: 'West Bay Tower',
-        bossName: 'Director Tariq',
-      );
+      final branchExec =
+          await EnterpriseWorkflowAutomationEngine.triggerNewBranchCompliancePack(
+            businessId: bizId,
+            branchId: 'BR_WEST_BAY',
+            branchName: 'West Bay Tower',
+            bossName: 'Director Tariq',
+          );
       expect(branchExec, isNotNull);
       final docs = EnterpriseDocumentCenterService.documentsForBusiness(bizId);
       expect(docs.where((d) => d.title.startsWith('West Bay Tower')).length, 5);
 
       // Pause low-stock rule -> should return null
-      EnterpriseWorkflowAutomationEngine.setRuleEnabled(WorkflowTriggerType.lowStockAlert, false);
+      EnterpriseWorkflowAutomationEngine.setRuleEnabled(
+        WorkflowTriggerType.lowStockAlert,
+        false,
+      );
       final skipped = await EnterpriseWorkflowAutomationEngine.triggerLowStock(
         businessId: bizId,
         itemName: 'Sugar',
@@ -74,23 +85,35 @@ void main() {
       );
       expect(skipped, isNull);
     });
-    testWidgets('3. EnterpriseWorkflowAutomationCard renders rules & 1-tap triggers', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EnterpriseWorkflowAutomationCard(
-                businessId: 'biz_phase106_ui',
-                bossName: 'Boss Tariq',
+    testWidgets(
+      '3. EnterpriseWorkflowAutomationCard renders rules & 1-tap triggers',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: EnterpriseWorkflowAutomationCard(
+                  businessId: 'biz_phase106_ui',
+                  bossName: 'Boss Tariq',
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(find.byKey(const Key('enterprise_workflow_automation_card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('trigger_low_stock_wf_btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey('trigger_branch_pack_wf_btn')), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          find.byKey(const Key('enterprise_workflow_automation_card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('trigger_low_stock_wf_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('trigger_branch_pack_wf_btn')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

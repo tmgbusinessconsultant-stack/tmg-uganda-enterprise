@@ -1,5 +1,6 @@
 // F8 family: docs/families/F8.md
 import '../ai_center/domain/document_permissions.dart';
+import '../../core/config/device_context.dart';
 import '../platform_v2/presentation/p3_marketplace_growth_tab.dart';
 import '../../config/app_release_config.dart';
 import '../../services/firebase/cloud_account_sync_service.dart';
@@ -565,9 +566,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
   final _regWorkerPinCtrl = TextEditingController();
   final _regMomoRefCtrl = TextEditingController();
   late String _regCurrencyCode = widget.marketConfig.currencyCode;
-  late String _regDialCode = CountryDialService.detectDefaultCountry(
-    widget.marketConfig,
-  ).dialCode;
+  late String _regDialCode = DeviceDetector.detect().country.dialCode;
 
   String _nameForPlanKey(String key) {
     switch (key) {
@@ -611,7 +610,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
         ),
         content: Text(
           isWorker
-              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+              ? 'Operator Terminal PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
               : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Owner PIN.',
           style: const TextStyle(fontSize: 13, height: 1.4),
         ),
@@ -779,7 +778,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Explore the unified TMG Enterprise Business OS (v${AppReleaseConfig.installedVersion}) \u2014 built for Retail, Pharmacy, Restaurant, Construction, Chemical/Process, Logistics, Manufacturing, Education, Professional Services, Distribution, NGO & Government:',
               style: TextStyle(
                 fontSize: 13,
@@ -1036,8 +1035,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
     _showSuccessScreen = false;
     _inlineAuthError = null;
     _regCurrencyCode = widget.marketConfig.currencyCode;
-    _regDialCode = CountryDialService.detectDefaultCountry(widget.marketConfig)
-        .dialCode;
+    _regDialCode = DeviceDetector.detect().country.dial.dialCode;
     _regCloseCtrl.text = widget.marketConfig.isGlobal ? '23:00' : '21:00';
     _pinCtrl.clear();
 
@@ -1463,13 +1461,9 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                     ),
                     const SizedBox(height: 14),
                     if (_loginRole == 'SUPPLIER')
-                      TextField(
+                      CountryPhoneField(
                         controller: _bossPhoneCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Supplier Code (e.g. SUP-001) or Phone *',
-                          prefixIcon: Icon(Icons.local_shipping),
-                          border: OutlineInputBorder(),
-                        ),
+                        labelText: 'Supplier Code (e.g. SUP-001) or Phone *',
                       )
                     else
                       CountryPhoneField(

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -32,7 +33,13 @@ void main() {
       monthlyFeeUGX: 150000,
       amountPaidUGX: 150000,
       branches: [
-        BranchModel(id: 'br_a1', name: 'Main Hub', openTime: '08:00', closeTime: '20:00', workers: const []),
+        BranchModel(
+          id: 'br_a1',
+          name: 'Main Hub',
+          openTime: '08:00',
+          closeTime: '20:00',
+          workers: const [],
+        ),
       ],
     );
     final bizB = BusinessModel(
@@ -46,10 +53,18 @@ void main() {
       monthlyFeeUGX: 150000,
       amountPaidUGX: 150000,
       branches: [
-        BranchModel(id: 'br_b1', name: 'Beta Branch', openTime: '08:00', closeTime: '20:00', workers: const []),
+        BranchModel(
+          id: 'br_b1',
+          name: 'Beta Branch',
+          openTime: '08:00',
+          closeTime: '20:00',
+          workers: const [],
+        ),
       ],
     );
-    store.businesses..clear()..addAll([bizA, bizB]);
+    store.businesses
+      ..clear()
+      ..addAll([bizA, bizB]);
     store.activeBusinessId = bizA.id;
     store.currentUserRole = role;
     store.loggedInUserName = 'Owner A';
@@ -120,51 +135,75 @@ void main() {
 
     final snap = await ExecutiveGovernanceEngine.evaluate(store);
     expect(snap.delayedDeliveries, 1);
-    expect(snap.recentAuditEntries.any((e) => e.action == 'AI_GATEWAY_BLOCKED'), isFalse);
-    expect(snap.recentAuditEntries.any((e) => e.action == AuditEvents.backupCreated), isTrue);
-  });
-
-  test('2. GOV-006: AI Governance savePolicy rejects WORKER or empty roles', () async {
-    final policy = await AiGovernancePolicyService.getPolicy('biz_gov_a');
     expect(
-      () => AiGovernancePolicyService.savePolicy(
-        policy: policy,
-        actorRole: 'WORKER',
-        actorName: 'Cashier',
-      ),
-      throwsStateError,
+      snap.recentAuditEntries.any((e) => e.action == 'AI_GATEWAY_BLOCKED'),
+      isFalse,
     );
     expect(
-      () => AiGovernancePolicyService.savePolicy(
-        policy: policy,
-        actorRole: '',
-        actorName: 'Anonymous',
-      ),
-      throwsStateError,
+      snap.recentAuditEntries.any((e) => e.action == AuditEvents.backupCreated),
+      isTrue,
     );
   });
 
-  testWidgets('3. GOV-004 & GOV-005: WORKER is blocked & BOSS sees Business Workspace Health without Platform Health header', (tester) async {
-    final workerStore = createMultiTenantStore(role: 'WORKER');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ExecutiveGovernanceCenterScreen(store: workerStore, branchId: 'br_a1'),
-      ),
-    );
-    await tester.pump();
-    expect(find.textContaining('Access Restricted'), findsOneWidget);
+  test(
+    '2. GOV-006: AI Governance savePolicy rejects WORKER or empty roles',
+    () async {
+      final policy = await AiGovernancePolicyService.getPolicy('biz_gov_a');
+      expect(
+        () => AiGovernancePolicyService.savePolicy(
+          policy: policy,
+          actorRole: 'WORKER',
+          actorName: 'Cashier',
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => AiGovernancePolicyService.savePolicy(
+          policy: policy,
+          actorRole: '',
+          actorName: 'Anonymous',
+        ),
+        throwsStateError,
+      );
+    },
+  );
 
-    final bossStore = createMultiTenantStore(role: 'BOSS');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ExecutiveGovernanceCenterScreen(store: bossStore, branchId: 'br_a1'),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+  testWidgets(
+    '3. GOV-004 & GOV-005: WORKER is blocked & BOSS sees Business Workspace Health without Platform Health header',
+    (tester) async {
+      final workerStore = createMultiTenantStore(role: 'WORKER');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ExecutiveGovernanceCenterScreen(
+            store: workerStore,
+            branchId: 'br_a1',
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Access Restricted'), findsOneWidget);
 
-    expect(find.text('BUSINESS WORKSPACE HEALTH & AUDIT TRAIL'), findsOneWidget);
-    expect(find.text('PLATFORM HEALTH & AUDIT COMPLIANCE TRAIL'), findsNothing);
-    expect(find.textContaining('5 Enterprise Boxes'), findsNothing);
-  });
+      final bossStore = createMultiTenantStore(role: 'BOSS');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ExecutiveGovernanceCenterScreen(
+            store: bossStore,
+            branchId: 'br_a1',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        find.text('BUSINESS WORKSPACE HEALTH & AUDIT TRAIL'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('PLATFORM HEALTH & AUDIT COMPLIANCE TRAIL'),
+        findsNothing,
+      );
+      expect(find.textContaining('5 Enterprise Boxes'), findsNothing);
+    },
+  );
 }

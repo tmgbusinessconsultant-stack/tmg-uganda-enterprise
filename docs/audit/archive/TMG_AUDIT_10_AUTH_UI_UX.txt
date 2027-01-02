@@ -1,0 +1,325 @@
+﻿TMG ENTERPRISE - AUDIT 10: AUTHENTICATION UI/UX
+================================================
+Date: 2026-12-30T07:45:29.1246916+03:00
+Repository: C:\Projects\tmg_app
+Branch: main
+Commit: 632d213
+Mode: READ ONLY
+
+=== AUTHENTICATION FILE INVENTORY ===
+lib\core\constants\bos_architecture.dart
+lib\core\constants\business_types.dart
+lib\core\constants\industry_dashboard_registry.dart
+lib\features\authentication\app_lock_entry_screen.dart
+lib\features\authentication\auth_gate_screen.dart
+lib\features\authentication\landing\unified_landing_sections.dart
+lib\features\authentication\market_gate_screen.dart
+lib\features\authentication\verified_email_identity_dialog.dart
+lib\features\partners\delivery_company_fleet_screen.dart
+lib\features\partners\partner_admin_oversight_card.dart
+lib\features\partners\partner_analytics_command_card.dart
+lib\features\partners\partner_hub_screen.dart
+lib\features\partners\partner_onboarding_sheet.dart
+lib\features\partners\partner_realtime_alert_overlay.dart
+lib\features\partners\post_partner_job_sheet.dart
+lib\features\supplier\supplier_home_screen.dart
+lib\features\supplier\supplier_order_detail_screen.dart
+
+========================================
+01 MAIN AUTHENTICATION SCREENS
+========================================
+TOTAL MATCHES: 4
+lib\features\authentication\app_lock_entry_screen.dart:34: class TmgAppLockEntryScreen extends StatefulWidget {
+lib\features\authentication\app_lock_entry_screen.dart:56: class _TmgAppLockEntryScreenState extends State<TmgAppLockEntryScreen> {
+lib\features\authentication\auth_gate_screen.dart:38: class TmgAuthGateScreen extends StatefulWidget {
+lib\features\authentication\auth_gate_screen.dart:55: class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
+
+========================================
+02 LOGIN AND REGISTRATION TABS
+========================================
+TOTAL MATCHES: 95
+lib\features\authentication\app_lock_entry_screen.dart:57: int _tab = 0;
+lib\features\authentication\app_lock_entry_screen.dart:249: _tab = widget.initialTab;
+lib\features\authentication\app_lock_entry_screen.dart:281: _tab = 1;
+lib\features\authentication\app_lock_entry_screen.dart:358: _tab = 1;
+lib\features\authentication\app_lock_entry_screen.dart:375: () => _errorMsg = 'Register or sign in once with your PIN before using Biometric Unlock.',
+lib\features\authentication\app_lock_entry_screen.dart:513: () => _errorMsg = 'No workspace registered on this device yet. Tap Create Workspace first.',
+lib\features\authentication\app_lock_entry_screen.dart:529: () => _errorMsg = 'Personal accounts do not have staff/cashier logins. Sign in as Owner.',
+lib\features\authentication\app_lock_entry_screen.dart:596: Future _handleRegister() async {
+lib\features\authentication\app_lock_entry_screen.dart:633: final err = widget.store.tryRegisterAndLoginBoss(
+lib\features\authentication\app_lock_entry_screen.dart:770: 'Recover your local 4-digit PIN, restore an existing cloud workspace, or sign in after continuing offline.',
+ADDITIONAL MATCHES OMITTED: 85
+
+========================================
+03 ACCOUNT ROLE SELECTORS
+========================================
+TOTAL MATCHES: 59
+lib\core\constants\bos_architecture.dart:487: 'advanced_role_delegation': BosModule.staff,
+lib\features\authentication\app_lock_entry_screen.dart:59: String _role = 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:184: _role = isPersonal ? 'PERSONAL' : 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:459: if (_role == 'ADMIN') {
+lib\features\authentication\app_lock_entry_screen.dart:465: if (_role == 'SUPPLIER') {
+lib\features\authentication\app_lock_entry_screen.dart:482: if (_role == 'PARTNER') {
+lib\features\authentication\app_lock_entry_screen.dart:500: if (_role == 'BOSS' || _role == 'PERSONAL') {
+lib\features\authentication\app_lock_entry_screen.dart:809: setState(() => _role = 'BOSS');
+lib\features\authentication\app_lock_entry_screen.dart:1447: if (!_showSuperAdminChip && _role == 'ADMIN') {
+lib\features\authentication\app_lock_entry_screen.dart:1448: _role = 'BOSS';
+ADDITIONAL MATCHES OMITTED: 49
+
+========================================
+04 BUSINESS AND INDUSTRY TYPES
+========================================
+TOTAL MATCHES: 204
+lib\core\constants\bos_architecture.dart:3: /// The 8 universal Business Operating System (BOS) pillars across every sector.
+lib\core\constants\bos_architecture.dart:154: /// Priority 2: Sub-Sector Profile ensuring 100% strict sector isolation (zero cross-sector clutter).
+lib\core\constants\bos_architecture.dart:155: class SubSectorProfile {
+lib\core\constants\bos_architecture.dart:157: final BusinessType sector;
+lib\core\constants\bos_architecture.dart:162: final List<String> blockedSectorModules;
+lib\core\constants\bos_architecture.dart:164: const SubSectorProfile({
+lib\core\constants\bos_architecture.dart:166: required this.sector,
+lib\core\constants\bos_architecture.dart:171: required this.blockedSectorModules,
+lib\core\constants\bos_architecture.dart:175: blockedSectorModules.contains(moduleKey);
+lib\core\constants\bos_architecture.dart:177: static const List<SubSectorProfile> allProfiles = [
+ADDITIONAL MATCHES OMITTED: 194
+
+========================================
+05 OWNER AND PERSONAL LOGIN
+========================================
+TOTAL MATCHES: 169
+lib\core\constants\business_types.dart:117: 'Personal Care',
+lib\features\authentication\app_lock_entry_screen.dart:59: String _role = 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:181: final isPersonal = biz.accountType == TmgAccountType.personal;
+lib\features\authentication\app_lock_entry_screen.dart:184: _role = isPersonal ? 'PERSONAL' : 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:201: if (_regAccountType == TmgAccountType.personal) {
+lib\features\authentication\app_lock_entry_screen.dart:202: return [v2.planById('personal_free'), v2.planById('personal_premium')];
+lib\features\authentication\app_lock_entry_screen.dart:221: if (_regAccountType == TmgAccountType.personal) {
+lib\features\authentication\app_lock_entry_screen.dart:225: return plan.planId == 'personal_premium'
+lib\features\authentication\app_lock_entry_screen.dart:252: _selectedPlanId = _regAccountType == TmgAccountType.personal
+lib\features\authentication\app_lock_entry_screen.dart:253: ? 'personal_free'
+ADDITIONAL MATCHES OMITTED: 159
+
+========================================
+06 WORKER AND SUPERVISOR LOGIN
+========================================
+TOTAL MATCHES: 169
+lib\core\constants\bos_architecture.dart:458: 'worker_pos': BosModule.operations,
+lib\core\constants\business_types.dart:30: final bool trackWorkerCommission;
+lib\core\constants\business_types.dart:48: this.staffLabel = 'Cashier',
+lib\core\constants\business_types.dart:53: required this.trackWorkerCommission,
+lib\core\constants\business_types.dart:75: staffLabel: 'Cashier',
+lib\core\constants\business_types.dart:80: trackWorkerCommission: false,
+lib\core\constants\business_types.dart:110: trackWorkerCommission: false,
+lib\core\constants\business_types.dart:134: staffLabel: 'Cashier / Waiter',
+lib\core\constants\business_types.dart:139: trackWorkerCommission: false,
+lib\core\constants\business_types.dart:163: staffLabel: 'Storekeeper / Cashier',
+ADDITIONAL MATCHES OMITTED: 159
+
+========================================
+07 SUPPLIER LOGIN
+========================================
+TOTAL MATCHES: 108
+lib\core\constants\business_types.dart:159: subtitle: 'Bulk units (bags, meters), supplier restocks & credit sales',
+lib\features\authentication\app_lock_entry_screen.dart:465: if (_role == 'SUPPLIER') {
+lib\features\authentication\app_lock_entry_screen.dart:467: setState(() => _errorMsg = 'Enter your 6-digit Supplier PIN.');
+lib\features\authentication\app_lock_entry_screen.dart:470: final res = widget.store.loginAsSupplier(
+lib\features\authentication\app_lock_entry_screen.dart:477: res.error ?? 'Invalid Supplier phone/code or 6-digit PIN.',
+lib\features\authentication\app_lock_entry_screen.dart:1851: 'SUPPLIER',
+lib\features\authentication\app_lock_entry_screen.dart:1852: 'Supplier',
+lib\features\authentication\app_lock_entry_screen.dart:1903: labelText: _role == 'SUPPLIER'
+lib\features\authentication\app_lock_entry_screen.dart:1904: ? 'Supplier Phone or ID *'
+lib\features\authentication\app_lock_entry_screen.dart:1975: maxLength: _role == 'SUPPLIER' || _role == 'ADMIN'
+ADDITIONAL MATCHES OMITTED: 98
+
+========================================
+08 PARTNER AND RIDER LOGIN
+========================================
+TOTAL MATCHES: 259
+lib\features\authentication\app_lock_entry_screen.dart:2: import '../partners/delivery_company_fleet_screen.dart';
+lib\features\authentication\app_lock_entry_screen.dart:7: import '../../models/partners/partner_profile.dart';
+lib\features\authentication\app_lock_entry_screen.dart:8: import '../partners/partner_onboarding_sheet.dart';
+lib\features\authentication\app_lock_entry_screen.dart:9: import '../partners/partner_hub_screen.dart';
+lib\features\authentication\app_lock_entry_screen.dart:482: if (_role == 'PARTNER') {
+lib\features\authentication\app_lock_entry_screen.dart:484: setState(() => _errorMsg = 'Enter your 4-digit Partner PIN.');
+lib\features\authentication\app_lock_entry_screen.dart:487: final err = widget.store.loginAsPartner(
+lib\features\authentication\app_lock_entry_screen.dart:1856: 'PARTNER',
+lib\features\authentication\app_lock_entry_screen.dart:1857: 'Network Partner',
+lib\features\authentication\app_lock_entry_screen.dart:1905: : (_role == 'PARTNER'
+ADDITIONAL MATCHES OMITTED: 249
+
+========================================
+09 DELIVERY COMPANY LOGIN
+========================================
+TOTAL MATCHES: 18
+lib\features\authentication\app_lock_entry_screen.dart:2350: DeliveryCompanyFleetScreen(
+lib\features\authentication\app_lock_entry_screen.dart:2361: '3PL Delivery Company Fleet Portal',
+lib\features\partners\delivery_company_fleet_screen.dart:16: class DeliveryCompanyFleetScreen extends StatefulWidget {
+lib\features\partners\delivery_company_fleet_screen.dart:19: const DeliveryCompanyFleetScreen({super.key, required this.store});
+lib\features\partners\delivery_company_fleet_screen.dart:22: State<DeliveryCompanyFleetScreen> createState() =>
+lib\features\partners\delivery_company_fleet_screen.dart:23: _DeliveryCompanyFleetScreenState();
+lib\features\partners\delivery_company_fleet_screen.dart:26: class _DeliveryCompanyFleetScreenState
+lib\features\partners\delivery_company_fleet_screen.dart:27: extends State<DeliveryCompanyFleetScreen> {
+lib\features\partners\delivery_company_fleet_screen.dart:40: CompanyDriverAccount? get _authenticatedDriver {
+lib\features\partners\delivery_company_fleet_screen.dart:72: title: const Text('Register 3PL Delivery Company'),
+ADDITIONAL MATCHES OMITTED: 8
+
+========================================
+10 MARKETPLACE ENTRY
+========================================
+TOTAL MATCHES: 56
+lib\core\constants\bos_architecture.dart:6: customers,
+lib\core\constants\bos_architecture.dart:9: marketplace,
+lib\core\constants\bos_architecture.dart:32: module: BosModule.customers,
+lib\core\constants\bos_architecture.dart:33: key: 'customers',
+lib\core\constants\bos_architecture.dart:34: defaultTitle: 'Customers',
+lib\core\constants\bos_architecture.dart:43: module: BosModule.marketplace,
+lib\core\constants\bos_architecture.dart:44: key: 'marketplace',
+lib\core\constants\bos_architecture.dart:45: defaultTitle: 'Marketplace',
+lib\core\constants\bos_architecture.dart:468: 'customer_service_hub': BosModule.customers,
+lib\core\constants\bos_architecture.dart:469: 'crm_pipeline': BosModule.customers,
+ADDITIONAL MATCHES OMITTED: 46
+
+========================================
+11 SOCIAL AND CLOUD LOGIN
+========================================
+TOTAL MATCHES: 171
+lib\core\constants\bos_architecture.dart:131: communicationChannels: ['WhatsApp Business', 'Email', 'SMS'],
+lib\features\authentication\app_lock_entry_screen.dart:30: import 'verified_email_identity_dialog.dart';
+lib\features\authentication\app_lock_entry_screen.dart:64: bool _biometricAvailable = false;
+lib\features\authentication\app_lock_entry_screen.dart:65: String _biometricLabel = 'Unlock with Fingerprint / Face ID';
+lib\features\authentication\app_lock_entry_screen.dart:263: _checkBiometrics();
+lib\features\authentication\app_lock_entry_screen.dart:321: Future<void> _checkBiometrics() async {
+lib\features\authentication\app_lock_entry_screen.dart:325: final canCheck = await _localAuth.canCheckBiometrics;
+lib\features\authentication\app_lock_entry_screen.dart:327: final enrolled = await _localAuth.getAvailableBiometrics();
+lib\features\authentication\app_lock_entry_screen.dart:329: final hasFace = enrolled.contains(BiometricType.face);
+lib\features\authentication\app_lock_entry_screen.dart:330: final hasFinger = enrolled.contains(BiometricType.fingerprint);
+ADDITIONAL MATCHES OMITTED: 161
+
+========================================
+12 LONG TEXT AND INSTRUCTIONS
+========================================
+TOTAL MATCHES: 605
+lib\core\constants\bos_architecture.dart:183: subtitle:
+lib\core\constants\bos_architecture.dart:201: subtitle: 'Heavy yard stock (cement, steel, timber), delivery gate passes & breakage log',
+lib\core\constants\bos_architecture.dart:223: subtitle: 'Tiered pricing (Retail/Fundi/Wholesale), proforma LPOs & 30-day contractor credit',
+lib\core\constants\bos_architecture.dart:247: subtitle:
+lib\core\constants\bos_architecture.dart:270: subtitle: 'Table numbers, open bar tabs, kitchen/bar routing & waiter PIN audit',
+lib\core\constants\bos_architecture.dart:293: subtitle: 'Event pre-orders, client deposits, batch prep sheets & rider dispatch',
+lib\core\constants\bos_architecture.dart:316: subtitle: 'Plot/acreage tracking, seed & fertilizer inputs, harvest yield & buyer sales',
+lib\core\constants\bos_architecture.dart:333: subtitle: 'Flock/herd counts, daily eggs/milk logs, feed conversion & mortality guard',
+lib\core\constants\bos_architecture.dart:355: subtitle: 'Agro-dealer counter POS, grain weighing & farmer input-advance recovery',
+lib\core\constants\bos_architecture.dart:373: subtitle: 'Meter QR scanning, cubic-meter tariffs, zone collection & leak repair tickets',
+ADDITIONAL MATCHES OMITTED: 595
+
+========================================
+13 FIXED HEIGHT AND WIDTH
+========================================
+TOTAL MATCHES: 551
+lib\features\authentication\app_lock_entry_screen.dart:768: const SizedBox(height: 6),
+lib\features\authentication\app_lock_entry_screen.dart:773: const SizedBox(height: 12),
+lib\features\authentication\app_lock_entry_screen.dart:833: content: ConstrainedBox(
+lib\features\authentication\app_lock_entry_screen.dart:834: constraints: const BoxConstraints(maxWidth: 420),
+lib\features\authentication\app_lock_entry_screen.dart:845: const SizedBox(height: 10),
+lib\features\authentication\app_lock_entry_screen.dart:866: const SizedBox(height: 8),
+lib\features\authentication\app_lock_entry_screen.dart:875: const SizedBox(height: 8),
+lib\features\authentication\app_lock_entry_screen.dart:961: width: selected ? 2.0 : (isHoveredAcct ? 1.6 : 1.0),
+lib\features\authentication\app_lock_entry_screen.dart:992: const SizedBox(height: 5),
+lib\features\authentication\app_lock_entry_screen.dart:1009: const SizedBox(height: 5),
+ADDITIONAL MATCHES OMITTED: 541
+
+========================================
+14 SCROLLING AND KEYBOARD
+========================================
+TOTAL MATCHES: 64
+lib\features\authentication\app_lock_entry_screen.dart:754: MediaQuery.of(ctx).viewInsets.bottom + 20,
+lib\features\authentication\app_lock_entry_screen.dart:879: keyboardType: TextInputType.number,
+lib\features\authentication\app_lock_entry_screen.dart:1280: content: SingleChildScrollView(
+lib\features\authentication\app_lock_entry_screen.dart:1295: keyboardType: TextInputType.emailAddress,
+lib\features\authentication\app_lock_entry_screen.dart:1316: keyboardType: TextInputType.number,
+lib\features\authentication\app_lock_entry_screen.dart:1428: body: SafeArea(
+lib\features\authentication\app_lock_entry_screen.dart:1430: child: SingleChildScrollView(
+lib\features\authentication\app_lock_entry_screen.dart:1670: SingleChildScrollView(
+lib\features\authentication\app_lock_entry_screen.dart:1978: keyboardType: TextInputType.number,
+lib\features\authentication\app_lock_entry_screen.dart:2804: Icons.keyboard_arrow_down_rounded,
+ADDITIONAL MATCHES OMITTED: 54
+
+========================================
+15 FORM VALIDATION
+========================================
+TOTAL MATCHES: 75
+lib\features\authentication\app_lock_entry_screen.dart:61: String? _errorMsg;
+lib\features\authentication\app_lock_entry_screen.dart:162: _errorMsg = null;
+lib\features\authentication\app_lock_entry_screen.dart:188: _errorMsg = null;
+lib\features\authentication\app_lock_entry_screen.dart:300: _errorMsg = null;
+lib\features\authentication\app_lock_entry_screen.dart:348: setState(() => _errorMsg = null);
+lib\features\authentication\app_lock_entry_screen.dart:356: _errorMsg = res.message;
+lib\features\authentication\app_lock_entry_screen.dart:372: setState(() => _errorMsg = null);
+lib\features\authentication\app_lock_entry_screen.dart:375: () => _errorMsg = 'Register or sign in once with your PIN before using Biometric Unlock.',
+lib\features\authentication\app_lock_entry_screen.dart:415: () => _errorMsg =
+lib\features\authentication\app_lock_entry_screen.dart:422: () => _errorMsg = 'Biometric unlock unavailable on this device. Please use your PIN.',
+ADDITIONAL MATCHES OMITTED: 65
+
+========================================
+16 AUTHENTICATION NAVIGATION
+========================================
+TOTAL MATCHES: 401
+lib\features\authentication\app_lock_entry_screen.dart:146: setState(() {
+lib\features\authentication\app_lock_entry_screen.dart:154: setState(() {
+lib\features\authentication\app_lock_entry_screen.dart:182: setState(() {
+lib\features\authentication\app_lock_entry_screen.dart:271: setState(() => _hasResumableDraft = true);
+lib\features\authentication\app_lock_entry_screen.dart:280: setState(() {
+lib\features\authentication\app_lock_entry_screen.dart:339: setState(() {
+lib\features\authentication\app_lock_entry_screen.dart:348: setState(() => _errorMsg = null);
+lib\features\authentication\app_lock_entry_screen.dart:355: setState(() {
+lib\features\authentication\app_lock_entry_screen.dart:372: setState(() => _errorMsg = null);
+lib\features\authentication\app_lock_entry_screen.dart:374: setState(
+ADDITIONAL MATCHES OMITTED: 391
+
+========================================
+17 RESPONSIVE AUTH TESTS
+========================================
+TOTAL MATCHES: 82
+test\advanced_role_delegation_test.dart:66: testWidgets('2. RoleDelegationScreen renders tier policy, delegation form & audit registry', (tester) async {
+test\auth_account_continuity_regression_test.dart:208: testWidgets('Phase 8 & 9: DataManagementScreen shows Account & Security Cloud Account status and activation entry', (tester) async {
+test\auth_account_continuity_regression_test.dart:236: testWidgets('Phase 13: PartnerOnboardingSheet supports global countries beyond 4 presets', (tester) async {
+test\auth_account_continuity_regression_test.dart:292: testWidgets('Phase 11 & 12: Compact Login uses single Account Type selector & consolidated More Sign-In Options', (tester) async {
+test\auth_account_continuity_regression_test.dart:293: await tester.binding.setSurfaceSize(const Size(390, 844));
+test\auth_account_continuity_regression_test.dart:294: addTearDown(() => tester.binding.setSurfaceSize(null));
+test\auth_account_continuity_regression_test.dart:329: testWidgets('Phase 14: PlatformV2AdminTab renders Account Management & Tenant Oversight Center', (tester) async {
+test\auth_fresh_device_accounts_test.dart:23: testWidgets(
+test\auth_fresh_device_accounts_test.dart:51: testWidgets(
+test\auth_fresh_device_accounts_test.dart:52: 'Landing sections render cleanly with zero overflow at 320px and ${(textScale * 100).toInt()}% text scale',
+ADDITIONAL MATCHES OMITTED: 72
+
+=== AUTHENTICATION TEST FILES ===
+test\advanced_role_delegation_test.dart
+test\ai_marketing_studio_sprint4c_auth_test.dart
+test\ai_personal_and_multirole_online_offline_test.dart
+test\auth_account_continuity_regression_test.dart
+test\auth_cloud_persistence_test.dart
+test\auth_fresh_device_accounts_test.dart
+test\auth_wizard_test.dart
+test\mobile_360px_layout_audit_test.dart
+test\mobile_editor_and_generator_ux_test.dart
+test\mobile_p0_responsive_certification_test.dart
+test\multi_device_responsive_matrix_test.dart
+test\p4_step2_authorization_and_comments_test.dart
+test\p4_step3_compliance_v2_and_ui_auth_test.dart
+test\phase103_enterprise_accounting_test.dart
+test\phase117_118_dr_and_mobile_field_ops_test.dart
+test\phase121_v41_blueprints_role_homes_editions_test.dart
+test\phase124_v44_v45_tenant_health_and_role_routing_test.dart
+test\phase139_ai_adaptive_learning_and_role_accuracy_test.dart
+test\phase25_personal_logout_and_mobile_vault_test.dart
+test\phase3c_chat_evidence_auth_test.dart
+test\pos_mobile_keyboard_pin_regression_test.dart
+test\responsive_layout_regression_test.dart
+test\responsive_multi_device_test.dart
+test\supplier_auth_test.dart
+test\tmg_role_settings_validation_test.dart
+
+=== AUDIT LIMITATIONS ===
+Source matches identify locations, not confirmed UX defects.
+Visual quality requires screenshots or runtime inspection.
+Phone keyboard and scrolling require widget/device tests.
+Existing authentication logic must remain unchanged.
+No application source code was modified.

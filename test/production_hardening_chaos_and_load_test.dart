@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/models/catalog_item_model.dart';
@@ -16,17 +17,22 @@ void main() {
     Hive.init(dir.path);
   });
 
-  test('Disaster Recovery: Encrypted Backup Round-Trip & Tamper Detection', () async {
-    final store = TmgStore();
-    final sealed = await BackupService.createEncryptedBackupFileContent(store);
-    final validErr = RestoreValidationService.validateRawBackup(sealed);
-    expect(validErr, isNull);
+  test(
+    'Disaster Recovery: Encrypted Backup Round-Trip & Tamper Detection',
+    () async {
+      final store = TmgStore();
+      final sealed = await BackupService.createEncryptedBackupFileContent(
+        store,
+      );
+      final validErr = RestoreValidationService.validateRawBackup(sealed);
+      expect(validErr, isNull);
 
-    // Tamper with encrypted payload -> SHA-256 / AES verification must reject it
-    final tampered = '${sealed.substring(0, sealed.length - 6)}XXXXXX';
-    final tamperedErr = RestoreValidationService.validateRawBackup(tampered);
-    expect(tamperedErr, isNotNull);
-  });
+      // Tamper with encrypted payload -> SHA-256 / AES verification must reject it
+      final tampered = '${sealed.substring(0, sealed.length - 6)}XXXXXX';
+      final tamperedErr = RestoreValidationService.validateRawBackup(tampered);
+      expect(tamperedErr, isNotNull);
+    },
+  );
 
   test('Enterprise Load Benchmark: 10,000 Customers, 50,000 Receipts, 5,000 Items & 1,000 Suppliers', () {
     final sw = Stopwatch()..start();

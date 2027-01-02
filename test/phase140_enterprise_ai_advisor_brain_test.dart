@@ -1,10 +1,12 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/core/constants/business_types.dart';
 import 'package:tmg_app/services/analytics/ai_workspace_memory_engine.dart';
 import 'package:tmg_app/services/analytics/tmg_live_ai_service.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
+
 void main() {
   TmgLiveAiService.forceOfflineMode = true;
   setUpAll(() async {
@@ -59,7 +61,13 @@ void main() {
       question: "I don't want risky debt—how should I allocate surplus cash this month?",
     );
     expect(reply.text, contains('Situation & Executive Summary'));
-    expect(reply.text, anyOf(contains('Evidence & Industry Benchmark'), contains('Evidence & Live Workspace Grounding')));
+    expect(
+      reply.text,
+      anyOf(
+        contains('Evidence & Industry Benchmark'),
+        contains('Evidence & Live Workspace Grounding'),
+      ),
+    );
     expect(reply.text, contains('Industry Median 34.0%'));
     expect(reply.text, contains('Active Business Goals'));
     expect(reply.text, contains('56.8% achieved'));

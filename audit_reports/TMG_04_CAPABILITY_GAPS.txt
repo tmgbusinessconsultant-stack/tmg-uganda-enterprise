@@ -1,0 +1,278 @@
+﻿TMG ENTERPRISE
+AUDIT 04C: CAPABILITY GAP EVIDENCE
+Generated: 12/31/2026 10:33:25
+Mode: READ ONLY
+
+
+====================================
+CAPABILITY: POS Checkout
+====================================
+SOURCE MATCHES: 125
+lib\features\ai_center\services\document_repository.dart:358
+lib\features\ai_center\services\document_repository.dart:361
+lib\features\ai_center\services\document_repository.dart:363
+lib\features\ai_center\services\document_repository.dart:382
+lib\features\authentication\auth_gate_screen.dart:791
+lib\features\authentication\auth_gate_screen.dart:3208
+lib\features\authentication\landing\unified_landing_sections.dart:1159
+lib\features\dashboard\boss_dashboard_sections.dart:145
+lib\features\dashboard\boss_dashboard_sections.dart:403
+lib\features\partners\partner_admin_oversight_card.dart:699
+lib\features\partners\partner_admin_oversight_card.dart:710
+lib\features\partners\partner_admin_oversight_card.dart:718
+POTENTIALLY RELATED TEST FILES: 14
+test\phase22_pos_and_inventory_governance_test.dart
+test\phase3_pos_inventory_hardening_test.dart
+test\phase4_production_fcm_payouts_deposits_test.dart
+test\pos_addtocart_catalog_sync_test.dart
+test\pos_blind_cash_count_test.dart
+test\pos_branch_stock_and_photo_realtime_test.dart
+test\pos_cashier_modernization_test.dart
+test\pos_enterprise_audit_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Stock Movement
+====================================
+SOURCE MATCHES: 58
+lib\core\constants\business_types.dart:159
+lib\features\ai_center\services\global_template_library.dart:156
+lib\features\ai_center\services\global_template_library.dart:184
+lib\features\ai_marketing_studio\data\repositories\marketing_template_repository.dart:79
+lib\features\ai_marketing_studio\domain\services\campaign_validation_service.dart:200
+lib\features\dashboard\boss_dashboard_sections.dart:423
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:437
+lib\features\enterprise\widgets\bos_module_views.dart:162
+lib\features\inventory\catalog_inventory_screen.dart:135
+lib\features\inventory\catalog_inventory_screen.dart:140
+lib\features\inventory\catalog_inventory_screen.dart:535
+lib\features\inventory\catalog_inventory_screen.dart:541
+POTENTIALLY RELATED TEST FILES: 1
+test\pos_branch_stock_and_photo_realtime_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Customer Orders
+====================================
+SOURCE MATCHES: 21
+lib\features\operations\supplier_orders_view.dart:102
+lib\features\operations\supplier_orders_view.dart:170
+lib\features\operations\supplier_orders_view.dart:1289
+lib\features\operations\supplier_orders_view.dart:1429
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2547
+lib\features\platform_v2\presentation\p3_marketplace_growth_tab.dart:2794
+lib\features\platform_v2\presentation\widgets\marketplace_orders_panel.dart:8
+lib\features\platform_v2\presentation\widgets\marketplace_orders_panel.dart:10
+lib\features\platform_v2\presentation\widgets\marketplace_orders_panel.dart:106
+lib\models\customer_marketplace_models.dart:185
+lib\models\customer_marketplace_models.dart:205
+lib\models\customer_marketplace_models.dart:226
+POTENTIALLY RELATED TEST FILES: 4
+test\customer_service_hub_test.dart
+test\phase126_v46_customer_success_adoption_test.dart
+test\phase5_customer_marketplace_commerce_test.dart
+test\water_customer_registration_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Supplier Purchasing
+====================================
+SOURCE MATCHES: 6
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:422
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:882
+lib\features\platform_v2\services\marketplace_procurement_bridge.dart:136
+lib\services\analytics\ai_executive_copilot_engine.dart:405
+lib\services\procurement\procurement_engine.dart:131
+lib\services\procurement\procurement_engine.dart:205
+POTENTIALLY RELATED TEST FILES: 7
+test\multi_company_supplier_hub_test.dart
+test\phase4_supplier_photo_and_snapshot_test.dart
+test\supplier_auth_test.dart
+test\supplier_expansion_audit_test.dart
+test\supplier_order_tracking_test.dart
+test\supplier_portal_e2e_test.dart
+test\supplier_rbac_isolation_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Employee Management
+====================================
+SOURCE MATCHES: 74
+lib\main.dart:171
+lib\core\config\market_config.dart:113
+lib\core\config\market_config.dart:133
+lib\features\authentication\app_lock_entry_screen.dart:249
+lib\features\authentication\app_lock_entry_screen.dart:1458
+lib\features\authentication\auth_gate_screen.dart:593
+lib\features\authentication\market_gate_screen.dart:85
+lib\features\authentication\market_gate_screen.dart:117
+lib\features\authentication\market_gate_screen.dart:129
+lib\features\authentication\market_gate_screen.dart:143
+lib\features\authentication\market_gate_screen.dart:153
+lib\features\authentication\market_gate_screen.dart:188
+POTENTIALLY RELATED TEST FILES: 2
+test\phase109_asset_maintenance_management_test.dart
+test\release_management_v2_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: CRM Pipeline
+====================================
+SOURCE MATCHES: 11
+lib\features\dashboard\widgets\enterprise_crm_pipeline_card.dart:252
+lib\features\dashboard\widgets\enterprise_crm_pipeline_card.dart:317
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:513
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:525
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:1103
+lib\services\crm\enterprise_crm_pipeline_engine.dart:137
+lib\services\crm\enterprise_crm_pipeline_engine.dart:193
+lib\services\customers\crm_pipeline_engine.dart:105
+lib\services\customers\crm_pipeline_engine.dart:130
+lib\services\customers\crm_pipeline_engine.dart:169
+lib\services\platform_core\international_demo_seeder.dart:72
+POTENTIALLY RELATED TEST FILES: 3
+test\crm_and_approval_engine_test.dart
+test\phase108_crm_sales_pipeline_test.dart
+test\tmg_v2_step3_pipeline_and_tools_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Document Approval
+====================================
+SOURCE MATCHES: 20
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:784
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:810
+lib\features\ai_center\services\document_approval_service.dart:52
+lib\features\ai_center\services\document_approval_service.dart:93
+lib\features\ai_center\services\document_approval_service.dart:102
+lib\features\ai_center\services\enterprise_document_center_service.dart:336
+lib\features\ai_center\services\enterprise_document_center_service.dart:360
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:291
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:369
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:373
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:380
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:558
+POTENTIALLY RELATED TEST FILES: 6
+test\ai_center_document_cloud_test.dart
+test\crm_and_approval_engine_test.dart
+test\phase101_enterprise_document_center_test.dart
+test\phase102_tasks_approvals_workspace_test.dart
+test\phase2_document_isolation_test.dart
+test\water_w3_documents_aging_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Audit Logging
+====================================
+SOURCE MATCHES: 248
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:85
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:236
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:261
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:285
+lib\features\onboarding\first_run_wizard_sheet.dart:183
+lib\features\onboarding\first_run_wizard_sheet.dart:219
+lib\features\onboarding\first_run_wizard_sheet.dart:228
+lib\features\platform_v2\services\marketplace_procurement_bridge.dart:145
+lib\features\platform_v2\services\subscription_billing_center_engine.dart:299
+lib\features\settings\data_management_screen.dart:146
+lib\features\settings\data_management_screen.dart:270
+lib\features\settings\data_management_screen.dart:508
+POTENTIALLY RELATED TEST FILES: 12
+test\audit03_p0_security_hardening_test.dart
+test\audit_compliance_center_test.dart
+test\audit_pricing_messaging_alerts_test.dart
+test\blueprint_v2_personal_business_audit_test.dart
+test\button_clicks_audit_test.dart
+test\credit_and_inventory_audit_test.dart
+test\currency_governance_audit_test.dart
+test\mobile_360px_layout_audit_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Cloud Synchronization
+====================================
+SOURCE MATCHES: 32
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:102
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:691
+lib\features\ai_center\presentation\widgets\document_editor_sheet.dart:724
+lib\features\ai_center\services\document_approval_service.dart:34
+lib\features\ai_center\services\document_approval_service.dart:45
+lib\features\ai_center\services\document_approval_service.dart:89
+lib\features\ai_center\services\document_approval_service.dart:109
+lib\features\ai_center\services\document_governance_service.dart:226
+lib\features\ai_center\services\document_governance_service.dart:244
+lib\features\ai_center\services\document_repository.dart:118
+lib\features\ai_center\services\document_repository.dart:126
+lib\features\ai_center\services\document_repository.dart:317
+POTENTIALLY RELATED TEST FILES: 3
+test\ai_center_document_cloud_test.dart
+test\auth_cloud_persistence_test.dart
+test\enterprise_cloud_sync_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Marketplace Publishing
+====================================
+SOURCE MATCHES: 0
+POTENTIALLY RELATED TEST FILES: 16
+test\marketplace_p0_governance_and_discovery_test.dart
+test\option_a_marketplace_certification_billing_test.dart
+test\p0_marketplace_identity_integrity_test.dart
+test\p3_marketplace_referral_whitelabel_test.dart
+test\p3_p4_governance_marketplace_ui_test.dart
+test\p4_ecosystem_marketplace_certification_test.dart
+test\phase130_v50_commercial_marketplace_test.dart
+test\phase15_marketplace_governance_test.dart
+STATUS: NO MATCH FOUND - MANUAL INVESTIGATION REQUIRED
+
+====================================
+CAPABILITY: Delivery Management
+====================================
+SOURCE MATCHES: 15
+lib\features\enterprise\scheduled_executive_digests_screen.dart:397
+lib\features\enterprise\scheduled_executive_digests_screen.dart:399
+lib\services\analytics\scheduled_digest_engine.dart:27
+lib\services\analytics\scheduled_digest_engine.dart:111
+lib\services\analytics\scheduled_digest_engine.dart:193
+lib\services\analytics\scheduled_digest_engine.dart:194
+lib\services\analytics\scheduled_digest_engine.dart:257
+lib\services\analytics\scheduled_digest_engine.dart:263
+lib\services\customers\customer_service_hub_engine.dart:807
+lib\services\customers\customer_service_hub_engine.dart:824
+lib\services\customers\customer_service_hub_engine.dart:1086
+lib\services\customers\customer_service_hub_engine.dart:1117
+POTENTIALLY RELATED TEST FILES: 6
+test\delivery_step_d1_test.dart
+test\delivery_step_d2_test.dart
+test\delivery_step_d3_test.dart
+test\phase109_asset_maintenance_management_test.dart
+test\phase6_7_delivery_company_and_rider_test.dart
+test\release_management_v2_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+====================================
+CAPABILITY: Financial Reporting
+====================================
+SOURCE MATCHES: 45
+lib\core\forms\industry_validation_engine.dart:89
+lib\features\ai_center\services\document_repository.dart:366
+lib\features\ai_center\services\enterprise_document_center_service.dart:74
+lib\features\ai_center\services\global_template_library.dart:251
+lib\features\authentication\landing\unified_landing_sections.dart:1237
+lib\features\dashboard\boss_dashboard_screen.dart:127
+lib\features\dashboard\boss_dashboard_screen.dart:760
+lib\features\dashboard\boss_dashboard_screen.dart:765
+lib\features\dashboard\widgets\enterprise_accounting_ledger_card.dart:146
+lib\features\dashboard\widgets\statutory_tax_reconciliation_card.dart:134
+lib\features\dashboard\widgets\statutory_tax_reconciliation_card.dart:190
+lib\features\enterprise\developer_portal_screen.dart:718
+POTENTIALLY RELATED TEST FILES: 3
+test\enterprise_reporting_hub_test.dart
+test\phase107_financial_statements_ratios_test.dart
+test\phase2_financial_truth_reconciliation_test.dart
+STATUS: SOURCE EVIDENCE FOUND - FUNCTIONAL VERIFICATION REQUIRED
+
+AUDIT LIMITATIONS
+Keyword matches do not establish working capabilities.
+Test filenames do not establish passing coverage.
+No source code modifications performed.

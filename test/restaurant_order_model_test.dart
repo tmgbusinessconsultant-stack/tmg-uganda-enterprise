@@ -5,6 +5,7 @@ void main() {
   test('order totals with modifiers, service, tip, discount', () {
     final o = RestaurantOrderModel(
       id: 'o1',
+      businessId: 'biz_test_rest',
       orderNumber: 'ORD-001',
       tableOrCustomer: 'Table 4',
       itemsSummary: 'Pilau',
@@ -33,6 +34,7 @@ void main() {
   test('old order defaults', () {
     final o = RestaurantOrderModel.fromMap({
       'id': 'x',
+      'businessId': 'biz_test_rest',
       'orderNumber': 'ORD-9',
       'tableOrCustomer': 'T1',
       'itemsSummary': 'Chips',

@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
@@ -29,65 +30,119 @@ void main() {
   };
 
   for (final entry in deviceViewports.entries) {
-    testWidgets('Zero Overflow on ${entry.key} across Entry Gate, POS, Dashboard, Stock, Supplier & AI Hub', (tester) async {
-      await tester.binding.setSurfaceSize(entry.value);
-      final store = TmgStore();
+    testWidgets(
+      'Zero Overflow on ${entry.key} across Entry Gate, POS, Dashboard, Stock, Supplier & AI Hub',
+      (tester) async {
+        await tester.binding.setSurfaceSize(entry.value);
+        final store = TmgStore();
+        store.enterDemoWorkspace(role: 'BOSS');
 
-      // 1. Installed App Entry Gate (Sign In & Create Workspace tabs)
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TmgAppLockEntryScreen(
-            store: store,
-            initialMarketConfig: MarketConfig.ugandaConfig,
+        // 1. Installed App Entry Gate (Sign In & Create Workspace tabs)
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TmgAppLockEntryScreen(
+              store: store,
+              initialMarketConfig: MarketConfig.ugandaConfig,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on Entry Sign-In for ${entry.key}');
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on Entry Sign-In for ${entry.key}',
+        );
 
-      await tester.tap(find.text('Create Workspace'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on Entry Register for ${entry.key}');
+        await tester.tap(find.text('Create Account'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on Entry Register for ${entry.key}',
+        );
 
-      // 2. Owner Executive Dashboard
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: BossDashboardScreen(store: store))));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on BossDashboardScreen for ${entry.key}');
-
-      // 3. Cashier POS Terminal
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: WorkerTerminalScreen(store: store))));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on WorkerTerminalScreen for ${entry.key}');
-
-      // 4. Stock & Inventory Screen
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: CatalogInventoryScreen(store: store))));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on CatalogInventoryScreen for ${entry.key}');
-
-      // 5. Supplier Portal
-      await tester.pumpWidget(MaterialApp(home: SupplierHomeScreen(store: store)));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on SupplierHomeScreen for ${entry.key}');
-
-      // 6. Super Admin Panel
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: TmgAdminPanelScreen(store: store))));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on TmgAdminPanelScreen for ${entry.key}');
-
-      // 7. AI Tools & Ecosystem Hub
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TmgEcosystemHubScreen(
-            initialSection: 'tools',
-            marketConfig: MarketConfig.ugandaConfig,
-            onBackToGate: () {},
+        // 2. Owner Executive Dashboard
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: BossDashboardScreen(store: store)),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'Overflow on TmgEcosystemHubScreen for ${entry.key}');
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on BossDashboardScreen for ${entry.key}',
+        );
 
-      await tester.binding.setSurfaceSize(null);
-    });
+        // 3. Cashier POS Terminal
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: WorkerTerminalScreen(store: store)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on WorkerTerminalScreen for ${entry.key}',
+        );
+
+        // 4. Stock & Inventory Screen
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: CatalogInventoryScreen(store: store)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on CatalogInventoryScreen for ${entry.key}',
+        );
+
+        // 5. Supplier Portal
+        await tester.pumpWidget(
+          MaterialApp(home: SupplierHomeScreen(store: store)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on SupplierHomeScreen for ${entry.key}',
+        );
+
+        // 6. Super Admin Panel
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: TmgAdminPanelScreen(store: store)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on TmgAdminPanelScreen for ${entry.key}',
+        );
+
+        // 7. AI Tools & Ecosystem Hub
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TmgEcosystemHubScreen(
+              initialSection: 'tools',
+              marketConfig: MarketConfig.ugandaConfig,
+              onBackToGate: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on TmgEcosystemHubScreen for ${entry.key}',
+        );
+
+        await tester.binding.setSurfaceSize(null);
+      },
+    );
   }
 }

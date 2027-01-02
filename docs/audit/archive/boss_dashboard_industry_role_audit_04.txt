@@ -1,0 +1,546 @@
+﻿TMG INDUSTRY AND ROLE DASHBOARD AUDIT 04
+READ ONLY
+
+
+================================
+PATTERN: enum BusinessType
+================================
+lib\core\constants\business_types.dart:1: enum BusinessType {
+
+================================
+PATTERN: class BusinessTypeConfig
+================================
+lib\core\constants\business_types.dart:17: class BusinessTypeConfig {
+
+================================
+PATTERN: class .*KpiEngine
+================================
+lib\services\analytics\agriculture_kpi_engine.dart:36: class AgricultureKpiEngine {
+lib\services\analytics\fuel_kpi_engine.dart:31: class FuelKpiEngine {
+lib\services\analytics\hardware_kpi_engine.dart:20: class HardwareKpiEngine {
+lib\services\analytics\logistics_kpi_engine.dart:30: class LogisticsKpiEngine {
+lib\services\analytics\pharmacy_kpi_engine.dart:28: class PharmacyKpiEngine {
+lib\services\analytics\rental_kpi_engine.dart:39: class RentalKpiEngine {
+lib\services\analytics\restaurant_kpi_engine.dart:17: class RestaurantKpiEngine {
+lib\services\analytics\retail_kpi_engine.dart:33: class RetailKpiEngine {
+lib\services\analytics\sacco_kpi_engine.dart:41: class SaccoKpiEngine {
+lib\services\analytics\school_kpi_engine.dart:32: class SchoolKpiEngine {
+lib\services\analytics\service_kpi_engine.dart:20: class ServiceKpiEngine {
+lib\services\analytics\water_kpi_engine.dart:30: class WaterKpiEngine {
+
+================================
+PATTERN: enum .*Role
+================================
+lib\models\developer\developer_identity_model.dart:62: enum DeveloperOrgRole { owner, admin, engineer, finance, support, auditor }
+lib\models\document_governance_models.dart:150: enum WorkflowRole { initiator, reviewer, approver, administrator }
+lib\models\enterprise_workspace_models.dart:3: enum SpaceMemberRole { reader, contributor, spaceAdmin }
+
+================================
+PATTERN: class .*Permission
+================================
+lib\core\capabilities\capability_permission_policy.dart:45: class CapabilityPermissionResult {
+lib\core\capabilities\capability_permission_policy.dart:63: abstract final class CapabilityPermissionPolicy {
+lib\core\widgets\tmg_state_views.dart:196: class TmgPermissionDeniedState extends StatelessWidget {
+lib\models\enterprise_collaboration_models.dart:3: class PermissionCheckResult {
+
+================================
+PATTERN: businessType
+================================
+lib\core\capabilities\capability_access_coordinator.dart:62: required BusinessType industry,
+lib\core\capabilities\capability_availability_resolver.dart:35: required BusinessType industry,
+lib\core\capabilities\capability_trusted_evidence_provider.dart:11: final BusinessType industry;
+lib\core\capabilities\capability_trusted_evidence_provider.dart:110: industry: business.businessType,
+lib\core\capabilities\tmg_capability_registry.dart:27: final Set<BusinessType> industries;
+lib\core\capabilities\tmg_capability_registry.dart:130: static const Set<BusinessType> allIndustries = {
+lib\core\capabilities\tmg_capability_registry.dart:131: BusinessType.retail,
+lib\core\capabilities\tmg_capability_registry.dart:132: BusinessType.pharmacy,
+lib\core\capabilities\tmg_capability_registry.dart:133: BusinessType.restaurant,
+lib\core\capabilities\tmg_capability_registry.dart:134: BusinessType.hardware,
+lib\core\capabilities\tmg_capability_registry.dart:135: BusinessType.service,
+lib\core\capabilities\tmg_capability_registry.dart:136: BusinessType.water,
+lib\core\capabilities\tmg_capability_registry.dart:137: BusinessType.custom,
+lib\core\capabilities\tmg_capability_registry.dart:138: BusinessType.rentals,
+lib\core\capabilities\tmg_capability_registry.dart:139: BusinessType.sacco,
+lib\core\capabilities\tmg_capability_registry.dart:140: BusinessType.school,
+lib\core\capabilities\tmg_capability_registry.dart:141: BusinessType.fuel,
+lib\core\capabilities\tmg_capability_registry.dart:142: BusinessType.agriculture,
+lib\core\capabilities\tmg_capability_registry.dart:143: BusinessType.logistics,
+lib\core\capabilities\tmg_capability_registry.dart:146: static const Set<BusinessType> posEnabledIndustries = {
+lib\core\capabilities\tmg_capability_registry.dart:147: BusinessType.retail,
+lib\core\capabilities\tmg_capability_registry.dart:148: BusinessType.pharmacy,
+lib\core\capabilities\tmg_capability_registry.dart:149: BusinessType.restaurant,
+lib\core\capabilities\tmg_capability_registry.dart:150: BusinessType.hardware,
+lib\core\capabilities\tmg_capability_registry.dart:151: BusinessType.service,
+lib\core\capabilities\tmg_capability_registry.dart:152: BusinessType.school,
+lib\core\capabilities\tmg_capability_registry.dart:153: BusinessType.fuel,
+lib\core\capabilities\tmg_capability_registry.dart:154: BusinessType.agriculture,
+lib\core\capabilities\tmg_capability_registry.dart:155: BusinessType.logistics,
+lib\core\capabilities\tmg_capability_registry.dart:156: BusinessType.custom,
+lib\core\capabilities\tmg_capability_registry.dart:237: industries: {BusinessType.pharmacy, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:253: industries: {BusinessType.restaurant, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:270: industries: {BusinessType.school, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:286: industries: {BusinessType.water, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:300: industries: {BusinessType.sacco, BusinessType.water, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:315: industries: {BusinessType.rentals, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:329: industries: {BusinessType.fuel, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:343: industries: {BusinessType.agriculture, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:357: industries: {BusinessType.logistics, BusinessType.custom},
+lib\core\capabilities\tmg_capability_registry.dart:372: BusinessType.service,
+lib\core\capabilities\tmg_capability_registry.dart:373: BusinessType.hardware,
+lib\core\capabilities\tmg_capability_registry.dart:374: BusinessType.custom,
+lib\core\capabilities\tmg_capability_registry.dart:677: static List<TmgCapabilityDefinition> forIndustry(BusinessType industry) {
+lib\core\constants\bos_architecture.dart:157: final BusinessType sector;
+lib\core\constants\bos_architecture.dart:181: sector: BusinessType.hardware,
+lib\core\constants\bos_architecture.dart:199: sector: BusinessType.hardware,
+lib\core\constants\bos_architecture.dart:221: sector: BusinessType.hardware,
+lib\core\constants\bos_architecture.dart:245: sector: BusinessType.restaurant,
+lib\core\constants\bos_architecture.dart:268: sector: BusinessType.restaurant,
+lib\core\constants\bos_architecture.dart:291: sector: BusinessType.restaurant,
+lib\core\constants\bos_architecture.dart:314: sector: BusinessType.agriculture,
+lib\core\constants\bos_architecture.dart:331: sector: BusinessType.agriculture,
+lib\core\constants\bos_architecture.dart:353: sector: BusinessType.agriculture,
+lib\core\constants\bos_architecture.dart:371: sector: BusinessType.water,
+lib\core\constants\bos_architecture.dart:392: sector: BusinessType.water,
+lib\core\constants\bos_architecture.dart:412: sector: BusinessType.water,
+lib\core\constants\bos_architecture.dart:430: static List<SubSectorProfile> profilesForSector(BusinessType sector) {
+lib\core\constants\bos_architecture.dart:434: BusinessTypeConfig.configs[sector] ??
+lib\core\constants\bos_architecture.dart:435: BusinessTypeConfig.configs[BusinessType.retail]!;
+lib\core\constants\bos_architecture.dart:436: final allOtherSectorKeys = BusinessType.values
+lib\core\constants\bos_architecture.dart:437: .where((t) => t != sector && t != BusinessType.custom)
+lib\core\constants\bos_architecture.dart:511: BusinessType sector, {
+lib\core\constants\bos_architecture.dart:516: case BusinessType.water:
+lib\core\constants\bos_architecture.dart:518: case BusinessType.sacco:
+lib\core\constants\bos_architecture.dart:520: case BusinessType.rentals:
+lib\core\constants\bos_architecture.dart:522: case BusinessType.pharmacy:
+lib\core\constants\bos_architecture.dart:524: case BusinessType.school:
+lib\core\constants\bos_architecture.dart:526: case BusinessType.restaurant:
+lib\core\constants\bos_architecture.dart:528: case BusinessType.hardware:
+lib\core\constants\bos_architecture.dart:530: case BusinessType.agriculture:
+lib\core\constants\bos_architecture.dart:532: case BusinessType.fuel:
+lib\core\constants\bos_architecture.dart:534: case BusinessType.logistics:
+lib\core\constants\bos_architecture.dart:536: case BusinessType.retail:
+lib\core\constants\bos_architecture.dart:538: case BusinessType.service:
+lib\core\constants\bos_architecture.dart:540: case BusinessType.custom:
+lib\core\constants\bos_architecture.dart:567: BusinessType sector,
+lib\core\constants\business_types.dart:1: enum BusinessType {
+lib\core\constants\business_types.dart:17: class BusinessTypeConfig {
+lib\core\constants\business_types.dart:18: final BusinessType type;
+lib\core\constants\business_types.dart:48: const BusinessTypeConfig({
+lib\core\constants\business_types.dart:86: static const Map<BusinessType, BusinessTypeConfig> configs = {
+lib\core\constants\business_types.dart:87: BusinessType.retail: BusinessTypeConfig(
+lib\core\constants\business_types.dart:88: type: BusinessType.retail,
+lib\core\constants\business_types.dart:131: BusinessType.pharmacy: BusinessTypeConfig(
+lib\core\constants\business_types.dart:132: type: BusinessType.pharmacy,
+lib\core\constants\business_types.dart:174: BusinessType.restaurant: BusinessTypeConfig(
+lib\core\constants\business_types.dart:175: type: BusinessType.restaurant,
+lib\core\constants\business_types.dart:217: BusinessType.hardware: BusinessTypeConfig(
+lib\core\constants\business_types.dart:218: type: BusinessType.hardware,
+lib\core\constants\business_types.dart:260: BusinessType.service: BusinessTypeConfig(
+lib\core\constants\business_types.dart:261: type: BusinessType.service,
+lib\core\constants\business_types.dart:304: BusinessType.water: BusinessTypeConfig(
+lib\core\constants\business_types.dart:305: type: BusinessType.water,
+lib\core\constants\business_types.dart:347: BusinessType.custom: BusinessTypeConfig(
+lib\core\constants\business_types.dart:348: type: BusinessType.custom,
+lib\core\constants\business_types.dart:389: BusinessType.rentals: BusinessTypeConfig(
+lib\core\constants\business_types.dart:390: type: BusinessType.rentals,
+lib\core\constants\business_types.dart:433: BusinessType.sacco: BusinessTypeConfig(
+lib\core\constants\business_types.dart:434: type: BusinessType.sacco,
+lib\core\constants\business_types.dart:477: BusinessType.school: BusinessTypeConfig(
+lib\core\constants\business_types.dart:478: type: BusinessType.school,
+lib\core\constants\business_types.dart:520: BusinessType.fuel: BusinessTypeConfig(
+lib\core\constants\business_types.dart:521: type: BusinessType.fuel,
+lib\core\constants\business_types.dart:564: BusinessType.agriculture: BusinessTypeConfig(
+lib\core\constants\business_types.dart:565: type: BusinessType.agriculture,
+lib\core\constants\business_types.dart:607: BusinessType.logistics: BusinessTypeConfig(
+lib\core\constants\business_types.dart:608: type: BusinessType.logistics,
+lib\core\constants\industry_dashboard_registry.dart:5: final BusinessType sector;
+lib\core\constants\industry_dashboard_registry.dart:20: static IndustryDashboardProfile profileFor(BusinessType sector) {
+lib\core\constants\industry_dashboard_registry.dart:22: BusinessTypeConfig.configs[sector] ??
+lib\core\constants\industry_dashboard_registry.dart:23: BusinessTypeConfig.configs[BusinessType.retail]!;
+lib\core\forms\industry_form_metadata.dart:27: final BusinessType sector;
+lib\core\forms\industry_form_metadata.dart:48: static IndustryFormSchema schemaFor(BusinessType sector) {
+lib\core\forms\industry_form_metadata.dart:49: return _schemas[sector] ?? _schemas[BusinessType.retail]!;
+lib\core\forms\industry_form_metadata.dart:52: static const Map<BusinessType, IndustryFormSchema> _schemas = {
+lib\core\forms\industry_form_metadata.dart:53: BusinessType.retail: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:54: sector: BusinessType.retail,
+lib\core\forms\industry_form_metadata.dart:83: BusinessType.pharmacy: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:84: sector: BusinessType.pharmacy,
+lib\core\forms\industry_form_metadata.dart:138: BusinessType.restaurant: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:139: sector: BusinessType.restaurant,
+lib\core\forms\industry_form_metadata.dart:176: BusinessType.hardware: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:177: sector: BusinessType.hardware,
+lib\core\forms\industry_form_metadata.dart:209: BusinessType.service: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:210: sector: BusinessType.service,
+lib\core\forms\industry_form_metadata.dart:247: BusinessType.water: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:248: sector: BusinessType.water,
+lib\core\forms\industry_form_metadata.dart:286: BusinessType.rentals: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:287: sector: BusinessType.rentals,
+lib\core\forms\industry_form_metadata.dart:321: BusinessType.sacco: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:322: sector: BusinessType.sacco,
+lib\core\forms\industry_form_metadata.dart:363: BusinessType.school: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:364: sector: BusinessType.school,
+lib\core\forms\industry_form_metadata.dart:400: BusinessType.fuel: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:401: sector: BusinessType.fuel,
+lib\core\forms\industry_form_metadata.dart:433: BusinessType.agriculture: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:434: sector: BusinessType.agriculture,
+lib\core\forms\industry_form_metadata.dart:467: BusinessType.logistics: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:468: sector: BusinessType.logistics,
+lib\core\forms\industry_form_metadata.dart:503: BusinessType.custom: IndustryFormSchema(
+lib\core\forms\industry_form_metadata.dart:504: sector: BusinessType.custom,
+lib\core\forms\industry_validation_engine.dart:20: required BusinessType sector,
+lib\core\forms\industry_validation_engine.dart:34: BusinessTypeConfig.configs[sector] ??
+lib\core\forms\industry_validation_engine.dart:35: BusinessTypeConfig.configs[BusinessType.retail]!;
+lib\core\forms\industry_validation_engine.dart:67: case BusinessType.pharmacy:
+lib\core\forms\industry_validation_engine.dart:79: case BusinessType.agriculture:
+lib\core\forms\industry_validation_engine.dart:86: case BusinessType.fuel:
+lib\features\dashboard\boss_dashboard_screen.dart:119: sector: biz.businessType.name,
+lib\features\dashboard\boss_dashboard_screen.dart:123: (BusinessTypeConfig.configs[biz.businessType] ??
+lib\features\dashboard\boss_dashboard_screen.dart:124: BusinessTypeConfig.configs[BusinessType.retail]!);
+lib\features\dashboard\boss_dashboard_screen.dart:729: biz.businessType,
+lib\features\dashboard\boss_dashboard_screen.dart:902: if (biz.businessType == BusinessType.retail ||
+lib\features\dashboard\boss_dashboard_screen.dart:903: biz.businessType == BusinessType.custom)
+lib\features\dashboard\boss_dashboard_screen.dart:921: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:922: BusinessType.logistics)
+lib\features\dashboard\boss_dashboard_screen.dart:946: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:947: BusinessType.agriculture)
+lib\features\dashboard\boss_dashboard_screen.dart:967: else if (biz.businessType == BusinessType.fuel)
+lib\features\dashboard\boss_dashboard_screen.dart:993: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:994: BusinessType.school)
+lib\features\dashboard\boss_dashboard_screen.dart:1012: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:1013: BusinessType.rentals)
+lib\features\dashboard\boss_dashboard_screen.dart:1032: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:1033: BusinessType.service)
+lib\features\dashboard\boss_dashboard_screen.dart:1056: else if (biz.businessType == BusinessType.sacco)
+lib\features\dashboard\boss_dashboard_screen.dart:1075: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:1076: BusinessType.hardware)
+lib\features\dashboard\boss_dashboard_screen.dart:1100: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:1101: BusinessType.restaurant)
+lib\features\dashboard\boss_dashboard_screen.dart:1138: else if (biz.businessType ==
+lib\features\dashboard\boss_dashboard_screen.dart:1139: BusinessType.pharmacy)
+lib\features\dashboard\boss_dashboard_screen.dart:1160: else if (biz.businessType == BusinessType.water)
+lib\features\dashboard\boss_dashboard_screen.dart:1956: biz.businessType,
+lib\features\dashboard\boss_dashboard_screen.dart:3245: BusinessTypeConfig config,
+lib\features\dashboard\boss_dashboard_sections.dart:288: (BusinessTypeConfig.configs[biz.businessType] ??
+lib\features\dashboard\boss_dashboard_sections.dart:289: BusinessTypeConfig.configs[BusinessType.retail]!);
+lib\features\dashboard\boss_dashboard_sections.dart:352: (BusinessTypeConfig.configs[biz.businessType] ??
+lib\features\dashboard\boss_dashboard_sections.dart:353: BusinessTypeConfig.configs[BusinessType.retail]!);
+lib\features\dashboard\boss_dashboard_sections.dart:805: final s = biz.businessType;
+lib\features\dashboard\boss_dashboard_sections.dart:806: if (s == BusinessType.sacco) {
+lib\features\dashboard\boss_dashboard_sections.dart:813: } else if (s == BusinessType.rentals) {
+lib\features\dashboard\boss_dashboard_sections.dart:820: } else if (s == BusinessType.water) {
+lib\features\dashboard\boss_dashboard_sections.dart:827: } else if (s == BusinessType.pharmacy) {
+lib\features\dashboard\boss_dashboard_sections.dart:834: } else if (s == BusinessType.restaurant) {
+lib\features\dashboard\boss_dashboard_sections.dart:841: } else if (s == BusinessType.school) {
+lib\features\dashboard\boss_dashboard_sections.dart:848: } else if (s == BusinessType.fuel) {
+lib\features\dashboard\boss_dashboard_sections.dart:855: } else if (s == BusinessType.agriculture) {
+lib\features\dashboard\boss_dashboard_sections.dart:862: } else if (s == BusinessType.logistics) {
+lib\features\dashboard\boss_dashboard_sections.dart:869: } else if (s == BusinessType.service) {
+lib\features\dashboard\boss_dashboard_sections.dart:876: } else if (s == BusinessType.retail || s == BusinessType.hardware) {
+lib\features\dashboard\boss_dashboard_sections.dart:882: title: s == BusinessType.hardware
+lib\features\dashboard\boss_dashboard_sections.dart:888: } else if (s == BusinessType.custom) {
+lib\features\dashboard\boss_dashboard_sections.dart:1001: if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'sacco'))
+lib\features\dashboard\boss_dashboard_sections.dart:1024: biz.businessType,
+lib\features\dashboard\boss_dashboard_sections.dart:1046: biz.businessType,
+lib\features\dashboard\boss_dashboard_sections.dart:1050: biz.businessType,
+lib\features\dashboard\boss_dashboard_sections.dart:1054: biz.businessType,
+lib\features\dashboard\boss_dashboard_sections.dart:1060: biz.businessType.name == 'school'
+lib\features\dashboard\boss_dashboard_sections.dart:1062: : biz.businessType.name == 'restaurant'
+lib\features\dashboard\boss_dashboard_sections.dart:1068: '${(BusinessTypeConfig.configs[biz.businessType]?.primaryActionLabel ?? "Sector")} Module',
+lib\features\dashboard\boss_dashboard_sections.dart:1268: BusinessType selectedSector = BusinessType.retail;
+lib\features\dashboard\boss_dashboard_sections.dart:1330: items: BusinessType.values
+lib\models\business_model.dart:181: final BusinessType businessType;
+lib\models\business_model.dart:248: required this.businessType,
+lib\models\business_model.dart:517: 'businessType': businessType.index,
+lib\models\business_model.dart:594: final typeIdx = (json['businessType'] as num?)?.toInt() ?? 0;
+lib\models\business_model.dart:728: businessType:
+lib\models\business_model.dart:729: BusinessType.values[typeIdx.clamp(0, BusinessType.values.length - 1)],
+lib\models\business_model.dart:795: BusinessType? businessType,
+lib\models\business_model.dart:859: businessType: businessType ?? this.businessType,
+lib\services\analytics\ai_workspace_memory_engine.dart:194: profile['sector'] = store.activeBusiness.businessType.name;
+lib\services\analytics\ai_workspace_memory_engine.dart:363: final sector = store.activeBusiness.businessType;
+lib\services\analytics\ai_workspace_memory_engine.dart:365: BusinessType.pharmacy => 34.0,
+lib\services\analytics\ai_workspace_memory_engine.dart:366: BusinessType.restaurant => 32.0,
+lib\services\analytics\ai_workspace_memory_engine.dart:367: BusinessType.school => 35.0,
+lib\services\analytics\ai_workspace_memory_engine.dart:368: BusinessType.sacco => 30.0,
+lib\services\analytics\ai_workspace_memory_engine.dart:369: BusinessType.water => 29.0,
+lib\services\analytics\ai_workspace_memory_engine.dart:370: BusinessType.hardware => 28.0,
+lib\services\analytics\ai_workspace_memory_engine.dart:427: BusinessType sector, {
+lib\services\analytics\ai_workspace_memory_engine.dart:679: static Map<String, dynamic> deepIndustryLibrary(BusinessType sector) {
+lib\services\analytics\ai_workspace_memory_engine.dart:681: case BusinessType.pharmacy:
+lib\services\analytics\ai_workspace_memory_engine.dart:705: case BusinessType.restaurant:
+lib\services\analytics\ai_workspace_memory_engine.dart:728: case BusinessType.school:
+lib\services\analytics\ai_workspace_memory_engine.dart:749: case BusinessType.sacco:
+lib\services\analytics\ai_workspace_memory_engine.dart:767: case BusinessType.water:
+lib\services\analytics\ai_workspace_memory_engine.dart:782: case BusinessType.hardware:
+lib\services\analytics\ai_workspace_memory_engine.dart:823: static String sectorPlaybook(BusinessType sector) {
+lib\services\analytics\closed_loop_workflow_engine.dart:36: BusinessTypeConfig.configs[biz.businessType] ??
+lib\services\analytics\closed_loop_workflow_engine.dart:37: BusinessTypeConfig.configs[BusinessType.retail]!;
+lib\services\analytics\performance_inspector_engine.dart:53: final sector = biz.businessType;
+lib\services\analytics\performance_inspector_engine.dart:211: case BusinessType.restaurant:
+lib\services\analytics\performance_inspector_engine.dart:227: case BusinessType.water:
+lib\services\analytics\performance_inspector_engine.dart:243: case BusinessType.agriculture:
+lib\services\analytics\performance_inspector_engine.dart:261: BusinessTypeConfig.configs[sector] ??
+lib\services\analytics\performance_inspector_engine.dart:262: BusinessTypeConfig.configs[BusinessType.retail]!;
+lib\services\analytics\tmg_ai_analyst.dart:107: final config = BusinessTypeConfig.configs[business.businessType]!;
+lib\services\analytics\tmg_ai_analyst.dart:355: switch (business.businessType) {
+lib\services\analytics\tmg_ai_analyst.dart:356: case BusinessType.rentals:
+lib\services\analytics\tmg_ai_analyst.dart:357: case BusinessType.sacco:
+lib\services\analytics\tmg_ai_analyst.dart:358: case BusinessType.school:
+lib\services\analytics\tmg_ai_analyst.dart:359: case BusinessType.fuel:
+lib\services\analytics\tmg_ai_analyst.dart:360: case BusinessType.agriculture:
+lib\services\analytics\tmg_ai_analyst.dart:361: case BusinessType.logistics:
+lib\services\analytics\tmg_ai_analyst.dart:362: final cfg = BusinessTypeConfig.configs[business.businessType]!;
+lib\services\analytics\tmg_ai_analyst.dart:375: case BusinessType.pharmacy:
+lib\services\analytics\tmg_ai_analyst.dart:395: case BusinessType.restaurant:
+lib\services\analytics\tmg_ai_analyst.dart:412: case BusinessType.hardware:
+lib\services\analytics\tmg_ai_analyst.dart:427: case BusinessType.service:
+lib\services\analytics\tmg_ai_analyst.dart:440: case BusinessType.water:
+lib\services\analytics\tmg_ai_analyst.dart:451: case BusinessType.retail:
+lib\services\analytics\tmg_ai_analyst.dart:452: case BusinessType.custom:
+lib\services\analytics\tmg_live_ai_service.dart:96: final sector = store.activeBusiness.businessType.name;
+lib\services\analytics\tmg_live_ai_service.dart:365: 'sector': store.activeBusiness.businessType.name,
+lib\services\analytics\tmg_live_ai_service.dart:388: final config = BusinessTypeConfig.configs[biz.businessType]!;
+lib\services\analytics\tmg_live_ai_service.dart:401: biz.businessType,
+lib\services\analytics\tmg_live_ai_service.dart:551: final lib = AiWorkspaceMemoryEngine.deepIndustryLibrary(biz.businessType);
+lib\services\analytics\tmg_offline_feature_coach.dart:9: static List<String> suggestedPrompts(String role, BusinessType sector) {
+lib\services\analytics\tmg_offline_feature_coach.dart:18: final config = BusinessTypeConfig.configs[sector]!;
+lib\services\analytics\tmg_offline_feature_coach.dart:104: final config = BusinessTypeConfig.configs[biz.businessType]!;
+lib\services\analytics\tmg_offline_feature_coach.dart:219: return _sectorWorkerGuide(biz.businessType, branch.name);
+lib\services\analytics\tmg_offline_feature_coach.dart:372: return _sectorBossGuide(biz.businessType, config);
+lib\services\analytics\tmg_offline_feature_coach.dart:452: static String _sectorWorkerGuide(BusinessType type, String branchName) {
+lib\services\analytics\tmg_offline_feature_coach.dart:454: BusinessType.pharmacy =>
+lib\services\analytics\tmg_offline_feature_coach.dart:460: BusinessType.restaurant =>
+lib\services\analytics\tmg_offline_feature_coach.dart:466: BusinessType.hardware =>
+lib\services\analytics\tmg_offline_feature_coach.dart:471: BusinessType.service =>
+lib\services\analytics\tmg_offline_feature_coach.dart:475: BusinessType.water =>
+lib\services\analytics\tmg_offline_feature_coach.dart:480: BusinessType.logistics =>
+lib\services\analytics\tmg_offline_feature_coach.dart:492: static String _sectorBossGuide(BusinessType type, BusinessTypeConfig config) {
+lib\services\analytics\tmg_offline_feature_coach.dart:494: BusinessType.pharmacy =>
+lib\services\analytics\tmg_offline_feature_coach.dart:499: BusinessType.restaurant =>
+lib\services\analytics\tmg_offline_feature_coach.dart:504: BusinessType.hardware =>
+lib\services\analytics\tmg_offline_feature_coach.dart:509: BusinessType.service =>
+lib\services\analytics\tmg_offline_feature_coach.dart:514: BusinessType.water =>
+lib\services\analytics\tmg_offline_feature_coach.dart:519: BusinessType.logistics =>
+lib\services\analytics\tmg_offline_feature_coach.dart:591: final sector = biz.businessType;
+
+================================
+PATTERN: staffLabel
+================================
+lib\core\constants\business_types.dart:25: final String staffLabel;
+lib\core\constants\business_types.dart:56: this.staffLabel = 'Cashier',
+lib\core\constants\business_types.dart:95: staffLabel: 'Cashier',
+lib\core\constants\business_types.dart:139: staffLabel: 'Pharmacist / Dispenser',
+lib\core\constants\business_types.dart:182: staffLabel: 'Server / Cashier',
+lib\core\constants\business_types.dart:225: staffLabel: 'Trade Clerk / Storekeeper',
+lib\core\constants\business_types.dart:268: staffLabel: 'Specialist / Staff',
+lib\core\constants\business_types.dart:313: staffLabel: 'Billing Clerk / Collector',
+lib\core\constants\business_types.dart:355: staffLabel: 'Operator',
+lib\core\constants\business_types.dart:398: staffLabel: 'Property Officer / Agent',
+lib\core\constants\business_types.dart:442: staffLabel: 'Teller / Loan Officer',
+lib\core\constants\business_types.dart:485: staffLabel: 'Bursar / Admin Officer',
+lib\core\constants\business_types.dart:529: staffLabel: 'Pump Attendant',
+lib\core\constants\business_types.dart:572: staffLabel: 'Grading Clerk / Weigher',
+lib\core\constants\business_types.dart:615: staffLabel: 'Dispatcher / Driver',
+lib\features\dashboard\boss_dashboard_screen.dart:2405: label: Text('+ Add ${config.staffLabel}'),
+lib\features\dashboard\boss_dashboard_screen.dart:2463: 'No ${config.staffLabel.toLowerCase()}s assigned yet. Tap "+ Add ${config.staffLabel}" above.',
+lib\features\dashboard\boss_dashboard_sections.dart:374: '+ ADD ${config.staffLabel.toUpperCase()} & ASSIGN 4-DIGIT PIN',
+lib\services\analytics\tmg_ai_analyst.dart:368: 'Sector-specific analytics active for ${cfg.branchLabel} & ${cfg.staffLabel} operations.',
+
+================================
+PATTERN: branchLabel
+================================
+lib\core\constants\business_types.dart:24: final String branchLabel;
+lib\core\constants\business_types.dart:55: this.branchLabel = 'Branch / Shop',
+lib\core\constants\business_types.dart:94: branchLabel: 'Branch / Shop',
+lib\core\constants\business_types.dart:138: branchLabel: 'Pharmacy / Clinic Branch',
+lib\core\constants\business_types.dart:181: branchLabel: 'Restaurant / Outlet',
+lib\core\constants\business_types.dart:224: branchLabel: 'Warehouse / Depot',
+lib\core\constants\business_types.dart:267: branchLabel: 'Studio / Garage / Office',
+lib\core\constants\business_types.dart:312: branchLabel: 'Water Station / Zone',
+lib\core\constants\business_types.dart:354: branchLabel: 'Branch / Operating Unit',
+lib\core\constants\business_types.dart:397: branchLabel: 'Property / Estate',
+lib\core\constants\business_types.dart:441: branchLabel: 'SACCO Branch / Chapter',
+lib\core\constants\business_types.dart:484: branchLabel: 'School Campus',
+lib\core\constants\business_types.dart:528: branchLabel: 'Fuel Station',
+lib\core\constants\business_types.dart:571: branchLabel: 'Farm / Collection Center',
+lib\core\constants\business_types.dart:614: branchLabel: 'Depot / Hub',
+lib\core\navigation\tmg_app_shell.dart:292: final branchLabel = _branchContextLabel(l10n);
+lib\core\navigation\tmg_app_shell.dart:324: _buildBusinessSwitcher(context, l10n, branchLabel, compact: !desktop)
+lib\core\navigation\tmg_app_shell.dart:326: _buildBusinessSwitcher(context, l10n, branchLabel, compact: true),
+lib\core\navigation\tmg_app_shell.dart:335: child: Text(branchLabel, overflow: TextOverflow.ellipsis),
+lib\core\navigation\tmg_app_shell.dart:410: String branchLabel, {
+lib\core\navigation\tmg_app_shell.dart:441: child: Text('${l10n.shellBranchContext}: $branchLabel'),
+lib\features\dashboard\boss_dashboard_screen.dart:249: 'All ${config.branchLabel}s',
+lib\features\dashboard\boss_dashboard_screen.dart:2392: label: Text('+ Add ${config.branchLabel}'),
+lib\features\dashboard\boss_dashboard_sections.dart:304: title: Text('+ ADD NEW ${config.branchLabel.toUpperCase()}'),
+lib\features\dashboard\boss_dashboard_sections.dart:311: labelText: '${config.branchLabel} Name',
+lib\features\dashboard\boss_dashboard_sections.dart:343: child: Text('Save ${config.branchLabel}'),
+lib\features\dashboard\boss_dashboard_sections.dart:385: labelText: 'Assigned ${config.branchLabel}',
+lib\services\analytics\tmg_ai_analyst.dart:368: 'Sector-specific analytics active for ${cfg.branchLabel} & ${cfg.staffLabel} operations.',
+
+================================
+PATTERN: consultingKPIs
+================================
+lib\core\constants\business_types.dart:42: final List<String> consultingKPIs;
+lib\core\constants\business_types.dart:77: required this.consultingKPIs,
+lib\core\constants\business_types.dart:124: consultingKPIs: [
+lib\core\constants\business_types.dart:167: consultingKPIs: [
+lib\core\constants\business_types.dart:210: consultingKPIs: [
+lib\core\constants\business_types.dart:253: consultingKPIs: [
+lib\core\constants\business_types.dart:297: consultingKPIs: [
+lib\core\constants\business_types.dart:340: consultingKPIs: [
+lib\core\constants\business_types.dart:383: consultingKPIs: [
+lib\core\constants\business_types.dart:426: consultingKPIs: [
+lib\core\constants\business_types.dart:470: consultingKPIs: [
+lib\core\constants\business_types.dart:513: consultingKPIs: [
+lib\core\constants\business_types.dart:557: consultingKPIs: [
+lib\core\constants\business_types.dart:600: consultingKPIs: [
+lib\core\constants\business_types.dart:643: consultingKPIs: [
+lib\core\constants\industry_dashboard_registry.dart:42: primaryKpis: List<String>.from(cfg.consultingKPIs),
+lib\services\analytics\performance_inspector_engine.dart:267: headline: '${cfg.title}: ${cfg.consultingKPIs.first}',
+lib\services\analytics\tmg_ai_analyst.dart:366: title: '${cfg.title}: ${cfg.consultingKPIs.first}',
+lib\services\analytics\tmg_ai_analyst.dart:370: 'Track ${cfg.consultingKPIs.join(", ")} in ${cfg.primaryActionLabel}.',
+
+================================
+PATTERN: dashboard
+================================
+lib\core\capabilities\tmg_capability_registry.dart:501: 'lib/features/dashboard/widgets/enterprise_document_center_card.dart',
+lib\core\capabilities\tmg_capability_registry.dart:585: 'lib/features/enterprise/audit_compliance_dashboard_screen.dart',
+lib\core\constants\business_types.dart:65: this.ownerHomeTitle = 'Owner Executive Dashboard',
+lib\core\constants\business_types.dart:104: ownerHomeTitle: 'Retail Executive Dashboard',
+lib\core\constants\industry_dashboard_registry.dart:4: class IndustryDashboardProfile {
+lib\core\constants\industry_dashboard_registry.dart:10: const IndustryDashboardProfile({
+lib\core\constants\industry_dashboard_registry.dart:19: class IndustryDashboardRegistry {
+lib\core\constants\industry_dashboard_registry.dart:20: static IndustryDashboardProfile profileFor(BusinessType sector) {
+lib\core\constants\industry_dashboard_registry.dart:39: return IndustryDashboardProfile(
+lib\core\localization\tmg_doc_labels.dart:847: dashboardOpens,
+lib\core\localization\tmg_doc_labels.dart:872: this.dashboardOpens,
+lib\core\localization\tmg_doc_labels.dart:951: 'Dashboard Opens',
+lib\core\localization\tmg_doc_labels.dart:977: 'Dashboard Opens',
+lib\core\localization\tmg_doc_labels.dart:1030: 'Dashboard Opens': g.dashboardOpens,
+lib\core\theme\app_theme.dart:4: /// Research basis: Microsoft Power BI guidance, NN/g dashboard UX,
+lib\core\theme\app_theme.dart:81: /// Type scale: KPI value is the largest thing on a dashboard (Few).
+lib\core\theme\tmg_components.dart:8: /// research (Power BI/Few dashboards, NN/g operational + forms, Material 3);
+lib\features\dashboard\boss_dashboard_screen.dart:4: import '../../services/analytics/dashboard_intelligence_engine.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:6: import '../../widgets/dashboard_intelligence_approval_sheet.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:82: part 'boss_dashboard_sections.dart';
+lib\features\dashboard\boss_dashboard_screen.dart:84: class BossDashboardScreen extends StatefulWidget {
+lib\features\dashboard\boss_dashboard_screen.dart:86: const BossDashboardScreen({super.key, required this.store});
+lib\features\dashboard\boss_dashboard_screen.dart:88: State<BossDashboardScreen> createState() => _BossDashboardScreenState();
+lib\features\dashboard\boss_dashboard_screen.dart:91: class _BossDashboardScreenState extends State<BossDashboardScreen> {
+lib\features\dashboard\boss_dashboard_screen.dart:92: final DateTime _dashboardOpenedAt = DateTime.now();
+lib\features\dashboard\boss_dashboard_screen.dart:93: bool _loggedDashboardOpen = false;
+lib\features\dashboard\boss_dashboard_screen.dart:96: DashboardTelemetryEngine.recordSessionDuration(
+lib\features\dashboard\boss_dashboard_screen.dart:100: durationMs: DateTime.now().difference(_dashboardOpenedAt).inMilliseconds,
+lib\features\dashboard\boss_dashboard_screen.dart:113: if (!_loggedDashboardOpen) {
+lib\features\dashboard\boss_dashboard_screen.dart:114: _loggedDashboardOpen = true;
+lib\features\dashboard\boss_dashboard_screen.dart:115: DashboardTelemetryEngine.recordDashboardOpen(
+lib\features\dashboard\boss_dashboard_screen.dart:331: DashboardTelemetryEngine.recordSearchUsage(
+lib\features\dashboard\boss_dashboard_screen.dart:385: DashboardTelemetryEngine.recordCardClick(
+lib\features\dashboard\boss_dashboard_screen.dart:390: 'dashboard_intelligence_sheet',
+lib\features\dashboard\boss_dashboard_screen.dart:421: DashboardIntelligenceApprovalSheet(
+lib\features\dashboard\boss_dashboard_sections.dart:1: part of 'boss_dashboard_screen.dart';
+lib\features\dashboard\boss_dashboard_sections.dart:3: extension _BossSections on _BossDashboardScreenState {
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:281: 'Opens: ${snap.dashboardOpens}',
+lib\features\dashboard\widgets\boss_language_and_scorecard_console.dart:389: '${_windowTrendWithDir!.current.window.label} Trend (${_windowTrendWithDir!.badgeText}): Opens ${_windowTrendWithDir!.current.dashboardOpens} \u2022 Policy Changes ${_windowTrendWithDir!.current.policyChanges} \u2022 Heal ${_windowTrendWithDir!.current.selfHealingSuccessPercent}%',
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:9: class Executive360CeoDashboardCard extends StatefulWidget {
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:15: const Executive360CeoDashboardCard({
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:24: State<Executive360CeoDashboardCard> createState() =>
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:25: _Executive360CeoDashboardCardState();
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:28: class _Executive360CeoDashboardCardState
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:29: extends State<Executive360CeoDashboardCard> {
+lib\features\dashboard\widgets\executive_360_ceo_dashboard_card.dart:70: key: const Key('executive_360_ceo_dashboard_card'),
+lib\services\analytics\dashboard_intelligence_engine.dart:6: enum DashboardEventType {
+lib\services\analytics\dashboard_intelligence_engine.dart:7: dashboardOpen('dashboard_open'),
+lib\services\analytics\dashboard_intelligence_engine.dart:19: const DashboardEventType(this.code);
+lib\services\analytics\dashboard_intelligence_engine.dart:35: class DashboardTelemetryEvent {
+lib\services\analytics\dashboard_intelligence_engine.dart:40: final DashboardEventType type;
+lib\services\analytics\dashboard_intelligence_engine.dart:44: const DashboardTelemetryEvent({
+lib\services\analytics\dashboard_intelligence_engine.dart:56: class DashboardWidgetDescriptor {
+lib\services\analytics\dashboard_intelligence_engine.dart:66: const DashboardWidgetDescriptor({
+lib\services\analytics\dashboard_intelligence_engine.dart:170: class DashboardWidgetRegistry {
+lib\services\analytics\dashboard_intelligence_engine.dart:171: static const List<DashboardWidgetDescriptor> allWidgets = [
+lib\services\analytics\dashboard_intelligence_engine.dart:172: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:183: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:194: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:205: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:216: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:227: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:238: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:249: DashboardWidgetDescriptor(
+lib\services\analytics\dashboard_intelligence_engine.dart:261: static DashboardWidgetDescriptor? byId(String widgetId) {
+lib\services\analytics\dashboard_intelligence_engine.dart:272: class DashboardTelemetryEngine {
+lib\services\analytics\dashboard_intelligence_engine.dart:273: static final List<DashboardTelemetryEvent> _events =
+lib\services\analytics\dashboard_intelligence_engine.dart:274: <DashboardTelemetryEvent>[];
+lib\services\analytics\dashboard_intelligence_engine.dart:278: static List<DashboardTelemetryEvent> get events => List.unmodifiable(_events);
+lib\services\analytics\dashboard_intelligence_engine.dart:285: static DashboardTelemetryEvent recordEvent({
+lib\services\analytics\dashboard_intelligence_engine.dart:289: required DashboardEventType type,
+lib\services\analytics\dashboard_intelligence_engine.dart:296: final ev = DashboardTelemetryEvent(
+lib\services\analytics\dashboard_intelligence_engine.dart:311: static void recordDashboardOpen({
+lib\services\analytics\dashboard_intelligence_engine.dart:321: type: DashboardEventType.dashboardOpen,
+lib\services\analytics\dashboard_intelligence_engine.dart:322: targetId: 'dashboard_root',
+lib\services\analytics\dashboard_intelligence_engine.dart:338: type: DashboardEventType.cardClick,
+lib\services\analytics\dashboard_intelligence_engine.dart:356: type: DashboardEventType.searchUsage,
+lib\services\analytics\dashboard_intelligence_engine.dart:377: type: DashboardEventType.navigationUsage,
+lib\services\analytics\dashboard_intelligence_engine.dart:393: type: DashboardEventType.widgetExpand,
+lib\services\analytics\dashboard_intelligence_engine.dart:408: type: DashboardEventType.widgetCollapse,
+lib\services\analytics\dashboard_intelligence_engine.dart:425: type: DashboardEventType.featureLaunch,
+lib\services\analytics\dashboard_intelligence_engine.dart:447: type: DashboardEventType.featureExit,
+lib\services\analytics\dashboard_intelligence_engine.dart:475: type: DashboardEventType.sessionDuration,
+lib\services\analytics\dashboard_intelligence_engine.dart:476: targetId: 'dashboard_session',
+lib\services\analytics\dashboard_intelligence_engine.dart:487: targetId: 'dashboard_session',
+lib\services\analytics\dashboard_intelligence_engine.dart:506: type: DashboardEventType.abandonment,
+lib\services\analytics\dashboard_intelligence_engine.dart:512: static List<DashboardTelemetryEvent> eventsFor({
+lib\services\analytics\dashboard_intelligence_engine.dart:525: required DashboardWidgetDescriptor widget,
+lib\services\analytics\dashboard_intelligence_engine.dart:545: required DashboardWidgetDescriptor widget,
+lib\services\analytics\dashboard_intelligence_engine.dart:549: final roleEvents = DashboardTelemetryEngine.eventsFor(
+lib\services\analytics\dashboard_intelligence_engine.dart:556: (e.type == DashboardEventType.cardClick ||
+lib\services\analytics\dashboard_intelligence_engine.dart:557: e.type == DashboardEventType.featureLaunch ||
+lib\services\analytics\dashboard_intelligence_engine.dart:558: e.type == DashboardEventType.widgetExpand) &&
+lib\services\analytics\dashboard_intelligence_engine.dart:565: e.type == DashboardEventType.widgetCollapse &&
+lib\services\analytics\dashboard_intelligence_engine.dart:572: e.type == DashboardEventType.searchUsage &&
+lib\services\analytics\dashboard_intelligence_engine.dart:579: e.type == DashboardEventType.abandonment &&
+lib\services\analytics\dashboard_intelligence_engine.dart:586: e.type == DashboardEventType.featureExit) {
+lib\services\analytics\dashboard_intelligence_engine.dart:647: final scored = <MapEntry<DashboardWidgetDescriptor, double>>[];
+lib\services\analytics\dashboard_intelligence_engine.dart:649: final desc = DashboardWidgetRegistry.byId(widgetId);
+lib\services\analytics\dashboard_intelligence_engine.dart:658: final roleEvents = DashboardTelemetryEngine.eventsFor(
+lib\services\analytics\dashboard_intelligence_engine.dart:670: (e.type == DashboardEventType.cardClick ||
+lib\services\analytics\dashboard_intelligence_engine.dart:671: e.type == DashboardEventType.featureLaunch) &&
+lib\services\analytics\dashboard_intelligence_engine.dart:678: e.type == DashboardEventType.searchUsage &&
+lib\services\analytics\dashboard_intelligence_engine.dart:685: e.type == DashboardEventType.widgetCollapse &&
+lib\services\analytics\dashboard_intelligence_engine.dart:790: orderedWidgetIds: DashboardWidgetRegistry.defaultOrder(),
+lib\services\analytics\dashboard_intelligence_engine.dart:808: final desc = DashboardWidgetRegistry.byId(proposal.widgetId);
+lib\services\analytics\dashboard_intelligence_engine.dart:876: orderedWidgetIds: DashboardWidgetRegistry.defaultOrder(),
+lib\services\analytics\dashboard_intelligence_engine.dart:914: '${locked ? "Locked" : "Unlocked"} dashboard layout for $normalizedRole workspace',
+lib\services\analytics\enterprise_effectiveness_scorecard.dart:5: import 'dashboard_intelligence_engine.dart';
+lib\services\analytics\enterprise_effectiveness_scorecard.dart:89: final int dashboardOpens;
+lib\services\analytics\enterprise_effectiveness_scorecard.dart:112: this.dashboardOpens = 0,
+lib\services\analytics\enterprise_effectiveness_scorecard.dart:201: final openCount = DashboardTelemetryEngine.eventsFor(
+lib\services\analytics\enterprise_effectiveness_scorecard.dart:204: ).where((e) => e.type == DashboardEventType.dashboardOpen).length;
+lib\services\analytics\enterprise_effectiveness_scorecard.dart:221: dashboardOpens: openCount,
+lib\services\analytics\tmg_offline_feature_coach.dart:314: '\u2022 30-Day Price Notice: Tap "30d Price" on a client card in "Client Fleet" to post a mandatory 30-day advance subscription notice on their Executive Dashboard.\n'
+lib\services\analytics\tmg_offline_feature_coach.dart:382: '1. In Dashboard \u2192 "Overview & BI", switch between 5 live views inside Power BI:\n'
+lib\services\analytics\tmg_offline_feature_coach.dart:409: '\u2022 Hire Worker: Open Dashboard \u2192 "Branches & Team" \u2192 tap "+ Hire Worker", pick their branch, and assign a 4-digit PIN.\n'
+lib\services\analytics\tmg_offline_feature_coach.dart:436: '3. Resetting Staff PINs: Open Boss Dashboard -> Staff & Roles -> tap the staff member to issue a new PIN immediately.';
+
+================================
+PATTERN: canView
+================================
+lib\models\enterprise_collaboration_models.dart:6: final bool canView;
+lib\models\enterprise_collaboration_models.dart:18: required this.canView,
+lib\models\enterprise_collaboration_models.dart:33: 'canView': canView,
+
+================================
+PATTERN: hasPermission
+================================
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:293: final canCreate = actor.hasPermission(DocumentPermission.createDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:294: final canEdit = actor.hasPermission(DocumentPermission.editDocuments);
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:295: final canApproveAndSign = actor.hasPermission(
+
+================================
+PATTERN: allowedRoles
+================================
+
+================================
+PATTERN: enabledModules
+================================

@@ -390,7 +390,7 @@ class _EnterpriseQuillEditorModalState
     final canDelete = user.hasPermission(DocumentPermission.deleteDocuments);
     final orgName = widget.store?.activeBusiness.bossName ?? 'TMG Enterprise';
     final mq = MediaQuery.of(context);
-    final availableHeight = (mq.size.height - mq.viewInsets.bottom - 12).clamp(
+    final availableHeight = (mq.size.height - mq.viewInsets.bottom - 32).clamp(
       260.0,
       mq.size.height * 0.94,
     );
@@ -414,6 +414,8 @@ class _EnterpriseQuillEditorModalState
                     children: [
                       Text(
                         doc.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
@@ -422,6 +424,8 @@ class _EnterpriseQuillEditorModalState
                       ),
                       Text(
                         '${doc.category} \u2022 ${doc.version} \u2022 ${doc.documentStatus.label} \u2022 ${doc.localeSettings.currencyCode}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
                           color: TmgColors.textSecondary,

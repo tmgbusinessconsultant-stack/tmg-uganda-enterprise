@@ -73,6 +73,12 @@ class EnterpriseWorkflowAutomationEngine {
       priority: 'HIGH',
       dueAtUtc: DateTime.now().toUtc().add(const Duration(hours: 6)),
       assignedBy: 'Workflow Automation',
+      actor: EnterpriseGovernanceActor.systemAutomation(
+        businessId: businessId,
+        branchId: branchId,
+        workflowId: 'low_stock_alert',
+        initiatingActorName: triggeredBy,
+      ),
     );
     return _recordExecution(
       businessId: businessId,
@@ -132,6 +138,11 @@ class EnterpriseWorkflowAutomationEngine {
       priority: 'HIGH',
       dueAtUtc: DateTime.now().toUtc().add(const Duration(hours: 12)),
       assignedBy: editorName,
+      actor: EnterpriseGovernanceActor.systemAutomation(
+        businessId: businessId,
+        workflowId: 'document_revised_review',
+        initiatingActorName: editorName,
+      ),
     );
     return _recordExecution(
       businessId: businessId,
@@ -148,13 +159,12 @@ class EnterpriseWorkflowAutomationEngine {
     required String bossName,
   }) async {
     if (!isRuleEnabled(WorkflowTriggerType.branchCreated)) return null;
-    final user = TmgUserContext(
-      userId: '${businessId}_BOSS',
+    final user = TmgUserContext.verified(
+      userId: 'sys_${businessId}_compliance_pack',
       userName: bossName,
-      roleCode: 'BOSS',
+      roleCode: 'SUPERVISOR',
       businessId: businessId,
       branchId: branchId,
-      permissions: Set<DocumentPermission>.from(DocumentPermission.values),
     );
     for (final tpl in EnterpriseDocumentCenterService.complianceTemplates) {
       await EnterpriseDocumentCenterService.createFromTemplate(

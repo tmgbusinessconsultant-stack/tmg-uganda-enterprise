@@ -1,0 +1,1808 @@
+﻿TMG EXECUTIVE DASHBOARD AUDIT 02
+INFORMATION HIERARCHY AND VISUAL GROUPING
+READ ONLY
+
+
+====================================
+FILE: lib/features/dashboard/boss_dashboard_screen.dart
+LINES: 100-760
+====================================
+  100:       durationMs: DateTime.now().difference(_dashboardOpenedAt).inMilliseconds,
+  101:       interactionsCount: 1,
+  102:     );
+  103:     super.dispose();
+  104:   }
+  105: 
+  106:   String _selectedBranchId = 'ALL';
+  107:   String _chatTargetKey = 'ALL';
+  108:   int _subTab = 0; // 0 = Overview & BI, 1 = Branches & Team, 2 = Chat & Billing
+  109: 
+  110:   @override
+  111:   Widget build(BuildContext context) {
+  112:     final biz = widget.store.activeBusiness;
+  113:     if (!_loggedDashboardOpen) {
+  114:       _loggedDashboardOpen = true;
+  115:       DashboardTelemetryEngine.recordDashboardOpen(
+  116:         businessId: biz.id,
+  117:         branchId: _selectedBranchId,
+  118:         actorRole: 'BOSS',
+  119:         sector: biz.businessType.name,
+  120:       );
+  121:     }
+  122:     final config =
+  123:         (BusinessTypeConfig.configs[biz.businessType] ??
+  124:         BusinessTypeConfig.configs[BusinessType.retail]!);
+  125:     final filteredRecords = _selectedBranchId == 'ALL'
+  126:         ? widget.store.records
+  127:         : widget.store.records
+  128:               .where((r) => r.branchId == _selectedBranchId)
+  129:               .toList();
+  130:     final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+  131:     final financials = widget.store.reconciledFinancials(
+  132:       branchId: _selectedBranchId,
+  133:     );
+  134:     final totalSales = financials.netSales;
+  135:     final totalExpenses = financials.totalOperatingExpenses;
+  136:     final pendingMoMoCount = biz.momoPayments
+  137:         .where((p) => !p.isVerified && p.status != 'REJECTED')
+  138:         .length;
+  139: 
+  140:     return Material(
+  141:       type: MaterialType.transparency,
+  142:       child: LayoutBuilder(
+  143:         builder: (context, viewportConstraints) {
+  144:           final body = Column(
+  145:             children: [
+  146:               Container(
+  147:                 width: double.infinity,
+  148:                 decoration: const BoxDecoration(
+  149:                   color: TmgColors.onBrand,
+  150:                   border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+  151:                 ),
+  152:                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+  153:                 child: Center(
+  154:                   child: ConstrainedBox(
+  155:                     constraints: const BoxConstraints(maxWidth: 1440),
+  156:                     child: Column(
+  157:                       children: [
+  158:                         Padding(
+  159:                           padding: const EdgeInsets.only(bottom: 7),
+  160:                           child: SizedBox(
+  161:                             width: double.infinity,
+  162:                             child: Wrap(
+  163:                               spacing: 6,
+  164:                               runSpacing: 5,
+  165:                               crossAxisAlignment: WrapCrossAlignment.center,
+  166:                               children: [
+  167:                                 Container(
+  168:                                   constraints: const BoxConstraints(
+  169:                                     maxWidth: 165,
+  170:                                   ),
+  171:                                   padding: const EdgeInsets.symmetric(
+  172:                                     horizontal: 8,
+  173:                                     vertical: 3,
+  174:                                   ),
+  175:                                   decoration: BoxDecoration(
+  176:                                     color: TmgColors.primaryNavy,
+  177:                                     borderRadius: BorderRadius.circular(8),
+  178:                                   ),
+  179:                                   child: Text(
+  180:                                     biz.isPersonal
+  181:                                         ? 'PERSONAL WALLET'
+  182:                                         : config.shortLabel.toUpperCase(),
+  183:                                     maxLines: 1,
+  184:                                     overflow: TextOverflow.ellipsis,
+  185:                                     style: const TextStyle(
+  186:                                       color: TmgColors.accentGold,
+  187:                                       fontSize: 11,
+  188:                                       fontWeight: FontWeight.w800,
+  189:                                       letterSpacing: 0.5,
+  190:                                     ),
+  191:                                   ),
+  192:                                 ),
+  193:                                 ConstrainedBox(
+  194:                                   constraints: const BoxConstraints(
+  195:                                     maxWidth: 320,
+  196:                                   ),
+  197:                                   child: Text(
+  198:                                     biz.isPersonal
+  199:                                         ? biz.bossName
+  200:                                         : '${biz.businessName} \u2022 ${config.ownerHomeTitle}',
+  201:                                     maxLines: 1,
+  202:                                     overflow: TextOverflow.ellipsis,
+  203:                                     style: const TextStyle(
+  204:                                       fontSize: 12,
+  205:                                       fontWeight: FontWeight.w800,
+  206:                                       color: TmgColors.primaryNavy,
+  207:                                     ),
+  208:                                   ),
+  209:                                 ),
+  210:                                 if (!biz.isPersonal && biz.branches.length > 1)
+  211:                                   Container(
+  212:                                     height: 26,
+  213:                                     padding: const EdgeInsets.symmetric(
+  214:                                       horizontal: 8,
+  215:                                     ),
+  216:                                     decoration: BoxDecoration(
+  217:                                       color: const Color(0xFFF1F5F9),
+  218:                                       borderRadius: BorderRadius.circular(8),
+  219:                                       border: Border.all(
+  220:                                         color: const Color(0xFFCBD5E1),
+  221:                                       ),
+  222:                                     ),
+  223:                                     child: ConstrainedBox(
+  224:                                       constraints: const BoxConstraints(
+  225:                                         maxWidth: 210,
+  226:                                       ),
+  227:                                       child: DropdownButtonHideUnderline(
+  228:                                         child: DropdownButton<String>(
+  229:                                           isDense: true,
+  230:                                           isExpanded: true,
+  231:                                           value:
+  232:                                               _selectedBranchId == 'ALL' ||
+  233:                                                   biz.branches.any(
+  234:                                                     (b) =>
+  235:                                                         b.id ==
+  236:                                                         _selectedBranchId,
+  237:                                                   )
+  238:                                               ? _selectedBranchId
+  239:                                               : 'ALL',
+  240:                                           style: const TextStyle(
+  241:                                             fontSize: 11,
+  242:                                             fontWeight: FontWeight.w700,
+  243:                                             color: TmgColors.primaryNavy,
+  244:                                           ),
+  245:                                           items: [
+  246:                                             DropdownMenuItem(
+  247:                                               value: 'ALL',
+  248:                                               child: Text(
+  249:                                                 'All ${config.branchLabel}s',
+  250:                                               ),
+  251:                                             ),
+  252:                                             ...biz.branches.map(
+  253:                                               (br) => DropdownMenuItem(
+  254:                                                 value: br.id,
+  255:                                                 child: Text(
+  256:                                                   br.name,
+  257:                                                   overflow:
+  258:                                                       TextOverflow.ellipsis,
+  259:                                                 ),
+  260:                                               ),
+  261:                                             ),
+  262:                                           ],
+  263:                                           onChanged: (v) {
+  264:                                             if (v != null) {
+  265:                                               setState(
+  266:                                                 () => _selectedBranchId = v,
+  267:                                               );
+  268:                                             }
+  269:                                           },
+  270:                                         ),
+  271:                                       ),
+  272:                                     ),
+  273:                                   ),
+  274:                                 Container(
+  275:                                   padding: const EdgeInsets.symmetric(
+  276:                                     horizontal: 10,
+  277:                                     vertical: 7,
+  278:                                   ),
+  279:                                   decoration: BoxDecoration(
+  280:                                     color: TmgColors.background,
+  281:                                     borderRadius: BorderRadius.circular(8),
+  282:                                     border: Border.all(
+  283:                                       color: const Color(0xFFCBD5E1),
+  284:                                     ),
+  285:                                   ),
+  286:                                   child: InkWell(
+  287:                                     onTap: () =>
+  288:                                         ExecutiveQuickHubCard.openCurrencySheet(
+  289:                                           context,
+  290:                                           () => setState(() {}),
+  291:                                         ),
+  292:                                     child: Row(
+  293:                                       mainAxisSize: MainAxisSize.min,
+  294:                                       children: [
+  295:                                         Text(
+  296:                                           biz.currencyCode,
+  297:                                           style: const TextStyle(
+  298:                                             fontSize: 11,
+  299:                                             fontWeight: FontWeight.w800,
+  300:                                             color: TmgColors.primaryNavy,
+  301:                                           ),
+  302:                                         ),
+  303:                                         const Icon(
+  304:                                           Icons.keyboard_arrow_down,
+  305:                                           size: 14,
+  306:                                           color: TmgColors.primaryNavy,
+  307:                                         ),
+  308:                                       ],
+  309:                                     ),
+  310:                                   ),
+  311:                                 ),
+  312:                               ],
+  313:                             ),
+  314:                           ),
+  315:                         ),
+  316:                         if (!biz.isPersonal)
+  317:                           Padding(
+  318:                             padding: const EdgeInsets.only(top: 8),
+  319:                             child: _buildSectorPosAndTreasuryPulse(
+  320:                               biz,
+  321:                               config,
+  322:                               totalSales,
+  323:                             ),
+  324:                           ),
+  325:                         const SizedBox(height: 6),
+  326:                         Row(
+  327:                           children: [
+  328:                             Expanded(
+  329:                               child: InkWell(
+  330:                                 onTap: () {
+  331:                                   DashboardTelemetryEngine.recordSearchUsage(
+  332:                                     businessId: widget.store.activeBusiness.id,
+  333:                                     branchId: _selectedBranchId,
+  334:                                     actorRole: 'BOSS',
+  335:                                     query: 'open_search',
+  336:                                     resultCount: 1,
+  337:                                   );
+  338:                                   _openGlobalEnterpriseSearch(context);
+  339:                                 },
+  340:                                 borderRadius: BorderRadius.circular(12),
+  341:                                 child: Container(
+  342:                                   padding: const EdgeInsets.symmetric(
+  343:                                     horizontal: 12,
+  344:                                     vertical: 9,
+  345:                                   ),
+  346:                                   decoration: BoxDecoration(
+  347:                                     color: TmgColors.bgLight,
+  348:                                     borderRadius: BorderRadius.circular(12),
+  349:                                     border: Border.all(color: TmgColors.border),
+  350:                                   ),
+  351:                                   child: const Row(
+  352:                                     children: [
+  353:                                       Icon(
+  354:                                         Icons.search,
+  355:                                         size: 16,
+  356:                                         color: TmgColors.primaryNavy,
+  357:                                       ),
+  358:                                       SizedBox(width: 8),
+  359:                                       Expanded(
+  360:                                         child: Text(
+  361:                                           'Search customers, stock, receipts',
+  362:                                           maxLines: 1,
+  363:                                           overflow: TextOverflow.ellipsis,
+  364:                                           style: TextStyle(
+  365:                                             fontSize: 12,
+  366:                                             color: TmgColors.textSecondary,
+  367:                                           ),
+  368:                                         ),
+  369:                                       ),
+  370:                                     ],
+  371:                                   ),
+  372:                                 ),
+  373:                               ),
+  374:                             ),
+  375:                             const SizedBox(width: 8),
+  376:                             Stack(
+  377:                               children: [
+  378:                                 Row(
+  379:                                   mainAxisSize: MainAxisSize.min,
+  380:                                   children: [
+  381:                                     IconButton.outlined(
+  382:                                       onPressed: () async {
+  383:                                         final activeBiz =
+  384:                                             widget.store.activeBusiness;
+  385:                                         DashboardTelemetryEngine.recordCardClick(
+  386:                                           businessId: activeBiz.id,
+  387:                                           branchId: _selectedBranchId,
+  388:                                           actorRole: 'BOSS',
+  389:                                           widgetId:
+  390:                                               'dashboard_intelligence_sheet',
+  391:                                         );
+  392:                                         final snap =
+  393:                                             await EnterpriseEffectivenessScorecard.evaluate(
+  394:                                               activeBiz.id,
+  395:                                             );
+  396:                                         if (!context.mounted) return;
+  397:                                         showModalBottomSheet(
+  398:                                           context: context,
+  399:                                           isScrollControlled: true,
+  400:                                           builder: (_) => Column(
+  401:                                             mainAxisSize: MainAxisSize.min,
+  402:                                             children: [
+  403:                                               Padding(
+  404:                                                 padding:
+  405:                                                     const EdgeInsets.fromLTRB(
+  406:                                                       16,
+  407:                                                       14,
+  408:                                                       16,
+  409:                                                       0,
+  410:                                                     ),
+  411:                                                 child: Text(
+  412:                                                   'Effectiveness: Layout ${snap.layoutAcceptancePercent}% \u2022 AR ${snap.arabicAdoptionPercent}% \u2022 Self-Heal ${snap.selfHealingSuccessPercent}%',
+  413:                                                   style: const TextStyle(
+  414:                                                     fontSize: 12,
+  415:                                                     fontWeight: FontWeight.w600,
+  416:                                                     color:
+  417:                                                         TmgColors.primaryNavy,
+  418:                                                   ),
+  419:                                                 ),
+  420:                                               ),
+  421:                                               DashboardIntelligenceApprovalSheet(
+  422:                                                 businessId: activeBiz.id,
+  423:                                                 targetRole: 'BOSS',
+  424:                                                 actorName: activeBiz.bossName,
+  425:                                               ),
+  426:                                             ],
+  427:                                           ),
+  428:                                         );
+  429:                                       },
+  430:                                       icon: const Icon(
+  431:                                         Icons.auto_awesome,
+  432:                                         size: 20,
+  433:                                         color: TmgColors.primaryNavy,
+  434:                                       ),
+  435:                                       tooltip: 'AI Layout & Effectiveness',
+  436:                                     ),
+  437:                                     const SizedBox(width: 4),
+  438:                                     IconButton.outlined(
+  439:                                       onPressed: () =>
+  440:                                           _openNotificationHub(context),
+  441:                                       icon: const Icon(
+  442:                                         Icons.notifications_active_outlined,
+  443:                                         size: 20,
+  444:                                         color: TmgColors.primaryNavy,
+  445:                                       ),
+  446:                                       tooltip: 'Notification Center',
+  447:                                     ),
+  448:                                   ],
+  449:                                 ),
+  450:                                 if (widget.store.unreadNotificationCount > 0)
+  451:                                   Positioned(
+  452:                                     right: 6,
+  453:                                     top: 6,
+  454:                                     child: Container(
+  455:                                       padding: const EdgeInsets.symmetric(
+  456:                                         horizontal: 5,
+  457:                                         vertical: 1,
+  458:                                       ),
+  459:                                       decoration: BoxDecoration(
+  460:                                         color: TmgColors.statusRed,
+  461:                                         borderRadius: BorderRadius.circular(12),
+  462:                                       ),
+  463:                                       child: Text(
+  464:                                         '${widget.store.unreadNotificationCount}',
+  465:                                         style: const TextStyle(
+  466:                                           color: TmgColors.onBrand,
+  467:                                           fontSize: 11,
+  468:                                           fontWeight: FontWeight.w700,
+  469:                                         ),
+  470:                                       ),
+  471:                                     ),
+  472:                                   ),
+  473:                               ],
+  474:                             ),
+  475:                           ],
+  476:                         ),
+  477:                         const SizedBox(height: 8),
+  478:                         Builder(
+  479:                           builder: (context) {
+  480:                             final activeTab = biz.isPersonal && _subTab == 1
+  481:                                 ? 0
+  482:                                 : _subTab;
+  483:                             final tabs = biz.isPersonal
+  484:                                 ? const [
+  485:                                     (
+  486:                                       value: 0,
+  487:                                       label: 'My Wallet',
+  488:                                       icon: Icons.account_balance_wallet,
+  489:                                     ),
+  490:                                     (
+  491:                                       value: 2,
+  492:                                       label: 'Coach & Plan',
+  493:                                       icon: Icons.auto_awesome,
+  494:                                     ),
+  495:                                   ]
+  496:                                 : const [
+  497:                                     (
+  498:                                       value: 0,
+  499:                                       label: 'Overview',
+  500:                                       icon: Icons.insights,
+  501:                                     ),
+  502:                                     (
+  503:                                       value: 3,
+  504:                                       label: 'Suite',
+  505:                                       icon: Icons.grid_view_rounded,
+  506:                                     ),
+  507:                                     (
+  508:                                       value: 1,
+  509:                                       label: 'Team',
+  510:                                       icon: Icons.groups,
+  511:                                     ),
+  512:                                     (
+  513:                                       value: 2,
+  514:                                       label: 'Chat',
+  515:                                       icon: Icons.forum,
+  516:                                     ),
+  517:                                   ];
+  518:                             return Align(
+  519:                               alignment: Alignment.centerLeft,
+  520:                               child: SingleChildScrollView(
+  521:                                 scrollDirection: Axis.horizontal,
+  522:                                 child: Row(
+  523:                                   children: tabs.map((t) {
+  524:                                     final selected = activeTab == t.value;
+  525:                                     return Padding(
+  526:                                       padding: const EdgeInsets.only(right: 6),
+  527:                                       child: ChoiceChip(
+  528:                                         avatar: Icon(
+  529:                                           t.icon,
+  530:                                           size: 16,
+  531:                                           color: selected
+  532:                                               ? TmgColors.onBrand
+  533:                                               : TmgColors.primaryNavy,
+  534:                                         ),
+  535:                                         label: Text(
+  536:                                           t.label,
+  537:                                           style: TextStyle(
+  538:                                             fontSize: 11,
+  539:                                             fontWeight: FontWeight.w700,
+  540:                                             color: selected
+  541:                                                 ? TmgColors.onBrand
+  542:                                                 : TmgColors.primaryNavy,
+  543:                                           ),
+  544:                                         ),
+  545:                                         selected: selected,
+  546:                                         selectedColor: TmgColors.primaryNavy,
+  547:                                         backgroundColor: TmgColors.bgLight,
+  548:                                         visualDensity: VisualDensity.compact,
+  549:                                         onSelected: (_) =>
+  550:                                             setState(() => _subTab = t.value),
+  551:                                       ),
+  552:                                     );
+  553:                                   }).toList(),
+  554:                                 ),
+  555:                               ),
+  556:                             );
+  557:                           },
+  558:                         ),
+  559:                       ],
+  560:                     ),
+  561:                   ),
+  562:                 ),
+  563:               ),
+  564:               Expanded(
+  565:                 child: Center(
+  566:                   child: ConstrainedBox(
+  567:                     constraints: const BoxConstraints(maxWidth: 1440),
+  568:                     child: ListView(
+  569:                       padding: EdgeInsets.all(
+  570:                         MediaQuery.sizeOf(context).width >= 840 ? 24 : 16,
+  571:                       ),
+  572:                       children: [
+  573:                         if (biz.isPersonal) ...[
+  574:                           _buildPersonalWorkspaceHub(
+  575:                             context,
+  576:                             biz,
+  577:                             totalSales,
+  578:                             totalExpenses,
+  579:                           ),
+  580:                           const SizedBox(height: 10),
+  581:                         ] else
+  582:                           ExecutiveQuickHubCard(
+  583:                             store: widget.store,
+  584:                             selectedBranchId: _selectedBranchId,
+  585:                             onSelectBranch: (id) =>
+  586:                                 setState(() => _selectedBranchId = id),
+  587:                             onOpenBranchesTab: () =>
+  588:                                 setState(() => _subTab = 1),
+  589:                             onCurrencyChanged: () => setState(() {}),
+  590:                             showHeader: false,
+  591:                             showActions: _subTab != 0,
+  592:                           ),
+  593:                         if (widget.store.shouldShowBroadcastAdFor(biz.id))
+  594:                           Card(
+  595:                             color: TmgColors.primaryNavy,
+  596:                             child: ListTile(
+  597:                               dense: true,
+  598:                               leading: const Icon(
+  599:                                 Icons.campaign,
+  600:                                 color: TmgColors.accentGold,
+  601:                               ),
+  602:                               title: Text(
+  603:                                 'TMG PLATFORM ANNOUNCEMENT',
+  604:                                 style: TextStyle(
+  605:                                   color: TmgColors.executiveGold,
+  606:                                   fontWeight: FontWeight.w700,
+  607:                                   fontSize: 11,
+  608:                                 ),
+  609:                               ),
+  610:                               subtitle: Text(
+  611:                                 widget.store.clientBroadcastAd,
+  612:                                 style: const TextStyle(
+  613:                                   color: TmgColors.onBrand,
+  614:                                   fontSize: 12,
+  615:                                 ),
+  616:                               ),
+  617:                               trailing: IconButton(
+  618:                                 tooltip: 'Dismiss announcement',
+  619:                                 icon: const Icon(
+  620:                                   Icons.close,
+  621:                                   color: TmgColors.onBrandMuted,
+  622:                                   size: 20,
+  623:                                 ),
+  624:                                 onPressed: () =>
+  625:                                     widget.store.dismissBroadcastAdFor(biz.id),
+  626:                               ),
+  627:                             ),
+  628:                           ),
+  629:                         if (biz.hasActivePriceNotice)
+  630:                           Card(
+  631:                             color: TmgColors.warningSurface,
+  632:                             child: Padding(
+  633:                               padding: const EdgeInsets.all(10),
+  634:                               child: Row(
+  635:                                 children: [
+  636:                                   const Icon(
+  637:                                     Icons.campaign,
+  638:                                     color: TmgColors.warning,
+  639:                                   ),
+  640:                                   const SizedBox(width: 8),
+  641:                                   Expanded(
+  642:                                     child: Text(
+  643:                                       biz.pendingPriceNotice!,
+  644:                                       style: const TextStyle(
+  645:                                         fontWeight: FontWeight.w600,
+  646:                                         fontSize: 12,
+  647:                                       ),
+  648:                                     ),
+  649:                                   ),
+  650:                                 ],
+  651:                               ),
+  652:                             ),
+  653:                           ),
+  654:                         if (!biz.isBlocked &&
+  655:                             widget.store.recentlyUnlockedBusinessIds.contains(
+  656:                               biz.id,
+  657:                             ))
+  658:                           Card(
+  659:                             color: TmgColors.statusGreen,
+  660:                             child: ListTile(
+  661:                               dense: true,
+  662:                               leading: const Icon(
+  663:                                 Icons.lock_open,
+  664:                                 color: TmgColors.onBrand,
+  665:                               ),
+  666:                               title: const Text(
+  667:                                 'ACCOUNT UNLOCKED BY TMG ADMIN',
+  668:                                 style: TextStyle(
+  669:                                   color: TmgColors.onBrand,
+  670:                                   fontWeight: FontWeight.w700,
+  671:                                   fontSize: 12,
+  672:                                 ),
+  673:                               ),
+  674:                               subtitle: Text(
+  675:                                 'Full POS sales & branch operations have been restored. Thank you for partnering with TMG!',
+  676:                                 style: TextStyle(
+  677:                                   color: TmgColors.onBrand,
+  678:                                   fontSize: 11,
+  679:                                 ),
+  680:                               ),
+  681:                               trailing: IconButton(
+  682:                                 icon: const Icon(
+  683:                                   Icons.close,
+  684:                                   color: TmgColors.onBrand,
+  685:                                   size: 20,
+  686:                                 ),
+  687:                                 onPressed: () =>
+  688:                                     widget.store.dismissUnlockNotice(biz.id),
+  689:                               ),
+  690:                             ),
+  691:                           ),
+  692:                         if (biz.isBlocked)
+  693:                           Card(
+  694:                             color: TmgColors.statusRed,
+  695:                             child: Padding(
+  696:                               padding: const EdgeInsets.all(12),
+  697:                               child: Row(
+  698:                                 children: [
+  699:                                   Expanded(
+  700:                                     child: Text(
+  701:                                       widget.store.isGlobalMarket
+  702:                                           ? 'SHOP BLOCKED: Pay TMG balance via PayPal / Card to unlock sales entry.'
+  703:                                           : 'SHOP BLOCKED: Pay TMG balance via MTN MoMo to unlock sales entry.',
+  704:                                       style: TextStyle(
+  705:                                         color: TmgColors.onBrand,
+  706:                                         fontWeight: FontWeight.w700,
+  707:                                         fontSize: 12,
+  708:                                       ),
+  709:                                     ),
+  710:                                   ),
+  711:                                   const SizedBox(width: 8),
+  712:                                   ElevatedButton(
+  713:                                     style: ElevatedButton.styleFrom(
+  714:                                       backgroundColor: TmgColors.surface,
+  715:                                       foregroundColor: TmgColors.statusRed,
+  716:                                     ),
+  717:                                     onPressed: () =>
+  718:                                         _showSubmitMoMoDialog(context, biz),
+  719:                                     child: Text('Pay / Unlock'),
+  720:                                   ),
+  721:                                 ],
+  722:                               ),
+  723:                             ),
+  724:                           ),
+  725: 
+  726:                         // SUB-TAB 0: OVERVIEW, SALES & PROFIT ANALYTICS
+  727:                         if (_subTab == 0) ...[
+  728:                           if (BosGovernanceGuard.isModuleAllowed(
+  729:                             biz.businessType,
+  730:                             'water',
+  731:                           ))
+  732:                             Padding(
+  733:                               padding: const EdgeInsets.only(bottom: 10),
+  734:                               child: ElevatedButton.icon(
+  735:                                 style: ElevatedButton.styleFrom(
+  736:                                   backgroundColor: TmgColors.primaryNavy,
+  737:                                   foregroundColor: TmgColors.onBrand,
+  738:                                 ),
+  739:                                 onPressed: () => Navigator.push(
+  740:                                   context,
+  741:                                   MaterialPageRoute(
+  742:                                     builder: (_) => WaterCustomerListScreen(
+  743:                                       store: widget.store,
+  744:                                       defaultBranchId: _selectedBranchId,
+  745:                                     ),
+  746:                                   ),
+  747:                                 ),
+  748:                                 icon: const Icon(Icons.water_drop, size: 16),
+  749:                                 label: Text(
+  750:                                   'Water Utility (${widget.store.waterCustomersForActiveCompany().length})',
+  751:                                   style: const TextStyle(
+  752:                                     fontSize: 12,
+  753:                                     fontWeight: FontWeight.w700,
+  754:                                   ),
+  755:                                 ),
+  756:                               ),
+  757:                             ),
+  758: 
+  759:                           Builder(
+  760:                             builder: (context) {
+
+====================================
+FILE: lib/features/dashboard/boss_dashboard_screen.dart
+LINES: 1190-1500
+====================================
+ 1190:                                     valueColor: lowStock > 0
+ 1191:                                         ? TmgColors.negative
+ 1192:                                         : TmgColors.positive,
+ 1193:                                   ),
+ 1194:                               ];
+ 1195:                               return Column(
+ 1196:                                 crossAxisAlignment: CrossAxisAlignment.start,
+ 1197:                                 children: [
+ 1198:                                   Container(
+ 1199:                                     width: double.infinity,
+ 1200:                                     padding: const EdgeInsets.symmetric(
+ 1201:                                       horizontal: 14,
+ 1202:                                       vertical: 10,
+ 1203:                                     ),
+ 1204:                                     decoration: BoxDecoration(
+ 1205:                                       color: TmgColors.onBrand,
+ 1206:                                       borderRadius: BorderRadius.circular(12),
+ 1207:                                       border: Border.all(
+ 1208:                                         color: TmgColors.borderSubtle,
+ 1209:                                       ),
+ 1210:                                     ),
+ 1211:                                     child: Wrap(
+ 1212:                                       alignment: WrapAlignment.spaceBetween,
+ 1213:                                       crossAxisAlignment:
+ 1214:                                           WrapCrossAlignment.center,
+ 1215:                                       spacing: 12,
+ 1216:                                       runSpacing: 6,
+ 1217:                                       children: [
+ 1218:                                         Row(
+ 1219:                                           mainAxisSize: MainAxisSize.min,
+ 1220:                                           children: [
+ 1221:                                             const Icon(
+ 1222:                                               Icons.verified_outlined,
+ 1223:                                               size: 16,
+ 1224:                                               color: TmgColors.executiveGreen,
+ 1225:                                             ),
+ 1226:                                             const SizedBox(width: 6),
+ 1227:                                             Flexible(
+ 1228:                                               child: Text(
+ 1229:                                                 'EXECUTIVE LEDGER \u2022 $selectedBranchName',
+ 1230:                                                 overflow: TextOverflow.ellipsis,
+ 1231:                                                 style: const TextStyle(
+ 1232:                                                   fontSize: 12,
+ 1233:                                                   fontWeight: FontWeight.w800,
+ 1234:                                                   color: TmgColors.deepNavy,
+ 1235:                                                   letterSpacing: 0.3,
+ 1236:                                                 ),
+ 1237:                                               ),
+ 1238:                                             ),
+ 1239:                                           ],
+ 1240:                                         ),
+ 1241:                                         Text(
+ 1242:                                           'Last 30 days vs prior 30',
+ 1243:                                           style: const TextStyle(
+ 1244:                                             fontSize: 11,
+ 1245:                                             color: TmgColors.textMuted,
+ 1246:                                             fontWeight: FontWeight.w600,
+ 1247:                                           ),
+ 1248:                                         ),
+ 1249:                                       ],
+ 1250:                                     ),
+ 1251:                                   ),
+ 1252:                                   const SizedBox(height: 12),
+ 1253:                                   LayoutBuilder(
+ 1254:                                     builder: (context, constraints) {
+ 1255:                                       final textScale = MediaQuery.textScalerOf(
+ 1256:                                         context,
+ 1257:                                       ).scale(1.0);
+ 1258:                                       final isDesktop =
+ 1259:                                           constraints.maxWidth >= 840;
+ 1260:                                       final isCompactPhone =
+ 1261:                                           constraints.maxWidth < 380 ||
+ 1262:                                           textScale > 1.25;
+ 1263:                                       if (isDesktop) {
+ 1264:                                         return Row(
+ 1265:                                           children: [
+ 1266:                                             for (
+ 1267:                                               int i = 0;
+ 1268:                                               i < cards.length;
+ 1269:                                               i++
+ 1270:                                             ) ...[
+ 1271:                                               if (i > 0)
+ 1272:                                                 const SizedBox(width: 12),
+ 1273:                                               Expanded(child: cards[i]),
+ 1274:                                             ],
+ 1275:                                           ],
+ 1276:                                         );
+ 1277:                                       }
+ 1278:                                       if (isCompactPhone) {
+ 1279:                                         return Column(
+ 1280:                                           crossAxisAlignment:
+ 1281:                                               CrossAxisAlignment.stretch,
+ 1282:                                           children: [
+ 1283:                                             for (
+ 1284:                                               int i = 0;
+ 1285:                                               i < cards.length;
+ 1286:                                               i++
+ 1287:                                             ) ...[
+ 1288:                                               if (i > 0)
+ 1289:                                                 const SizedBox(height: 10),
+ 1290:                                               cards[i],
+ 1291:                                             ],
+ 1292:                                           ],
+ 1293:                                         );
+ 1294:                                       }
+ 1295:                                       return Column(
+ 1296:                                         children: [
+ 1297:                                           Row(
+ 1298:                                             children: [
+ 1299:                                               Expanded(child: cards[0]),
+ 1300:                                               const SizedBox(width: 10),
+ 1301:                                               Expanded(child: cards[1]),
+ 1302:                                             ],
+ 1303:                                           ),
+ 1304:                                           const SizedBox(height: 10),
+ 1305:                                           Row(
+ 1306:                                             children: [
+ 1307:                                               Expanded(child: cards[2]),
+ 1308:                                               const SizedBox(width: 10),
+ 1309:                                               Expanded(child: cards[3]),
+ 1310:                                             ],
+ 1311:                                           ),
+ 1312:                                         ],
+ 1313:                                       );
+ 1314:                                     },
+ 1315:                                   ),
+ 1316:                                 ],
+ 1317:                               );
+ 1318:                             },
+ 1319:                           ),
+ 1320:                           const SizedBox(height: 10),
+ 1321:                           if (!biz.isPersonal)
+ 1322:                             ExecutiveQuickHubCard(
+ 1323:                               store: widget.store,
+ 1324:                               selectedBranchId: _selectedBranchId,
+ 1325:                               onSelectBranch: (id) =>
+ 1326:                                   setState(() => _selectedBranchId = id),
+ 1327:                               onOpenBranchesTab: () =>
+ 1328:                                   setState(() => _subTab = 1),
+ 1329:                               onCurrencyChanged: () => setState(() {}),
+ 1330:                               showHeader: false,
+ 1331:                             ),
+ 1332:                           Column(
+ 1333:                             crossAxisAlignment: CrossAxisAlignment.start,
+ 1334:                             children: [
+ 1335:                               Container(
+ 1336:                                 padding: const EdgeInsets.only(
+ 1337:                                   top: 4,
+ 1338:                                   bottom: 6,
+ 1339:                                 ),
+ 1340:                                 child: const Row(
+ 1341:                                   children: [
+ 1342:                                     Icon(
+ 1343:                                       Icons.insights_rounded,
+ 1344:                                       size: 16,
+ 1345:                                       color: TmgColors.primaryNavy,
+ 1346:                                     ),
+ 1347:                                     SizedBox(width: 6),
+ 1348:                                     Expanded(
+ 1349:                                       child: Text(
+ 1350:                                         'BUSINESS PERFORMANCE & ANALYTICS',
+ 1351:                                         overflow: TextOverflow.ellipsis,
+ 1352:                                         style: TextStyle(
+ 1353:                                           fontSize: 12,
+ 1354:                                           fontWeight: FontWeight.w800,
+ 1355:                                           color: TmgColors.deepNavy,
+ 1356:                                           letterSpacing: 0.4,
+ 1357:                                         ),
+ 1358:                                       ),
+ 1359:                                     ),
+ 1360:                                   ],
+ 1361:                                 ),
+ 1362:                               ),
+ 1363:                               PowerBiSuite(
+ 1364:                                 store: widget.store,
+ 1365:                                 branchId: _selectedBranchId,
+ 1366:                                 hideDuplicateKpis: true,
+ 1367:                               ),
+ 1368:                               const SizedBox(height: 16),
+ 1369:                               Container(
+ 1370:                                 padding: const EdgeInsets.only(
+ 1371:                                   top: 4,
+ 1372:                                   bottom: 6,
+ 1373:                                 ),
+ 1374:                                 child: const Row(
+ 1375:                                   children: [
+ 1376:                                     Icon(
+ 1377:                                       Icons.description_outlined,
+ 1378:                                       size: 16,
+ 1379:                                       color: TmgColors.accentGold,
+ 1380:                                     ),
+ 1381:                                     SizedBox(width: 6),
+ 1382:                                     Expanded(
+ 1383:                                       child: Text(
+ 1384:                                         'REPORTS & EXECUTIVE DOCUMENTS',
+ 1385:                                         overflow: TextOverflow.ellipsis,
+ 1386:                                         style: TextStyle(
+ 1387:                                           fontSize: 12,
+ 1388:                                           fontWeight: FontWeight.w800,
+ 1389:                                           color: TmgColors.deepNavy,
+ 1390:                                           letterSpacing: 0.4,
+ 1391:                                         ),
+ 1392:                                       ),
+ 1393:                                     ),
+ 1394:                                   ],
+ 1395:                                 ),
+ 1396:                               ),
+ 1397:                               BossEnterpriseBiAndDocsCard(
+ 1398:                                 store: widget.store,
+ 1399:                                 businessId: biz.id,
+ 1400:                                 businessName: biz.businessName.trim().isNotEmpty
+ 1401:                                     ? biz.businessName.trim()
+ 1402:                                     : biz.bossName,
+ 1403:                                 totalSales: totalSales,
+ 1404:                                 totalExpenses: totalExpenses,
+ 1405:                                 recordCount: filteredRecords.length,
+ 1406:                                 workerCount: biz.branches.fold<int>(
+ 1407:                                   0,
+ 1408:                                   (s, br) => s + br.workers.length,
+ 1409:                                 ),
+ 1410:                               ),
+ 1411:                             ],
+ 1412:                           ),
+ 1413:                           const SizedBox(height: 12),
+ 1414:                           Builder(
+ 1415:                             builder: (ctx) {
+ 1416:                               final pendingPos =
+ 1417:                                   ProcurementEngine.requisitionsForBusiness(
+ 1418:                                         biz.id,
+ 1419:                                       )
+ 1420:                                       .where(
+ 1421:                                         (r) =>
+ 1422:                                             r.stage !=
+ 1423:                                                 ProcurementStage
+ 1424:                                                     .invoicedAndPaid &&
+ 1425:                                             r.stage !=
+ 1426:                                                 ProcurementStage.rejected,
+ 1427:                                       )
+ 1428:                                       .length;
+ 1429:                               final dueAssets =
+ 1430:                                   AssetMaintenanceEngine.assetsForBusiness(
+ 1431:                                         biz.id,
+ 1432:                                       )
+ 1433:                                       .where(
+ 1434:                                         (a) =>
+ 1435:                                             a.status !=
+ 1436:                                                 AssetOperationalStatus
+ 1437:                                                     .operational ||
+ 1438:                                             a.isServiceOverdue,
+ 1439:                                       )
+ 1440:                                       .length;
+ 1441:                               final openLeads =
+ 1442:                                   CrmPipelineEngine.opportunitiesForBusiness(
+ 1443:                                         biz.id,
+ 1444:                                       )
+ 1445:                                       .where(
+ 1446:                                         (l) =>
+ 1447:                                             !l.isWon &&
+ 1448:                                             l.stage != CrmLeadStage.lost,
+ 1449:                                       )
+ 1450:                                       .length;
+ 1451:                               final waitingApprovals =
+ 1452:                                   ApprovalWorkflowEngine.requestsForBusiness(
+ 1453:                                         biz.id,
+ 1454:                                       )
+ 1455:                                       .where(
+ 1456:                                         (a) =>
+ 1457:                                             a.status ==
+ 1458:                                             ApprovalDecisionStatus.pending,
+ 1459:                                       )
+ 1460:                                       .length;
+ 1461:                               if (pendingPos +
+ 1462:                                       dueAssets +
+ 1463:                                       openLeads +
+ 1464:                                       waitingApprovals ==
+ 1465:                                   0) {
+ 1466:                                 return const SizedBox.shrink();
+ 1467:                               }
+ 1468:                               return Column(
+ 1469:                                 crossAxisAlignment: CrossAxisAlignment.start,
+ 1470:                                 children: [
+ 1471:                                   const Text(
+ 1472:                                     'ACTION REQUIRED TODAY',
+ 1473:                                     style: TextStyle(
+ 1474:                                       fontWeight: FontWeight.w700,
+ 1475:                                       fontSize: 13,
+ 1476:                                     ),
+ 1477:                                   ),
+ 1478:                                   const SizedBox(height: 8),
+ 1479:                                   SingleChildScrollView(
+ 1480:                                     scrollDirection: Axis.horizontal,
+ 1481:                                     child: Row(
+ 1482:                                       children: [
+ 1483:                                         if (pendingPos > 0)
+ 1484:                                           ActionChip(
+ 1485:                                             avatar: const Icon(
+ 1486:                                               Icons.shopping_bag,
+ 1487:                                               size: 16,
+ 1488:                                               color: TmgColors.primaryNavy,
+ 1489:                                             ),
+ 1490:                                             label: Text(
+ 1491:                                               'Open Procurement: $pendingPos',
+ 1492:                                               style: const TextStyle(
+ 1493:                                                 fontSize: 11,
+ 1494:                                                 fontWeight: FontWeight.w600,
+ 1495:                                               ),
+ 1496:                                             ),
+ 1497:                                             onPressed: () => Navigator.push(
+ 1498:                                               context,
+ 1499:                                               MaterialPageRoute(
+ 1500:                                                 builder: (_) =>
+
+====================================
+FILE: lib/widgets/power_bi_chart.dart
+LINES: 40-450
+====================================
+   40: 
+   41: class _PowerBiSuiteState extends State<PowerBiSuite>
+   42:     with SingleTickerProviderStateMixin {
+   43:   static const List<String> _orderedModes = [
+   44:     'TREND',
+   45:     'FORECAST_AI2',
+   46:     'AI',
+   47:     'CATEGORIES',
+   48:     'BRANCHES',
+   49:     'STAFF',
+   50:     'PAYMENTS',
+   51:     'TOP_ITEMS',
+   52:     'SUPPLY_WATER',
+   53:   ];
+   54: 
+   55:   String get currencyCode => widget.store.currencyCode;
+   56:   String _viewMode = 'TREND';
+   57:   String _trendChartStyle = 'AREA';
+   58:   late String _timeframe = widget.initialTimeframe;
+   59:   final BiFilterContext _filterCtx = BiFilterContext();
+   60:   late final TabController _tabController;
+   61: 
+   62:   AiBusinessReport? _cachedReport;
+   63:   String _cachedSignature = '';
+   64: 
+   65:   @override
+   66:   void initState() {
+   67:     super.initState();
+   68:     _tabController = TabController(length: _orderedModes.length, vsync: this);
+   69:     _tabController.addListener(_onTabChanged);
+   70:     _filterCtx.addListener(_onFilterChanged);
+   71:   }
+   72: 
+   73:   @override
+   74:   void dispose() {
+   75:     _tabController.removeListener(_onTabChanged);
+   76:     _tabController.dispose();
+   77:     _filterCtx.removeListener(_onFilterChanged);
+   78:     _filterCtx.dispose();
+   79:     super.dispose();
+   80:   }
+   81: 
+   82:   void _onTabChanged() {
+   83:     if (_tabController.indexIsChanging) return;
+   84:     final nextMode = _orderedModes[_tabController.index];
+   85:     if (_viewMode != nextMode && mounted) {
+   86:       setState(() => _viewMode = nextMode);
+   87:     }
+   88:   }
+   89: 
+   90:   void _selectMode(String mode) {
+   91:     final idx = _orderedModes.indexOf(mode);
+   92:     if (idx >= 0 && _tabController.index != idx) {
+   93:       _tabController.animateTo(idx);
+   94:     }
+   95:     setState(() => _viewMode = mode);
+   96:   }
+   97: 
+   98:   void _onFilterChanged() {
+   99:     if (mounted) setState(() {});
+  100:   }
+  101: 
+  102:   bool get _canExportAndViewExecutiveBi {
+  103:     final role = (widget.store.currentUserRole ?? 'WORKER')
+  104:         .trim()
+  105:         .toUpperCase();
+  106:     return role == 'BOSS' ||
+  107:         role == 'ADMIN' ||
+  108:         role == 'SUPERVISOR' ||
+  109:         role == 'CEO';
+  110:   }
+  111: 
+  112:   String _actorDisplayName(BusinessModel biz) {
+  113:     final name = widget.store.loggedInUserName.trim();
+  114:     return name.isNotEmpty ? name : biz.bossName;
+  115:   }
+  116: 
+  117:   TenantDataContext _buildTenantContext(BusinessModel biz) {
+  118:     final curr = biz.currencyCode.trim().isEmpty
+  119:         ? 'USD'
+  120:         : biz.currencyCode.trim().toUpperCase();
+  121:     final resolvedCountry = biz.countryCode.trim().isNotEmpty
+  122:         ? biz.countryCode.trim().toUpperCase()
+  123:         : 'US';
+  124:     final resolvedRole = (widget.store.currentUserRole ?? 'WORKER')
+  125:         .trim()
+  126:         .toUpperCase();
+  127:     return TenantDataContext(
+  128:       businessId: biz.id,
+  129:       workspaceId: biz.id,
+  130:       branchScope: widget.branchId,
+  131:       countryCode: resolvedCountry,
+  132:       currencyCode: curr,
+  133:       actorRole: resolvedRole.isEmpty ? 'WORKER' : resolvedRole,
+  134:       featureFlags: IntelligenceFeatureFlags.forPlan(biz.planName),
+  135:     );
+  136:   }
+  137: 
+  138:   String buildGovernedExecutiveExportJson({
+  139:     required BusinessModel biz,
+  140:     required AiBusinessReport report,
+  141:     required int receiptCount,
+  142:   }) {
+  143:     if (!_canExportAndViewExecutiveBi) {
+  144:       throw StateError(
+  145:         'Access denied: Executive BI & Power BI exports require Boss or Supervisor authorization.',
+  146:       );
+  147:     }
+  148:     final actor = _actorDisplayName(biz);
+  149:     final role = (widget.store.currentUserRole ?? 'BOSS').trim().toUpperCase();
+  150:     final payload = <String, dynamic>{
+  151:       'schemaVersion': 'tmg.bi.export.v2',
+  152:       'exportedAtUtc': DateTime.now().toUtc().toIso8601String(),
+  153:       'tenant': {
+  154:         'businessId': biz.id,
+  155:         'businessName': biz.businessName.trim().isNotEmpty
+  156:             ? biz.businessName.trim()
+  157:             : biz.bossName,
+  158:         'countryCode': biz.countryCode,
+  159:         'currencyCode': biz.currencyCode,
+  160:         'branchScope': widget.branchId,
+  161:       },
+  162:       'exportedBy': {'actorName': actor, 'actorRole': role},
+  163:       'metrics': {
+  164:         'grossRevenue': report.grossSalesUGX,
+  165:         'cogs': report.cogsUGX,
+  166:         'grossProfit': report.grossProfitUGX,
+  167:         'operatingExpenses': report.operatingExpensesUGX,
+  168:         'trueNetProfit': report.trueNetProfitUGX,
+  169:         'netMarginPercent': report.netMarginPercent,
+  170:         'healthScore': report.healthScore,
+  171:         'receiptCount': receiptCount,
+  172:       },
+  173:     };
+  174:     AuditLogService.record(
+  175:       actorRole: role,
+  176:       actorName: actor,
+  177:       businessId: biz.id,
+  178:       action: 'REPORT_EXPORTED',
+  179:       details:
+  180:           'Exported Power BI executive summary (${biz.currencyCode}) for branch scope ${widget.branchId} ($receiptCount receipts).',
+  181:     );
+  182:     return const JsonEncoder.withIndent('  ').convert(payload);
+  183:   }
+  184: 
+  185:   AiBusinessReport _getMemoizedReport(
+  186:     BusinessModel biz,
+  187:     List filteredRecords,
+  188:     List branchItems,
+  189:     List branchReceipts,
+  190:   ) {
+  191:     final tenantDatasets = BusinessGraphStore.datasetsFor(biz.id)
+  192:         .where((d) => d.businessId == biz.id)
+  193:         .toList();
+  194:     final salesSum = filteredRecords.fold<double>(
+  195:       0,
+  196:       (s, r) => s + ((r.totalSalesUGX as num?)?.toDouble() ?? 0.0),
+  197:     );
+  198:     final expSum = filteredRecords.fold<double>(
+  199:       0,
+  200:       (s, r) => s + ((r.totalExpensesUGX as num?)?.toDouble() ?? 0.0),
+  201:     );
+  202:     final latestReceiptIso = branchReceipts.isNotEmpty
+  203:         ? (branchReceipts.first.createdAt as DateTime).toIso8601String()
+  204:         : 'none';
+  205:     final scopedExpenses = widget.branchId == 'ALL'
+  206:         ? widget.store.expenses
+  207:         : widget.store.expenses
+  208:               .where((e) => e.branchId == widget.branchId)
+  209:               .toList();
+  210:     final catExpSum = scopedExpenses.fold<double>(0, (s, e) => s + e.amountUGX);
+  211:     final sig =
+  212:         '${biz.id}|${widget.branchId}|${filteredRecords.length}|${salesSum.toStringAsFixed(2)}|${expSum.toStringAsFixed(2)}|${catExpSum.toStringAsFixed(2)}|${branchItems.length}|${branchReceipts.length}|$latestReceiptIso|${widget.store.customers.length}|${tenantDatasets.length}|${_filterCtx.selectedBranch}|${_filterCtx.selectedCategory}';
+  213:     if (_cachedReport != null && _cachedSignature == sig) {
+  214:       return _cachedReport!;
+  215:     }
+  216:     _cachedSignature = sig;
+  217:     _cachedReport = TmgAiAnalyst.analyzeBusiness(
+  218:       business: biz,
+  219:       records: List.from(filteredRecords),
+  220:       items: List.from(branchItems),
+  221:       receipts: List.from(branchReceipts),
+  222:       customers: widget.store.customers,
+  223:       expenses: scopedExpenses,
+  224:     );
+  225:     return _cachedReport!;
+  226:   }
+  227: 
+  228:   void _openDataFabricSheet(TenantDataContext tenant) {
+  229:     showModalBottomSheet<void>(
+  230:       context: context,
+  231:       isScrollControlled: true,
+  232:       shape: const RoundedRectangleBorder(
+  233:         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+  234:       ),
+  235:       builder: (ctx) => DraggableScrollableSheet(
+  236:         expand: false,
+  237:         initialChildSize: 0.78,
+  238:         maxChildSize: 0.94,
+  239:         builder: (_, scrollCtrl) => SingleChildScrollView(
+  240:           controller: scrollCtrl,
+  241:           padding: const EdgeInsets.all(14),
+  242:           child: DataFabricImportHub(
+  243:             tenant: tenant,
+  244:             onDatasetCommitted: () {
+  245:               _cachedSignature = '';
+  246:               if (mounted) setState(() {});
+  247:             },
+  248:           ),
+  249:         ),
+  250:       ),
+  251:     );
+  252:   }
+  253: 
+  254:   @override
+  255:   Widget build(BuildContext context) {
+  256:     final biz = widget.store.activeBusiness;
+  257:     final config =
+  258:         BusinessTypeConfig.configs[biz.businessType] ??
+  259:         BusinessTypeConfig.configs[BusinessType.retail]!;
+  260:     final tenant = _buildTenantContext(biz);
+  261: 
+  262:     final baseRecords = widget.branchId == 'ALL'
+  263:         ? widget.store.records
+  264:         : widget.store.records
+  265:               .where((r) => r.branchId == widget.branchId)
+  266:               .toList();
+  267:     final branchItems = widget.store.itemsForBranch(widget.branchId);
+  268:     final branchReceipts = widget.store.receiptsForBranch(widget.branchId);
+  269: 
+  270:     final branchIdByName = {for (final b in biz.branches) b.name: b.id};
+  271:     final activeBranchFilterId = _filterCtx.selectedBranch != null
+  272:         ? branchIdByName[_filterCtx.selectedBranch!]
+  273:         : null;
+  274: 
+  275:     final filteredRecords = activeBranchFilterId == null
+  276:         ? baseRecords
+  277:         : baseRecords.where((r) => r.branchId == activeBranchFilterId).toList();
+  278: 
+  279:     final filteredReceipts = branchReceipts.where((r) {
+  280:       if (activeBranchFilterId != null && r.branchId != activeBranchFilterId) {
+  281:         return false;
+  282:       }
+  283:       if (_filterCtx.selectedCategory != null &&
+  284:           !r.items.any(
+  285:             (it) =>
+  286:                 _filterCtx.selectedCategory != null &&
+  287:                 it.category.trim().toLowerCase() ==
+  288:                     _filterCtx.selectedCategory!.trim().toLowerCase(),
+  289:           )) {
+  290:         return false;
+  291:       }
+  292:       return true;
+  293:     }).toList();
+  294: 
+  295:     final aiReport = _getMemoizedReport(
+  296:       biz,
+  297:       filteredRecords,
+  298:       branchItems,
+  299:       filteredReceipts,
+  300:     );
+  301:     BusinessKnowledgeGraph? graph;
+  302:     tenant.assertValidBoundary();
+  303:     if (tenant.featureFlags.isEnabled(TmgIntelligenceFeature.businessGraph)) {
+  304:       try {
+  305:         graph = BusinessGraphEngine.buildGraph(
+  306:           tenant: tenant,
+  307:           business: biz,
+  308:           internalRecords: filteredRecords,
+  309:           internalItems: branchItems,
+  310:           internalReceipts: filteredReceipts,
+  311:           externalDatasets: BusinessGraphStore.datasetsFor(biz.id)
+  312:               .where((d) => d.businessId == biz.id)
+  313:               .toList(),
+  314:         );
+  315:       } catch (e, st) {
+  316:         debugPrint('PowerBiSuite graph build warning: $e\n$st');
+  317:         graph = null;
+  318:       }
+  319:     }
+  320: 
+  321:     final bizDisplayName = biz.businessName.trim().isNotEmpty
+  322:         ? biz.businessName.trim()
+  323:         : biz.bossName;
+  324: 
+  325:     final hasAnyTransactions =
+  326:         filteredRecords.isNotEmpty ||
+  327:         filteredReceipts.isNotEmpty ||
+  328:         widget.store.expenses.isNotEmpty;
+  329: 
+  330:     return Material(
+  331:       type: MaterialType.transparency,
+  332:       child: Column(
+  333:         crossAxisAlignment: CrossAxisAlignment.start,
+  334:         children: [
+  335:           if (!hasAnyTransactions)
+  336:             Container(
+  337:               key: const Key('powerbi_empty_state_banner'),
+  338:               margin: const EdgeInsets.only(bottom: 10),
+  339:               padding: const EdgeInsets.all(12),
+  340:               decoration: BoxDecoration(
+  341:                 color: TmgColors.background,
+  342:                 borderRadius: BorderRadius.circular(12),
+  343:                 border: Border.all(color: const Color(0xFFCBD5E1)),
+  344:               ),
+  345:               child: const Row(
+  346:                 children: [
+  347:                   Icon(
+  348:                     Icons.insights_outlined,
+  349:                     size: 20,
+  350:                     color: TmgColors.primaryNavy,
+  351:                   ),
+  352:                   SizedBox(width: 8),
+  353:                   Expanded(
+  354:                     child: Text(
+  355:                       'No transactions recorded yet for this scope. Complete a POS sale or shift record to populate live revenue, COGS & margin trends.',
+  356:                       style: TextStyle(
+  357:                         fontSize: 12,
+  358:                         fontWeight: FontWeight.w600,
+  359:                         color: Color(0xFF334155),
+  360:                       ),
+  361:                     ),
+  362:                   ),
+  363:                 ],
+  364:               ),
+  365:             ),
+  366:           if (!_canExportAndViewExecutiveBi)
+  367:             Container(
+  368:               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  369:               decoration: BoxDecoration(
+  370:                 color: Colors.amber.shade50,
+  371:                 borderRadius: BorderRadius.circular(8),
+  372:                 border: Border.all(color: Colors.amber.shade300),
+  373:               ),
+  374:               child: const Row(
+  375:                 mainAxisSize: MainAxisSize.min,
+  376:                 children: [
+  377:                   Icon(
+  378:                     Icons.lock_outline,
+  379:                     size: 14,
+  380:                     color: TmgColors.primaryNavy,
+  381:                   ),
+  382:                   SizedBox(width: 6),
+  383:                   Flexible(
+  384:                     child: Text(
+  385:                       'Executive BI & Exports require Boss or Supervisor access',
+  386:                       style: TextStyle(
+  387:                         fontSize: 11,
+  388:                         fontWeight: FontWeight.w700,
+  389:                         color: TmgColors.primaryNavy,
+  390:                       ),
+  391:                     ),
+  392:                   ),
+  393:                 ],
+  394:               ),
+  395:             )
+  396:           else
+  397:             Container(
+  398:               padding: const EdgeInsets.all(10),
+  399:               decoration: BoxDecoration(
+  400:                 gradient: LinearGradient(
+  401:                   colors: [
+  402:                     TmgColors.primaryNavy,
+  403:                     TmgColors.primaryNavy.withValues(alpha: 0.90),
+  404:                   ],
+  405:                 ),
+  406:                 borderRadius: BorderRadius.circular(12),
+  407:               ),
+  408:               child: Wrap(
+  409:                 spacing: 8,
+  410:                 runSpacing: 6,
+  411:                 alignment: WrapAlignment.spaceBetween,
+  412:                 crossAxisAlignment: WrapCrossAlignment.center,
+  413:                 children: [
+  414:                   Row(
+  415:                     mainAxisSize: MainAxisSize.min,
+  416:                     children: [
+  417:                       const Icon(
+  418:                         Icons.insights_rounded,
+  419:                         color: TmgColors.accentGold,
+  420:                         size: 20,
+  421:                       ),
+  422:                       const SizedBox(width: 6),
+  423:                       Flexible(
+  424:                         child: Text(
+  425:                           'TMG EXECUTIVE BI \u2022 ${widget.branchId == 'ALL' ? 'ALL BRANCHES' : widget.branchId.toUpperCase()}',
+  426:                           maxLines: 1,
+  427:                           overflow: TextOverflow.ellipsis,
+  428:                           style: const TextStyle(
+  429:                             color: Colors.white,
+  430:                             fontWeight: FontWeight.w800,
+  431:                             fontSize: 11,
+  432:                             letterSpacing: 0.5,
+  433:                           ),
+  434:                         ),
+  435:                       ),
+  436:                     ],
+  437:                   ),
+  438:                   Wrap(
+  439:                     spacing: 6,
+  440:                     runSpacing: 6,
+  441:                     children: [
+  442:                       OutlinedButton.icon(
+  443:                         style: OutlinedButton.styleFrom(
+  444:                           foregroundColor: Colors.white,
+  445:                           side: const BorderSide(color: Colors.white54),
+  446:                           padding: const EdgeInsets.symmetric(
+  447:                             horizontal: 10,
+  448:                             vertical: 6,
+  449:                           ),
+  450:                         ),
+
+====================================
+FILE: lib/features/dashboard/boss_dashboard_sections.dart
+LINES: 700-1100
+====================================
+  700:                           leading: Icon(
+  701:                             n['channel'] == 'IN_APP'
+  702:                                 ? Icons.notifications
+  703:                                 : Icons.schedule,
+  704:                             color: n['channel'] == 'IN_APP'
+  705:                                 ? TmgColors.statusGreen
+  706:                                 : TmgColors.warning,
+  707:                             size: 20,
+  708:                           ),
+  709:                           title: Text(
+  710:                             "${n['title']} (${n['channel']})",
+  711:                             style: const TextStyle(
+  712:                               fontWeight: FontWeight.w700,
+  713:                               fontSize: 13,
+  714:                             ),
+  715:                           ),
+  716:                           subtitle: Text(
+  717:                             n['body']?.toString() ?? '',
+  718:                             style: const TextStyle(fontSize: 12),
+  719:                           ),
+  720:                           trailing: Text(
+  721:                             n['channel'] == 'IN_APP'
+  722:                                 ? (n['status']?.toString() ?? 'LOCAL')
+  723:                                 : 'QUEUED \u2022 NOT CONFIRMED',
+  724:                             style: const TextStyle(
+  725:                               fontSize: 11,
+  726:                               fontWeight: FontWeight.w700,
+  727:                               color: TmgColors.warning,
+  728:                             ),
+  729:                           ),
+  730:                         );
+  731:                       },
+  732:                     ),
+  733:             ),
+  734:           ],
+  735:         ),
+  736:       ),
+  737:     );
+  738:   }
+  739: 
+  740:   Widget _execActionTile({
+  741:     required IconData icon,
+  742:     required String title,
+  743:     required String subtitle,
+  744:     required Color color,
+  745:     required VoidCallback onTap,
+  746:   }) {
+  747:     return InkWell(
+  748:       onTap: onTap,
+  749:       borderRadius: BorderRadius.circular(12),
+  750:       child: Container(
+  751:         padding: const EdgeInsets.all(11),
+  752:         decoration: BoxDecoration(
+  753:           color: TmgColors.onBrand,
+  754:           borderRadius: BorderRadius.circular(12),
+  755:           border: Border.all(color: color.withValues(alpha: 0.25)),
+  756:           boxShadow: [
+  757:             BoxShadow(
+  758:               color: TmgColors.textPrimary.withValues(alpha: 0.03),
+  759:               blurRadius: 4,
+  760:               offset: const Offset(0, 2),
+  761:             ),
+  762:           ],
+  763:         ),
+  764:         child: Row(
+  765:           children: [
+  766:             CircleAvatar(
+  767:               radius: 17,
+  768:               backgroundColor: color.withValues(alpha: 0.12),
+  769:               child: Icon(icon, size: 20, color: color),
+  770:             ),
+  771:             const SizedBox(width: 9),
+  772:             Expanded(
+  773:               child: Column(
+  774:                 crossAxisAlignment: CrossAxisAlignment.start,
+  775:                 children: [
+  776:                   Text(
+  777:                     title,
+  778:                     maxLines: 1,
+  779:                     overflow: TextOverflow.ellipsis,
+  780:                     style: const TextStyle(
+  781:                       fontWeight: FontWeight.w700,
+  782:                       fontSize: 12,
+  783:                     ),
+  784:                   ),
+  785:                   const SizedBox(height: 2),
+  786:                   Text(
+  787:                     subtitle,
+  788:                     maxLines: 1,
+  789:                     overflow: TextOverflow.ellipsis,
+  790:                     style: const TextStyle(
+  791:                       fontSize: 11,
+  792:                       color: TmgColors.textSecondary,
+  793:                     ),
+  794:                   ),
+  795:                 ],
+  796:               ),
+  797:             ),
+  798:           ],
+  799:         ),
+  800:       ),
+  801:     );
+  802:   }
+  803: 
+  804:   void _openSectorWorkspace(BuildContext context, BusinessModel biz) {
+  805:     final s = biz.businessType;
+  806:     if (s == BusinessType.sacco) {
+  807:       Navigator.push(
+  808:         context,
+  809:         MaterialPageRoute(
+  810:           builder: (_) => SaccoManagementScreen(store: widget.store),
+  811:         ),
+  812:       );
+  813:     } else if (s == BusinessType.rentals) {
+  814:       Navigator.push(
+  815:         context,
+  816:         MaterialPageRoute(
+  817:           builder: (_) => RentalManagementScreen(store: widget.store),
+  818:         ),
+  819:       );
+  820:     } else if (s == BusinessType.water) {
+  821:       Navigator.push(
+  822:         context,
+  823:         MaterialPageRoute(
+  824:           builder: (_) => WaterCustomerListScreen(store: widget.store),
+  825:         ),
+  826:       );
+  827:     } else if (s == BusinessType.pharmacy) {
+  828:       Navigator.push(
+  829:         context,
+  830:         MaterialPageRoute(
+  831:           builder: (_) => PharmacyWorkspaceScreen(store: widget.store),
+  832:         ),
+  833:       );
+  834:     } else if (s == BusinessType.restaurant) {
+  835:       Navigator.push(
+  836:         context,
+  837:         MaterialPageRoute(
+  838:           builder: (_) => RestaurantWorkspaceScreen(store: widget.store),
+  839:         ),
+  840:       );
+  841:     } else if (s == BusinessType.school) {
+  842:       Navigator.push(
+  843:         context,
+  844:         MaterialPageRoute(
+  845:           builder: (_) => SchoolWorkspaceScreen(store: widget.store),
+  846:         ),
+  847:       );
+  848:     } else if (s == BusinessType.fuel) {
+  849:       Navigator.push(
+  850:         context,
+  851:         MaterialPageRoute(
+  852:           builder: (_) => FuelWorkspaceScreen(store: widget.store),
+  853:         ),
+  854:       );
+  855:     } else if (s == BusinessType.agriculture) {
+  856:       Navigator.push(
+  857:         context,
+  858:         MaterialPageRoute(
+  859:           builder: (_) => AgricultureWorkspaceScreen(store: widget.store),
+  860:         ),
+  861:       );
+  862:     } else if (s == BusinessType.logistics) {
+  863:       Navigator.push(
+  864:         context,
+  865:         MaterialPageRoute(
+  866:           builder: (_) => LogisticsWorkspaceScreen(store: widget.store),
+  867:         ),
+  868:       );
+  869:     } else if (s == BusinessType.service) {
+  870:       Navigator.push(
+  871:         context,
+  872:         MaterialPageRoute(
+  873:           builder: (_) => ServiceWorkspaceScreen(store: widget.store),
+  874:         ),
+  875:       );
+  876:     } else if (s == BusinessType.retail || s == BusinessType.hardware) {
+  877:       Navigator.push(
+  878:         context,
+  879:         MaterialPageRoute(
+  880:           builder: (_) => TradeWorkspaceScreen(
+  881:             store: widget.store,
+  882:             title: s == BusinessType.hardware
+  883:                 ? 'Hardware Trade'
+  884:                 : 'Retail Trade',
+  885:           ),
+  886:         ),
+  887:       );
+  888:     } else if (s == BusinessType.custom) {
+  889:       Navigator.push(
+  890:         context,
+  891:         MaterialPageRoute(
+  892:           builder: (_) => IndustryModulesScreen(store: widget.store),
+  893:         ),
+  894:       );
+  895:     } else {
+  896:       Navigator.push(
+  897:         context,
+  898:         MaterialPageRoute(
+  899:           builder: (_) => BusinessOperationsScreen(
+  900:             store: widget.store,
+  901:             branchId: _selectedBranchId,
+  902:           ),
+  903:         ),
+  904:       );
+  905:     }
+  906:   }
+  907: 
+  908:   void _openModulesAndExportsSheet(
+  909:     BuildContext context,
+  910:     BusinessModel biz,
+  911:     List<DailyRecordModel> filteredRecords,
+  912:     List<CatalogItemModel> branchItems,
+  913:   ) {
+  914:     showModalBottomSheet(
+  915:       context: context,
+  916:       shape: const RoundedRectangleBorder(
+  917:         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+  918:       ),
+  919:       builder: (ctx) => SafeArea(
+  920:         child: Padding(
+  921:           padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+  922:           child: Column(
+  923:             mainAxisSize: MainAxisSize.min,
+  924:             crossAxisAlignment: CrossAxisAlignment.start,
+  925:             children: [
+  926:               const Text(
+  927:                 'EXECUTIVE MODULES & CONSULTING EXPORTS',
+  928:                 style: TextStyle(
+  929:                   fontWeight: FontWeight.w700,
+  930:                   fontSize: 14,
+  931:                   color: TmgColors.primaryNavy,
+  932:                 ),
+  933:               ),
+  934:               const SizedBox(height: 10),
+  935:               ListTile(
+  936:                 dense: true,
+  937:                 leading: const Icon(Icons.share, color: TmgColors.statusGreen),
+  938:                 title: const Text(
+  939:                   'Share WhatsApp Daily Executive Summary',
+  940:                   style: TextStyle(fontWeight: FontWeight.w600),
+  941:                 ),
+  942:                 onTap: () {
+  943:                   Navigator.pop(ctx);
+  944:                   final summary =
+  945:                       ConsultingExportService.buildWhatsAppDailySummary(
+  946:                         business: biz,
+  947:                         records: filteredRecords,
+  948:                         items: branchItems,
+  949:                         language: SupportedLanguage.fromCode(
+  950:                           widget.store.preferredLanguageCode,
+  951:                         ),
+  952:                       );
+  953:                   SharePlus.instance.share(ShareParams(text: summary));
+  954:                 },
+  955:               ),
+  956:               ListTile(
+  957:                 dense: true,
+  958:                 leading: const Icon(
+  959:                   Icons.picture_as_pdf,
+  960:                   color: TmgColors.negative,
+  961:                 ),
+  962:                 title: const Text(
+  963:                   'Export Consulting PDF Report',
+  964:                   style: TextStyle(fontWeight: FontWeight.w600),
+  965:                 ),
+  966:                 onTap: () {
+  967:                   Navigator.pop(ctx);
+  968:                   ConsultingExportService.exportConsultingPdf(
+  969:                     business: biz,
+  970:                     records: filteredRecords,
+  971:                     items: branchItems,
+  972:                     language: SupportedLanguage.fromCode(
+  973:                       widget.store.preferredLanguageCode,
+  974:                     ),
+  975:                   );
+  976:                 },
+  977:               ),
+  978:               ListTile(
+  979:                 dense: true,
+  980:                 leading: const Icon(
+  981:                   Icons.table_chart,
+  982:                   color: TmgColors.positive,
+  983:                 ),
+  984:                 title: const Text(
+  985:                   'Export Excel Workbook (.xlsx)',
+  986:                   style: TextStyle(fontWeight: FontWeight.w600),
+  987:                 ),
+  988:                 onTap: () {
+  989:                   Navigator.pop(ctx);
+  990:                   ConsultingExportService.exportConsultingExcel(
+  991:                     business: biz,
+  992:                     records: filteredRecords,
+  993:                     items: branchItems,
+  994:                     language: SupportedLanguage.fromCode(
+  995:                       widget.store.preferredLanguageCode,
+  996:                     ),
+  997:                   );
+  998:                 },
+  999:               ),
+ 1000:               const Divider(),
+ 1001:               if (BosGovernanceGuard.isModuleAllowed(biz.businessType, 'sacco'))
+ 1002:                 ListTile(
+ 1003:                   dense: true,
+ 1004:                   leading: const Icon(
+ 1005:                     Icons.account_balance,
+ 1006:                     color: TmgColors.primaryNavy,
+ 1007:                   ),
+ 1008:                   title: const Text(
+ 1009:                     'SACCO & Microfinance Ledger',
+ 1010:                     style: TextStyle(fontWeight: FontWeight.w600),
+ 1011:                   ),
+ 1012:                   onTap: () {
+ 1013:                     Navigator.pop(ctx);
+ 1014:                     Navigator.push(
+ 1015:                       context,
+ 1016:                       MaterialPageRoute(
+ 1017:                         builder: (_) =>
+ 1018:                             SaccoManagementScreen(store: widget.store),
+ 1019:                       ),
+ 1020:                     );
+ 1021:                   },
+ 1022:                 ),
+ 1023:               if (BosGovernanceGuard.isModuleAllowed(
+ 1024:                 biz.businessType,
+ 1025:                 'rentals',
+ 1026:               ))
+ 1027:                 ListTile(
+ 1028:                   dense: true,
+ 1029:                   leading: const Icon(Icons.apartment, color: TmgColors.info),
+ 1030:                   title: const Text(
+ 1031:                     'Real Estate & Property Rentals',
+ 1032:                     style: TextStyle(fontWeight: FontWeight.w600),
+ 1033:                   ),
+ 1034:                   onTap: () {
+ 1035:                     Navigator.pop(ctx);
+ 1036:                     Navigator.push(
+ 1037:                       context,
+ 1038:                       MaterialPageRoute(
+ 1039:                         builder: (_) =>
+ 1040:                             RentalManagementScreen(store: widget.store),
+ 1041:                       ),
+ 1042:                     );
+ 1043:                   },
+ 1044:                 ),
+ 1045:               if (BosGovernanceGuard.isModuleAllowed(
+ 1046:                     biz.businessType,
+ 1047:                     'pharmacy',
+ 1048:                   ) ||
+ 1049:                   BosGovernanceGuard.isModuleAllowed(
+ 1050:                     biz.businessType,
+ 1051:                     'school',
+ 1052:                   ) ||
+ 1053:                   BosGovernanceGuard.isModuleAllowed(
+ 1054:                     biz.businessType,
+ 1055:                     'restaurant',
+ 1056:                   ))
+ 1057:                 ListTile(
+ 1058:                   dense: true,
+ 1059:                   leading: Icon(
+ 1060:                     biz.businessType.name == 'school'
+ 1061:                         ? Icons.school
+ 1062:                         : biz.businessType.name == 'restaurant'
+ 1063:                         ? Icons.restaurant
+ 1064:                         : Icons.medical_services,
+ 1065:                     color: TmgColors.warning,
+ 1066:                   ),
+ 1067:                   title: Text(
+ 1068:                     '${(BusinessTypeConfig.configs[biz.businessType]?.primaryActionLabel ?? "Sector")} Module',
+ 1069:                     style: const TextStyle(fontWeight: FontWeight.w600),
+ 1070:                   ),
+ 1071:                   onTap: () {
+ 1072:                     Navigator.pop(ctx);
+ 1073:                     Navigator.push(
+ 1074:                       context,
+ 1075:                       MaterialPageRoute(
+ 1076:                         builder: (_) =>
+ 1077:                             IndustryModulesScreen(store: widget.store),
+ 1078:                       ),
+ 1079:                     );
+ 1080:                   },
+ 1081:                 ),
+ 1082:             ],
+ 1083:           ),
+ 1084:         ),
+ 1085:       ),
+ 1086:     );
+ 1087:   }
+ 1088: 
+ 1089:   Widget _buildPersonalWorkspaceHub(
+ 1090:     BuildContext context,
+ 1091:     BusinessModel biz,
+ 1092:     double income,
+ 1093:     double expenses,
+ 1094:   ) {
+ 1095:     final netSavings = (income - expenses).clamp(0.0, double.infinity);
+ 1096:     final score = income <= 0
+ 1097:         ? 78
+ 1098:         : ((netSavings / income) * 100).clamp(40, 98).round();
+ 1099:     final ccy = biz.currencyCode;
+ 1100:     return Column(

@@ -1,6 +1,9 @@
 // F8 family: docs/families/F8.md
 import 'package:flutter/material.dart';
 
+import '../../widgets/country_phone_field.dart';
+import '../../widgets/tmg_pin_field.dart';
+
 import '../../core/forms/responsive_form_framework.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/country_dial_service.dart';
@@ -288,14 +291,9 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                           isDense: true,
                         ),
                       ),
-                      TextField(
+                      CountryPhoneField(
                         controller: _phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Phone Number *',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
+                        labelText: 'Phone Number *',
                       ),
                       TextField(
                         controller: _emailCtrl,
@@ -415,17 +413,10 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                           isDense: true,
                         ),
                       ),
-                      TextField(
+                      TmgPinField(
                         controller: _pinCtrl,
-                        keyboardType: TextInputType.number,
+                        label: 'Create 4-Digit Login PIN *',
                         maxLength: 4,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Create 4-Digit Login PIN *',
-                          counterText: '',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
                       ),
                     ],
                   ),
@@ -523,7 +514,6 @@ class _PartnerOnboardingSheetState extends State<PartnerOnboardingSheet> {
                               labelText:
                                   'Mobile Money Number / IBAN / Wallet ID *',
                               border: OutlineInputBorder(),
-                              isDense: true,
                             ),
                           ),
                         ],

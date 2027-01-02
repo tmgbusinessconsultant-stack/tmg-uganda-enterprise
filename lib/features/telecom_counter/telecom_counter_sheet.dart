@@ -1,5 +1,8 @@
 // F5 family: docs/families/F5.md
 import 'package:flutter/material.dart';
+
+import '../../widgets/country_phone_field.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/business_types.dart';
@@ -515,19 +518,10 @@ class _TelecomCounterSheetState extends State<TelecomCounterSheet> {
                       .toList(),
                 ),
                 const SizedBox(height: 10),
-                TextField(
+                CountryPhoneField(
                   controller: _phoneCtrl,
-                  keyboardType: TextInputType.phone,
+                  labelText: 'Customer Phone Number (Auto-Detects Network)',
                   onChanged: _onPhoneChanged,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    labelText: 'Customer Phone Number (Auto-Detects Network)',
-                    hintText: _operator.countryCode == 'QA'
-                        ? '+974 3300 0000'
-                        : '+256 750 000 000',
-                    prefixIcon: const Icon(Icons.phone_android, size: 20),
-                    border: const OutlineInputBorder(),
-                  ),
                 ),
                 const SizedBox(height: 10),
                 SingleChildScrollView(

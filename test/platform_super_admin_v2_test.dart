@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -18,7 +19,10 @@ void main() {
     await Hive.openBox('tmg_audit_logs_v1');
   });
 
-  TmgStore createAdminStore({String? role = 'ADMIN', String actorName = 'HQ Super Admin'}) {
+  TmgStore createAdminStore({
+    String? role = 'ADMIN',
+    String actorName = 'HQ Super Admin',
+  }) {
     final store = TmgStore();
     final paidBiz = BusinessModel(
       id: 'biz_adm_1',
@@ -31,7 +35,13 @@ void main() {
       monthlyFeeUGX: 100,
       amountPaidUGX: 100,
       branches: [
-        BranchModel(id: 'br_1', name: 'Main', openTime: '08:00', closeTime: '20:00', workers: const []),
+        BranchModel(
+          id: 'br_1',
+          name: 'Main',
+          openTime: '08:00',
+          closeTime: '20:00',
+          workers: const [],
+        ),
       ],
     );
     final blockedBiz = BusinessModel(
@@ -46,10 +56,18 @@ void main() {
       amountPaidUGX: 0,
       isBlocked: true,
       branches: [
-        BranchModel(id: 'br_2', name: 'Branch 2', openTime: '08:00', closeTime: '20:00', workers: const []),
+        BranchModel(
+          id: 'br_2',
+          name: 'Branch 2',
+          openTime: '08:00',
+          closeTime: '20:00',
+          workers: const [],
+        ),
       ],
     );
-    store.businesses..clear()..addAll([paidBiz, blockedBiz]);
+    store.businesses
+      ..clear()
+      ..addAll([paidBiz, blockedBiz]);
     store.activeBusinessId = paidBiz.id;
     store.currentUserRole = role;
     store.loggedInUserName = actorName;
@@ -57,9 +75,22 @@ void main() {
   }
 
   test('1. P0 Security: PlatformAdminAccessService never uses activeBusinessId as actorUid & enforces payment checks', () {
-    expect(PlatformAdminAccessService.evaluate(createAdminStore(role: 'BOSS')).allowed, isFalse);
-    expect(PlatformAdminAccessService.evaluate(createAdminStore(role: 'WORKER')).allowed, isFalse);
-    expect(PlatformAdminAccessService.evaluate(createAdminStore(role: 'ADMIN', actorName: '')).allowed, isFalse);
+    expect(
+      PlatformAdminAccessService.evaluate(createAdminStore(role: 'BOSS'))
+          .allowed,
+      isFalse,
+    );
+    expect(
+      PlatformAdminAccessService.evaluate(createAdminStore(role: 'WORKER'))
+          .allowed,
+      isFalse,
+    );
+    expect(
+      PlatformAdminAccessService.evaluate(
+        createAdminStore(role: 'ADMIN', actorName: ''),
+      ).allowed,
+      isFalse,
+    );
 
     final validStore = createAdminStore(role: 'ADMIN', actorName: 'Sarah HQ');
     final offlineDecision = PlatformAdminAccessService.evaluate(validStore);
@@ -68,28 +99,49 @@ void main() {
     expect(offlineDecision.actorUid, isNot(validStore.activeBusinessId));
     expect(offlineDecision.hasVerifiedFirebaseSession, isFalse);
 
-    final verifiedDecision = PlatformAdminAccessService.evaluate(validStore, overrideActorUid: 'uid_hq_admin_01');
+    final verifiedDecision = PlatformAdminAccessService.evaluate(
+      validStore,
+      overrideActorUid: 'uid_hq_admin_01',
+    );
     expect(verifiedDecision.actorUid, 'uid_hq_admin_01');
     expect(verifiedDecision.hasVerifiedFirebaseSession, isTrue);
 
     expect(
       PlatformAdminAccessService.validatePaymentApproval(
         store: validStore,
-        intent: {'paymentId': 'pay_1', 'provider': 'Flutterwave', 'currency': 'USD', 'amount': 0, 'status': 'PENDING'},
+        intent: {
+          'paymentId': 'pay_1',
+          'provider': 'Flutterwave',
+          'currency': 'USD',
+          'amount': 0,
+          'status': 'PENDING',
+        },
       ),
       isNotNull,
     );
     expect(
       PlatformAdminAccessService.validatePaymentApproval(
         store: validStore,
-        intent: {'paymentId': 'pay_1', 'provider': 'Flutterwave', 'currency': 'USD', 'amount': 100, 'status': 'VERIFIED'},
+        intent: {
+          'paymentId': 'pay_1',
+          'provider': 'Flutterwave',
+          'currency': 'USD',
+          'amount': 100,
+          'status': 'VERIFIED',
+        },
       ),
       isNotNull,
     );
     expect(
       PlatformAdminAccessService.validatePaymentApproval(
         store: validStore,
-        intent: {'paymentId': 'pay_1', 'provider': 'Flutterwave', 'currency': 'USD', 'amount': 100, 'status': 'PENDING'},
+        intent: {
+          'paymentId': 'pay_1',
+          'provider': 'Flutterwave',
+          'currency': 'USD',
+          'amount': 100,
+          'status': 'PENDING',
+        },
       ),
       isNull,
     );
@@ -97,7 +149,9 @@ void main() {
 
   test('2. Financial Accuracy: PlatformRevenueMetricsService isolates Contracted MRR, ARR & Blocked Tenant Ratio in USD', () {
     final store = createAdminStore(role: 'ADMIN');
-    final snap = PlatformRevenueMetricsService.compute(clients: store.businesses);
+    final snap = PlatformRevenueMetricsService.compute(
+      clients: store.businesses,
+    );
 
     expect(snap.reportingCurrency, 'USD');
     expect(snap.activePaidSubscriptions, 1);
@@ -107,32 +161,39 @@ void main() {
     expect(snap.projectedArrUsd, snap.contractedMrrUsd * 12.0);
   });
 
-  testWidgets('3. Desktop (1280px) & Mobile (390px) Command Center navigates all 10 categories without overflow', (tester) async {
-    expect(PlatformAdminNavigation.items.length, 10);
+  testWidgets(
+    '3. Desktop (1280px) & Mobile (390px) Command Center navigates all 10 categories without overflow',
+    (tester) async {
+      expect(PlatformAdminNavigation.items.length, 10);
 
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    final store = createAdminStore(role: 'ADMIN');
-    await tester.pumpWidget(MaterialApp(home: TmgAdminPanelScreen(store: store)));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-
-    expect(find.text('TMG Command Center'), findsOneWidget);
-    for (final nav in PlatformAdminNavigation.items) {
-      expect(find.text(nav.label), findsOneWidget);
-      await tester.tap(find.text(nav.label));
+      final store = createAdminStore(role: 'ADMIN');
+      await tester.pumpWidget(
+        MaterialApp(home: TmgAdminPanelScreen(store: store)),
+      );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('TMG Command Center'), findsOneWidget);
+      for (final nav in PlatformAdminNavigation.items) {
+        expect(find.text(nav.label), findsOneWidget);
+        await tester.tap(find.text(nav.label));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpWidget(
+        MaterialApp(home: TmgAdminPanelScreen(store: store)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.textContaining('TMG Command Center'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    }
-
-    tester.view.physicalSize = const Size(390, 844);
-    await tester.pumpWidget(MaterialApp(home: TmgAdminPanelScreen(store: store)));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-
-    expect(find.textContaining('TMG Command Center'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+    },
+  );
 }

@@ -27,7 +27,8 @@ void main() {
         ownerId: 'owner_doha_01',
         scope: 'business',
         title: 'Multi-Branch Customs Clearance SOP',
-        extractedText: 'Clause 1: All branches verify HS codes prior to dispatch.',
+        extractedText:
+            'Clause 1: All branches verify HS codes prior to dispatch.',
       );
       await sourceRepo.createVersion(
         session: session,
@@ -43,14 +44,26 @@ void main() {
       final remotePayload = <String, dynamic>{
         'tenantId': 'tenant_qatar_01',
         'versions': {
-          doc.id: sourceRepo.versionsForDocument(session, doc.id).map((v) => v.toMap()).toList(),
+          doc.id: sourceRepo
+              .versionsForDocument(session, doc.id)
+              .map((v) => v.toMap())
+              .toList(),
         },
-        'spaces': sourceRepo.spacesForSession(session).map((s) => s.toMap()).toList(),
-        'auditTrail': sourceRepo.auditTrailForSession(session).map((a) => a.toMap()).toList(),
+        'spaces': sourceRepo
+            .spacesForSession(session)
+            .map((s) => s.toMap())
+            .toList(),
+        'auditTrail': sourceRepo
+            .auditTrailForSession(session)
+            .map((a) => a.toMap())
+            .toList(),
       };
 
       final branchRepo = TenantGovernanceRepository(inMemoryOnly: true);
-      await branchRepo.applyRemoteGovernanceSnapshot('tenant_qatar_01', remotePayload);
+      await branchRepo.applyRemoteGovernanceSnapshot(
+        'tenant_qatar_01',
+        remotePayload,
+      );
 
       expect(branchRepo.versionsForDocument(session, doc.id).length, 1);
       expect(branchRepo.spacesForSession(session).length, 1);
@@ -66,8 +79,20 @@ void main() {
         monthlyFeeUGX: 50000,
         amountPaidUGX: 50000,
         branches: [
-          BranchModel(id: 'br_doha', name: 'Doha HQ', openTime: '08:00', closeTime: '22:00', workers: const []),
-          BranchModel(id: 'br_wakrah', name: 'Al Wakrah Hub', openTime: '08:00', closeTime: '22:00', workers: const []),
+          BranchModel(
+            id: 'br_doha',
+            name: 'Doha HQ',
+            openTime: '08:00',
+            closeTime: '22:00',
+            workers: const [],
+          ),
+          BranchModel(
+            id: 'br_wakrah',
+            name: 'Al Wakrah Hub',
+            openTime: '08:00',
+            closeTime: '22:00',
+            workers: const [],
+          ),
         ],
       );
 
@@ -85,9 +110,17 @@ void main() {
       final rules = File('firestore.rules').readAsStringSync();
       expect(rules.contains("'verificationStatus'"), isTrue);
       expect(rules.contains("'isVerifiedSeller'"), isTrue);
-      expect(rules.contains('match /public_marketplace_listings/{listingId}'), isTrue);
+      expect(
+        rules.contains('match /public_marketplace_listings/{listingId}'),
+        isTrue,
+      );
       expect(rules.contains('match /tmg_marketplace_apps/{appId}'), isTrue);
-      expect(rules.contains('match /businesses/{businessId}/app_install_requests/{requestId}'), isTrue);
+      expect(
+        rules.contains(
+          'match /businesses/{businessId}/app_install_requests/{requestId}',
+        ),
+        isTrue,
+      );
       expect('{'.allMatches(rules).length, '}'.allMatches(rules).length);
     });
   });

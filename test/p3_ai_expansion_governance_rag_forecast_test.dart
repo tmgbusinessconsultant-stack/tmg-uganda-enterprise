@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:tmg_app/services/analytics/ai_executive_copilot_engine.dart';
@@ -6,6 +7,7 @@ import 'package:tmg_app/services/analytics/p3_ai_governance_rag_engine.dart';
 import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
 import 'package:tmg_app/services/offline/tmg_store.dart';
 import 'package:tmg_app/services/security/audit_log_service.dart';
+
 void main() {
   setUpAll(() async {
     final dir = await Directory.systemTemp.createTemp('tmg_p3_hive_');
@@ -108,52 +110,57 @@ void main() {
     expect(eval.matchedDocuments.map((d) => d.id), ['doc_a_fresh']);
     expect(eval.groundednessScore, greaterThan(0.0));
   });
-  test('P3: Forecasting, risk analysis & human-in-the-loop workflow automation', () async {
-    final store = TmgStore();
-    final bizId = store.activeBusiness.id;
-    const insight = ExecutiveInsight(
-      category: 'Inventory & Supply',
-      severity: InsightSeverity.critical,
-      title: 'Low-Stock Reorder Trigger',
-      finding: '3 core SKUs below safety stock.',
-      recommendedAction: 'Stage replenishment purchase order.',
-      estimatedImpact: 'Prevent stockout',
-      actionType: ExecutiveActionType.createReplenishmentPo,
-      actionLabel: 'Stage PO',
-    );
-    // Blocked before consent
-    final blockedReq = await AiForecastingAndAutomationEngine.stageApprovedWorkflowAction(
-      store: store,
-      branchId: 'MAIN',
-      insight: insight,
-      estimatedAmount: 450000,
-    );
-    expect(blockedReq, isNull);
-    // Enable tenant AI consent + workflow automation
-    await AiGovernancePolicyService.savePolicy(
-      policy: TenantAiGovernancePolicy(
-        businessId: bizId,
-        consentGranted: true,
-        workflowAutomationEnabled: true,
-        updatedAt: DateTime.now().toUtc(),
-      ),
-      actorRole: 'BOSS',
-      actorName: 'Owner',
-    );
-    final stagedReq = await AiForecastingAndAutomationEngine.stageApprovedWorkflowAction(
-      store: store,
-      branchId: 'MAIN',
-      insight: insight,
-      estimatedAmount: 450000,
-    );
-    expect(stagedReq, isNotNull);
-    expect(stagedReq!.status, ApprovalDecisionStatus.pending);
-    expect(stagedReq.requiredRole, 'BOSS');
-    final forecast = AiForecastingAndAutomationEngine.forecastFinancials(
-      store: store,
-      horizonDays: 30,
-    );
-    expect(forecast.horizonDays, 30);
-    expect(forecast.compositeRiskScore, inInclusiveRange(0.0, 100.0));
-  });
+  test(
+    'P3: Forecasting, risk analysis & human-in-the-loop workflow automation',
+    () async {
+      final store = TmgStore();
+      final bizId = store.activeBusiness.id;
+      const insight = ExecutiveInsight(
+        category: 'Inventory & Supply',
+        severity: InsightSeverity.critical,
+        title: 'Low-Stock Reorder Trigger',
+        finding: '3 core SKUs below safety stock.',
+        recommendedAction: 'Stage replenishment purchase order.',
+        estimatedImpact: 'Prevent stockout',
+        actionType: ExecutiveActionType.createReplenishmentPo,
+        actionLabel: 'Stage PO',
+      );
+      // Blocked before consent
+      final blockedReq =
+          await AiForecastingAndAutomationEngine.stageApprovedWorkflowAction(
+            store: store,
+            branchId: 'MAIN',
+            insight: insight,
+            estimatedAmount: 450000,
+          );
+      expect(blockedReq, isNull);
+      // Enable tenant AI consent + workflow automation
+      await AiGovernancePolicyService.savePolicy(
+        policy: TenantAiGovernancePolicy(
+          businessId: bizId,
+          consentGranted: true,
+          workflowAutomationEnabled: true,
+          updatedAt: DateTime.now().toUtc(),
+        ),
+        actorRole: 'BOSS',
+        actorName: 'Owner',
+      );
+      final stagedReq =
+          await AiForecastingAndAutomationEngine.stageApprovedWorkflowAction(
+            store: store,
+            branchId: 'MAIN',
+            insight: insight,
+            estimatedAmount: 450000,
+          );
+      expect(stagedReq, isNotNull);
+      expect(stagedReq!.status, ApprovalDecisionStatus.pending);
+      expect(stagedReq.requiredRole, 'BOSS');
+      final forecast = AiForecastingAndAutomationEngine.forecastFinancials(
+        store: store,
+        horizonDays: 30,
+      );
+      expect(forecast.horizonDays, 30);
+      expect(forecast.compositeRiskScore, inInclusiveRange(0.0, 100.0));
+    },
+  );
 }

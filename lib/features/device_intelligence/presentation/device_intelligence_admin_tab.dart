@@ -15,6 +15,9 @@ import '../services/recovery_execution_service.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../../../widgets/country_phone_field.dart';
+
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
@@ -1033,14 +1036,9 @@ class _DeviceIntelligenceAdminTabState
                   children: [
                     Expanded(
                       flex: 3,
-                      child: TextField(
+                      child: CountryPhoneField(
                         controller: _ownerPhoneCtrl,
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          labelText: 'Owner WhatsApp / Phone',
-                          hintText: '+974...',
-                          border: OutlineInputBorder(),
-                        ),
+                        labelText: 'Owner WhatsApp / Phone',
                       ),
                     ),
                     const SizedBox(width: 8),

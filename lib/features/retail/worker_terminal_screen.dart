@@ -14,6 +14,9 @@ import 'package:flutter/services.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_breakpoints.dart';
+import '../../core/widgets/tmg_state_views.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_en.dart';
 import '../../models/business_model.dart';
 import '../../models/message_model.dart';
 import '../../models/pos_receipt_model.dart';
@@ -25,7 +28,33 @@ import '../../widgets/tmg_messenger.dart';
 import '../device_intelligence/widgets/repair_job_ticket_sheet.dart';
 import '../telecom_counter/telecom_counter_service.dart';
 import '../telecom_counter/telecom_counter_sheet.dart';
+import '../../widgets/tmg_ai_copilot_sheet.dart';
+import '../sectors/agriculture_workspace_screen.dart';
+import '../sectors/fuel_workspace_screen.dart';
+import '../sectors/logistics_workspace_screen.dart';
+import '../sectors/pharmacy_workspace_screen.dart';
+import '../sectors/restaurant_workspace_screen.dart';
+import '../sectors/school_workspace_screen.dart';
+import '../sectors/service_workspace_screen.dart';
+import '../sectors/trade_workspace_screen.dart';
+import '../sacco/sacco_management_screen.dart';
+import '../rentals/rental_management_screen.dart';
+import '../water/water_collector_sheet_screen.dart';
+import '../water/water_meter_scanner_screen.dart';
+import '../water/water_repair_tickets_screen.dart';
 import 'pos_receipts_customers_sheet.dart';
+
+enum _TerminalOperation {
+  receipts,
+  repairJobs,
+  telecomCounter,
+  signDocument,
+  shiftTools,
+}
+
+AppLocalizations _terminalLocalizations(BuildContext context) =>
+    Localizations.of<AppLocalizations>(context, AppLocalizations) ??
+    AppLocalizationsEn();
 
 class WorkerTerminalScreen extends StatefulWidget {
   final TmgStore store;
@@ -35,7 +64,7 @@ class WorkerTerminalScreen extends StatefulWidget {
 }
 
 class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
-  String _branchId = 'br_1';
+  String _branchId = '';
   final _pinCtrl = TextEditingController();
   final _pinFocusNode = FocusNode();
   final _searchCtrl = TextEditingController();
@@ -65,13 +94,23 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
   @override
   void initState() {
     super.initState();
-    try {
-      PosHeldOrderStore.load(widget.store.activeBusiness.id, _branchId)
-          .then((v) {
-            if (mounted && v.isNotEmpty) setState(() => _heldOrders.addAll(v));
-          })
-          .catchError((_) {});
-    } catch (_) {}
+    final branches = widget.store.activeBusiness.branches;
+    final sessionBranchId = widget.store.loggedInBranchId?.trim() ?? '';
+    if (sessionBranchId.isNotEmpty &&
+        branches.any((branch) => branch.id == sessionBranchId)) {
+      _branchId = sessionBranchId;
+    } else if (branches.length == 1) {
+      _branchId = branches.single.id;
+    }
+    if (_branchId.isNotEmpty) {
+      PosHeldOrderStore.load(widget.store.activeBusiness.id, _branchId).then((
+        orders,
+      ) {
+        if (mounted && orders.isNotEmpty) {
+          setState(() => _heldOrders.addAll(orders));
+        }
+      });
+    }
   }
 
   void _persistHeld() => PosHeldOrderStore.save(
@@ -105,6 +144,186 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
 
   bool _isCheckingOut = false;
 
+  Future<void> _handleTerminalOperation(
+    BuildContext context,
+    _TerminalOperation operation,
+    BranchModel branch,
+    BusinessModel biz,
+  ) async {
+    switch (operation) {
+      case _TerminalOperation.receipts:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => PosReceiptsAndCustomersSheet(
+            store: widget.store,
+            branchId: branch.id,
+          ),
+        );
+        break;
+      case _TerminalOperation.repairJobs:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) =>
+              RepairJobTicketSheet(store: widget.store, branchId: branch.id),
+        );
+        break;
+      case _TerminalOperation.telecomCounter:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => TelecomCounterSheet(
+            store: widget.store,
+            branchId: branch.id,
+            onAddToPosCart: (item) => widget.store.addToCart(item, 1),
+          ),
+        );
+        break;
+      case _TerminalOperation.signDocument:
+        _showSignAndRouteDialog(context, biz);
+        break;
+      case _TerminalOperation.shiftTools:
+        _openPosShiftMenu(context, branch, biz);
+        break;
+    }
+  }
+
+  void _showSignAndRouteDialog(BuildContext context, BusinessModel biz) {
+    final titleCtrl = TextEditingController(
+      text: 'Shift Handover & Cash Reconciliation',
+    );
+    final sigCtrl = TextEditingController(text: _workerName);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Worker Digital Signature & Approval Routing'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Document Title',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: sigCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Digital Signature / Full Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              EnterpriseP2Engine.submitSignedDocumentFromWorker(
+                businessId: biz.id,
+                title: titleCtrl.text.trim().isEmpty
+                    ? 'Branch Shift Report'
+                    : titleCtrl.text.trim(),
+                category: 'Branch Operations',
+                workerName: _workerName.isEmpty ? 'Branch Worker' : _workerName,
+                signatureText: sigCtrl.text.trim().isEmpty
+                    ? 'PIN-Verified'
+                    : sigCtrl.text.trim(),
+              );
+              Navigator.pop(ctx);
+              TmgMessenger.info(
+                context,
+                'Signed document routed to Business Owner approval queue!',
+              );
+            },
+            child: const Text('Sign & Route'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openSectorQuickAction(
+    BuildContext context,
+    BusinessTypeConfig config,
+    BranchModel branch,
+    String action,
+  ) async {
+    final type = widget.store.activeBusiness.businessType;
+    final normalizedAction = action.toLowerCase();
+    if (type == BusinessType.retail || type == BusinessType.custom) {
+      if (normalizedAction.contains('receipt') ||
+          normalizedAction.contains('statement')) {
+        await _handleTerminalOperation(
+          context,
+          _TerminalOperation.receipts,
+          branch,
+          widget.store.activeBusiness,
+        );
+        return;
+      }
+      if (normalizedAction.contains('shift')) {
+        _openPosShiftMenu(context, branch, widget.store.activeBusiness);
+        return;
+      }
+      if (normalizedAction.contains('held')) {
+        if (_scrollCtrl.hasClients) {
+          await _scrollCtrl.animateTo(
+            _scrollCtrl.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+          );
+        }
+        return;
+      }
+      if (normalizedAction.contains('barcode')) {
+        _searchFocusNode.requestFocus();
+        return;
+      }
+      TmgMessenger.error(
+        context,
+        _terminalLocalizations(context)
+            .posActionUnavailable(config.terminalName),
+      );
+      return;
+    }
+
+    final Widget destination = switch (type) {
+      BusinessType.pharmacy => PharmacyWorkspaceScreen(store: widget.store),
+      BusinessType.restaurant => RestaurantWorkspaceScreen(store: widget.store),
+      BusinessType.hardware => TradeWorkspaceScreen(
+        store: widget.store,
+        title: config.terminalName,
+      ),
+      BusinessType.service => ServiceWorkspaceScreen(store: widget.store),
+      BusinessType.water =>
+        normalizedAction.contains('meter')
+            ? WaterMeterScannerScreen(store: widget.store)
+            : normalizedAction.contains('repair')
+            ? WaterRepairTicketsScreen(store: widget.store)
+            : WaterCollectorSheetScreen(store: widget.store),
+      BusinessType.rentals => RentalManagementScreen(store: widget.store),
+      BusinessType.sacco => SaccoManagementScreen(store: widget.store),
+      BusinessType.school => SchoolWorkspaceScreen(store: widget.store),
+      BusinessType.fuel => FuelWorkspaceScreen(store: widget.store),
+      BusinessType.agriculture => AgricultureWorkspaceScreen(
+        store: widget.store,
+      ),
+      BusinessType.logistics => LogisticsWorkspaceScreen(store: widget.store),
+      BusinessType.retail || BusinessType.custom => throw StateError(
+        'Retail and custom actions must be handled above.',
+      ),
+    };
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute<void>(builder: (_) => destination));
+  }
+
   Future<void> _executeVerifiedCheckout({
     required BuildContext context,
     required BusinessModel biz,
@@ -120,7 +339,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
       if (context.mounted) {
         TmgMessenger.error(
           context,
-          'Sale unavailable: Workspace is suspended or view-only locked.',
+          'Checkout unavailable: Workspace is suspended or view-only locked.',
         );
       }
       return;
@@ -250,7 +469,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         paymentMethod: _paymentMethod,
         paymentTenders: tenders,
         customerName: _customerNameCtrl.text.trim().isEmpty
-            ? 'Walk-In Customer'
+            ? 'Walk-in ${(BusinessTypeConfig.configs[biz.businessType] ?? BusinessTypeConfig.configs[BusinessType.retail]!).customerLabel}'
             : _customerNameCtrl.text.trim(),
         customerPhone: _customerPhoneCtrl.text.trim(),
         discountUGX: discountUGX,
@@ -276,7 +495,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   ? 'Cart is empty.'
                   : 'Checkout could not be completed. Check stock and workspace status.');
         if (context.mounted) {
-          TmgMessenger.error(context, 'Sale unavailable: $reason');
+          TmgMessenger.error(context, 'Checkout unavailable: $reason');
         }
         return;
       }
@@ -322,51 +541,38 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     final config =
         (BusinessTypeConfig.configs[biz.businessType] ??
         BusinessTypeConfig.configs[BusinessType.retail]!);
-    if (widget.store.currentUserRole == 'WORKER' &&
-        !_unlocked &&
-        (widget.store.loggedInBranchId ?? '').isNotEmpty &&
-        _branchId == 'br_1') {
-      _branchId = widget.store.loggedInBranchId!;
+    BranchModel? resolvedBranch;
+    for (final candidate in biz.branches) {
+      if (candidate.id == _branchId) {
+        resolvedBranch = candidate;
+        break;
+      }
     }
-    final branch = biz.branches.firstWhere(
-      (b) => b.id == _branchId,
-      orElse: () => biz.branches.first,
-    );
+    if (resolvedBranch == null) {
+      final l10n = _terminalLocalizations(context);
+      return Center(
+        child: TmgPermissionDeniedState(
+          title: config.branchLabel,
+          message: l10n.posNoAssignedBranch,
+        ),
+      );
+    }
+    final branch = resolvedBranch;
     if (!_unlocked) {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Worker POS terminal \u2022 ${config.title.toUpperCase()}',
+            '${config.terminalName} \u2022 ${config.title.toUpperCase()}',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Select your assigned branch and enter your 4-digit PIN to begin.',
-            style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: branch.id,
-            decoration: const InputDecoration(
-              labelText: 'Assigned Branch',
-              border: OutlineInputBorder(),
+          Text(
+            'Enter your 4-digit PIN to begin at ${branch.name}.',
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            items: biz.branches
-                .map(
-                  (b) => DropdownMenuItem(
-                    value: b.id,
-                    child: Text(
-                      '${b.name} (${b.openTime}-${b.closeTime})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) {
-              if (v != null) setState(() => _branchId = v);
-            },
           ),
           const SizedBox(height: 12),
           TextField(
@@ -399,9 +605,12 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               });
             },
             decoration: InputDecoration(
-              labelText: 'Worker 4-Digit PIN',
+              labelText: '${config.staffLabel} 4-Digit PIN',
               counterText: '',
               suffixIcon: IconButton(
+                tooltip: _revealPosUnlockPin
+                    ? _terminalLocalizations(context).posHidePin
+                    : _terminalLocalizations(context).posShowPin,
                 icon: Icon(
                   _revealPosUnlockPin ? Icons.visibility_off : Icons.visibility,
                 ),
@@ -417,8 +626,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
           ElevatedButton.icon(
             key: const Key('pos_unlock_button'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: TmgColors.statusGreen,
-              foregroundColor: TmgColors.onBrand,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 18),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -449,7 +658,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               });
             },
             icon: const Icon(Icons.lock_open),
-            label: const Text('Unlock branch POS'),
+            label: Text('Unlock ${config.terminalName}'),
           ),
         ],
       );
@@ -488,186 +697,143 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     final finalPayable = taxBreakdown.grossTotal;
     return LayoutBuilder(
       builder: (context, constraints) {
+        final l10n = _terminalLocalizations(context);
+        final scheme = Theme.of(context).colorScheme;
         final wide = constraints.maxWidth >= TmgBreakpoints.expanded;
+        final isPhone = constraints.maxWidth < TmgBreakpoints.medium;
         final headerChildren = <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          if (isPhone)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${biz.businessName} \u2022 ${branch.name} \u2022 ${config.staffLabel}: $_workerName',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                Text(
+                  '${config.terminalName} \u2022 ${widget.store.isCloudConnected ? 'Online' : 'Offline'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${branch.name} \u2022 $_workerName',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: TmgColors.primaryNavy,
+              if (!isPhone)
+                SizedBox(
+                  width: (constraints.maxWidth * 0.42).clamp(240.0, 520.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${biz.businessName} \u2022 ${branch.name} \u2022 ${config.staffLabel}: $_workerName',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: scheme.onSurface,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${config.title} (${branch.openTime} - ${branch.closeTime}) \u2022 ${widget.store.isCloudConnected ? 'Online' : 'Offline'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: TmgColors.textSecondary,
+                      Text(
+                        '${config.terminalName} \u2022 ${config.title} (${branch.openTime} - ${branch.closeTime}) \u2022 ${widget.store.isCloudConnected ? 'Online' : 'Offline'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+              PopupMenuButton<_TerminalOperation>(
+                tooltip: 'Shift & ${config.branchLabel} Tools',
+                onSelected: (operation) =>
+                    _handleTerminalOperation(context, operation, branch, biz),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: _TerminalOperation.receipts,
+                    child: Text(
+                      '${config.invoiceLabel}s & ${config.customerLabel} History',
                     ),
-                  ],
+                  ),
+                  if (config.supportsRepairJobs)
+                    const PopupMenuItem(
+                      value: _TerminalOperation.repairJobs,
+                      child: Text('Repair Job Tickets & Spare Parts'),
+                    ),
+                  if (TelecomCounterService.isEnabledForBusiness(
+                    businessId: widget.store.activeBusiness.id,
+                    businessType: widget.store.activeBusiness.businessType,
+                  ))
+                    const PopupMenuItem(
+                      value: _TerminalOperation.telecomCounter,
+                      child: Text('Airtime, Data Combos & Roaming'),
+                    ),
+                  const PopupMenuItem(
+                    value: _TerminalOperation.signDocument,
+                    child: Text('Sign & Route Document'),
+                  ),
+                  PopupMenuItem(
+                    value: _TerminalOperation.shiftTools,
+                    child: Text('Shift & ${config.branchLabel} Tools'),
+                  ),
+                ],
+                child: const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: Icon(Icons.more_horiz),
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                icon: const Icon(
-                  Icons.receipt_long,
-                  color: TmgColors.primaryNavy,
+              TextButton.icon(
+                key: const Key('pos_ai_assistant_button'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                 ),
-                tooltip: 'Receipts & Customer History',
+                icon: const Icon(Icons.auto_awesome),
+                label: Text(l10n.shellAiCopilot),
                 onPressed: () => showModalBottomSheet(
                   context: context,
                   isScrollControlled: true,
-                  builder: (_) => PosReceiptsAndCustomersSheet(
-                    store: widget.store,
-                    branchId: branch.id,
-                  ),
+                  builder: (_) => TmgAiCopilotSheet(store: widget.store),
                 ),
-              ),
-              if (config.supportsRepairJobs)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
-                  ),
-                  icon: const Icon(
-                    Icons.build_circle_outlined,
-                    color: TmgColors.primaryNavy,
-                  ),
-                  tooltip: 'Repair Job Tickets & Spare Parts',
-                  onPressed: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => RepairJobTicketSheet(
-                      store: widget.store,
-                      branchId: branch.id,
-                    ),
-                  ),
-                ),
-              if (TelecomCounterService.isEnabledForBusiness(
-                businessId: widget.store.activeBusiness.id,
-                businessType: widget.store.activeBusiness.businessType,
-              ))
-                IconButton(
-                  icon: const Icon(
-                    Icons.cell_tower_rounded,
-                    color: Color(0xFF0F766E),
-                  ),
-                  tooltip: 'Airtime, Data Combos & GCC/Dubai Roaming',
-                  onPressed: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => TelecomCounterSheet(
-                      store: widget.store,
-                      branchId: branch.id,
-                      onAddToPosCart: (item) => widget.store.addToCart(item, 1),
-                    ),
-                  ),
-                ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                icon: const Icon(
-                  Icons.draw_outlined,
-                  color: TmgColors.primaryNavy,
-                ),
-                tooltip: 'Sign & Submit Document for Approval',
-                onPressed: () {
-                  final titleCtrl = TextEditingController(
-                    text: 'Shift Handover & Cash Reconciliation',
-                  );
-                  final sigCtrl = TextEditingController(text: _workerName);
-                  showDialog(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text(
-                        'Worker Digital Signature & Approval Routing',
-                      ),
-                      content: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextField(
-                            controller: titleCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Document Title',
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: sigCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Digital Signature / Full Name',
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                        ],
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Cancel'),
-                        ),
-                        FilledButton(
-                          onPressed: () {
-                            EnterpriseP2Engine.submitSignedDocumentFromWorker(
-                              businessId: biz.id,
-                              title: titleCtrl.text.trim().isEmpty
-                                  ? 'Branch Shift Report'
-                                  : titleCtrl.text.trim(),
-                              category: 'Branch Operations',
-                              workerName: _workerName.isEmpty
-                                  ? 'Branch Worker'
-                                  : _workerName,
-                              signatureText: sigCtrl.text.trim().isEmpty
-                                  ? 'PIN-Verified'
-                                  : sigCtrl.text.trim(),
-                            );
-                            Navigator.pop(ctx);
-                            TmgMessenger.info(
-                              context,
-                              'Signed document routed to Business Owner approval queue!',
-                            );
-                          },
-                          child: const Text('Sign & Route'),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              IconButton(
-                icon: const Icon(
-                  Icons.tune_rounded,
-                  color: TmgColors.primaryNavy,
-                ),
-                tooltip: 'Shift & Store Tools',
-                onPressed: () => _openPosShiftMenu(context, branch, biz),
               ),
               TextButton.icon(
-                onPressed: () async {
-                  final ok = await showTmgConfirm(
-                    context,
-                    title: 'Clear cart?',
-                    message: 'Remove all items from this cart?',
-                    confirmLabel: 'Clear',
-                    destructive: true,
-                  );
-                  if (!ok || !context.mounted) return;
-                  widget.store.clearCart();
+                key: const Key('pos_worker_account_button'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                ),
+                icon: const Icon(Icons.manage_accounts_outlined),
+                label: Text('${config.staffLabel} ${l10n.shellSettings}'),
+                onPressed: () => _openWorkerAccountSettingsSheet(
+                  context,
+                  branch,
+                  biz,
+                  config,
+                ),
+              ),
+              TextButton.icon(
+                key: const Key('pos_lock_terminal_button'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                ),
+                onPressed: () {
                   setState(() {
                     _unlocked = false;
                     _workerName = '';
@@ -679,14 +845,30 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               ),
             ],
           ),
+          if (config.sectorQuickActions.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (index, action)
+                    in config.sectorQuickActions.take(3).indexed)
+                  ActionChip(
+                    key: Key('pos_sector_action_$index'),
+                    avatar: const Icon(Icons.bolt_outlined, size: 18),
+                    label: Text(action),
+                    onPressed: () =>
+                        _openSectorQuickAction(context, config, branch, action),
+                  ),
+              ],
+            ),
           const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: TmgColors.onBrand,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -710,7 +892,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     if (found == null) {
                       TmgMessenger.error(
                         context,
-                        'Barcode "$scanned" not found in ${branch.name}. Use Quick Custom Sale below!',
+                        'Barcode "$scanned" not found in ${branch.name}. Use Quick Add ${config.itemLabel} below!',
                       );
                       return;
                     }
@@ -724,7 +906,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     widget.store.addToCart(found, 1);
                   },
                   icon: const Icon(Icons.qr_code_scanner, size: 20),
-                  label: const Text('Scan barcode'),
+                  label: Text('Scan ${config.itemLabel} barcode'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -739,7 +921,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   onPressed: () =>
                       _showQuickCustomSaleDialog(context, branch, config),
                   icon: const Icon(Icons.edit_note, size: 20),
-                  label: const Text('+ Quick Custom Sale'),
+                  label: Text('+ Quick Add ${config.itemLabel}'),
                 ),
               ),
             ],
@@ -756,26 +938,24 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
+                      tooltip: l10n.posClearSearch,
                       icon: const Icon(Icons.clear),
                       onPressed: () => setState(() => _searchCtrl.clear()),
                     )
                   : null,
               filled: true,
-              fillColor: TmgColors.onBrand,
+              fillColor: scheme.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: TmgColors.border),
+                borderSide: BorderSide(color: scheme.outlineVariant),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: TmgColors.border),
+                borderSide: BorderSide(color: scheme.outlineVariant),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(
-                  color: TmgColors.primaryNavy,
-                  width: 1.5,
-                ),
+                borderSide: BorderSide(color: scheme.primary, width: 1.5),
               ),
               isDense: true,
             ),
@@ -821,15 +1001,15 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       child: ChoiceChip(
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
-                        selectedColor: TmgColors.primaryNavy,
+                        selectedColor: scheme.primary,
                         label: Text(
                           cat,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: sel
-                                ? TmgColors.onBrand
-                                : TmgColors.primaryNavy,
+                                ? scheme.onPrimary
+                                : scheme.onSurfaceVariant,
                           ),
                         ),
                         selected: sel,
@@ -850,7 +1030,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Text(
-                  'No saved ${config.itemLabel.toLowerCase()}s match your search in ${branch.name}. Tap "+ Quick Custom Sale" above to record any item manually.',
+                  'No ${config.itemLabel} matches your search in ${branch.name}. Tap "+ Quick Add ${config.itemLabel}" above to record one manually.',
                 ),
               ),
             )
@@ -862,7 +1042,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               itemCount: visibleItems.length,
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 200,
-                mainAxisExtent: 234,
+                mainAxisExtent: 242,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
               ),
@@ -874,11 +1054,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     .where((c) => c.item.id == item.id)
                     .fold<int>(0, (s, c) => s + c.quantity);
                 final badgeLabel = out
-                    ? 'OUT OF STOCK'
+                    ? 'OUT OF ${config.stockLabel.toUpperCase()}'
                     : low
-                    ? 'LOW: ${item.stockQty}'
+                    ? '${config.stockLabel.toUpperCase()} LOW: ${item.stockQty}'
                     : item.trackStock
-                    ? '${item.stockQty} IN STOCK'
+                    ? '${item.stockQty} ${config.stockLabel.toUpperCase()}'
                     : 'SERVICE';
                 final badgeColor = out
                     ? TmgColors.statusRed
@@ -888,15 +1068,15 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     ? TmgColors.statusGreen
                     : TmgColors.info;
                 return Card(
-                  color: TmgColors.onBrand,
+                  color: scheme.surface,
                   elevation: 2,
-                  shadowColor: TmgColors.border,
+                  shadowColor: scheme.shadow,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                     side: BorderSide(
                       color: inCartQty > 0
-                          ? TmgColors.primaryNavy
-                          : TmgColors.border,
+                          ? scheme.primary
+                          : scheme.outlineVariant,
                       width: inCartQty > 0 ? 1.5 : 1.0,
                     ),
                   ),
@@ -911,7 +1091,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             Container(
                               height: 84,
                               decoration: BoxDecoration(
-                                color: TmgColors.bgLight,
+                                color: scheme.surfaceContainerHighest,
                                 borderRadius: const BorderRadius.vertical(
                                   top: Radius.circular(14),
                                 ),
@@ -934,7 +1114,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: TmgColors.onBrand,
+                                  color: scheme.surface,
                                   border: Border.all(
                                     color: badgeColor.withValues(alpha: 0.5),
                                   ),
@@ -962,10 +1142,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   item.category.toUpperCase(),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: TmgColors.textSecondary,
+                                    color: scheme.onSurfaceVariant,
                                     letterSpacing: 0.6,
                                   ),
                                 ),
@@ -974,7 +1154,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   item.name,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 13,
                                     height: 1.15,
@@ -989,10 +1169,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                       item.sellingPriceUGX,
                                     ),
                                     maxLines: 1,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 16,
-                                      color: TmgColors.primaryNavy,
+                                      color: scheme.onSurface,
                                     ),
                                   ),
                                 ),
@@ -1000,15 +1180,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 if (inCartQty == 0)
                                   FilledButton(
                                     style: FilledButton.styleFrom(
-                                      backgroundColor: out
-                                          ? TmgColors.textMuted
-                                          : TmgColors.statusGreen,
-                                      minimumSize: const Size(
-                                        double.infinity,
-                                        44,
-                                      ),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
+                                      backgroundColor: scheme.primary,
+                                      foregroundColor: scheme.onPrimary,
+                                      minimumSize: const Size(48, 48),
                                       padding: EdgeInsets.zero,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -1018,19 +1192,20 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                         ? null
                                         : () => widget.store.addToCart(item, 1),
                                     child: Text(
-                                      out ? 'Out of Stock' : '+ Add',
+                                      out
+                                          ? 'Out of ${config.stockLabel}'
+                                          : '+ Add ${config.itemLabel}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w800,
-                                        color: TmgColors.onBrand,
                                         fontSize: 14,
                                       ),
                                     ),
                                   )
                                 else
                                   Container(
-                                    height: 44,
+                                    height: 48,
                                     decoration: BoxDecoration(
-                                      color: TmgColors.primaryNavy,
+                                      color: scheme.primary,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
@@ -1039,12 +1214,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                           child: InkWell(
                                             onTap: () => widget.store
                                                 .removeFromCart(item.id),
-                                            child: const SizedBox(
-                                              height: 44,
-                                              child: Icon(
-                                                Icons.remove,
-                                                color: TmgColors.onBrand,
-                                                size: 20,
+                                            child: Semantics(
+                                              button: true,
+                                              label: l10n.posDecreaseQuantity,
+                                              child: SizedBox(
+                                                height: 48,
+                                                child: Icon(
+                                                  Icons.remove,
+                                                  color: scheme.onPrimary,
+                                                  size: 20,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -1054,8 +1233,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                           child: Text(
                                             '$inCartQty',
                                             textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              color: TmgColors.onBrand,
+                                            style: TextStyle(
+                                              color: scheme.onPrimary,
                                               fontWeight: FontWeight.w800,
                                               fontSize: 16,
                                             ),
@@ -1071,12 +1250,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                                     item,
                                                     1,
                                                   ),
-                                            child: const SizedBox(
-                                              height: 44,
-                                              child: Icon(
-                                                Icons.add,
-                                                color: TmgColors.onBrand,
-                                                size: 20,
+                                            child: Semantics(
+                                              button: true,
+                                              label: l10n.posIncreaseQuantity,
+                                              child: SizedBox(
+                                                height: 48,
+                                                child: Icon(
+                                                  Icons.add,
+                                                  color: scheme.onPrimary,
+                                                  size: 20,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -1097,11 +1280,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
         ];
         final cartChildren = <Widget>[
           Card(
-            color: TmgColors.onBrand,
+            color: scheme.surface,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: TmgColors.border),
+              side: BorderSide(color: scheme.outlineVariant),
             ),
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -1114,19 +1297,19 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                     spacing: 6,
                     children: [
                       Text(
-                        'CURRENT POS CART (${cartItems.length})',
-                        style: const TextStyle(
+                        '${config.terminalName.toUpperCase()} CART (${cartItems.length})',
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14,
-                          color: TmgColors.primaryNavy,
+                          color: scheme.onSurface,
                         ),
                       ),
                       if (_heldOrders.isNotEmpty)
                         ActionChip(
-                          avatar: const Icon(
+                          avatar: Icon(
                             Icons.play_arrow,
                             size: 16,
-                            color: TmgColors.primaryNavy,
+                            color: scheme.onSurface,
                           ),
                           label: Text(
                             'Recall Held (${_heldOrders.length})',
@@ -1169,14 +1352,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                                 key: Key('pos_held_order_$i'),
                                                 title: Text(
                                                   name.isEmpty
-                                                      ? 'Walk-In Customer'
+                                                      ? 'Walk-in ${config.customerLabel}'
                                                       : name,
                                                 ),
                                                 subtitle: Text(
                                                   '$qty item(s) - ${(h['createdAt'] as String?) ?? ''}',
                                                 ),
                                                 trailing: IconButton(
-                                                  icon: const Icon(
+                                                  tooltip:
+                                                      l10n.posDeleteHeldOrder,
+                                                  icon: Icon(
                                                     Icons.delete_outline,
                                                     color: TmgColors.negative,
                                                   ),
@@ -1278,10 +1463,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               'Order parked! Tap "Recall Held" anytime to resume.',
                             );
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.pause_circle_outline,
                             size: 16,
-                            color: TmgColors.primaryNavy,
+                            color: scheme.primary,
                           ),
                           label: const Text(
                             'Hold',
@@ -1308,12 +1493,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               _discountLabelCtrl.clear();
                             });
                           },
-                          child: const Text(
+                          child: Text(
                             'Clear',
-                            style: TextStyle(
-                              color: TmgColors.negative,
-                              fontSize: 12,
-                            ),
+                            style: TextStyle(color: scheme.error, fontSize: 12),
                           ),
                         ),
                     ],
@@ -1327,7 +1509,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             Icon(
                               Icons.shopping_cart_outlined,
                               size: 44,
-                              color: TmgColors.disabled,
+                              color: scheme.onSurfaceVariant,
                             ),
                             const SizedBox(height: 10),
                             const Text(
@@ -1338,11 +1520,11 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'Tap a product to add it here.',
+                            Text(
+                              'Tap a ${config.itemLabel.toLowerCase()} to add it here.',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: TmgColors.textSecondary,
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -1370,7 +1552,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                     c.item.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13,
                                     ),
@@ -1379,27 +1561,27 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                     widget.store.formatMoney(
                                       c.item.sellingPriceUGX,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: TmgColors.textSecondary,
+                                      color: scheme.onSurfaceVariant,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Container(
                                     decoration: BoxDecoration(
                                       border: Border.all(
-                                        color: TmgColors.border,
+                                        color: scheme.outlineVariant,
                                       ),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Row(
-                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         IconButton(
+                                          tooltip: l10n.posDecreaseQuantity,
                                           visualDensity: VisualDensity.compact,
                                           constraints: const BoxConstraints(
-                                            minWidth: 32,
-                                            minHeight: 32,
+                                            minWidth: 48,
+                                            minHeight: 48,
                                           ),
                                           icon: const Icon(
                                             Icons.remove,
@@ -1410,15 +1592,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                         ),
                                         Text(
                                           '${c.quantity}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                         IconButton(
+                                          tooltip: l10n.posIncreaseQuantity,
                                           visualDensity: VisualDensity.compact,
                                           constraints: const BoxConstraints(
-                                            minWidth: 32,
-                                            minHeight: 32,
+                                            minWidth: 48,
+                                            minHeight: 48,
                                           ),
                                           icon: const Icon(Icons.add, size: 16),
                                           onPressed:
@@ -1439,10 +1622,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             const SizedBox(width: 8),
                             Text(
                               widget.store.formatMoney(c.total),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 13,
-                                color: TmgColors.primaryNavy,
+                                color: scheme.primary,
                               ),
                             ),
                           ],
@@ -1507,7 +1690,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       child: TextButton.icon(
                         key: const Key('pos_pick_customer_button'),
                         icon: const Icon(Icons.person_search, size: 16),
-                        label: const Text('Pick existing customer'),
+                        label: Text('Pick ${config.customerLabel}'),
                         onPressed: () async {
                           var q = '';
                           final picked = await showDialog<CustomerModel>(
@@ -1531,7 +1714,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                         ),
                                       );
                                 return AlertDialog(
-                                  title: const Text('Customers'),
+                                  title: Text('${config.customerLabel}s'),
                                   content: SizedBox(
                                     width: 420,
                                     child: Column(
@@ -1555,8 +1738,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                         const SizedBox(height: 8),
                                         Flexible(
                                           child: list.isEmpty
-                                              ? const Text(
-                                                  'No customers found.',
+                                              ? Text(
+                                                  'No ${config.customerLabel.toLowerCase()}s found.',
                                                 )
                                               : ListView.builder(
                                                   shrinkWrap: true,
@@ -1609,8 +1792,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             controller: _customerNameCtrl,
                             decoration: InputDecoration(
                               labelText: _paymentMethod.isCredit
-                                  ? 'Customer Name *'
-                                  : 'Customer Name (Optional)',
+                                  ? '${config.customerLabel} Name *'
+                                  : '${config.customerLabel} Name (Optional)',
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -1634,7 +1817,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                 keyboardType: TextInputType.phone,
                                 decoration: InputDecoration(
                                   labelText: _paymentMethod.isCredit
-                                      ? 'Customer Phone *'
+                                      ? '${config.customerLabel} Phone *'
                                       : 'Phone (Optional)',
                                   hintText: selectedCountry.sampleLocalNumber,
                                   prefixIcon: InkWell(
@@ -1656,29 +1839,26 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 8,
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
+                                      child: Wrap(
+                                        spacing: 4,
+                                        runSpacing: 2,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
                                         children: [
                                           Text(
                                             selectedCountry.flagEmoji,
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                            ),
+                                            style: TextStyle(fontSize: 16),
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
                                             selectedCountry.dialCode,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w700,
-                                              color: TmgColors.primaryNavy,
+                                              color: scheme.primary,
                                             ),
                                           ),
-                                          const Icon(
-                                            Icons.arrow_drop_down,
-                                            size: 16,
-                                            color: TmgColors.textSecondary,
-                                          ),
+                                          Icon(Icons.arrow_drop_down, size: 16),
                                         ],
                                       ),
                                     ),
@@ -1693,12 +1873,12 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Payment method',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: TmgColors.textSecondary,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1723,7 +1903,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             return Padding(
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
-                                selectedColor: TmgColors.primaryNavy,
+                                selectedColor: scheme.primary,
                                 avatar: Icon(
                                   switch (pm) {
                                     PaymentMethod.cash => Icons.payments,
@@ -1737,8 +1917,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                   },
                                   size: 16,
                                   color: sel
-                                      ? TmgColors.onBrand
-                                      : TmgColors.primaryNavy,
+                                      ? scheme.onPrimary
+                                      : scheme.onSurfaceVariant,
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
@@ -1750,8 +1930,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: sel
-                                        ? TmgColors.onBrand
-                                        : TmgColors.primaryNavy,
+                                        ? scheme.onPrimary
+                                        : scheme.onSurfaceVariant,
                                   ),
                                 ),
                                 selected: sel,
@@ -1813,8 +1993,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       const SizedBox(height: 4),
                     ],
                     const Divider(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      runAlignment: WrapAlignment.center,
                       children: [
                         const Text('Subtotal:', style: TextStyle(fontSize: 12)),
                         Text(
@@ -1880,10 +2061,14 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
-                              style: const TextStyle(fontSize: 12),
+                            Expanded(
+                              child: Text(
+                                'VAT / Tax (${taxBreakdown.taxRatePercent.toStringAsFixed(1)}%${_taxInclusive ? " incl." : ""}):',
+                                style: const TextStyle(fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               widget.store.formatMoney(taxBreakdown.taxAmount),
                               style: const TextStyle(fontSize: 12),
@@ -1899,30 +2084,29 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: TmgColors.primaryNavy,
+                        color: scheme.primary,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Text(
-                              'TOTAL TO PAY:\n${_paymentMethod.displayName}',
-                              style: const TextStyle(
-                                color: TmgColors.onBrandMuted,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                height: 1.3,
-                              ),
+                          Text(
+                            'TOTAL TO PAY:\n${_paymentMethod.displayName}',
+                            style: TextStyle(
+                              color: scheme.onPrimary.withValues(alpha: 0.78),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              height: 1.3,
                             ),
                           ),
                           Text(
                             widget.store.formatMoney(finalPayable),
-                            style: const TextStyle(
-                              color: TmgColors.onBrand,
+                            style: TextStyle(
+                              color: scheme.onPrimary,
                               fontWeight: FontWeight.w800,
                               fontSize: 20,
                             ),
+                            textAlign: TextAlign.end,
                           ),
                         ],
                       ),
@@ -1997,8 +2181,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: TmgColors.statusGreen,
-                          foregroundColor: TmgColors.onBrand,
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         key: const Key('pos_complete_sale_button'),
@@ -2026,10 +2210,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                             : const Icon(Icons.receipt_long),
                         label: Text(
                           biz.isBlocked
-                              ? 'Shop blocked by TMG'
+                              ? '${config.terminalName} is unavailable'
                               : _isCheckingOut
                               ? 'Processing...'
-                              : 'Complete sale & generate receipt (${widget.store.formatMoney(finalPayable)})',
+                              : '${config.checkoutVerb} ${widget.store.formatMoney(finalPayable)}',
                         ),
                       ),
                     ),
@@ -2044,8 +2228,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: TmgColors.primaryNavy,
-                    foregroundColor: TmgColors.onBrand,
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                   onPressed: biz.isBlocked
@@ -2056,8 +2240,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           _workerName,
                         ),
                   icon: const Icon(Icons.point_of_sale, size: 16),
-                  label: const Text(
-                    'Close shift & reconcile',
+                  label: Text(
+                    'Close ${config.terminalName} shift & reconcile',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -2077,8 +2261,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           _workerName,
                         ),
                   icon: const Icon(Icons.lock_clock, size: 16),
-                  label: const Text(
-                    'Shop closed',
+                  label: Text(
+                    '${config.branchLabel} closed',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -2095,6 +2279,91 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             title: 'Message owner',
           ),
         ];
+        final cartSummary = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${cartItems.fold<int>(0, (s, c) => s + c.quantity)} item(s) in cart',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                widget.store.formatMoney(finalPayable),
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        );
+        final cartButton = OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: scheme.onPrimaryContainer,
+            side: BorderSide(color: scheme.onPrimaryContainer),
+            minimumSize: const Size(48, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: () {
+            if (_scrollCtrl.hasClients) {
+              _scrollCtrl.animateTo(
+                _scrollCtrl.position.maxScrollExtent,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOut,
+              );
+            }
+          },
+          child: const Text(
+            'Cart',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+        );
+        final quickCheckoutButton = ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: scheme.primary,
+            foregroundColor: scheme.onPrimary,
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          key: const Key('pos_fast_pay_button'),
+          onPressed:
+              biz.isBlocked ||
+                  _paymentMethod.isCredit ||
+                  cartItems.isEmpty ||
+                  _isCheckingOut
+              ? null
+              : () => _executeVerifiedCheckout(
+                  context: context,
+                  biz: biz,
+                  branch: branch,
+                  finalPayable: finalPayable,
+                  discountUGX: discountUGX,
+                  rawDiscountVal: rawDiscountVal,
+                  taxRatePercent: taxRatePercent,
+                  refocusSearchAfter: true,
+                ),
+          icon: const Icon(Icons.flash_on, size: 20),
+          label: Text(
+            '${config.checkoutVerb} ${widget.store.formatMoney(finalPayable)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+          ),
+        );
         return Column(
           children: [
             Expanded(
@@ -2124,7 +2393,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                         ),
                       ],
                     )
-                  : Column(
+                  : ListView(
+                      controller: _scrollCtrl,
                       children: [
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -2134,17 +2404,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                           child: Column(children: searchChildren),
                         ),
-                        Expanded(
-                          child: ListView(
-                            controller: _scrollCtrl,
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                            children: [
-                              ...gridChildren,
-                              const SizedBox(height: 12),
-                              ...cartChildren,
-                            ],
-                          ),
-                        ),
+                        ...gridChildren,
+                        const SizedBox(height: 12),
+                        ...cartChildren,
                       ],
                     ),
             ),
@@ -2153,109 +2415,41 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                 margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
                 padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
                 decoration: BoxDecoration(
-                  color: TmgColors.primaryNavy,
+                  color: scheme.primaryContainer,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: TmgColors.textPrimary.withValues(alpha: 0.25),
+                      color: scheme.shadow.withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: isPhone
+                    ? Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            '${cartItems.fold<int>(0, (s, c) => s + c.quantity)} item(s) in cart',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: TmgColors.onBrandMuted,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(child: cartSummary),
+                              cartButton,
+                            ],
                           ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              widget.store.formatMoney(finalPayable),
-                              maxLines: 1,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: TmgColors.onBrand,
-                              ),
-                            ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: quickCheckoutButton,
                           ),
                         ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: cartSummary),
+                          cartButton,
+                          const SizedBox(width: 8),
+                          quickCheckoutButton,
+                        ],
                       ),
-                    ),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: TmgColors.onBrand,
-                        side: const BorderSide(color: TmgColors.onBrand54),
-                        minimumSize: const Size(0, 50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () {
-                        if (_scrollCtrl.hasClients) {
-                          _scrollCtrl.animateTo(
-                            _scrollCtrl.position.maxScrollExtent,
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOut,
-                          );
-                        }
-                      },
-                      child: const Text(
-                        'Cart',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TmgColors.statusGreen,
-                        foregroundColor: TmgColors.onBrand,
-                        minimumSize: const Size(0, 52),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      key: const Key('pos_fast_pay_button'),
-                      onPressed:
-                          biz.isBlocked ||
-                              _paymentMethod.isCredit ||
-                              cartItems.isEmpty ||
-                              _isCheckingOut
-                          ? null
-                          : () => _executeVerifiedCheckout(
-                              context: context,
-                              biz: biz,
-                              branch: branch,
-                              finalPayable: finalPayable,
-                              discountUGX: discountUGX,
-                              rawDiscountVal: rawDiscountVal,
-                              taxRatePercent: taxRatePercent,
-                              refocusSearchAfter: true,
-                            ),
-                      icon: const Icon(Icons.flash_on, size: 20),
-                      label: const Text(
-                        'Fast pay',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
           ],
         );
@@ -2268,6 +2462,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     BranchModel branch,
     BusinessTypeConfig config,
   ) {
+    final scheme = Theme.of(context).colorScheme;
     final nameCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
     final qtyCtrl = TextEditingController(text: '1');
@@ -2334,7 +2529,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               TextField(
                 controller: qtyCtrl,
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Quantity'),
+                decoration: InputDecoration(
+                  labelText: '${config.unitLabel} quantity',
+                ),
               ),
             ],
           ),
@@ -2345,8 +2542,8 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: TmgColors.statusGreen,
-                foregroundColor: TmgColors.onBrand,
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
               ),
               onPressed: () {
                 final price = double.tryParse(priceCtrl.text) ?? 0;
@@ -2376,13 +2573,16 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     BranchModel branch,
     String workerName,
   ) {
+    final config =
+        BusinessTypeConfig.configs[widget.store.activeBusiness.businessType] ??
+        BusinessTypeConfig.configs[BusinessType.retail]!;
     final reasonCtrl = TextEditingController();
     String quickChoice = 'Sunday';
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        title: const Text('WHY IS Shop closed? (24H RULE)'),
+        title: Text('WHY IS ${config.branchLabel} closed? (24H RULE)'),
         scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2620,6 +2820,10 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
     BranchModel branch,
     BusinessModel biz,
   ) {
+    final scheme = Theme.of(context).colorScheme;
+    final config =
+        BusinessTypeConfig.configs[biz.businessType] ??
+        BusinessTypeConfig.configs[BusinessType.retail]!;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -2633,22 +2837,19 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'SHIFT & BRANCH OPERATIONS \u00E2\u20AC\u00A2 ${branch.name.toUpperCase()}',
-                style: const TextStyle(
+                'SHIFT & ${config.branchLabel.toUpperCase()} OPERATIONS \u2022 ${branch.name.toUpperCase()}',
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
-                  color: TmgColors.primaryNavy,
+                  color: scheme.onSurface,
                 ),
               ),
               const SizedBox(height: 10),
               ListTile(
                 dense: true,
-                leading: const Icon(
-                  Icons.inventory_outlined,
-                  color: TmgColors.primaryNavy,
-                ),
-                title: const Text(
-                  'Request Branch Stock Replenishment',
+                leading: Icon(Icons.inventory_outlined, color: scheme.primary),
+                title: Text(
+                  'Request ${config.branchLabel} ${config.stockLabel} Replenishment',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 onTap: () {
@@ -2659,7 +2860,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                   widget.store.submitWorkerStockRequest(
                     itemId: first.id,
                     requestedQty: 10,
-                    notes: 'Requested from POS',
+                    notes: 'Requested from ${config.terminalName}',
                   );
                   TmgMessenger.info(
                     context,
@@ -2669,10 +2870,7 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               ),
               ListTile(
                 dense: true,
-                leading: const Icon(
-                  Icons.point_of_sale,
-                  color: TmgColors.statusGreen,
-                ),
+                leading: Icon(Icons.point_of_sale, color: scheme.primary),
                 title: const Text(
                   'Close Shift & Reconcile Cash',
                   style: TextStyle(fontWeight: FontWeight.w600),
@@ -2690,12 +2888,9 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
               ),
               ListTile(
                 dense: true,
-                leading: const Icon(
-                  Icons.lock_clock,
-                  color: TmgColors.statusRed,
-                ),
-                title: const Text(
-                  'Record Shop Closed Reason (24h Rule)',
+                leading: Icon(Icons.lock_clock, color: scheme.error),
+                title: Text(
+                  'Record ${config.branchLabel} Closed Reason (24h Rule)',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 onTap: biz.isBlocked
@@ -2706,6 +2901,76 @@ class _WorkerTerminalScreenState extends State<WorkerTerminalScreen> {
                       },
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openWorkerAccountSettingsSheet(
+    BuildContext context,
+    BranchModel branch,
+    BusinessModel biz,
+    BusinessTypeConfig config,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${config.staffLabel} Account & Terminal Settings',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.badge_outlined),
+                  title: Text(
+                    _workerName.isEmpty ? config.staffLabel : _workerName,
+                  ),
+                  subtitle: Text(
+                    '${biz.businessName} \u2022 ${branch.name} (${config.shortLabel})',
+                  ),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Auto-preview ${config.invoiceLabel} after checkout',
+                  ),
+                  value: widget.store.autoShowReceiptAfterSale,
+                  onChanged: (v) {
+                    widget.store.autoShowReceiptAfterSale = v;
+                    setSheet(() {});
+                  },
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _unlocked = false;
+                      _workerName = '';
+                      _workerId = '';
+                    });
+                  },
+                  icon: const Icon(Icons.lock_outline),
+                  label: Text('Lock ${config.terminalName}'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

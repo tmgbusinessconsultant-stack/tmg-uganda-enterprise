@@ -1,0 +1,1188 @@
+﻿======================================
+FILE: lib/features/ai_center/domain/document_permissions.dart
+======================================
+    1: import '../../../services/offline/tmg_store.dart';
+    2: 
+    3: enum DocumentPermission {
+    4:   viewDocuments,
+    5:   createDocuments,
+    6:   editDocuments,
+    7:   deleteDocuments,
+    8:   shareDocuments,
+    9:   exportDocuments,
+   10:   approveDocuments,
+   11:   manageTemplates,
+   12:   manageVault,
+   13:   manageCompliance,
+   14:   globalSearch,
+   15: }
+   16: 
+   17: class TmgUserContext {
+   18:   final String userId;
+   19:   final String userName;
+   20:   final String roleCode;
+   21:   final String businessId;
+   22:   final String? branchId;
+   23:   final Set<DocumentPermission> _permissions;
+   24: 
+   25:   TmgUserContext({
+   26:     required this.userId,
+   27:     required this.userName,
+   28:     required this.roleCode,
+   29:     required this.businessId,
+   30:     this.branchId,
+   31:     required Set<DocumentPermission> permissions,
+   32:   }) : _permissions = Set<DocumentPermission>.unmodifiable(permissions);
+   33: 
+   34:   bool hasPermission(DocumentPermission permission) =>
+   35:       _permissions.contains(permission);
+   36: 
+   37:   bool get isPlatformWide => roleCode == 'ADMIN';
+   38: 
+   39:   factory TmgUserContext.fromStore(TmgStore store) {
+   40:     final role = (store.currentUserRole ?? 'WORKER').toUpperCase();
+   41:     final biz = store.activeBusiness;
+   42:     final actorName = store.loggedInUserName.trim().isNotEmpty
+   43:         ? store.loggedInUserName.trim()
+   44:         : (role == 'ADMIN' ? 'TMG Super Admin' : biz.bossName);
+   45: 
+   46:     final Set<DocumentPermission> perms = switch (role) {
+   47:       'ADMIN' => Set<DocumentPermission>.from(DocumentPermission.values),
+   48:       'BOSS' => {
+   49:         DocumentPermission.viewDocuments,
+   50:         DocumentPermission.createDocuments,
+   51:         DocumentPermission.editDocuments,
+   52:         DocumentPermission.deleteDocuments,
+   53:         DocumentPermission.shareDocuments,
+   54:         DocumentPermission.exportDocuments,
+   55:         DocumentPermission.approveDocuments,
+   56:         DocumentPermission.manageTemplates,
+   57:         DocumentPermission.manageVault,
+   58:         DocumentPermission.globalSearch,
+   59:       },
+   60:       'SUPERVISOR' => {
+   61:         DocumentPermission.viewDocuments,
+   62:         DocumentPermission.createDocuments,
+   63:         DocumentPermission.editDocuments,
+   64:         DocumentPermission.exportDocuments,
+   65:         DocumentPermission.globalSearch,
+   66:       },
+   67:       _ => {DocumentPermission.viewDocuments},
+   68:     };
+   69: 
+   70:     return TmgUserContext(
+   71:       userId:
+   72:           '${biz.id}_${role}_${actorName.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
+   73:       userName: actorName,
+   74:       roleCode: role,
+   75:       businessId: biz.id,
+   76:       branchId: store.loggedInBranchId,
+   77:       permissions: perms,
+   78:     );
+   79:   }
+   80: }
+
+======================================
+FILE: lib/features/ai_center/services/enterprise_document_center_service.dart
+======================================
+    1: import '../../platform_v2/domain/platform_v2_models.dart';
+    2: import '../domain/document_permissions.dart';
+    3: import '../domain/enterprise_document.dart';
+    4: import 'document_approval_service.dart';
+    5: import 'document_audit_service.dart';
+    6: import 'document_governance_service.dart';
+    7: import 'document_repository.dart';
+    8: 
+    9: class IndustryDocumentTemplate {
+   10:   final String id;
+   11:   final String sector;
+   12:   final String title;
+   13:   final String category;
+   14:   final String documentType;
+   15:   final List<String> tags;
+   16:   final String bodyTemplate;
+   17: 
+   18:   const IndustryDocumentTemplate({
+   19:     required this.id,
+   20:     required this.sector,
+   21:     required this.title,
+   22:     required this.category,
+   23:     required this.documentType,
+   24:     required this.tags,
+   25:     required this.bodyTemplate,
+   26:   });
+   27: }
+   28: 
+   29: class EnterpriseDocumentSummary {
+   30:   final int totalDocuments;
+   31:   final int draftCount;
+   32:   final int inReviewCount;
+   33:   final int approvedCount;
+   34:   final int signedCount;
+   35:   final int totalVersions;
+   36: 
+   37:   const EnterpriseDocumentSummary({
+   38:     required this.totalDocuments,
+   39:     required this.draftCount,
+   40:     required this.inReviewCount,
+   41:     required this.approvedCount,
+   42:     required this.signedCount,
+   43:     required this.totalVersions,
+   44:   });
+   45: }
+   46: 
+   47: /// Phase 10.1 (v3.71.0): Enterprise Document Center (Contracts, SOPs, Version History, Approvals & E-Signatures)
+   48: class EnterpriseDocumentCenterService {
+   49:   static const List<IndustryDocumentTemplate> complianceTemplates = [
+   50:     IndustryDocumentTemplate(
+   51:       id: 'tpl_restaurant_food_safety',
+   52:       sector: 'Restaurant',
+   53:       title: 'Food Safety & Kitchen Hygiene Daily Checklist',
+   54:       category: 'Operations & Safety',
+   55:       documentType: 'SOP',
+   56:       tags: ['Restaurant', 'Food Safety', 'Checklist', 'SOP'],
+   57:       bodyTemplate:
+   58:           'RESTAURANT FOOD SAFETY & HYGIENE CHECKLIST\n\n'
+   59:           '1. Cold-chain chiller temperature verified between 1Â°C and 4Â°C.\n'
+   60:           '2. Freezer storage temperature verified at or below -18Â°C.\n'
+   61:           '3. Kitchen staff PPE, handwashing logs, and allergen separation verified before shift.\n'
+   62:           '4. End-of-day sanitization signed off by Shift Supervisor.',
+   63:     ),
+   64:     IndustryDocumentTemplate(
+   65:       id: 'tpl_pharmacy_drug_license',
+   66:       sector: 'Pharmacy',
+   67:       title: 'Controlled Drug License & Cold-Chain Inspection Log',
+   68:       category: 'Regulatory & Compliance',
+   69:       documentType: 'License',
+   70:       tags: ['Pharmacy', 'Drug License', 'Compliance', 'Audit'],
+   71:       bodyTemplate:
+   72:           'PHARMACY CONTROLLED DRUG LICENSE & COLD-CHAIN SOP\n\n'
+   73:           '1. Verify active National Drug Authority / Ministry of Health pharmacy operating license.\n'
+   74:           '2. Reconcile Schedule II/III controlled substance register against physical stock.\n'
+   75:           '3. Log vaccine and insulin refrigerator temperatures twice daily.\n'
+   76:           '4. Quarantine expired batches immediately for licensed disposal.',
+   77:     ),
+   78:     IndustryDocumentTemplate(
+   79:       id: 'tpl_construction_permit',
+   80:       sector: 'Construction',
+   81:       title: 'Site Safety Permit & Risk Assessment Method Statement',
+   82:       category: 'HSE & Permits',
+   83:       documentType: 'Permit',
+   84:       tags: ['Construction', 'Permit', 'Risk Assessment', 'HSE'],
+   85:       bodyTemplate:
+   86:           'SITE SAFETY PERMIT & METHOD STATEMENT\n\n'
+   87:           '1. Municipal building permit and site boundary hoarding verified.\n'
+   88:           '2. Mandatory PPE (helmets, harnesses, high-visibility vests) checked at site gate.\n'
+   89:           '3. Daily toolbox talk and hazard isolation signed by Site Engineer.',
+   90:     ),
+   91:     IndustryDocumentTemplate(
+   92:       id: 'tpl_manufacturing_sop',
+   93:       sector: 'Manufacturing',
+   94:       title: 'Production Line Standard Operating Procedure (SOP)',
+   95:       category: 'Quality Assurance',
+   96:       documentType: 'SOP',
+   97:       tags: ['Manufacturing', 'SOP', 'QA', 'Work Instruction'],
+   98:       bodyTemplate:
+   99:           'MANUFACTURING PRODUCTION LINE SOP\n\n'
+  100:           '1. Pre-start machine calibration and emergency stop check completed.\n'
+  101:           '2. Raw material batch lot numbers recorded prior to line feeding.\n'
+  102:           '3. Hourly QA weight/seal inspection logged; non-conforming units quarantined.',
+  103:     ),
+  104:     IndustryDocumentTemplate(
+  105:       id: 'tpl_hr_employee_contract',
+  106:       sector: 'HR & People',
+  107:       title: 'Standard Employee Employment Contract & NDA',
+  108:       category: 'Human Resources',
+  109:       documentType: 'Contract',
+  110:       tags: ['HR', 'Contract', 'NDA', 'Employee File'],
+  111:       bodyTemplate:
+  112:           'EMPLOYMENT CONTRACT & CONFIDENTIALITY AGREEMENT\n\n'
+  113:           '1. Role, working hours, branch assignment, and compensation schedule confirmed.\n'
+  114:           '2. Employee agrees to POS PIN security, customer data privacy, and confidentiality.\n'
+  115:           '3. Signed electronically by both Employee and Authorized Executive.',
+  116:     ),
+  117:   ];
+  118: 
+  119:   static List<EnterpriseDocument> documentsForBusiness(String businessId) {
+  120:     final cleanId = businessId.trim();
+  121:     return DocumentRepository.instance.rawDocuments
+  122:         .where((d) => !d.isDeleted && d.businessId == cleanId)
+  123:         .toList()
+  124:       ..sort((a, b) => b.updatedAtUtc.compareTo(a.updatedAtUtc));
+  125:   }
+  126: 
+  127:   static EnterpriseDocumentSummary summarizeBusiness(String businessId) {
+  128:     final docs = documentsForBusiness(businessId);
+  129:     int draft = 0;
+  130:     int inReview = 0;
+  131:     int approved = 0;
+  132:     int signed = 0;
+  133:     int versions = 0;
+  134: 
+  135:     for (final d in docs) {
+  136:       versions += d.versions.isEmpty ? 1 : d.versions.length;
+  137:       if (d.documentStatus == DocumentWorkflowStatus.draft) draft++;
+  138:       if (d.documentStatus == DocumentWorkflowStatus.inReview) inReview++;
+  139:       if (d.documentStatus == DocumentWorkflowStatus.approved) approved++;
+  140:       final gov = DocumentGovernanceService.instance.recordFor(d.id);
+  141:       if (gov.signatureStatus == 'signed' || gov.signatures.isNotEmpty) {
+  142:         signed++;
+  143:       }
+  144:     }
+  145: 
+  146:     return EnterpriseDocumentSummary(
+  147:       totalDocuments: docs.length,
+  148:       draftCount: draft,
+  149:       inReviewCount: inReview,
+  150:       approvedCount: approved,
+  151:       signedCount: signed,
+  152:       totalVersions: versions,
+  153:     );
+  154:   }
+  155: 
+  156:   static Future<EnterpriseDocument> createFromTemplate({
+  157:     required TmgUserContext user,
+  158:     required IndustryDocumentTemplate template,
+  159:     String? customTitle,
+  160:   }) async {
+  161:     final nowUtc = DateTime.now().toUtc();
+  162:     final docId = 'doc_${template.id}_${nowUtc.microsecondsSinceEpoch}';
+  163:     final title = (customTitle != null && customTitle.trim().isNotEmpty)
+  164:         ? customTitle.trim()
+  165:         : template.title;
+  166: 
+  167:     final doc = EnterpriseDocument(
+  168:       id: docId,
+  169:       title: title,
+  170:       category: template.category,
+  171:       documentType: template.documentType,
+  172:       description:
+  173:           '${template.sector} compliance template (${template.documentType})',
+  174:       contentPlainText: template.bodyTemplate,
+  175:       templateId: template.id,
+  176:       ownerId: user.userId,
+  177:       businessId: user.businessId,
+  178:       branchId: user.branchId,
+  179:       createdBy: user.userName,
+  180:       createdAtUtc: nowUtc,
+  181:       updatedAtUtc: nowUtc,
+  182:       tags: List<String>.from(template.tags),
+  183:       version: 'v1.0',
+  184:       revisionNumber: 1,
+  185:       documentStatus: DocumentWorkflowStatus.inReview,
+  186:       classification: DocumentClassification.internal,
+  187:       versions: [
+  188:         DocumentVersion(
+  189:           versionLabel: 'v1.0',
+  190:           contentPlainText: template.bodyTemplate,
+  191:           editorName: user.userName,
+  192:           changeSummary: 'Created from ${template.sector} template',
+  193:           timestampUtc: nowUtc,
+  194:         ),
+  195:       ],
+  196:     );
+  197: 
+  198:     final gov = DocumentGovernanceService.instance.recordFor(doc.id);
+  199:     gov.signatureRequired = true;
+  200: 
+  201:     DocumentAuditService.instance.record(
+  202:       user: user,
+  203:       document: doc,
+  204:       action: 'CreatedFromTemplate',
+  205:       details: '${user.userName} created ${doc.title} (${doc.version})',
+  206:     );
+  207: 
+  208:     await DocumentRepository.instance.saveAndSync(doc);
+  209:     // Ensure document is registered in DocumentRepository list if not already present
+  210:     if (DocumentRepository.instance.findByIdForTenant(
+  211:           user.businessId,
+  212:           doc.id,
+  213:         ) ==
+  214:         null) {
+  215:       await DocumentRepository.instance.upsertDocument(doc);
+  216:     }
+  217:     return doc;
+  218:   }
+  219: 
+  220:   static Future<EnterpriseDocument?> commitRevision({
+  221:     required TmgUserContext user,
+  222:     required String documentId,
+  223:     required String updatedPlainText,
+  224:     required String changeSummary,
+  225:   }) async {
+  226:     final doc = DocumentRepository.instance.findByIdForTenant(
+  227:       user.businessId,
+  228:       documentId,
+  229:     );
+  230:     if (doc == null) return null;
+  231: 
+  232:     final nowUtc = DateTime.now().toUtc();
+  233:     final nextRev = doc.revisionNumber + 1;
+  234:     final nextLabel = 'v1.${nextRev - 1}';
+  235: 
+  236:     doc.revisionNumber = nextRev;
+  237:     doc.version = nextLabel;
+  238:     doc.contentPlainText = updatedPlainText.trim();
+  239:     doc.contentDeltaJson = DocumentMigrationEngine.plainTextToDeltaJson(
+  240:       updatedPlainText.trim(),
+  241:     );
+  242:     doc.updatedAtUtc = nowUtc;
+  243: 
+  244:     // Editing an approved document requires fresh executive re-approval
+  245:     if (doc.documentStatus == DocumentWorkflowStatus.approved) {
+  246:       doc.documentStatus = DocumentWorkflowStatus.inReview;
+  247:     }
+  248: 
+  249:     doc.versions.add(
+  250:       DocumentVersion(
+  251:         versionLabel: nextLabel,
+  252:         contentPlainText: updatedPlainText.trim(),
+  253:         editorName: user.userName,
+  254:         changeSummary: changeSummary.trim().isEmpty
+  255:             ? 'Updated content'
+  256:             : changeSummary.trim(),
+  257:         timestampUtc: nowUtc,
+  258:       ),
+  259:     );
+  260: 
+  261:     DocumentAuditService.instance.record(
+  262:       user: user,
+  263:       document: doc,
+  264:       action: 'VersionCommitted',
+  265:       details: '${user.userName} committed $nextLabel: $changeSummary',
+  266:     );
+  267: 
+  268:     await DocumentRepository.instance.saveAndSync(doc);
+  269:     return doc;
+  270:   }
+  271: 
+  272:   static Future<EnterpriseDocument?> restoreVersion({
+  273:     required TmgUserContext user,
+  274:     required String documentId,
+  275:     required String targetVersionLabel,
+  276:   }) async {
+  277:     final doc = DocumentRepository.instance.findByIdForTenant(
+  278:       user.businessId,
+  279:       documentId,
+  280:     );
+  281:     if (doc == null) return null;
+  282: 
+  283:     DocumentVersion? target;
+  284:     for (final v in doc.versions) {
+  285:       if (v is DocumentVersion && v.versionLabel == targetVersionLabel) {
+  286:         target = v;
+  287:         break;
+  288:       }
+  289:     }
+  290:     if (target == null) return null;
+  291:     return commitRevision(
+  292:       user: user,
+  293:       documentId: documentId,
+  294:       updatedPlainText: target.contentPlainText,
+  295:       changeSummary: 'Restored content from ${target.versionLabel}',
+  296:     );
+  297:   }
+  298: 
+  299:   static Future<String?> approveAndSign({
+  300:     required TmgUserContext user,
+  301:     required String documentId,
+  302:     String signatureNote = 'Executive Approval & E-Signature',
+  303:   }) async {
+  304:     final doc = DocumentRepository.instance.findByIdForTenant(
+  305:       user.businessId,
+  306:       documentId,
+  307:     );
+  308:     if (doc == null) return 'Document not found.';
+  309:     final approvalErr = DocumentApprovalService.instance.decideApproval(
+  310:       user: user,
+  311:       documentId: documentId,
+  312:       approve: true,
+  313:       reviewNote: signatureNote,
+  314:     );
+  315:     if (approvalErr != null) return approvalErr;
+  316:     final signErr = DocumentGovernanceService.instance.signDocument(
+  317:       user: user,
+  318:       document: doc,
+  319:       captureType: SignatureCaptureType.typed,
+  320:       typedValue: user.userName,
+  321:     );
+  322:     if (signErr != null) return signErr;
+  323:     await DocumentRepository.instance.saveAndSync(doc);
+  324:     return null;
+  325:   }
+  326: }
+
+======================================
+FILE: lib/features/ai_center/services/document_governance_service.dart
+======================================
+    1: import 'dart:convert';
+    2: 
+    3: import 'package:cloud_firestore/cloud_firestore.dart';
+    4: import 'package:firebase_core/firebase_core.dart';
+    5: import 'package:flutter/foundation.dart';
+    6: import 'package:hive/hive.dart';
+    7: 
+    8: import '../../../firebase_options.dart';
+    9: import '../../../services/firebase/firebase_auth_guard.dart';
+   10: import '../../platform_v2/domain/platform_v2_models.dart';
+   11: import '../../platform_v2/services/tmg_platform_v2_service.dart';
+   12: import '../domain/document_permissions.dart';
+   13: import '../domain/enterprise_document.dart';
+   14: import 'document_audit_service.dart';
+   15: import 'document_repository.dart';
+   16: 
+   17: class DocumentGovernanceRecord {
+   18:   final String documentId;
+   19:   DocumentLifecycleState lifecycleState;
+   20:   bool signatureRequired;
+   21:   String signatureStatus; // pending | signed
+   22:   String customWatermarkText;
+   23:   final List<DocumentSignatureRecord> signatures;
+   24:   final List<DocumentImageAttachment> images;
+   25: 
+   26:   DocumentGovernanceRecord({
+   27:     required this.documentId,
+   28:     this.lifecycleState = DocumentLifecycleState.active,
+   29:     this.signatureRequired = false,
+   30:     this.signatureStatus = 'pending',
+   31:     this.customWatermarkText = '',
+   32:     List<DocumentSignatureRecord>? signatures,
+   33:     List<DocumentImageAttachment>? images,
+   34:   }) : signatures = signatures ?? <DocumentSignatureRecord>[],
+   35:        images = images ?? <DocumentImageAttachment>[];
+   36: 
+   37:   Map<String, dynamic> toJson() => {
+   38:     'documentId': documentId,
+   39:     'lifecycleState': lifecycleState.code,
+   40:     'signatureRequired': signatureRequired,
+   41:     'signatureStatus': signatureStatus,
+   42:     'customWatermarkText': customWatermarkText,
+   43:     'signatures': signatures.map((s) => s.toJson()).toList(),
+   44:     'images': images.map((i) => i.toJson()).toList(),
+   45:   };
+   46: 
+   47:   factory DocumentGovernanceRecord.fromJson(
+   48:     Map<String, dynamic> map,
+   49:   ) => DocumentGovernanceRecord(
+   50:     documentId: (map['documentId'] ?? '').toString(),
+   51:     lifecycleState: DocumentLifecycleState.fromCode(
+   52:       (map['lifecycleState'] ?? 'ACTIVE').toString(),
+   53:     ),
+   54:     signatureRequired: map['signatureRequired'] == true,
+   55:     signatureStatus: (map['signatureStatus'] ?? 'pending').toString(),
+   56:     customWatermarkText: (map['customWatermarkText'] ?? '').toString(),
+   57:     signatures: (map['signatures'] as List? ?? [])
+   58:         .whereType<Map>()
+   59:         .map(
+   60:           (m) => DocumentSignatureRecord.fromJson(Map<String, dynamic>.from(m)),
+   61:         )
+   62:         .toList(),
+   63:     images: (map['images'] as List? ?? [])
+   64:         .whereType<Map>()
+   65:         .map(
+   66:           (m) => DocumentImageAttachment.fromJson(Map<String, dynamic>.from(m)),
+   67:         )
+   68:         .toList(),
+   69:   );
+   70: }
+   71: 
+   72: class DocumentGovernanceService extends ChangeNotifier {
+   73:   static final DocumentGovernanceService instance =
+   74:       DocumentGovernanceService.internal();
+   75:   DocumentGovernanceService.internal();
+   76: 
+   77:   static const String _boxName = 'tmg_doc_governance_p2_v1';
+   78:   final Map<String, DocumentGovernanceRecord> _records =
+   79:       <String, DocumentGovernanceRecord>{};
+   80: 
+   81:   DocumentGovernanceRecord recordFor(String documentId) {
+   82:     return _records.putIfAbsent(
+   83:       documentId,
+   84:       () => DocumentGovernanceRecord(documentId: documentId),
+   85:     );
+   86:   }
+   87: 
+   88:   Future<void> _save(
+   89:     DocumentGovernanceRecord rec, {
+   90:     required String businessId,
+   91:   }) async {
+   92:     final cleanBiz = businessId.trim();
+   93:     if (cleanBiz.isEmpty) return;
+   94:     try {
+   95:       final box = Hive.isBoxOpen(_boxName)
+   96:           ? Hive.box(_boxName)
+   97:           : await Hive.openBox(_boxName);
+   98:       await box.put('${cleanBiz}_${rec.documentId}', jsonEncode(rec.toJson()));
+   99:     } on Exception catch (e) {
+  100:       debugPrint('Governance local persist warning: $e');
+  101:     }
+  102:     if (DefaultFirebaseOptions.isConfigured && Firebase.apps.isNotEmpty) {
+  103:       try {
+  104:         final hasActor = await FirebaseAuthGuard.hasActiveLocalActor(
+  105:           businessId: cleanBiz,
+  106:         );
+  107:         if (hasActor) {
+  108:           await FirebaseFirestore.instance
+  109:               .collection('businesses')
+  110:               .doc(cleanBiz)
+  111:               .collection('enterprise_documents')
+  112:               .doc(rec.documentId)
+  113:               .set({'governance': rec.toJson()}, SetOptions(merge: true));
+  114:         }
+  115:       } on Exception catch (e) {
+  116:         debugPrint('Governance cloud sync queued: $e');
+  117:       }
+  118:     }
+  119:     notifyListeners();
+  120:   }
+  121: 
+  122:   String? attachImage({
+  123:     required TmgUserContext user,
+  124:     required EnterpriseDocument document,
+  125:     required String fileName,
+  126:     required int fileSizeBytes,
+  127:     String contentType = 'image/png',
+  128:     String downloadUrl = '',
+  129:   }) {
+  130:     if (document.businessId.trim().isEmpty ||
+  131:         document.businessId != user.businessId) {
+  132:       return 'Cross-tenant document access denied.';
+  133:     }
+  134:     final quotaErr = TmgPlatformV2Service.instance.checkImageStorageQuota(
+  135:       fileSizeBytes,
+  136:     );
+  137:     if (quotaErr != null) return quotaErr;
+  138: 
+  139:     final nowUtc = DateTime.now().toUtc();
+  140:     final imgId = 'img_${nowUtc.microsecondsSinceEpoch}';
+  141:     final storagePath =
+  142:         'document_images/${document.businessId}/${document.id}/$fileName';
+  143:     final rec = recordFor(document.id);
+  144:     rec.images.add(
+  145:       DocumentImageAttachment(
+  146:         imageId: imgId,
+  147:         documentId: document.id,
+  148:         storagePath: storagePath,
+  149:         downloadUrl: downloadUrl,
+  150:         uploadedBy: user.userName,
+  151:         uploadedAtUtc: nowUtc,
+  152:         fileSizeBytes: fileSizeBytes,
+  153:         contentType: contentType,
+  154:       ),
+  155:     );
+  156:     TmgPlatformV2Service.instance.recordImageUploaded(fileSizeBytes);
+  157:     DocumentAuditService.instance.record(
+  158:       user: user,
+  159:       document: document,
+  160:       action: 'ImageAttached',
+  161:       details: 'Attached $fileName ($fileSizeBytes bytes) to ${document.title}',
+  162:     );
+  163:     _save(rec, businessId: document.businessId);
+  164:     return null;
+  165:   }
+  166: 
+  167:   String? signDocument({
+  168:     required TmgUserContext user,
+  169:     required EnterpriseDocument document,
+  170:     required SignatureCaptureType captureType,
+  171:     String typedValue = '',
+  172:   }) {
+  173:     if (document.businessId.trim().isEmpty ||
+  174:         document.businessId != user.businessId) {
+  175:       return 'Cross-tenant document signature denied.';
+  176:     }
+  177:     if (!TmgPlatformV2Service.instance.featureFlags.eSignatureEnabled) {
+  178:       return 'E-Signature is disabled by administrator.';
+  179:     }
+  180:     final nowUtc = DateTime.now().toUtc();
+  181:     final sigHash = DocumentSignatureRecord.computeHash(
+  182:       documentId: document.id,
+  183:       signerUserId: user.userId,
+  184:       documentDeltaJson: document.contentDeltaJson,
+  185:       signedAtUtc: nowUtc,
+  186:     );
+  187:     final rec = recordFor(document.id);
+  188:     rec.signatureStatus = 'signed';
+  189:     rec.signatures.add(
+  190:       DocumentSignatureRecord(
+  191:         signatureId: 'sig_${nowUtc.microsecondsSinceEpoch}',
+  192:         captureType: captureType,
+  193:         signerUserId: user.userId,
+  194:         signerName: user.userName,
+  195:         typedValue: typedValue.isEmpty ? user.userName : typedValue,
+  196:         storagePath: captureType == SignatureCaptureType.typed
+  197:             ? ''
+  198:             : 'signatures/${user.userId}/primary_signature.png',
+  199:         signedAtUtc: nowUtc,
+  200:         signatureHash: sigHash,
+  201:       ),
+  202:     );
+  203:     DocumentAuditService.instance.record(
+  204:       user: user,
+  205:       document: document,
+  206:       action: 'Signed',
+  207:       details:
+  208:           'Signed ${document.title} (${captureType.label}) \u2022 Hash: ${sigHash.substring(0, 12)}...',
+  209:     );
+  210:     DocumentRepository.instance.saveAndSync(document);
+  211:     _save(rec, businessId: document.businessId);
+  212:     return null;
+  213:   }
+  214: 
+  215:   String? setLifecycleState({
+  216:     required TmgUserContext user,
+  217:     required EnterpriseDocument document,
+  218:     required DocumentLifecycleState newState,
+  219:   }) {
+  220:     if (document.businessId.trim().isEmpty ||
+  221:         document.businessId != user.businessId) {
+  222:       return 'Cross-tenant document lifecycle update denied.';
+  223:     }
+  224:     final rec = recordFor(document.id);
+  225:     if (rec.lifecycleState == DocumentLifecycleState.legalHold &&
+  226:         newState == DocumentLifecycleState.deleted) {
+  227:       return 'Compliance Block: Document is under LEGAL HOLD and cannot be deleted.';
+  228:     }
+  229:     rec.lifecycleState = newState;
+  230:     DocumentAuditService.instance.record(
+  231:       user: user,
+  232:       document: document,
+  233:       action: 'LifecycleChanged',
+  234:       details: 'Set ${document.title} lifecycle state to ${newState.code}',
+  235:     );
+  236:     _save(rec, businessId: document.businessId);
+  237:     return null;
+  238:   }
+  239: }
+
+======================================
+FILE: lib/services/governance/enterprise_task_approval_engine.dart
+======================================
+    1: import 'dart:convert';
+    2: 
+    3: import 'package:hive/hive.dart';
+    4: 
+    5: import '../security/audit_log_service.dart';
+    6: import 'approval_workflow_engine.dart';
+    7: 
+    8: enum EnterpriseTaskStatus {
+    9:   open('OPEN'),
+   10:   inProgress('IN_PROGRESS'),
+   11:   escalated('ESCALATED'),
+   12:   completed('COMPLETED');
+   13: 
+   14:   final String code;
+   15:   const EnterpriseTaskStatus(this.code);
+   16: 
+   17:   static EnterpriseTaskStatus fromCode(String raw) {
+   18:     return EnterpriseTaskStatus.values.firstWhere(
+   19:       (e) => e.code == raw || e.name == raw,
+   20:       orElse: () => EnterpriseTaskStatus.open,
+   21:     );
+   22:   }
+   23: }
+   24: 
+   25: class EnterpriseTaskItem {
+   26:   final String id;
+   27:   final String businessId;
+   28:   final String branchId;
+   29:   final String title;
+   30:   final String assigneeName;
+   31:   final String assigneeRole; // WORKER | SUPERVISOR | BOSS
+   32:   final String priority; // HIGH | MEDIUM | LOW
+   33:   final DateTime dueAtUtc;
+   34:   EnterpriseTaskStatus status;
+   35:   int escalationLevel;
+   36:   String? escalatedToRole;
+   37:   final DateTime createdAtUtc;
+   38:   DateTime? completedAtUtc;
+   39: 
+   40:   EnterpriseTaskItem({
+   41:     required this.id,
+   42:     required this.businessId,
+   43:     this.branchId = 'MAIN',
+   44:     required this.title,
+   45:     required this.assigneeName,
+   46:     this.assigneeRole = 'WORKER',
+   47:     this.priority = 'MEDIUM',
+   48:     required this.dueAtUtc,
+   49:     this.status = EnterpriseTaskStatus.open,
+   50:     this.escalationLevel = 0,
+   51:     this.escalatedToRole,
+   52:     DateTime? createdAtUtc,
+   53:     this.completedAtUtc,
+   54:   }) : createdAtUtc = (createdAtUtc ?? DateTime.now()).toUtc();
+   55: 
+   56:   bool isOverdue([DateTime? nowOverride]) {
+   57:     if (status == EnterpriseTaskStatus.completed) return false;
+   58:     final now = (nowOverride ?? DateTime.now()).toUtc();
+   59:     return now.isAfter(dueAtUtc);
+   60:   }
+   61: 
+   62:   Map<String, dynamic> toMap() => {
+   63:     'id': id,
+   64:     'businessId': businessId,
+   65:     'branchId': branchId,
+   66:     'title': title,
+   67:     'assigneeName': assigneeName,
+   68:     'assigneeRole': assigneeRole,
+   69:     'priority': priority,
+   70:     'dueAtUtc': dueAtUtc.toIso8601String(),
+   71:     'status': status.code,
+   72:     'escalationLevel': escalationLevel,
+   73:     'escalatedToRole': escalatedToRole,
+   74:     'createdAtUtc': createdAtUtc.toIso8601String(),
+   75:     'completedAtUtc': completedAtUtc?.toIso8601String(),
+   76:   };
+   77: 
+   78:   factory EnterpriseTaskItem.fromMap(Map<String, dynamic> m) =>
+   79:       EnterpriseTaskItem(
+   80:         id: (m['id'] ?? '').toString(),
+   81:         businessId: (m['businessId'] ?? '').toString(),
+   82:         branchId: (m['branchId'] ?? 'MAIN').toString(),
+   83:         title: (m['title'] ?? '').toString(),
+   84:         assigneeName: (m['assigneeName'] ?? 'Staff').toString(),
+   85:         assigneeRole: (m['assigneeRole'] ?? 'WORKER').toString(),
+   86:         priority: (m['priority'] ?? 'MEDIUM').toString(),
+   87:         dueAtUtc:
+   88:             DateTime.tryParse((m['dueAtUtc'] ?? '').toString())?.toUtc() ??
+   89:             DateTime.now().toUtc(),
+   90:         status: EnterpriseTaskStatus.fromCode(
+   91:           (m['status'] ?? 'OPEN').toString(),
+   92:         ),
+   93:         escalationLevel: (m['escalationLevel'] as num?)?.toInt() ?? 0,
+   94:         escalatedToRole: m['escalatedToRole']?.toString(),
+   95:         createdAtUtc:
+   96:             DateTime.tryParse((m['createdAtUtc'] ?? '').toString())?.toUtc() ??
+   97:             DateTime.now().toUtc(),
+   98:         completedAtUtc: m['completedAtUtc'] != null
+   99:             ? DateTime.tryParse(m['completedAtUtc'].toString())?.toUtc()
+  100:             : null,
+  101:       );
+  102: }
+  103: 
+  104: class TaskApprovalWorkspaceSummary {
+  105:   final int openTasksCount;
+  106:   final int escalatedTasksCount;
+  107:   final int completedTasksCount;
+  108:   final int pendingApprovalsCount;
+  109: 
+  110:   const TaskApprovalWorkspaceSummary({
+  111:     required this.openTasksCount,
+  112:     required this.escalatedTasksCount,
+  113:     required this.completedTasksCount,
+  114:     required this.pendingApprovalsCount,
+  115:   });
+  116: }
+  117: 
+  118: /// Phase 10.2 (v3.72.0): Enterprise Tasks, Due-Date SLA Escalations & Unified Manager Approvals
+  119: class EnterpriseTaskApprovalEngine {
+  120:   static const String _boxName = 'enterprise_tasks_v1';
+  121:   static final List<EnterpriseTaskItem> _tasks = <EnterpriseTaskItem>[];
+  122: 
+  123:   static List<EnterpriseTaskItem> tasksForBusiness(String businessId) {
+  124:     final clean = businessId.trim();
+  125:     return _tasks.where((t) => t.businessId == clean).toList()
+  126:       ..sort((a, b) => a.dueAtUtc.compareTo(b.dueAtUtc));
+  127:   }
+  128: 
+  129:   static Future<void> _persist(String businessId) async {
+  130:     try {
+  131:       final box = Hive.isBoxOpen(_boxName)
+  132:           ? Hive.box<String>(_boxName)
+  133:           : await Hive.openBox<String>(_boxName);
+  134:       final list = tasksForBusiness(businessId).map((t) => t.toMap()).toList();
+  135:       await box.put(businessId.trim(), jsonEncode(list));
+  136:     } catch (e) {
+  137:       // Safe offline/test fallback
+  138:     }
+  139:   }
+  140: 
+  141:   static Future<EnterpriseTaskItem> assignTask({
+  142:     required String businessId,
+  143:     String branchId = 'MAIN',
+  144:     required String title,
+  145:     required String assigneeName,
+  146:     String assigneeRole = 'WORKER',
+  147:     String priority = 'MEDIUM',
+  148:     required DateTime dueAtUtc,
+  149:     required String assignedBy,
+  150:   }) async {
+  151:     final now = DateTime.now().toUtc();
+  152:     final task = EnterpriseTaskItem(
+  153:       id: 'TSK-${now.microsecondsSinceEpoch}',
+  154:       businessId: businessId.trim(),
+  155:       branchId: branchId.trim(),
+  156:       title: title.trim(),
+  157:       assigneeName: assigneeName.trim(),
+  158:       assigneeRole: assigneeRole.trim().toUpperCase(),
+  159:       priority: priority.trim().toUpperCase(),
+  160:       dueAtUtc: dueAtUtc.toUtc(),
+  161:       createdAtUtc: now,
+  162:     );
+  163:     _tasks.insert(0, task);
+  164:     await AuditLogService.record(
+  165:       businessId: businessId,
+  166:       actorName: assignedBy,
+  167:       actorRole: 'BOSS',
+  168:       action: 'TASK_ASSIGNED',
+  169:       details:
+  170:           'Assigned "${task.title}" to ${task.assigneeName} (${task.assigneeRole}) â€¢ Due ${task.dueAtUtc.toIso8601String()}',
+  171:     );
+  172:     await _persist(businessId);
+  173:     return task;
+  174:   }
+  175: 
+  176:   static Future<EnterpriseTaskItem?> completeTask({
+  177:     required String businessId,
+  178:     required String taskId,
+  179:     required String completedBy,
+  180:   }) async {
+  181:     final idx = _tasks.indexWhere(
+  182:       (t) => t.businessId == businessId.trim() && t.id == taskId,
+  183:     );
+  184:     if (idx < 0) return null;
+  185:     final task = _tasks[idx];
+  186:     task.status = EnterpriseTaskStatus.completed;
+  187:     task.completedAtUtc = DateTime.now().toUtc();
+  188:     await AuditLogService.record(
+  189:       businessId: businessId,
+  190:       actorName: completedBy,
+  191:       actorRole: 'MANAGER',
+  192:       action: 'TASK_COMPLETED',
+  193:       details: 'Completed task "${task.title}"',
+  194:     );
+  195:     await _persist(businessId);
+  196:     return task;
+  197:   }
+  198: 
+  199:   /// Evaluates overdue tasks and auto-escalates WORKER -> SUPERVISOR -> BOSS.
+  200:   static Future<List<EnterpriseTaskItem>> runSlaEscalationCheck({
+  201:     required String businessId,
+  202:     DateTime? nowOverride,
+  203:   }) async {
+  204:     final now = (nowOverride ?? DateTime.now()).toUtc();
+  205:     final escalatedNow = <EnterpriseTaskItem>[];
+  206: 
+  207:     for (final task in tasksForBusiness(businessId)) {
+  208:       if (task.isOverdue(now) &&
+  209:           task.status != EnterpriseTaskStatus.escalated) {
+  210:         task.status = EnterpriseTaskStatus.escalated;
+  211:         task.escalationLevel += 1;
+  212:         task.escalatedToRole = task.assigneeRole == 'WORKER'
+  213:             ? 'SUPERVISOR'
+  214:             : 'BOSS';
+  215:         escalatedNow.add(task);
+  216: 
+  217:         await AuditLogService.record(
+  218:           businessId: businessId,
+  219:           actorName: 'SLA Escalation Engine',
+  220:           actorRole: 'SYSTEM',
+  221:           action: 'TASK_AUTO_ESCALATED',
+  222:           details:
+  223:               'Task "${task.title}" overdue -> escalated to ${task.escalatedToRole} (Level ${task.escalationLevel})',
+  224:         );
+  225:       }
+  226:     }
+  227: 
+  228:     if (escalatedNow.isNotEmpty) {
+  229:       await _persist(businessId);
+  230:     }
+  231:     return escalatedNow;
+  232:   }
+  233: 
+  234:   static List<GovernanceApprovalRequest> pendingApprovalsForBusiness(
+  235:     String businessId,
+  236:   ) {
+  237:     return ApprovalWorkflowEngine.requestsForBusiness(businessId)
+  238:         .whereType<GovernanceApprovalRequest>()
+  239:         .where((r) => r.status == ApprovalDecisionStatus.pending)
+  240:         .toList();
+  241:   }
+  242: 
+  243:   static Future<bool> decideApproval({
+  244:     required String businessId,
+  245:     required String requestId,
+  246:     required bool approve,
+  247:     required String decidedBy,
+  248:     String note = '',
+  249:   }) async {
+  250:     final all = ApprovalWorkflowEngine.requestsForBusiness(businessId)
+  251:         .whereType<GovernanceApprovalRequest>();
+  252:     for (final req in all) {
+  253:       if (req.id == requestId) {
+  254:         req.status = approve
+  255:             ? ApprovalDecisionStatus.approved
+  256:             : ApprovalDecisionStatus.rejected;
+  257:         req.decidedBy = decidedBy;
+  258:         req.decisionNote = note;
+  259:         req.decidedAt = DateTime.now();
+  260:         await AuditLogService.record(
+  261:           businessId: businessId,
+  262:           actorName: decidedBy,
+  263:           actorRole: 'BOSS',
+  264:           action: approve ? 'APPROVAL_GRANTED' : 'APPROVAL_REJECTED',
+  265:           details:
+  266:               '${approve ? "Approved" : "Rejected"} ${req.title} (${req.domain.name})',
+  267:         );
+  268:         return true;
+  269:       }
+  270:     }
+  271:     return false;
+  272:   }
+  273: 
+  274:   static TaskApprovalWorkspaceSummary summarize(String businessId) {
+  275:     final list = tasksForBusiness(businessId);
+  276:     final open = list
+  277:         .where(
+  278:           (t) =>
+  279:               t.status == EnterpriseTaskStatus.open ||
+  280:               t.status == EnterpriseTaskStatus.inProgress,
+  281:         )
+  282:         .length;
+  283:     final esc = list
+  284:         .where((t) => t.status == EnterpriseTaskStatus.escalated)
+  285:         .length;
+  286:     final done = list
+  287:         .where((t) => t.status == EnterpriseTaskStatus.completed)
+  288:         .length;
+  289:     final pendingApprovals = pendingApprovalsForBusiness(businessId).length;
+  290:     return TaskApprovalWorkspaceSummary(
+  291:       openTasksCount: open,
+  292:       escalatedTasksCount: esc,
+  293:       completedTasksCount: done,
+  294:       pendingApprovalsCount: pendingApprovals,
+  295:     );
+  296:   }
+  297: 
+  298:   static void resetForTesting() {
+  299:     _tasks.clear();
+  300:   }
+  301: }
+
+======================================
+FILE: test/phase101_enterprise_document_center_test.dart
+======================================
+    1: import 'dart:io';
+    2: import 'package:flutter/material.dart';
+    3: import 'package:flutter_test/flutter_test.dart';
+    4: import 'package:hive/hive.dart';
+    5: import 'package:tmg_app/features/ai_center/domain/document_permissions.dart';
+    6: import 'package:tmg_app/features/ai_center/domain/enterprise_document.dart';
+    7: import 'package:tmg_app/features/ai_center/services/document_governance_service.dart';
+    8: import 'package:tmg_app/features/ai_center/services/enterprise_document_center_service.dart';
+    9: import 'package:tmg_app/features/dashboard/widgets/enterprise_document_center_card.dart';
+   10: void main() {
+   11: late Directory tempDir;
+   12: setUpAll(() async {
+   13: tempDir = await Directory.systemTemp.createTemp('tmg_phase101_test_');
+   14: Hive.init(tempDir.path);
+   15: });
+   16: tearDownAll(() async {
+   17: try {
+   18: await Hive.close();
+   19: } catch (e) {
+   20: // Ignore close error on Windows
+   21: }
+   22: try {
+   23: if (tempDir.existsSync()) {
+   24: tempDir.deleteSync(recursive: true);
+   25: }
+   26: } catch (e) {
+   27: // Ignore temp folder lock on Windows
+   28: }
+   29: });
+   30: TmgUserContext bossCtx(String bizId) => TmgUserContext(
+   31: userId: '${bizId}_BOSS',
+   32: userName: 'Director Amina',
+   33: roleCode: 'BOSS',
+   34: businessId: bizId,
+   35: permissions: Set.from(DocumentPermission.values),
+   36: );
+   37: group('Phase 10.1 (v3.71.0): Enterprise Document Center', () {
+   38: test('1. Creates industry compliance documents from templates with v1.0 version snapshot', () async {
+   39: const bizId = 'biz_phase101_tpl';
+   40: expect(EnterpriseDocumentCenterService.complianceTemplates.length, 5);
+   41: final tpl = EnterpriseDocumentCenterService.complianceTemplates.first;
+   42: final doc = await EnterpriseDocumentCenterService.createFromTemplate(
+   43: user: bossCtx(bizId),
+   44: template: tpl,
+   45: );
+   46: expect(doc.version, 'v1.0');
+   47: expect(doc.documentStatus, DocumentWorkflowStatus.inReview);
+   48: expect(doc.versions.length, 1);
+   49: expect(doc.title, contains('Food Safety'));
+   50: });
+   51: test('2. Approves & E-Signs document, commits v1.1 revision (resetting review), and restores v1.0', () async {
+   52: const bizId = 'biz_phase101_rev';
+   53: final user = bossCtx(bizId);
+   54: final tpl = EnterpriseDocumentCenterService.complianceTemplates[1]; // Pharmacy
+   55: final doc = await EnterpriseDocumentCenterService.createFromTemplate(
+   56: user: user,
+   57: template: tpl,
+   58: );
+   59: final signErr = await EnterpriseDocumentCenterService.approveAndSign(
+   60: user: user,
+   61: documentId: doc.id,
+   62: );
+   63: expect(signErr, isNull);
+   64: expect(doc.documentStatus, DocumentWorkflowStatus.approved);
+   65: final gov = DocumentGovernanceService.instance.recordFor(doc.id);
+   66: expect(gov.signatureStatus, 'signed');
+   67: expect(gov.signatures.first.signatureHash.length, greaterThan(16));
+   68: // Commit v1.1 revision -> must reset approved status back to inReview
+   69: final revised = await EnterpriseDocumentCenterService.commitRevision(
+   70: user: user,
+   71: documentId: doc.id,
+   72: updatedPlainText: 'Updated cold-chain temperature log v1.1',
+   73: changeSummary: 'Added backup generator check',
+   74: );
+   75: expect(revised!.version, 'v1.1');
+   76: expect(revised.versions.length, 2);
+   77: expect(revised.documentStatus, DocumentWorkflowStatus.inReview);
+   78: // Restore v1.0 -> creates v1.2 with v1.0 content
+   79: final restored = await EnterpriseDocumentCenterService.restoreVersion(
+   80: user: user,
+   81: documentId: doc.id,
+   82: targetVersionLabel: 'v1.0',
+   83: );
+   84: expect(restored!.version, 'v1.2');
+   85: expect(restored.versions.length, 3);
+   86: expect(restored.contentPlainText, contains('PHARMACY CONTROLLED DRUG LICENSE'));
+   87: });
+   88: testWidgets('3. EnterpriseDocumentCenterCard renders templates, version controls & Approve + E-Sign', (tester) async {
+   89: await tester.pumpWidget(
+   90: const MaterialApp(
+   91: home: Scaffold(
+   92: body: SingleChildScrollView(
+   93: child: EnterpriseDocumentCenterCard(
+   94: businessId: 'biz_phase101_ui',
+   95: bossName: 'Boss Daniel',
+   96: ),
+   97: ),
+   98: ),
+   99: ),
+  100: );
+  101: await tester.pumpAndSettle();
+  102: expect(find.byKey(const Key('enterprise_document_center_card')), findsOneWidget);
+  103: expect(find.textContaining('Enterprise Document Center'), findsOneWidget);
+  104: expect(find.byKey(const ValueKey('create_doc_tpl_tpl_restaurant_food_safety')), findsOneWidget);
+  105: });
+  106: });
+  107: }
+
+======================================
+FILE: test/phase102_tasks_approvals_workspace_test.dart
+======================================
+    1: import 'dart:io';
+    2: import 'package:flutter/material.dart';
+    3: import 'package:flutter_test/flutter_test.dart';
+    4: import 'package:hive/hive.dart';
+    5: import 'package:tmg_app/features/dashboard/widgets/enterprise_tasks_approvals_card.dart';
+    6: import 'package:tmg_app/services/governance/approval_workflow_engine.dart';
+    7: import 'package:tmg_app/services/governance/enterprise_task_approval_engine.dart';
+    8: void main() {
+    9: late Directory tempDir;
+   10: setUpAll(() async {
+   11: tempDir = await Directory.systemTemp.createTemp('tmg_phase102_test_');
+   12: Hive.init(tempDir.path);
+   13: });
+   14: tearDownAll(() async {
+   15: try {
+   16: await Hive.close();
+   17: } catch (e) {
+   18: // Ignore close error on Windows
+   19: }
+   20: try {
+   21: if (tempDir.existsSync()) {
+   22: tempDir.deleteSync(recursive: true);
+   23: }
+   24: } catch (e) {
+   25: // Ignore temp folder lock on Windows
+   26: }
+   27: });
+   28: setUp(() {
+   29: EnterpriseTaskApprovalEngine.resetForTesting();
+   30: ApprovalWorkflowEngine.clearForTest();
+   31: });
+   32: group('Phase 10.2 (v3.72.0): Enterprise Tasks & Manager Approvals Workspace', () {
+   33: test('1. Assigns tasks, detects overdue SLA & auto-escalates WORKER -> SUPERVISOR -> BOSS', () async {
+   34: const bizId = 'biz_phase102_sla';
+   35: final pastDue = DateTime.now().toUtc().subtract(const Duration(hours: 2));
+   36: final task = await EnterpriseTaskApprovalEngine.assignTask(
+   37: businessId: bizId,
+   38: title: 'Pharmacy Fridge Temperature Log',
+   39: assigneeName: 'Cashier John',
+   40: assigneeRole: 'WORKER',
+   41: dueAtUtc: pastDue,
+   42: assignedBy: 'Director Musa',
+   43: );
+   44: expect(task.status, EnterpriseTaskStatus.open);
+   45: expect(task.isOverdue(), isTrue);
+   46: final escalated = await EnterpriseTaskApprovalEngine.runSlaEscalationCheck(businessId: bizId);
+   47: expect(escalated.length, 1);
+   48: expect(escalated.first.status, EnterpriseTaskStatus.escalated);
+   49: expect(escalated.first.escalatedToRole, 'SUPERVISOR');
+   50: expect(escalated.first.escalationLevel, 1);
+   51: });
+   52: test('2. Surfaces pending approval requests and processes Boss Approve/Reject decisions', () async {
+   53: const bizId = 'biz_phase102_app';
+   54: final req = GovernanceApprovalRequest(
+   55: id: 'APR-102-1',
+   56: businessId: bizId,
+   57: branchId: 'MAIN',
+   58: domain: ApprovalDomain.purchaseOrder,
+   59: title: 'Restock Cold-Chain Insulin Batch',
+   60: amount: 2500000,
+   61: currencyCode: 'UGX',
+   62: requestedBy: 'Pharmacist Grace',
+   63: requiredRole: 'BOSS',
+   64: );
+   65: ApprovalWorkflowEngine.hydrateFromDisk([req]);
+   66: expect(EnterpriseTaskApprovalEngine.pendingApprovalsForBusiness(bizId).length, 1);
+   67: final ok = await EnterpriseTaskApprovalEngine.decideApproval(
+   68: businessId: bizId,
+   69: requestId: 'APR-102-1',
+   70: approve: true,
+   71: decidedBy: 'Director Musa',
+   72: note: 'Verified supplier batch certificate',
+   73: );
+   74: expect(ok, isTrue);
+   75: expect(EnterpriseTaskApprovalEngine.pendingApprovalsForBusiness(bizId), isEmpty);
+   76: expect(req.status, ApprovalDecisionStatus.approved);
+   77: });
+   78: testWidgets('3. EnterpriseTasksApprovalsCard renders task assignment, SLA check & pending approval buttons', (tester) async {
+   79: const bizId = 'biz_phase102_ui';
+   80: ApprovalWorkflowEngine.hydrateFromDisk([
+   81: GovernanceApprovalRequest(
+   82: id: 'APR-UI-1',
+   83: businessId: bizId,
+   84: branchId: 'MAIN',
+   85: domain: ApprovalDomain.expense,
+   86: title: 'Generator Fuel Purchase',
+   87: amount: 750000,
+   88: currencyCode: 'UGX',
+   89: requestedBy: 'Supervisor',
+   90: requiredRole: 'BOSS',
+   91: ),
+   92: ]);
+   93: await tester.pumpWidget(
+   94: const MaterialApp(
+   95: home: Scaffold(
+   96: body: SingleChildScrollView(
+   97: child: EnterpriseTasksApprovalsCard(
+   98: businessId: bizId,
+   99: bossName: 'Boss Daniel',
+  100: ),
+  101: ),
+  102: ),
+  103: ),
+  104: );
+  105: await tester.pumpAndSettle();
+  106: expect(find.byKey(const Key('enterprise_tasks_approvals_card')), findsOneWidget);
+  107: expect(find.byKey(const ValueKey('assign_quick_compliance_task_btn')), findsOneWidget);
+  108: expect(find.byKey(const ValueKey('approve_req_btn_APR-UI-1')), findsOneWidget);
+  109: });
+  110: });
+  111: }
+

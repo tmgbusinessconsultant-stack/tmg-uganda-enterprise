@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,7 +37,9 @@ void main() {
     store.verifyPartnerProfile(partner.partnerId, approved: true);
 
     // Seed accumulated counters from 2026-W49 / 2026-12
-    final idx = store.allPartners.indexWhere((p) => p.partnerId == partner.partnerId);
+    final idx = store.allPartners.indexWhere(
+      (p) => p.partnerId == partner.partnerId,
+    );
     store.allPartners[idx] = store.allPartners[idx].copyWith(
       weeklyJobs: 9,
       monthlyJobs: 34,
@@ -45,16 +48,22 @@ void main() {
     );
 
     // Next week in same month (Monday Dec 7, 2026 -> 2026-W50, 2026-12)
-    final weekResetCount = store.rolloverPartnerJobCounters(asOf: DateTime(2026, 12, 7, 8, 0));
+    final weekResetCount = store.rolloverPartnerJobCounters(
+      asOf: DateTime(2026, 12, 7, 8, 0),
+    );
     expect(weekResetCount, 1);
-    var updated = store.allPartners.firstWhere((p) => p.partnerId == partner.partnerId);
+    var updated = store.allPartners.firstWhere(
+      (p) => p.partnerId == partner.partnerId,
+    );
     expect(updated.weeklyJobs, 0);
     expect(updated.monthlyJobs, 34);
     expect(updated.weeklyPeriodKey, '2026-W50');
 
     // New year / new month (Friday Jan 1, 2027 -> 2026-W53, 2027-01)
     store.rolloverPartnerJobCounters(asOf: DateTime(2027, 1, 1, 8, 0));
-    updated = store.allPartners.firstWhere((p) => p.partnerId == partner.partnerId);
+    updated = store.allPartners.firstWhere(
+      (p) => p.partnerId == partner.partnerId,
+    );
     expect(updated.weeklyJobs, 0);
     expect(updated.monthlyJobs, 0);
     expect(updated.monthlyPeriodKey, '2027-01');
@@ -92,7 +101,9 @@ void main() {
       'jobs': [staleCloudJob],
     }, persist: false);
 
-    final merged = store.allPartnerJobs.firstWhere((j) => j.jobId == 'JOB-SYNC-01');
+    final merged = store.allPartnerJobs.firstWhere(
+      (j) => j.jobId == 'JOB-SYNC-01',
+    );
     expect(merged.status, PartnerJobStatus.paid);
     expect(merged.completedAt, isNotNull);
   });
@@ -108,7 +119,11 @@ void main() {
       'marketplace_partner_disputes',
       'marketplace_partner_revenue',
     ]) {
-      expect(rules.contains('match /$col/'), isTrue, reason: 'Missing rule for $col');
+      expect(
+        rules.contains('match /$col/'),
+        isTrue,
+        reason: 'Missing rule for $col',
+      );
     }
   });
 }

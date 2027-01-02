@@ -61,6 +61,16 @@ class CloudBusinessSnapshot {
   });
 }
 
+class DomainEventSyncResult {
+  final Set<String> acknowledgedEventIds;
+  final Map<String, String> rejectedEventReasons;
+
+  const DomainEventSyncResult({
+    this.acknowledgedEventIds = const {},
+    this.rejectedEventReasons = const {},
+  });
+}
+
 class FirebaseSyncService {
   static bool get isFirebaseReady => Firebase.apps.isNotEmpty;
 
@@ -600,14 +610,17 @@ class FirebaseSyncService {
     return BusinessType.retail;
   }
 
-  /// Sprint 2: Idempotent single-write Outbox flush to businesses/{businessId}/domain_events/{eventId}
-  static Future<int> pushDomainEvents({
+  /// Sprint 2 / Phase 2 (P0-007): Exact per-event Outbox flush returning
+  /// strictly the eventIds acknowledged by cloud persistence.
+  static Future<DomainEventSyncResult> pushDomainEventsDetailed({
     required String businessId,
     required List<DomainEvent> unsyncedEvents,
   }) async {
     if (!isFirebaseReady || businessId.isEmpty || unsyncedEvents.isEmpty) {
-      return 0;
+      return const DomainEventSyncResult();
     }
+    final acknowledged = <String>{};
+    final rejected = <String, String>{};
     try {
       final db = FirebaseFirestore.instance;
       final eventsCol = db
@@ -615,24 +628,48 @@ class FirebaseSyncService {
           .doc(businessId)
           .collection('domain_events');
       final batch = db.batch();
-      int count = 0;
       for (final ev in unsyncedEvents) {
-        if (!ev.isDoubleEntryBalanced) continue;
+        if (ev.businessId != businessId) {
+          rejected[ev.eventId] = 'Tenant mismatch';
+          continue;
+        }
+        if (!ev.isDoubleEntryBalanced) {
+          rejected[ev.eventId] = 'Unbalanced or empty journal lines';
+          continue;
+        }
         final docRef = eventsCol.doc(ev.eventId);
         batch.set(docRef, {
           ...ev.toJson(),
           'syncedToCloud': true,
           'serverSyncedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
-        count++;
+        acknowledged.add(ev.eventId);
       }
-      if (count > 0) {
+      if (acknowledged.isNotEmpty) {
         await batch.commit();
       }
-      return count;
-    } catch (_) {
-      return 0;
+      return DomainEventSyncResult(
+        acknowledgedEventIds: Set<String>.unmodifiable(acknowledged),
+        rejectedEventReasons: Map<String, String>.unmodifiable(rejected),
+      );
+    } catch (e) {
+      return DomainEventSyncResult(
+        rejectedEventReasons: {
+          for (final ev in unsyncedEvents) ev.eventId: 'Sync commit failed: $e',
+        },
+      );
     }
+  }
+
+  static Future<int> pushDomainEvents({
+    required String businessId,
+    required List<DomainEvent> unsyncedEvents,
+  }) async {
+    final res = await pushDomainEventsDetailed(
+      businessId: businessId,
+      unsyncedEvents: unsyncedEvents,
+    );
+    return res.acknowledgedEventIds.length;
   }
 
   /// Syncs TMG Partner Network entities (profiles, jobs, wallets, withdrawals, reviews, disputes, revenue) to Firestore.
@@ -734,7 +771,10 @@ class FirebaseSyncService {
     try {
       final db = FirebaseFirestore.instance;
       final partnersSnap = await db.collection('marketplace_partners').get();
-      final jobsSnap = await db.collection('marketplace_partner_jobs').where('businessId', isEqualTo: businessId).get();
+      final jobsSnap = await db
+          .collection('marketplace_partner_jobs')
+          .where('businessId', isEqualTo: businessId)
+          .get();
       final reviewsSnap = await db
           .collection('marketplace_partner_reviews')
           .get();
@@ -795,7 +835,9 @@ class FirebaseSyncService {
       ),
       sub(
         'jobs',
-        db.collection('marketplace_partner_jobs').where('businessId', isEqualTo: businessId),
+        db
+            .collection('marketplace_partner_jobs')
+            .where('businessId', isEqualTo: businessId),
         (snap) => {
           'jobs': snap.docs.map((d) => PartnerJob.fromJson(d.data())).toList(),
         },
