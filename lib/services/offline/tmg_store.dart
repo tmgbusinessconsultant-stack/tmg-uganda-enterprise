@@ -2840,11 +2840,13 @@ class TmgStore extends ChangeNotifier {
     final wIdx = branch.workers.indexWhere((w) => w.id == workerId);
     if (wIdx == -1) return false;
 
-    branch.workers[wIdx] = WorkerModel(
-      id: workerId,
+    final existingWorker = branch.workers[wIdx];
+    branch.workers[wIdx] = WorkerModel.withSaltedPin(
+      id: existingWorker.id,
       name: cleanName,
-      branchId: branchId,
-      pin: cleanPin,
+      branchId: existingWorker.branchId,
+      plainPin: cleanPin,
+      role: existingWorker.role,
     );
     pendingSyncCount++;
     _saveToDisk();
@@ -3763,8 +3765,7 @@ class TmgStore extends ChangeNotifier {
     return List.unmodifiable(filtered);
   }
 
-  /// Route-level RBAC guard: Supplier is strictly blocked from Boss financials, payroll, expenses & admin routes.
-  bool canAccessRoute(String routePath) {
+  String? _navigationRouteDenial(String routePath) {
     final normalized = routePath.trim().toLowerCase();
     if (currentUserRole == 'WORKER') {
       const forbiddenWorkerPrefixes = [
@@ -3780,14 +3781,7 @@ class TmgStore extends ChangeNotifier {
       ];
       for (final prefix in forbiddenWorkerPrefixes) {
         if (normalized.startsWith(prefix)) {
-          AuditLogService.record(
-            actorRole: 'WORKER',
-            actorName: loggedInUserName,
-            businessId: activeBusinessId,
-            action: 'UNAUTHORIZED_ROUTE',
-            details: 'Blocked Worker access to $routePath',
-          );
-          return false;
+          return 'worker';
         }
       }
     }
@@ -3804,14 +3798,36 @@ class TmgStore extends ChangeNotifier {
       ];
       for (final prefix in forbiddenPrefixes) {
         if (normalized.startsWith(prefix)) {
-          supplierAuth.securityLogs.add(
-            '[${DateTime.now().toIso8601String()}] UNAUTHORIZED_ROUTE supplier=$currentSupplierId route=$routePath',
-          );
-          return false;
+          return 'supplier';
         }
       }
     }
-    return true;
+    return null;
+  }
+
+  /// Read-only route visibility check for navigation; it does not audit a
+  /// denied destination merely because the menu is being rendered.
+  bool canShowRouteInNavigation(String routePath) =>
+      _navigationRouteDenial(routePath) == null;
+
+  /// Route-level RBAC guard: Supplier is strictly blocked from Boss financials, payroll, expenses & admin routes.
+  bool canAccessRoute(String routePath) {
+    final denial = _navigationRouteDenial(routePath);
+    if (denial == null) return true;
+    if (denial == 'worker') {
+      AuditLogService.record(
+        actorRole: 'WORKER',
+        actorName: loggedInUserName,
+        businessId: activeBusinessId,
+        action: 'UNAUTHORIZED_ROUTE',
+        details: 'Blocked Worker access to $routePath',
+      );
+    } else {
+      supplierAuth.securityLogs.add(
+        '[${DateTime.now().toIso8601String()}] UNAUTHORIZED_ROUTE supplier=$currentSupplierId route=$routePath',
+      );
+    }
+    return false;
   }
 
   SupplierAuthResult loginAsSupplier({

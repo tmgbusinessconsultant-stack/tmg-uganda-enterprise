@@ -284,6 +284,9 @@ extension _BossSections on _BossDashboardScreenState {
 
   void _showAddBranchDialog(BuildContext context) {
     final biz = widget.store.activeBusiness;
+    final config =
+        (BusinessTypeConfig.configs[biz.businessType] ??
+        BusinessTypeConfig.configs[BusinessType.retail]!);
     if (biz.branches.length >= biz.maxBranchesAllowed) {
       TmgMessenger.error(
         context,
@@ -298,14 +301,14 @@ extension _BossSections on _BossDashboardScreenState {
       context: context,
       builder: (ctx) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        title: const Text('+ ADD NEW BRANCH'),
+        title: Text('+ ADD NEW ${config.branchLabel.toUpperCase()}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameCtrl,
               decoration: InputDecoration(
-                labelText: 'Branch Name (e.g. Ntinda Shop)',
+                labelText: '${config.branchLabel} Name',
               ),
             ),
             const SizedBox(height: 8),
@@ -337,7 +340,7 @@ extension _BossSections on _BossDashboardScreenState {
               );
               Navigator.pop(ctx);
             },
-            child: const Text('Save Branch'),
+            child: Text('Save ${config.branchLabel}'),
           ),
         ],
       ),
@@ -345,6 +348,9 @@ extension _BossSections on _BossDashboardScreenState {
   }
 
   void _showAddWorkerDialog(BuildContext context, BusinessModel biz) {
+    final config =
+        (BusinessTypeConfig.configs[biz.businessType] ??
+        BusinessTypeConfig.configs[BusinessType.retail]!);
     if (biz.totalWorkerCount >= biz.maxWorkersAllowed) {
       TmgMessenger.error(
         context,
@@ -356,6 +362,8 @@ extension _BossSections on _BossDashboardScreenState {
     final pinCtrl = TextEditingController();
     String branchId = biz.branches.first.id;
     String selectedRole = 'WORKER';
+    String selectedDepartment =
+        EnterpriseRoleLifecycleService.standardDepartments.first;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -364,7 +372,9 @@ extension _BossSections on _BossDashboardScreenState {
             horizontal: 14,
             vertical: 18,
           ),
-          title: const Text('+ HIRE STAFF & ASSIGN 4-DIGIT PIN'),
+          title: Text(
+            '+ ADD ${config.staffLabel.toUpperCase()} & ASSIGN 4-DIGIT PIN',
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -373,9 +383,9 @@ extension _BossSections on _BossDashboardScreenState {
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: branchId,
-                  decoration: const InputDecoration(
-                    labelText: 'Assigned Branch / Store',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: 'Assigned ${config.branchLabel}',
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                   items: biz.branches
@@ -409,28 +419,77 @@ extension _BossSections on _BossDashboardScreenState {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
+                  key: const Key('assign_employee_department_dropdown'),
                   isExpanded: true,
-                  initialValue: selectedRole,
+                  initialValue: selectedDepartment,
                   decoration: const InputDecoration(
-                    labelText: 'Staff Role & Permissions',
+                    labelText: 'Department *',
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'WORKER',
-                      child: Text('Cashier POS (Sales & Shift Close)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'SUPERVISOR',
-                      child: Text(
-                        'Supervisor (Restock, Transfers & Approvals)',
-                      ),
-                    ),
-                  ],
+                  items: EnterpriseRoleLifecycleService.standardDepartments
+                      .map(
+                        (dept) =>
+                            DropdownMenuItem(value: dept, child: Text(dept)),
+                      )
+                      .toList(),
                   onChanged: (v) {
-                    if (v != null) setD(() => selectedRole = v);
+                    if (v != null) setD(() => selectedDepartment = v);
                   },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  key: const Key('assign_employee_role_dropdown'),
+                  isExpanded: true,
+                  initialValue: selectedRole,
+                  decoration: const InputDecoration(
+                    labelText: 'Enterprise Role & Workplace *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: EnterpriseRoleLifecycleService.assignableEmployeeRoles
+                      .map(
+                        (r) => DropdownMenuItem(
+                          value: r.code,
+                          child: Text(r.label),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      setD(() {
+                        selectedRole = v;
+                        selectedDepartment =
+                            EnterpriseRoleLifecycleService.defaultDepartmentForRole(
+                              EnterpriseRole.fromCode(v),
+                            );
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  key: const Key('assign_employee_permission_preview'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: TmgColors.primaryNavy.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: TmgColors.primaryNavy.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  child: Text(
+                    EnterpriseRoleLifecycleService.previewWorkplaceAndPermissions(
+                      biz.id,
+                      EnterpriseRole.fromCode(selectedRole),
+                    ),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: TmgColors.primaryNavy,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -461,18 +520,34 @@ extension _BossSections on _BossDashboardScreenState {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () {
-                if (nameCtrl.text.trim().isEmpty ||
-                    pinCtrl.text.trim().length != 4) {
+              key: const Key('confirm_assign_employee_btn'),
+              onPressed: () async {
+                final cleanName = nameCtrl.text.trim();
+                final cleanPin = pinCtrl.text.trim();
+                if (cleanName.isEmpty || cleanPin.length != 4) {
                   return;
                 }
                 widget.store.addWorkerToBranch(
                   branchId,
-                  nameCtrl.text.trim(),
-                  pinCtrl.text.trim(),
+                  cleanName,
+                  cleanPin,
                   role: selectedRole,
                 );
-                Navigator.pop(ctx);
+                final updatedBranch = widget.store.activeBusiness.branches
+                    .firstWhere((b) => b.id == branchId);
+                final createdWorker = updatedBranch.workers.lastWhere(
+                  (w) => w.name == cleanName,
+                );
+                await EnterpriseRoleLifecycleService.assignEmployeeRoleAndDepartment(
+                  store: widget.store,
+                  targetBusinessId: biz.id,
+                  branchId: branchId,
+                  workerId: createdWorker.id,
+                  workerName: cleanName,
+                  department: selectedDepartment,
+                  role: EnterpriseRole.fromCode(selectedRole),
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
               },
               child: const Text('Assign Staff'),
             ),

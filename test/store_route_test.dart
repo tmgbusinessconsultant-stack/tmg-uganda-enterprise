@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmg_app/core/config/market_config.dart';
+import 'package:tmg_app/services/offline/tmg_store.dart';
 
 void main() {
   test('store route detected as marketplace', () {
@@ -23,5 +24,16 @@ void main() {
       ),
       isNull,
     );
+  });
+  test('navigation route visibility applies existing role restrictions', () {
+    final store = TmgStore()..currentUserRole = 'WORKER';
+
+    expect(store.canShowRouteInNavigation('/inventory'), isFalse);
+    expect(store.canShowRouteInNavigation('/pos'), isTrue);
+
+    store.currentUserRole = 'SUPPLIER';
+    final auditCount = store.supplierAuth.securityLogs.length;
+    expect(store.canShowRouteInNavigation('/reports'), isFalse);
+    expect(store.supplierAuth.securityLogs.length, auditCount);
   });
 }

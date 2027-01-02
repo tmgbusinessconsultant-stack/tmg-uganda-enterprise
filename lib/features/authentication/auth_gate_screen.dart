@@ -610,7 +610,7 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
         ),
         content: Text(
           isWorker
-              ? 'Worker POS PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+              ? 'Operator Terminal PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
               : 'For security, contact TMG Business Suite HQ on WhatsApp () from your registered phone number to verify ownership and reset your 4-digit Owner PIN.',
           style: const TextStyle(fontSize: 13, height: 1.4),
         ),

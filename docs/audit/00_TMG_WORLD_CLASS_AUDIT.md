@@ -1,5 +1,54 @@
 # TMG World-Class Audit — Project Truth and Gaps
 
+## Phase 0 progress update — 2027-01-01
+
+This dated update records the verified implementation after the original audit. The original findings below are intentionally unchanged; statuses here update current truth without erasing the audit baseline.
+
+### Phase 0 regression verification — 2027-01-01
+
+The reported full-suite overflow regression is **FIXED**. Expanded reproduction showed the first failure was a null-check `TypeError` in `AppLocalizations.of(context)` called by `TmgNotificationCenter` (then at `lib/widgets/tmg_notification_center.dart:23`) when embedded in test/consumer `MaterialApp`s without generated localization delegates. The notification widget is used from the communications hub at `lib/features/communications/presentation/communications_hub_screen.dart:229` and `:310`; failed child construction was followed by huge `RenderFlex` overflow diagnostics at the hub `Column` (`:119`) and `AppBar` (`:299`). The theme did not contain an infinite size constraint.
+
+The widget now accepts an optional count-label formatter instead of requiring an `AppLocalizations` ancestor. The app shell passes its localized formatter; legacy callers retain their prior label. Evidence: [TmgNotificationCenter](../../lib/widgets/tmg_notification_center.dart), [TmgAppShell](../../lib/core/navigation/tmg_app_shell.dart), and the previously failing communications tests.
+
+**Regression verification:** `communications_hub_widget_test.dart` — 5 passed; `web_stability_buttons_and_speed_test.dart` plus `mobile_p0_responsive_certification_test.dart` — 34 passed; `flutter test --timeout 120s` — **971 passed, 1 skipped, 0 failed**; `flutter analyze` — clean. Arabic RTL and the cited responsive/text-scale scenarios were exercised by widget tests; no manual browser/device visual inspection was performed.
+
+### Phase 0 visual QA update — 2027-01-01
+
+The supplied Zoho Books demo is being used as a **reference for principles only**, not copied branding or page layout. The grouped-navigation proposal remains a draft for product-owner approval.
+
+| Visual finding | Status and evidence |
+|---|---|
+| Desktop search pill was blank | **FIXED.** The shell app bar now uses semantic surface colors and the search entry visibly combines its icon, localized label, and `Ctrl+K` hint. Evidence: [`TmgAppShell._buildAppBar`](../../lib/core/navigation/tmg_app_shell.dart#L284), English/Arabic light/dark test `desktop search is visible in ${theme.key} theme and ${locale.key}` in [tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart), and the baseline/after desktop captures in [phase0 screenshots](./screenshots/phase0/). |
+| Dark shell top bar was light blue | **FIXED FOR THE SHELL.** `TmgAppShell` explicitly uses `ColorScheme.surface` / `onSurface`; the shared theme's primary-colored `AppBarTheme` remains unchanged for existing non-shell screens to avoid a broad module redesign. Baseline and after goldens cover all three sizes, both themes, and English/Arabic. |
+| Sidebar looked cut off after five items | **FIXED FOR DESKTOP LIST SCROLLING.** The desktop list has a visible scrollbar and accepts more than five destinations; test `desktop sidebar scrolls all destinations beyond the first five` verifies scrolling to destination 20 at 1440×900. Mobile bottom navigation remains capped at five (`mobile bottom navigation remains capped at five destinations`). |
+| Dashboard cards have low contrast in dark mode | **PARTIAL; Phase 2 debt, not changed here.** The after goldens still show pale/white text on white quick-link tiles and a dark `BUSINESS PERFORMANCE & ANALYTICS` title on the dark dashboard canvas. Evidence: [`ExecutiveQuickHubCard._QuickTile`](../../lib/features/platform_v2/presentation/executive_quick_hub_card.dart#L392) uses a hardcoded white tile at `:411` while the title inherits theme text at `:431`; [`BossDashboardScreen`](../../lib/features/dashboard/boss_dashboard_screen.dart#L1334) hardcodes `TmgColors.deepNavy` for that section title. The reported yellow-on-card text issue was not reproduced in this BOSS screenshot set; keep it open for Phase 2 visual review rather than marking it fixed. |
+| Shell and page controls appear duplicated | **PARTIAL; Phase 2 reconciliation required.** In-page controls remain unchanged. The shell palette searches destinations; the dashboard search at [`BossDashboardScreen`](../../lib/features/dashboard/boss_dashboard_screen.dart#L313) searches business records. The dashboard's notification action opens the local outbox in [`boss_dashboard_sections.dart`](../../lib/features/dashboard/boss_dashboard_sections.dart#L634), while the shell uses `TmgNotificationCenter`; dashboard AI Layout & Effectiveness is distinct from the shell copilot. Reconcile or remove page-level duplicates only after the shell/global-search contract is approved. |
+
+Widget goldens were captured and opened for the 375×812, 768×1024, and 1440×900 checkpoints, in light/dark and English/Arabic. The test-only screenshot fixture uses the existing BOSS demo workspace and real `BossDashboardScreen`; it does not add demo data to a production path. Shell tests also exercise Arabic RTL at 200% text scale at all three checkpoints.
+
+**Latest verification addendum — 2027-01-01:** `flutter analyze` is clean. The targeted shell, screenshot-golden, and responsive regression files pass **31 tests**. Two full-suite attempts each reported **988 passed, 1 skipped, 1 failed**, but the failure differed: one run exceeded the existing 500,000-record performance assertion (49,610 ms vs. 45,000 ms); an isolated run of that test file then passed all 3 tests. The other full run failed the existing financial-wiring assertion in `test/step1_live_store_hydration_and_wiring_test.dart:77` (expected one journal entry after its 80 ms delay, observed zero); rerunning that file alone reproduced the failure. Neither test or financial source path was changed in this shell visual-QA work. The suite is therefore **not green** in the latest verification.
+
+**Live-browser interaction remains UNVERIFIED.** `flutter run -d chrome` could not attach to Chrome; the available web-server page remained at the app-lock/PIN entry. No PIN was guessed or bypassed. The opened debug page logged an `AppLockEntryScreen` RenderFlex overflow at `app_lock_entry_screen.dart:943`, an authorization-denied exception in `enterprise_document_center_service.dart`, aborted Firestore Listen requests, and a CORS failure for the AI proxy status endpoint. These are recorded observations outside the shell changes and were not repaired here. Manual clicking of every shell control, live resizing, full screen-reader review, and visual inspection on a device remain UNVERIFIED.
+
+### Original findings fixed
+
+| Original finding | Current status and evidence |
+|---|---|
+| Duplicate breakpoint definitions | **FIXED.** The unused `lib/core/tmg_breakpoints.dart` was removed; [lib/core/theme/tmg_breakpoints.dart](../../lib/core/theme/tmg_breakpoints.dart) is the only referenced definition. Layout regression evidence: `shell responds at mobile size with Arabic and 200% text` in [test/tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart), covering mobile, tablet and desktop constraints. |
+| `lg` locale coerced to English | **FIXED (coercion).** [lib/main.dart](../../lib/main.dart) now passes the selected language code through as a `Locale`; it no longer rewrites `lg` to `en`. The related localization/layout test is `shell responds at mobile size with Arabic and 200% text` in [test/tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart), which verifies Arabic RTL, not a direct Luganda selection assertion. Luganda shell translations remain **PARTIAL**; see below. |
+| 44dp medium control height | **FIXED (token).** [lib/core/theme/app_theme.dart](../../lib/core/theme/app_theme.dart) sets the shared medium control height and minimum button target to 48dp. The responsive test `shell responds at mobile size with Arabic and 200% text` in [test/tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart) checks layout at the requested sizes and scale; there is not yet a dedicated automated assertion of every rendered hit target. |
+| Missing common shell, reusable states and command palette | **FIXED (foundation).** [lib/core/navigation/tmg_app_shell.dart](../../lib/core/navigation/tmg_app_shell.dart) adds responsive navigation and the Ctrl/Cmd+K destination palette; [lib/core/widgets/tmg_state_views.dart](../../lib/core/widgets/tmg_state_views.dart) adds loading, empty, retryable error, offline and permission-denied widgets. Evidence includes `Ctrl+K opens the role-filtered destination palette`, `offline banner follows the store connection state`, and `empty and retryable error states render accessibly` in [test/tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart). This does not certify every module screen's states. |
+
+### Findings still partial
+
+| Finding | Remaining work |
+|---|---|
+| Role-based navigation / authorization | The destination arrays in [lib/main.dart](../../lib/main.dart) still use legacy role-string mapping. The shell's visibility filter is not server authorization and is not a complete destination-to-capability matrix. Define the authoritative capability registry and enforce access at service/server boundaries. |
+| Branch context | Branch is displayed from existing store state, but switching is read-only because there is no safe store-authorized branch-switch API. Add that operation and its authorization/audit tests before enabling the control. |
+| Route lifecycle | Direct-link authorization, refresh/deep-link behavior, browser history and native back behavior were not covered by the Phase 0 tests. |
+| Accessibility | Full TalkBack/VoiceOver/web screen-reader and focus-order audit is not done. Contrast and rendered hit-target audits across all shell actions and screens also remain. |
+| Luganda / Swahili | New shell copy is translated in English and Arabic only. Generated Luganda and Swahili localization files currently use English fallback strings; complete and review those translations. |
+
 **Audit date:** 2027-01-01 (workspace-provided date)  
 **Scope:** Static inspection of checked-out Flutter source, Firebase rules/configuration, tests, localization assets, and the existing coverage artifact. `firebase.json`, `.firebaserc`, `firestore.rules`, and `lib/firebase_options.dart` were inspected; no `storage.rules` file is present or referenced by `firebase.json`. `flutter analyze lib/main.dart` completed with no issues; this targeted analyzer run is not a full-project analyzer or build. No test suite, release binary, backend, or runtime session was executed. “Complete” is used only when the inspected evidence supports it; a file or test name alone is not proof of production readiness.
 

@@ -9,5 +9,88 @@
   "totalPaidLabel": "TOTAL PAID",
   "paymentMethodLabel": "Payment Method",
   "refundPolicyVerified": "Approved returns and exchanges are accepted within 7 days with original receipt in unopened condition.",
-  "paymentReminderVerified": "Friendly payment reminder for your open invoice balance. Please settle via approved company channels."
+  "paymentReminderVerified": "Friendly payment reminder for your open invoice balance. Please settle via approved company channels.",
+  "shellNavHome": "Home",
+  "shellNavStock": "Stock",
+  "shellNavAiCenter": "AI Center",
+  "shellNavMarket": "Market",
+  "shellNavPointOfSale": "Point of sale",
+  "shellNavAdmin": "Admin",
+  "shellNavClients": "Clients",
+  "shellNavOperations": "Operations",
+  "shellNavAiStudio": "AI Studio",
+  "shellNavLedgerTax": "Ledger & tax",
+  "shellNavReports": "Reports",
+  "shellNavDocuments": "Documents",
+  "shellNavMyDocs": "My documents",
+  "shellNavTeamChat": "Team Chat",
+  "posNoAssignedBranch": "No authorized branch is assigned to this session. Contact your supervisor.",
+  "posActionUnavailable": "This action is unavailable for {terminal}.",
+  "posShowPin": "Show PIN",
+  "posHidePin": "Hide PIN",
+  "posClearSearch": "Clear search",
+  "posDeleteHeldOrder": "Delete held order",
+  "posDecreaseQuantity": "Decrease quantity",
+  "posIncreaseQuantity": "Increase quantity",
+  "@posActionUnavailable": {
+    "placeholders": {
+      "terminal": {
+        "type": "String"
+      }
+    }
+  },
+  "shellWorkspace": "Workspace",
+  "shellSearch": "Search",
+  "shellSearchShortcut": "Ctrl+K",
+  "shellSearchTitle": "Search destinations",
+  "shellSearchHint": "Type a destination name",
+  "shellNoSearchResults": "No matching destinations",
+  "shellNoAccessibleDestinations": "No destinations are available",
+  "shellPermissionRequired": "Your current access does not allow workspace navigation.",
+  "shellBusiness": "Business",
+  "shellSelectBusiness": "Switch business",
+  "shellNoBusiness": "No business selected",
+  "shellBranchContext": "Branch context",
+  "shellAllBranches": "All branches",
+  "shellBranchSwitchUnavailable": "Branch switching is not available here.",
+  "shellNotifications": "Notifications",
+  "shellNotificationsCount": "Notifications ({count})",
+  "@shellNotificationsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellAiCopilot": "AI Copilot",
+  "shellAccountStatus": "Account status: {status}",
+  "@shellAccountStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "shellProfile": "Profile",
+  "shellSettings": "Settings",
+  "shellLogout": "Log out",
+  "shellTheme": "Theme",
+  "shellSwitchToLightMode": "Switch to light mode",
+  "shellSwitchToDarkMode": "Switch to dark mode",
+  "shellExpandSidebar": "Expand sidebar",
+  "shellCollapseSidebar": "Collapse sidebar",
+  "shellSync": "Sync",
+  "shellSyncing": "Syncing",
+  "shellSynced": "Cloud sync complete",
+  "shellSyncFailed": "Sync could not finish. Changes remain saved locally.",
+  "shellOfflineQueued": "Offline · {count} queued",
+  "@shellOfflineQueued": {
+    "description": "TODO: translate into Luganda and Swahili; those locales currently use the English template fallback.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellOfflineNoQueue": "Offline · changes remain saved locally"
 }

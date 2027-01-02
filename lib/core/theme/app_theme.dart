@@ -45,6 +45,14 @@ class TmgColors {
 }
 
 class TmgSpacing {
+  static const double step1 = 4;
+  static const double step2 = 8;
+  static const double step3 = 12;
+  static const double step4 = 16;
+  static const double step5 = 24;
+  static const double step6 = 32;
+  static const double step7 = 40;
+  static const double step8 = 48;
   static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
@@ -65,6 +73,7 @@ class TmgRadius {
   static const double xs = 4;
   static const double lg = 16;
   static const double xl = 20;
+  static const double hero = 24;
   static const double pill = 999;
   static const BorderRadius card = BorderRadius.all(Radius.circular(md));
 }
@@ -72,9 +81,9 @@ class TmgRadius {
 /// Type scale: KPI value is the largest thing on a dashboard (Few).
 /// Tabular figures so numbers align and do not jitter on update.
 class TmgType {
-  // TMG Text Standard v1: Material3 floor + Polaris density. No .5, nothing <11.
+  // TMG Text Standard v1: Material 3 floor + operational density.
   static const TextStyle caption = TextStyle(
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: FontWeight.w500,
     color: TmgColors.textSecondary,
     height: 1.35,
@@ -151,7 +160,7 @@ class TmgType {
     height: 1.15,
   );
   static const TextStyle kpiLabel = TextStyle(
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: FontWeight.w700,
     letterSpacing: 0.6,
     color: TmgColors.textSecondary,
@@ -210,67 +219,244 @@ class TmgDarkColors {
 
 class TmgControlTokens {
   static const double controlHeightSm = 36;
-  static const double controlHeightMd = 44;
+  static const double controlHeightMd = 48;
   static const double controlHeightLg = 48;
   static const Color focusRing = Color(0xFF0F62FE);
 }
 
+abstract final class TmgElevation {
+  static const double flat = 0;
+  static const double raised = 1;
+  static const double menu = 3;
+  static const double dialog = 3;
+}
+
 abstract final class TmgTheme {
-  static ThemeData light() {
+  static ThemeData light() => _build(
+    brightness: Brightness.light,
+    background: TmgColors.background,
+    surface: TmgColors.surface,
+    surfaceElevated: Colors.white,
+    primary: TmgColors.primaryNavy,
+    onPrimary: Colors.white,
+    secondary: TmgColors.accentGold,
+    onSurface: TmgColors.textPrimary,
+    textSecondary: TmgColors.textSecondary,
+    border: TmgColors.border,
+    error: TmgColors.negative,
+  );
+
+  static ThemeData dark() => _build(
+    brightness: Brightness.dark,
+    background: TmgDarkColors.background,
+    surface: TmgDarkColors.surface,
+    surfaceElevated: TmgDarkColors.surfaceElevated,
+    primary: const Color(0xFF9CC7F4),
+    onPrimary: const Color(0xFF10243A),
+    secondary: const Color(0xFFF4B400),
+    onSurface: TmgDarkColors.textPrimary,
+    textSecondary: TmgDarkColors.textSecondary,
+    border: TmgDarkColors.border,
+    error: const Color(0xFFFF8A80),
+  );
+
+  static ThemeData _build({
+    required Brightness brightness,
+    required Color background,
+    required Color surface,
+    required Color surfaceElevated,
+    required Color primary,
+    required Color onPrimary,
+    required Color secondary,
+    required Color onSurface,
+    required Color textSecondary,
+    required Color border,
+    required Color error,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: TmgColors.primaryNavy,
+          brightness: brightness,
+        ).copyWith(
+          primary: primary,
+          onPrimary: onPrimary,
+          secondary: secondary,
+          surface: surface,
+          onSurface: onSurface,
+          error: error,
+          onError: isDark ? const Color(0xFF3B0A0A) : Colors.white,
+        );
+    final borderRadius = BorderRadius.circular(TmgRadius.md);
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(TmgRadius.sm),
+      borderSide: BorderSide(color: border),
+    );
+    final focusOutline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(TmgRadius.sm),
+      borderSide: const BorderSide(color: TmgControlTokens.focusRing, width: 2),
+    );
+
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: TmgColors.primaryNavy,
-        primary: TmgColors.primaryNavy,
-        secondary: TmgColors.accentGold,
-        surface: TmgColors.surface,
-        error: TmgColors.negative,
+      brightness: brightness,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: background,
+      focusColor: TmgControlTokens.focusRing.withValues(
+        alpha: isDark ? 0.35 : 0.24,
       ),
-      scaffoldBackgroundColor: TmgColors.background,
-      focusColor: TmgControlTokens.focusRing.withValues(alpha: 0.24),
-      dividerColor: TmgColors.border,
+      dividerColor: border,
+      textTheme: TextTheme(
+        displayLarge: TmgType.display.copyWith(color: onSurface),
+        headlineMedium: TmgType.headline.copyWith(color: onSurface),
+        titleLarge: TmgType.titleLg.copyWith(color: onSurface),
+        titleMedium: TmgType.title.copyWith(color: onSurface),
+        bodyLarge: TmgType.bodyLg.copyWith(color: onSurface),
+        bodyMedium: TmgType.body.copyWith(color: onSurface),
+        bodySmall: TmgType.bodySm.copyWith(color: textSecondary),
+        labelLarge: TmgType.button.copyWith(color: onSurface),
+        labelMedium: TmgType.label.copyWith(color: onSurface),
+        labelSmall: TmgType.caption.copyWith(color: textSecondary),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: primary,
+        foregroundColor: onPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: TmgElevation.flat,
+      ),
+      dividerTheme: DividerThemeData(space: 1, thickness: 1, color: border),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: TmgSpacing.md),
+        minVerticalPadding: TmgSpacing.sm,
+        minTileHeight: TmgControlTokens.controlHeightMd,
+      ),
+      cardTheme: CardThemeData(
+        margin: EdgeInsets.zero,
+        color: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: TmgElevation.flat,
+        shape: RoundedRectangleBorder(
+          borderRadius: borderRadius,
+          side: BorderSide(color: border),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: TmgColors.surface,
+        fillColor: surface,
+        constraints: const BoxConstraints(
+          minHeight: TmgControlTokens.controlHeightMd,
+        ),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: TmgSpacing.smd,
+          horizontal: TmgSpacing.md,
           vertical: TmgSpacing.smd,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(TmgRadius.sm),
-          borderSide: const BorderSide(color: TmgColors.borderControl),
+        border: outline,
+        enabledBorder: outline,
+        focusedBorder: focusOutline,
+        errorBorder: outline.copyWith(borderSide: BorderSide(color: error)),
+        focusedErrorBorder: focusOutline.copyWith(
+          borderSide: BorderSide(color: error, width: 2),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(TmgRadius.sm),
-          borderSide: const BorderSide(color: TmgColors.borderControl),
+        labelStyle: TextStyle(color: textSecondary),
+        hintStyle: TextStyle(color: textSecondary),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: TmgElevation.dialog,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TmgRadius.lg),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(TmgRadius.sm),
-          borderSide: const BorderSide(
-            color: TmgControlTokens.focusRing,
-            width: 2,
+        titleTextStyle: TmgType.title.copyWith(color: onSurface),
+        contentTextStyle: TmgType.body.copyWith(color: onSurface, height: 1.5),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        elevation: TmgElevation.dialog,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(TmgRadius.lg),
           ),
         ),
       ),
-    );
-  }
-
-  static ThemeData dark() {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        brightness: Brightness.dark,
-        seedColor: TmgColors.primaryNavy,
-        primary: const Color(0xFF60A5FA),
-        secondary: TmgColors.executiveGold,
-        surface: TmgDarkColors.surface,
-        error: const Color(0xFFF87171),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark ? surfaceElevated : TmgColors.deepNavy,
+        contentTextStyle: TmgType.body.copyWith(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: borderRadius),
+        actionTextColor: TmgColors.executiveGold,
       ),
-      scaffoldBackgroundColor: TmgDarkColors.background,
-      focusColor: TmgControlTokens.focusRing.withValues(alpha: 0.35),
-      dividerColor: TmgDarkColors.border,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          minimumSize: const Size(48, TmgControlTokens.controlHeightMd),
+          textStyle: TmgType.button,
+          shape: RoundedRectangleBorder(borderRadius: borderRadius),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          elevation: TmgElevation.flat,
+          minimumSize: const Size(48, TmgControlTokens.controlHeightMd),
+          textStyle: TmgType.button,
+          shape: RoundedRectangleBorder(borderRadius: borderRadius),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: primary,
+          side: BorderSide(color: border),
+          minimumSize: const Size(48, TmgControlTokens.controlHeightMd),
+          textStyle: TmgType.button,
+          shape: RoundedRectangleBorder(borderRadius: borderRadius),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: primary,
+          minimumSize: const Size(48, TmgControlTokens.controlHeightMd),
+          textStyle: TmgType.button,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(
+            TmgControlTokens.controlHeightMd,
+            TmgControlTokens.controlHeightMd,
+          ),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surface,
+        indicatorColor: isDark
+            ? TmgDarkColors.surfaceElevated
+            : TmgColors.activeSurface,
+        elevation: TmgElevation.flat,
+        labelTextStyle: WidgetStatePropertyAll(
+          TmgType.caption.copyWith(color: onSurface),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: background,
+        indicatorColor: isDark
+            ? TmgDarkColors.surfaceElevated
+            : TmgColors.activeSurface,
+        selectedIconTheme: IconThemeData(color: primary, size: 24),
+        unselectedIconTheme: IconThemeData(color: textSecondary, size: 24),
+        selectedLabelTextStyle: TmgType.caption.copyWith(
+          color: primary,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelTextStyle: TmgType.caption.copyWith(
+          color: textSecondary,
+        ),
+      ),
     );
   }
 }

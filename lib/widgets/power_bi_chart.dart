@@ -25,6 +25,7 @@ class PowerBiSuite extends StatefulWidget {
   final String branchId;
   final String initialTimeframe;
   final bool hideDuplicateKpis;
+  final ValueChanged<String>? onTimeframeChanged;
 
   const PowerBiSuite({
     super.key,
@@ -32,6 +33,7 @@ class PowerBiSuite extends StatefulWidget {
     this.branchId = 'ALL',
     this.initialTimeframe = 'WEEK',
     this.hideDuplicateKpis = false,
+    this.onTimeframeChanged,
   });
 
   @override
@@ -68,6 +70,15 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
     _tabController = TabController(length: _orderedModes.length, vsync: this);
     _tabController.addListener(_onTabChanged);
     _filterCtx.addListener(_onFilterChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant PowerBiSuite oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTimeframe != widget.initialTimeframe &&
+        _timeframe != widget.initialTimeframe) {
+      setState(() => _timeframe = widget.initialTimeframe);
+    }
   }
 
   @override
@@ -1550,7 +1561,10 @@ class _PowerBiSuiteState extends State<PowerBiSuite>
                     ),
                   ],
                   onChanged: (v) {
-                    if (v != null) setState(() => _timeframe = v);
+                    if (v != null) {
+                      setState(() => _timeframe = v);
+                      widget.onTimeframeChanged?.call(v);
+                    }
                   },
                 ),
               ],

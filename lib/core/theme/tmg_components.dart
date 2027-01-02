@@ -326,13 +326,17 @@ class TmgStatusBadge extends StatelessWidget {
               Icon(icon, size: 12, color: fg),
               const SizedBox(width: 4),
             ],
-            Text(
-              label.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
-                color: fg,
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: fg,
+                ),
               ),
             ),
           ],

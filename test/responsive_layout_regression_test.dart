@@ -75,21 +75,22 @@ void main() {
     await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('TMG '), findsWidgets);
-    expect(find.byTooltip('Ask AI Copilot'), findsOneWidget);
-    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
-    expect(find.byTooltip('More workspace options'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.text('Home'), findsWidgets);
+    expect(find.byTooltip('AI Copilot'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
+    expect(find.byTooltip('Profile'), findsOneWidget);
+    final workspaceException = tester.takeException();
+    expect(workspaceException, isNull);
 
-    await tester.tap(find.byTooltip('More workspace options'));
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Role & App Settings'), findsOneWidget);
-    expect(find.text('Logout / Switch Account'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Log out'), findsOneWidget);
 
     tester.view.physicalSize = const Size(480, 640);
     await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('More workspace options'), findsOneWidget);
+    expect(find.byTooltip('Profile'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -105,17 +106,14 @@ void main() {
     await tester.pumpWidget(TmgEnterpriseApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('TMG '), findsWidgets);
-    expect(find.byTooltip('Ask AI Copilot'), findsOneWidget);
-    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
-    expect(find.byTooltip('Role & App Settings'), findsOneWidget);
-    expect(find.byTooltip('Logout / Switch Account'), findsOneWidget);
+    expect(find.text('Workspace'), findsWidgets);
+    expect(find.byTooltip('AI Copilot'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
+    expect(find.byTooltip('Profile'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Workspace switches to a labeled navigation rail on desktop', (
-    tester,
-  ) async {
+  testWidgets('Workspace uses a collapsible desktop sidebar', (tester) async {
     tester.view.physicalSize = const Size(1366, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -126,11 +124,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byTooltip('Collapse sidebar'), findsOneWidget);
     final marketDestination = find.text('Market');
-    expect(marketDestination, findsOneWidget);
+    expect(marketDestination, findsWidgets);
     await tester.tap(marketDestination);
     await tester.pumpAndSettle();
-    expect(find.text('Total Revenue'), findsNothing);
+    await tester.tap(find.byTooltip('Collapse sidebar'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Expand sidebar'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

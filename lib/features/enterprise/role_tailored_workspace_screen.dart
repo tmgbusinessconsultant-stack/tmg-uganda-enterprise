@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tmg_components.dart';
+import '../../services/accounts/enterprise_account_ledger_service.dart';
+import '../../services/hr/enterprise_hr_workforce_engine.dart';
 import '../../services/offline/tmg_store.dart';
 import '../../services/platform_core/enterprise_tenant_health_and_routing.dart';
+import '../../services/security/enterprise_rbac_engine.dart';
+import '../../services/security/enterprise_role_lifecycle_service.dart';
 import '../ai_center/domain/document_permissions.dart';
 import '../dashboard/widgets/enterprise_account_treasury_card.dart';
 import '../dashboard/widgets/enterprise_accounting_ledger_card.dart';
@@ -41,7 +45,6 @@ class _RoleTailoredWorkspaceScreenState
     extends State<RoleTailoredWorkspaceScreen> {
   int _navIndex = 0;
 
-  /// TMG-044: Derives currency from explicit override, business store context, or neutral ISO default.
   String get _resolvedCurrency {
     final explicit = (widget.currencyCode ?? '').trim().toUpperCase();
     if (explicit.isNotEmpty) return explicit;
@@ -52,7 +55,6 @@ class _RoleTailoredWorkspaceScreenState
     return 'USD';
   }
 
-  /// TMG-047: Resolves verified actor context without fabricating elevated privileges.
   TmgUserContext get _resolvedActor {
     if (widget.currentUser != null) {
       return widget.currentUser!;
@@ -71,6 +73,118 @@ class _RoleTailoredWorkspaceScreenState
       businessId: widget.businessId.trim(),
       permissions: TmgUserContext.permissionsForRole(normalizedRole),
     );
+  }
+
+  List<TmgNavDestination> _destinationsForRole(
+    EnterpriseRole role,
+    RoleWorkspaceRoute route,
+  ) {
+    if (role == EnterpriseRole.documentController) {
+      return const [
+        TmgNavDestination(
+          label: 'Document Register',
+          icon: Icons.folder_copy_outlined,
+          selectedIcon: Icons.folder_copy,
+        ),
+        TmgNavDestination(
+          label: 'Retention & Legal Holds',
+          icon: Icons.gavel_outlined,
+          selectedIcon: Icons.gavel,
+        ),
+      ];
+    }
+    return switch (route) {
+      RoleWorkspaceRoute.hrWorkforce => const [
+        TmgNavDestination(
+          label: 'HR Operations',
+          icon: Icons.groups_outlined,
+          selectedIcon: Icons.groups,
+        ),
+        TmgNavDestination(
+          label: 'HR Policies & Docs',
+          icon: Icons.badge_outlined,
+          selectedIcon: Icons.badge,
+        ),
+      ],
+      RoleWorkspaceRoute.financialController => const [
+        TmgNavDestination(
+          label: 'Treasury & Settlements',
+          icon: Icons.account_balance_outlined,
+          selectedIcon: Icons.account_balance,
+        ),
+        TmgNavDestination(
+          label: 'General Ledger',
+          icon: Icons.receipt_long_outlined,
+          selectedIcon: Icons.receipt_long,
+        ),
+      ],
+      RoleWorkspaceRoute.procurementHub => const [
+        TmgNavDestination(
+          label: 'Procurement & GRN',
+          icon: Icons.local_shipping_outlined,
+          selectedIcon: Icons.local_shipping,
+        ),
+        TmgNavDestination(
+          label: 'Supplier Contracts',
+          icon: Icons.handshake_outlined,
+          selectedIcon: Icons.handshake,
+        ),
+      ],
+      RoleWorkspaceRoute.auditorEvidence => const [
+        TmgNavDestination(
+          label: 'Audit Evidence',
+          icon: Icons.fact_check_outlined,
+          selectedIcon: Icons.fact_check,
+        ),
+        TmgNavDestination(
+          label: 'Retention & Holds',
+          icon: Icons.policy_outlined,
+          selectedIcon: Icons.policy,
+        ),
+      ],
+      RoleWorkspaceRoute.complianceGovernance => const [
+        TmgNavDestination(
+          label: 'Compliance Control',
+          icon: Icons.verified_user_outlined,
+          selectedIcon: Icons.verified_user,
+        ),
+        TmgNavDestination(
+          label: 'Retention & Legal Holds',
+          icon: Icons.gavel_outlined,
+          selectedIcon: Icons.gavel,
+        ),
+      ],
+      _ => const [
+        TmgNavDestination(
+          label: 'Operations Hub',
+          icon: Icons.work_outline,
+          selectedIcon: Icons.work,
+        ),
+        TmgNavDestination(
+          label: 'SOP & Compliance',
+          icon: Icons.folder_special_outlined,
+          selectedIcon: Icons.folder_special,
+        ),
+      ],
+    };
+  }
+
+  String _workspaceTitleForRole(EnterpriseRole role, RoleWorkspaceRoute route) {
+    if (role == EnterpriseRole.documentController) {
+      return 'Document Control & Records Center';
+    }
+    return switch (route) {
+      RoleWorkspaceRoute.hrWorkforce => 'Human Resources & Workforce Workplace',
+      RoleWorkspaceRoute.financialController =>
+        'Finance, Treasury & General Ledger Workplace',
+      RoleWorkspaceRoute.procurementHub =>
+        'Procurement, Suppliers & GRN Workplace',
+      RoleWorkspaceRoute.auditorEvidence =>
+        'Statutory Audit & Read-Only Evidence Workplace',
+      RoleWorkspaceRoute.complianceGovernance =>
+        'Compliance & Enterprise Governance Workplace',
+      _ => 'Frontline & Branch Operations Workplace',
+    };
   }
 
   @override
@@ -99,6 +213,20 @@ class _RoleTailoredWorkspaceScreenState
     final dest = RoleBasedLoginRouter.resolveForLogin(
       rawRoleCode: actor.roleCode,
     );
+    final resolvedRole = dest.resolvedRole;
+    final department = EnterpriseRoleLifecycleService.defaultDepartmentForRole(
+      resolvedRole,
+    );
+    final workplaceTitle = _workspaceTitleForRole(
+      resolvedRole,
+      dest.destinationRoute,
+    );
+    final destinations = _destinationsForRole(
+      resolvedRole,
+      dest.destinationRoute,
+    );
+    final activeNavIndex = _navIndex.clamp(0, destinations.length - 1);
+
     final health = EnterpriseTenantHealthEngine.evaluate(cleanBizId);
     final healthColor = health.overallHealthPercent >= 80
         ? TmgColors.positive
@@ -107,81 +235,171 @@ class _RoleTailoredWorkspaceScreenState
               : TmgColors.negative);
     final currency = _resolvedCurrency;
 
-    final primaryRoleModule = switch (dest.destinationRoute) {
-      RoleWorkspaceRoute.financialController => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          EnterpriseAccountTreasuryCard(
-            tenantId: cleanBizId,
-            accountId: 'EA-$cleanBizId',
-            currencyCode: currency,
-          ),
-          const SizedBox(height: 12),
-          EnterpriseAccountingLedgerCard(
-            businessId: cleanBizId,
-            bossName: actor.userName,
-            currencyCode: currency,
-            isDemo: widget.store?.activeBusiness.isDemo ?? false,
-            canManageAccounting:
-                (widget.store?.isOwnerRole ?? false) ||
-                (widget.store?.isSupervisorRole ?? false),
-          ),
-        ],
-      ),
-      RoleWorkspaceRoute.hrWorkforce => EnterpriseHrWorkforceCard(
-        businessId: cleanBizId,
-        bossName: actor.userName,
-      ),
-      RoleWorkspaceRoute.procurementHub => EnterpriseProcurementGrnCard(
-        businessId: cleanBizId,
-        bossName: actor.userName,
-        currencyCode: currency,
-      ),
-      RoleWorkspaceRoute.complianceGovernance ||
-      RoleWorkspaceRoute.auditorEvidence => Column(
-        children: [
-          EnterpriseDocumentCenterCard(
+    final hrSummary = EnterpriseHrWorkforceEngine.summarize(cleanBizId);
+    EnterpriseAccountBalanceProjection? treasuryProj;
+    String treasuryState = 'PROVISIONED';
+    try {
+      treasuryProj = EnterpriseAccountLedgerService.projectBalance(
+        tenantId: cleanBizId,
+        accountId: 'EA-$cleanBizId',
+      );
+    } on StateError catch (e) {
+      treasuryProj = null;
+      treasuryState = e.message.toLowerCase().contains('not found')
+          ? 'NOT_CONFIGURED'
+          : 'UNAVAILABLE';
+    } catch (_) {
+      treasuryProj = null;
+      treasuryState = 'UNAVAILABLE';
+    }
+
+    final String roleKpiLabel;
+    final String roleKpiValue;
+    final String roleKpiDelta;
+    switch (dest.destinationRoute) {
+      case RoleWorkspaceRoute.hrWorkforce:
+        roleKpiLabel = 'PENDING LEAVE REQUESTS';
+        roleKpiValue = '${hrSummary.pendingLeavesCount}';
+        roleKpiDelta =
+            '${hrSummary.attendanceLogsCount} shifts \u2022 ${hrSummary.totalOvertimeHours}h OT';
+      case RoleWorkspaceRoute.financialController:
+        roleKpiLabel = 'AVAILABLE TREASURY ($currency)';
+        if (treasuryProj != null) {
+          roleKpiValue = (treasuryProj.availableMinor / 100.0).toStringAsFixed(
+            2,
+          );
+          roleKpiDelta =
+              'Withdrawable: ${(treasuryProj.withdrawableMinor / 100.0).toStringAsFixed(2)} $currency';
+        } else if (treasuryState == 'NOT_CONFIGURED') {
+          roleKpiValue = 'NOT CONFIGURED';
+          roleKpiDelta = 'Enterprise treasury account not provisioned';
+        } else {
+          roleKpiValue = 'UNAVAILABLE';
+          roleKpiDelta = 'Ledger verification required';
+        }
+      case RoleWorkspaceRoute.complianceGovernance:
+      case RoleWorkspaceRoute.auditorEvidence:
+        roleKpiLabel = resolvedRole == EnterpriseRole.documentController
+            ? 'CONTROLLED DOCUMENT SCOPE'
+            : 'GOVERNANCE & AUDIT STATUS';
+        roleKpiValue = resolvedRole == EnterpriseRole.auditorReadOnly
+            ? 'READ-ONLY'
+            : 'ACTIVE';
+        roleKpiDelta = '$department \u2022 Tenant Isolated';
+      default:
+        roleKpiLabel = 'DEPARTMENT SCOPE';
+        roleKpiValue = department;
+        roleKpiDelta = '${resolvedRole.label} active session';
+    }
+
+    Widget buildTabBody() {
+      if (resolvedRole == EnterpriseRole.documentController) {
+        if (activeNavIndex == 0) {
+          return EnterpriseDocumentCenterCard(
             businessId: cleanBizId,
             bossName: actor.userName,
             currentUser: actor,
             store: widget.store,
-          ),
-          const SizedBox(height: TmgSpacing.smd),
-          EnterpriseRetentionLegalHoldCard(
+          );
+        }
+        return EnterpriseRetentionLegalHoldCard(
+          businessId: cleanBizId,
+          bossName: actor.userName,
+        );
+      }
+
+      switch (dest.destinationRoute) {
+        case RoleWorkspaceRoute.hrWorkforce:
+          if (activeNavIndex == 0) {
+            return EnterpriseHrWorkforceCard(
+              businessId: cleanBizId,
+              bossName: actor.userName,
+              store: widget.store,
+              actorRole: resolvedRole.code,
+            );
+          }
+          return EnterpriseDocumentCenterCard(
             businessId: cleanBizId,
             bossName: actor.userName,
-          ),
-        ],
-      ),
-      _ => EnterpriseDrAndFieldOpsCard(
-        businessId: cleanBizId,
-        bossName: actor.userName,
-      ),
-    };
+            currentUser: actor,
+            store: widget.store,
+          );
+        case RoleWorkspaceRoute.financialController:
+          if (activeNavIndex == 0) {
+            return EnterpriseAccountTreasuryCard(
+              tenantId: cleanBizId,
+              accountId: 'EA-$cleanBizId',
+              currencyCode: currency,
+            );
+          }
+          return EnterpriseAccountingLedgerCard(
+            businessId: cleanBizId,
+            bossName: actor.userName,
+            currencyCode: currency,
+            isDemo: widget.store?.activeBusiness.isDemo ?? false,
+            canManageAccounting: EnterpriseRbacEngine.canPerform(
+              businessId: cleanBizId,
+              role: resolvedRole,
+              module: EnterpriseModule.accountingGl,
+              action: PermissionAction.create,
+            ),
+          );
+        case RoleWorkspaceRoute.procurementHub:
+          if (activeNavIndex == 0) {
+            return EnterpriseProcurementGrnCard(
+              businessId: cleanBizId,
+              bossName: actor.userName,
+              currencyCode: currency,
+            );
+          }
+          return EnterpriseDocumentCenterCard(
+            businessId: cleanBizId,
+            bossName: actor.userName,
+            currentUser: actor,
+            store: widget.store,
+          );
+        case RoleWorkspaceRoute.complianceGovernance:
+        case RoleWorkspaceRoute.auditorEvidence:
+          if (activeNavIndex == 0) {
+            return EnterpriseDocumentCenterCard(
+              businessId: cleanBizId,
+              bossName: actor.userName,
+              currentUser: actor,
+              store: widget.store,
+            );
+          }
+          return EnterpriseRetentionLegalHoldCard(
+            businessId: cleanBizId,
+            bossName: actor.userName,
+          );
+        default:
+          if (activeNavIndex == 0) {
+            return EnterpriseDrAndFieldOpsCard(
+              businessId: cleanBizId,
+              bossName: actor.userName,
+            );
+          }
+          return EnterpriseDocumentCenterCard(
+            businessId: cleanBizId,
+            bossName: actor.userName,
+            currentUser: actor,
+            store: widget.store,
+          );
+      }
+    }
 
     return TmgAdaptiveShell(
       appBar: AppBar(
         backgroundColor: TmgColors.primaryNavy,
         foregroundColor: TmgColors.onBrand,
         title: Text(
-          '${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
+          '$workplaceTitle (${resolvedRole.label})',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           overflow: TextOverflow.ellipsis,
         ),
       ),
-      destinations: const [
-        TmgNavDestination(
-          label: 'My Workspace',
-          icon: Icons.work_outline,
-          selectedIcon: Icons.work,
-        ),
-        TmgNavDestination(
-          label: 'Documents & Compliance',
-          icon: Icons.folder_special_outlined,
-          selectedIcon: Icons.folder_special,
-        ),
-      ],
-      selectedIndex: _navIndex,
+      destinations: destinations,
+      selectedIndex: activeNavIndex,
       onDestinationSelected: (idx) => setState(() => _navIndex = idx),
       body: SingleChildScrollView(
         key: const Key('role_tailored_workspace_screen'),
@@ -193,9 +411,9 @@ class _RoleTailoredWorkspaceScreenState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TmgEnterprisePageHeader(
-                  title: dest.workspaceConfig.workspaceTitle,
+                  title: workplaceTitle,
                   subtitle:
-                      'Actor: ${actor.userName} (${actor.roleCode}) • Currency: $currency',
+                      '${actor.userName} \u2022 Department: $department \u2022 Role: ${resolvedRole.label}',
                   contextChips: [
                     TmgStatusBadge(
                       label:
@@ -206,18 +424,12 @@ class _RoleTailoredWorkspaceScreenState
                           ? TmgBadgeTone.warning
                           : TmgBadgeTone.negative,
                     ),
-                    TmgStatusBadge(
-                      label: dest.resolvedRole.label,
-                      tone: TmgBadgeTone.info,
-                    ),
+                    TmgStatusBadge(label: currency, tone: TmgBadgeTone.info),
                   ],
                 ),
                 const SizedBox(height: TmgSpacing.md),
-
-                // TMG-045: Contextual KPI Cards instead of flat text chips
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final kpis = dest.workspaceConfig.primaryKpis;
                     final cols = constraints.maxWidth >= 900
                         ? 3
                         : constraints.maxWidth >= 520
@@ -234,6 +446,15 @@ class _RoleTailoredWorkspaceScreenState
                         SizedBox(
                           width: cardW,
                           child: TmgKpiCard(
+                            label: roleKpiLabel,
+                            value: roleKpiValue,
+                            deltaLabel: roleKpiDelta,
+                            deltaGood: true,
+                          ),
+                        ),
+                        SizedBox(
+                          width: cardW,
+                          child: TmgKpiCard(
                             label: 'TENANT GOVERNANCE HEALTH',
                             value: '${health.overallHealthPercent}%',
                             valueColor: healthColor,
@@ -244,45 +465,19 @@ class _RoleTailoredWorkspaceScreenState
                         SizedBox(
                           width: cardW,
                           child: TmgKpiCard(
-                            label: 'REPORTING CURRENCY',
-                            value: currency,
-                            deltaLabel: 'Business-context derived',
+                            label: 'ACTIVE DEPARTMENT & SCOPE',
+                            value: department,
+                            deltaLabel:
+                                '${EnterpriseRbacEngine.grantedPermissionsCount(cleanBizId, resolvedRole)} authorized permissions',
                             deltaGood: true,
                           ),
                         ),
-                        if (kpis.isNotEmpty)
-                          SizedBox(
-                            width: cardW,
-                            child: TmgKpiCard(
-                              label: 'PRIMARY FOCUS METRIC',
-                              value: kpis.first,
-                              deltaLabel: kpis.length > 1
-                                  ? '+${kpis.length - 1} tracked KPIs'
-                                  : 'Active role scope',
-                              deltaGood: true,
-                            ),
-                          ),
                       ],
                     );
                   },
                 ),
                 const SizedBox(height: TmgSpacing.md),
-
-                if (_navIndex == 0)
-                  primaryRoleModule
-                else ...[
-                  EnterpriseDocumentCenterCard(
-                    businessId: cleanBizId,
-                    bossName: actor.userName,
-                    currentUser: actor,
-                    store: widget.store,
-                  ),
-                  const SizedBox(height: TmgSpacing.smd),
-                  EnterpriseRetentionLegalHoldCard(
-                    businessId: cleanBizId,
-                    bossName: actor.userName,
-                  ),
-                ],
+                buildTabBody(),
               ],
             ),
           ),

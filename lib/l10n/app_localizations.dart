@@ -161,6 +161,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Friendly payment reminder for your open invoice balance. Please settle via approved company channels.'**
   String get paymentReminderVerified;
+
+  /// No description provided for @shellNavHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get shellNavHome;
+
+  /// No description provided for @shellNavStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get shellNavStock;
+
+  /// No description provided for @shellNavAiCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Center'**
+  String get shellNavAiCenter;
+
+  /// No description provided for @shellNavMarket.
+  ///
+  /// In en, this message translates to:
+  /// **'Market'**
+  String get shellNavMarket;
+
+  /// No description provided for @shellNavPointOfSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Point of sale'**
+  String get shellNavPointOfSale;
+
+  /// No description provided for @shellNavAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get shellNavAdmin;
+
+  /// No description provided for @shellNavClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Clients'**
+  String get shellNavClients;
+
+  /// No description provided for @shellNavOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get shellNavOperations;
+
+  /// No description provided for @shellNavAiStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Studio'**
+  String get shellNavAiStudio;
+
+  /// No description provided for @shellNavLedgerTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger & tax'**
+  String get shellNavLedgerTax;
+
+  /// No description provided for @shellNavReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get shellNavReports;
+
+  /// No description provided for @shellNavDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get shellNavDocuments;
+
+  /// No description provided for @shellNavMyDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'My documents'**
+  String get shellNavMyDocs;
+
+  /// No description provided for @shellNavTeamChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Chat'**
+  String get shellNavTeamChat;
+
+  /// No description provided for @posNoAssignedBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'No authorized branch is assigned to this session. Contact your supervisor.'**
+  String get posNoAssignedBranch;
+
+  /// No description provided for @posActionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This action is unavailable for {terminal}.'**
+  String posActionUnavailable(String terminal);
+
+  /// No description provided for @posShowPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Show PIN'**
+  String get posShowPin;
+
+  /// No description provided for @posHidePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide PIN'**
+  String get posHidePin;
+
+  /// No description provided for @posClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get posClearSearch;
+
+  /// No description provided for @posDeleteHeldOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete held order'**
+  String get posDeleteHeldOrder;
+
+  /// No description provided for @posDecreaseQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease quantity'**
+  String get posDecreaseQuantity;
+
+  /// No description provided for @posIncreaseQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase quantity'**
+  String get posIncreaseQuantity;
+
+  /// No description provided for @shellWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get shellWorkspace;
+
+  /// No description provided for @shellSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get shellSearch;
+
+  /// No description provided for @shellSearchShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+K'**
+  String get shellSearchShortcut;
+
+  /// No description provided for @shellSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search destinations'**
+  String get shellSearchTitle;
+
+  /// No description provided for @shellSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a destination name'**
+  String get shellSearchHint;
+
+  /// No description provided for @shellNoSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching destinations'**
+  String get shellNoSearchResults;
+
+  /// No description provided for @shellNoAccessibleDestinations.
+  ///
+  /// In en, this message translates to:
+  /// **'No destinations are available'**
+  String get shellNoAccessibleDestinations;
+
+  /// No description provided for @shellPermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current access does not allow workspace navigation.'**
+  String get shellPermissionRequired;
+
+  /// No description provided for @shellBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get shellBusiness;
+
+  /// No description provided for @shellSelectBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch business'**
+  String get shellSelectBusiness;
+
+  /// No description provided for @shellNoBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'No business selected'**
+  String get shellNoBusiness;
+
+  /// No description provided for @shellBranchContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch context'**
+  String get shellBranchContext;
+
+  /// No description provided for @shellAllBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'All branches'**
+  String get shellAllBranches;
+
+  /// No description provided for @shellBranchSwitchUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch switching is not available here.'**
+  String get shellBranchSwitchUnavailable;
+
+  /// No description provided for @shellNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get shellNotifications;
+
+  /// No description provided for @shellNotificationsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications ({count})'**
+  String shellNotificationsCount(int count);
+
+  /// No description provided for @shellAiCopilot.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Copilot'**
+  String get shellAiCopilot;
+
+  /// No description provided for @shellAccountStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Account status: {status}'**
+  String shellAccountStatus(String status);
+
+  /// No description provided for @shellProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get shellProfile;
+
+  /// No description provided for @shellSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get shellSettings;
+
+  /// No description provided for @shellLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get shellLogout;
+
+  /// No description provided for @shellTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get shellTheme;
+
+  /// No description provided for @shellSwitchToLightMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to light mode'**
+  String get shellSwitchToLightMode;
+
+  /// No description provided for @shellSwitchToDarkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to dark mode'**
+  String get shellSwitchToDarkMode;
+
+  /// No description provided for @shellExpandSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand sidebar'**
+  String get shellExpandSidebar;
+
+  /// No description provided for @shellCollapseSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse sidebar'**
+  String get shellCollapseSidebar;
+
+  /// No description provided for @shellSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get shellSync;
+
+  /// No description provided for @shellSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get shellSyncing;
+
+  /// No description provided for @shellSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync complete'**
+  String get shellSynced;
+
+  /// No description provided for @shellSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync could not finish. Changes remain saved locally.'**
+  String get shellSyncFailed;
+
+  /// TODO: translate into Luganda and Swahili; those locales currently use the English template fallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · {count} queued'**
+  String shellOfflineQueued(int count);
+
+  /// No description provided for @shellOfflineNoQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · changes remain saved locally'**
+  String get shellOfflineNoQueue;
 }
 
 class _AppLocalizationsDelegate

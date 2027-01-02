@@ -63,6 +63,8 @@ import '../../services/analytics/agriculture_kpi_engine.dart';
 import '../../services/analytics/logistics_kpi_engine.dart';
 import '../../services/analytics/closed_loop_workflow_engine.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/security/enterprise_rbac_engine.dart';
+import '../../services/security/enterprise_role_lifecycle_service.dart';
 import '../../core/theme/tmg_components.dart';
 import '../../widgets/boss_enterprise_bi_and_docs_card.dart';
 import '../../models/business_model.dart';
@@ -70,6 +72,7 @@ import '../../models/daily_record_model.dart';
 import '../../models/message_model.dart';
 import '../../services/exports/consulting_export_service.dart';
 import '../../services/offline/alert_engine.dart';
+import '../../services/accounts/enterprise_account_ledger_service.dart';
 import '../../services/offline/tmg_store.dart';
 import '../retail/pos_receipts_customers_sheet.dart';
 import '../../widgets/power_bi_chart.dart';
@@ -102,6 +105,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
   }
 
   String _selectedBranchId = 'ALL';
+  String _executiveTimeframe = 'MONTH';
   String _chatTargetKey = 'ALL';
   int _subTab = 0; // 0 = Overview & BI, 1 = Branches & Team, 2 = Chat & Billing
 
@@ -190,10 +194,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                 ),
                                 ConstrainedBox(
                                   constraints: const BoxConstraints(
-                                    maxWidth: 200,
+                                    maxWidth: 320,
                                   ),
                                   child: Text(
-                                    biz.bossName,
+                                    biz.isPersonal
+                                        ? biz.bossName
+                                        : '${biz.businessName} \u2022 ${config.ownerHomeTitle}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -239,9 +245,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             color: TmgColors.primaryNavy,
                                           ),
                                           items: [
-                                            const DropdownMenuItem(
+                                            DropdownMenuItem(
                                               value: 'ALL',
-                                              child: Text('All Branches'),
+                                              child: Text(
+                                                'All ${config.branchLabel}s',
+                                              ),
                                             ),
                                             ...biz.branches.map(
                                               (br) => DropdownMenuItem(
@@ -307,6 +315,16 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                             ),
                           ),
                         ),
+                        if (!biz.isPersonal)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: _buildSectorPosAndTreasuryPulse(
+                              biz,
+                              config,
+                              totalSales,
+                            ),
+                          ),
+                        const SizedBox(height: 6),
                         Row(
                           children: [
                             Expanded(
@@ -752,12 +770,25 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           'Selected Branch',
                                           (_, name) => name,
                                         );
+                              final periodDays = switch (_executiveTimeframe) {
+                                'TODAY' => 1,
+                                'WEEK' => 7,
+                                'YEAR' => 365,
+                                _ => 30,
+                              };
+                              final periodShortLabel =
+                                  switch (_executiveTimeframe) {
+                                    'TODAY' => 'Today',
+                                    'WEEK' => '7D',
+                                    'YEAR' => '1Y',
+                                    _ => '30D',
+                                  };
                               final now30 = DateTime.now();
                               final d30 = now30.subtract(
-                                const Duration(days: 30),
+                                Duration(days: periodDays),
                               );
                               final d60 = now30.subtract(
-                                const Duration(days: 60),
+                                Duration(days: periodDays * 2),
                               );
                               final cur = widget.store.reconciledFinancials(
                                 branchId: _selectedBranchId,
@@ -776,11 +807,11 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               }) {
                                 if (p == 0) {
                                   return c == 0
-                                      ? 'No change vs prior 30d'
-                                      : 'New vs prior 30d';
+                                      ? 'No change vs prior $periodShortLabel'
+                                      : 'New vs prior $periodShortLabel';
                                 }
                                 final pct = (c - p) / p.abs() * 100;
-                                return '${pct >= 0 ? '\u25B2' : '\u25BC'} ${pct.abs().toStringAsFixed(1)}% vs prior 30d';
+                                return '${pct >= 0 ? '\u25B2' : '\u25BC'} ${pct.abs().toStringAsFixed(1)}% vs prior $periodShortLabel';
                               }
 
                               final lowStock = branchItems
@@ -895,7 +926,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'STOCKOUT RATE',
                                       value: pc(rk.stockoutRate),
                                       deltaLabel:
-                                          '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)} \u00B7 Margin ${pc(rk.grossMarginPct)} \u00B7 GMROI ${rk.gmroi.toStringAsFixed(2)} \u00B7 ${rk.lowStockSkus} low \u00B7 ${rk.deadSkus} dead (${rk.deadStockValue.toStringAsFixed(0)})${rk.belowCostSkus == 0 ? '' : ' \u00B7 ${rk.belowCostSkus} below cost'}${rk.zeroCostSkus == 0 ? '' : ' \u00B7 ${rk.zeroCostSkus} no cost set'}',
+                                          '${rk.outOfStockSkus}/${rk.trackedSkus} SKUs out \u00B7 Sell-through ${pc(rk.sellThrough)}',
                                       deltaGood: rk.stockoutRate <= 0.02,
                                       valueColor: rk.stockoutRate > 0.02
                                           ? TmgColors.negative
@@ -920,7 +951,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'CONTRIBUTION MARGIN',
                                       value: pc(lk.contributionMargin),
                                       deltaLabel:
-                                          'Rev/trip ${lk.revenuePerTrip.toStringAsFixed(0)} \u00B7 Cost ratio ${pc(lk.costRatio)} \u00B7 ${lk.tripsPerDay.toStringAsFixed(1)} trips/day${lk.trips == 0 ? '' : ' \u00B7 Fuel ${pc(lk.fuelShare)} \u00B7 Collected ${pc(lk.collectionRate)} \u00B7 Due ${lk.balanceDue.toStringAsFixed(0)} \u00B7 ${lk.activeTrips} active'}',
+                                          'Rev/trip ${lk.revenuePerTrip.toStringAsFixed(0)} \u00B7 Cost ratio ${pc(lk.costRatio)}',
                                       deltaGood: lk.contributionMargin >= 0.3,
                                       valueColor: lk.contributionMargin >= 0.3
                                           ? TmgColors.positive
@@ -941,7 +972,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'SPOILAGE EXPOSURE \u226490D',
                                       value: pc(ak.spoilageExposure),
                                       deltaLabel:
-                                          'Margin ${pc(ak.grossMarginPct)} \u00B7 Stockout ${pc(ak.stockoutRate)} \u00B7 Turnover ${ak.turnover.toStringAsFixed(2)}x${ak.plots == 0 ? '' : ' \u00B7 Yield ${ak.yieldKgPerAcre.toStringAsFixed(0)}kg/ac \u00B7 Profit/ac ${ak.profitPerAcre.toStringAsFixed(0)} \u00B7 Cost/kg ${ak.costPerKg.toStringAsFixed(0)}'}',
+                                          'Margin ${pc(ak.grossMarginPct)} \u00B7 Stockout ${pc(ak.stockoutRate)}',
                                       deltaGood: ak.spoilageExposure <= 0.05,
                                       valueColor: ak.spoilageExposure > 0.05
                                           ? TmgColors.negative
@@ -957,15 +988,13 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       from: d30,
                                       to: now30,
                                     );
-                                    String pc(double v) =>
-                                        '${(v * 100).toStringAsFixed(1)}%';
                                     return TmgKpiCard(
                                       label: 'MARGIN PER LITRE',
                                       value: fk.marginPerLitre.toStringAsFixed(
                                         0,
                                       ),
                                       deltaLabel:
-                                          '${fk.litresSold.toStringAsFixed(0)} L sold \u00B7 Cover ${fk.daysCover.toStringAsFixed(1)}d \u00B7 Non-fuel ${pc(fk.nonFuelShare)} \u00B7 Short ${pc(fk.grossShortfallPct)} (${fk.shortShifts} shifts) \u00B7 Credit ${pc(fk.creditShare)}${fk.lowTanks == 0 ? '' : ' \u00B7 ${fk.lowTanks} low tank'}${fk.rollbackShifts == 0 ? '' : ' \u00B7 ${fk.rollbackShifts} meter rollback'}',
+                                          '${fk.litresSold.toStringAsFixed(0)} L sold \u00B7 Cover ${fk.daysCover.toStringAsFixed(1)}d',
                                       deltaGood:
                                           fk.marginPerLitre > 0 &&
                                           fk.grossShortfallPct <= 0.005,
@@ -986,7 +1015,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'FEE COLLECTION RATE',
                                       value: pc(ck.collectionRate),
                                       deltaLabel:
-                                          '${ck.students} students \u00B7 Fully paid ${pc(ck.fullyPaidShare)} \u00B7 Class size ${ck.avgClassSize.toStringAsFixed(0)} \u00B7 ${ck.defaulters} owing \u00B7 Stale60d ${ck.staleArrears.toStringAsFixed(0)}${ck.zeroPaid == 0 ? '' : ' \u00B7 ${ck.zeroPaid} paid nothing'}${ck.inactiveArrears <= 0 ? '' : ' \u00B7 Left owing ${ck.inactiveArrears.toStringAsFixed(0)}'} \u00B7 Bursary ${pc(ck.bursaryShare)}',
+                                          '${ck.students} students \u00B7 Fully paid ${pc(ck.fullyPaidShare)}',
                                       deltaGood: ck.collectionRate >= 0.9,
                                       valueColor: ck.collectionRate >= 0.9
                                           ? TmgColors.positive
@@ -1006,7 +1035,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'OCCUPANCY RATE',
                                       value: pc(rk3.occupancy),
                                       deltaLabel:
-                                          '${rk3.occupied}/${rk3.units} units \u00B7 Collection ${pc(rk3.collectionRate)} \u00B7 Arrears ${pc(rk3.arrearsRate)} (${rk3.arrearsMonths.toStringAsFixed(1)} mo, ${rk3.unitsInArrears} units) \u00B7 Vacancy loss ${rk3.vacancyLoss.toStringAsFixed(0)}/mo \u00B7 This month ${pc(rk3.monthCollectionOfRoll)} of roll (${rk3.unitsPaidThisMonth} paid)${rk3.topArrearsShare <= 0.5 ? '' : ' \u00B7 Top arrears ${pc(rk3.topArrearsShare)}'}',
+                                          '${rk3.occupied}/${rk3.units} units \u00B7 Collection ${pc(rk3.collectionRate)}',
                                       deltaGood: rk3.occupancy >= 0.9,
                                       valueColor: rk3.occupancy >= 0.9
                                           ? TmgColors.positive
@@ -1030,7 +1059,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           'REPEAT CLIENT RATE \u00B7 30D JOBS',
                                       value: pc(vk.repeatRate),
                                       deltaLabel:
-                                          'Avg ticket ${vk.avgTicket.toStringAsFixed(0)} \u00B7 ${vk.jobsPerDay.toStringAsFixed(1)} jobs/day \u00B7 ${vk.clients} clients \u00B7 Walk-in ${pc(vk.walkInShare)}${vk.discountRate <= 0 ? '' : ' \u00B7 Discount ${pc(vk.discountRate)}'}',
+                                          'Avg ticket ${vk.avgTicket.toStringAsFixed(0)} \u00B7 ${vk.jobsPerDay.toStringAsFixed(1)} jobs/day',
                                       deltaGood: vk.repeatRate >= 0.4,
                                       valueColor: vk.repeatRate >= 0.4
                                           ? TmgColors.positive
@@ -1049,7 +1078,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'PAR30',
                                       value: pc(sk.par30),
                                       deltaLabel:
-                                          'L/D ${pc(sk.loanToDeposit)} \u00B7 Liquidity ${pc(sk.liquidity)} \u00B7 Collection ${pc(sk.collectionRate)} \u00B7 Due-to-date ${pc(sk.dueCollectionRate)} \u00B7 PAR90 ${pc(sk.par90)} \u00B7 ${sk.overdueLoans} overdue \u00B7 Top borrower ${pc(sk.topBorrowerShare)} \u00B7 ${sk.members} members (+${sk.newMembers30d}/30d)${sk.zeroSavings == 0 ? '' : ' \u00B7 ${sk.zeroSavings} zero savings'}',
+                                          'L/D ${pc(sk.loanToDeposit)} \u00B7 Liquidity ${pc(sk.liquidity)}',
                                       deltaGood: sk.par30 <= 0.05,
                                       valueColor: sk.par30 > 0.05
                                           ? TmgColors.negative
@@ -1074,7 +1103,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'GMROI',
                                       value: hk.base.gmroi.toStringAsFixed(2),
                                       deltaLabel:
-                                          'Turnover ${hk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead ${pc(hk.deadStockShare)} \u00B7 DSO ${hk.dsoDays.toStringAsFixed(0)}d \u00B7 Owed ${hk.receivables.toStringAsFixed(0)} (${hk.creditCustomers})${hk.overdueCredit <= 0 ? '' : ' \u00B7 Overdue30d ${hk.overdueCredit.toStringAsFixed(0)}'}',
+                                          'Turnover ${hk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead ${pc(hk.deadStockShare)}',
                                       deltaGood: hk.base.gmroi >= 1,
                                       valueColor: hk.base.gmroi >= 1
                                           ? TmgColors.positive
@@ -1112,7 +1141,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           ? pc(rk2.primeCostPct)
                                           : 'No COGS',
                                       deltaLabel:
-                                          'Food ${pc(rk2.foodCostPct)} (28-35%) \u00B7 Labour ${pc(rk2.labourPct)} (25-35%) \u00B7 Waste ${pc(rk2.wastePct)} \u00B7 Avg check ${rk2.averageCheck.toStringAsFixed(0)} (${rk2.orders} orders) \u00B7 Sales/labour ${rk2.salesPerLabourUGX.toStringAsFixed(1)}x',
+                                          'Food ${pc(rk2.foodCostPct)} (28-35%) \u00B7 Labour ${pc(rk2.labourPct)} (25-35%)',
                                       deltaGood: rk2.primeCostPct <= 0.65,
                                       valueColor: rk2.primeCostPct > 0.65
                                           ? TmgColors.negative
@@ -1132,7 +1161,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'EXPIRY EXPOSURE \u226490D',
                                       value: pc(pk.expiryExposure),
                                       deltaLabel:
-                                          'Fill ${pk.fillRate == null ? 'no Rx yet' : pc(pk.fillRate!)} \u00B7 Stockout ${pc(pk.base.stockoutRate)} \u00B7 Turnover ${pk.base.turnover.toStringAsFixed(2)}x \u00B7 Dead stock ${pc(pk.deadStockShare)} \u00B7 Expired ${pk.expiredValue.toStringAsFixed(0)} \u00B7 \u226430d ${pk.expiry30Value.toStringAsFixed(0)} \u00B7 No expiry date ${pc(pk.noExpiryShare)}',
+                                          'Fill ${pk.fillRate == null ? 'no Rx yet' : pc(pk.fillRate!)} \u00B7 Stockout ${pc(pk.base.stockoutRate)}',
                                       deltaGood:
                                           pk.expiryExposure <= 0.05 &&
                                           pk.expiredShare == 0,
@@ -1157,7 +1186,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                       label: 'COLLECTION EFFICIENCY',
                                       value: pc(wk.collectionEfficiency),
                                       deltaLabel:
-                                          'Overdue ${pc(wk.overdueShare)} \u00B7 Billed ${wk.billedVolumeM3.toStringAsFixed(1)} m3 \u00B7 O&M cover ${wk.omCostCoverage?.toStringAsFixed(2) ?? '-'} \u00B7 NRW ${wk.nrw == null ? 'no bulk reading' : pc(wk.nrw!)} \u00B7 Arrears ${wk.arrearsBalance.toStringAsFixed(0)} (${wk.customersInArrears})${wk.arrears90 <= 0 ? '' : ' \u00B7 90d+ ${wk.arrears90.toStringAsFixed(0)}'} \u00B7 ${wk.latestPeriod} ${pc(wk.latestPeriodCollection)}',
+                                          'Overdue ${pc(wk.overdueShare)} \u00B7 Billed ${wk.billedVolumeM3.toStringAsFixed(1)} m3',
                                       deltaGood: wk.collectionEfficiency >= 0.9,
                                       valueColor: wk.collectionEfficiency >= 0.9
                                           ? TmgColors.positive
@@ -1210,7 +1239,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                             const SizedBox(width: 6),
                                             Flexible(
                                               child: Text(
-                                                'EXECUTIVE LEDGER \u2022 $selectedBranchName',
+                                                'EXECUTIVE LEDGER \u2022 $selectedBranchName ($periodShortLabel)',
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: 12,
@@ -1221,6 +1250,64 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                               ),
                                             ),
                                           ],
+                                        ),
+                                        Wrap(
+                                          key: const Key(
+                                            'executive_timeframe_slicer',
+                                          ),
+                                          spacing: 4,
+                                          runSpacing: 4,
+                                          children:
+                                              const [
+                                                ('TODAY', 'Today'),
+                                                ('WEEK', '7D'),
+                                                ('MONTH', '30D'),
+                                                ('YEAR', '1Y'),
+                                              ].map((entry) {
+                                                final selected =
+                                                    _executiveTimeframe ==
+                                                    entry.$1;
+                                                return InkWell(
+                                                  key: Key(
+                                                    'exec_slicer_${entry.$1}',
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  onTap: () => setState(
+                                                    () => _executiveTimeframe =
+                                                        entry.$1,
+                                                  ),
+                                                  child: Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 4,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: selected
+                                                          ? TmgColors
+                                                                .primaryNavy
+                                                          : TmgColors.bgLight,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    ),
+                                                    child: Text(
+                                                      entry.$2,
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: selected
+                                                            ? TmgColors.onBrand
+                                                            : TmgColors
+                                                                  .deepNavy,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
+                                              }).toList(),
                                         ),
                                         Text(
                                           'Last 30 days vs prior 30',
@@ -1347,6 +1434,12 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                               PowerBiSuite(
                                 store: widget.store,
                                 branchId: _selectedBranchId,
+                                initialTimeframe: _executiveTimeframe,
+                                onTimeframeChanged: (tf) {
+                                  if (_executiveTimeframe != tf) {
+                                    setState(() => _executiveTimeframe = tf);
+                                  }
+                                },
                                 hideDuplicateKpis: true,
                               ),
                               const SizedBox(height: 16),
@@ -2373,7 +2466,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     Icons.add_business,
                                     size: 20,
                                   ),
-                                  label: const Text('+ Add Branch'),
+                                  label: Text('+ Add ${config.branchLabel}'),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -2386,7 +2479,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                   onPressed: () =>
                                       _showAddWorkerDialog(context, biz),
                                   icon: const Icon(Icons.person_add, size: 20),
-                                  label: const Text('+ Hire Worker'),
+                                  label: Text('+ Add ${config.staffLabel}'),
                                 ),
                               ),
                             ],
@@ -2443,8 +2536,8 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                     ),
                                     const Divider(),
                                     if (branch.workers.isEmpty)
-                                      const Text(
-                                        'No workers assigned yet. Tap "+ Hire Worker" above.',
+                                      Text(
+                                        'No ${config.staffLabel.toLowerCase()}s assigned yet. Tap "+ Add ${config.staffLabel}" above.',
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: TmgColors.textMuted,
@@ -2508,7 +2601,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                           height: 2,
                                                         ),
                                                         Text(
-                                                          '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Access: PIN Protected',
+                                                          '${EnterpriseRole.fromCode(w.role).label.toUpperCase()} \u2022 ${EnterpriseRoleLifecycleService.recordForWorker(businessId: biz.id, workerId: w.id)?.department ?? EnterpriseRoleLifecycleService.defaultDepartmentForRole(EnterpriseRole.fromCode(w.role))}',
                                                           style: const TextStyle(
                                                             fontSize: 12,
                                                             color: TmgColors
@@ -2562,15 +2655,21 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                                         fontSize: 12,
                                                       ),
                                                     ),
-                                                    onPressed: () {
-                                                      widget.store
-                                                          .removeWorkerByBoss(
-                                                            branchId: branch.id,
-                                                            workerId: w.id,
-                                                          );
+                                                    onPressed: () async {
+                                                      await EnterpriseRoleLifecycleService.revokeEmployeeAssignmentAndSession(
+                                                        store: widget.store,
+                                                        targetBusinessId:
+                                                            biz.id,
+                                                        branchId: branch.id,
+                                                        workerId: w.id,
+                                                        workerName: w.name,
+                                                      );
+                                                      if (!context.mounted) {
+                                                        return;
+                                                      }
                                                       TmgMessenger.error(
                                                         context,
-                                                        'Access revoked for ${w.name}. Their old PIN is now invalid.',
+                                                        'Access revoked for ${w.name}. Their role & PIN are now invalid.',
                                                       );
                                                     },
                                                   ),
@@ -3220,6 +3319,100 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
           }
           return body;
         },
+      ),
+    );
+  }
+
+  Widget _buildSectorPosAndTreasuryPulse(
+    BusinessModel biz,
+    BusinessTypeConfig config,
+    double totalSales,
+  ) {
+    final completedReceipts = widget.store.receipts
+        .where(
+          (r) =>
+              r.status == ReceiptStatus.completed &&
+              (_selectedBranchId == 'ALL' || r.branchId == _selectedBranchId),
+        )
+        .length;
+    final primaryAcct = EnterpriseAccountLedgerService.accountById(
+      'acct_tenant_${biz.id}',
+    );
+    final treasuryAmount = primaryAcct == null
+        ? totalSales
+        : EnterpriseAccountLedgerService.projectBalance(
+                tenantId: biz.id,
+                accountId: primaryAcct.accountId,
+              ).availableMinor /
+              (primaryAcct.currencyCode == 'UGX' ||
+                      primaryAcct.currencyCode == 'KES' ||
+                      primaryAcct.currencyCode == 'RWF' ||
+                      primaryAcct.currencyCode == 'TZS'
+                  ? 1.0
+                  : 100.0);
+    final treasuryDisplay = widget.store.formatMoney(treasuryAmount);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.point_of_sale,
+                size: 15,
+                color: TmgColors.primaryNavy,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  '${config.terminalName}: $completedReceipts ${config.invoiceLabel}(s) \u2022 ${widget.store.customers.length} ${config.customerLabel}(s)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: TmgColors.primaryNavy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 15,
+                color: TmgColors.statusGreen,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'Ledger & Treasury (${biz.currencyCode}): $treasuryDisplay',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: TmgColors.statusGreen,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

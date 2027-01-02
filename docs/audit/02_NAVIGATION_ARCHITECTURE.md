@@ -15,6 +15,21 @@
 | Back/restore | Native `Navigator` stack is used by in-screen pushes; shell tabs use `IndexedStack`. A canonical selected destination restoration or browser-history policy was not found. | [main.dart](../../lib/main.dart#L1146). |
 | Deep links | No route manifest/route parser is wired in root `MaterialApp`; typed URL/deep-link mapping needs a design and tests. | [main.dart](../../lib/main.dart#L170), [main.dart](../../lib/main.dart#L386). |
 
+### Phase 0 implementation status — 2027-01-01
+
+The table above is the original audit snapshot. Current implementation and remaining work are:
+
+| Navigation section | Status | Current implementation / remaining work |
+|---|---|---|
+| Desktop sidebar | IMPLEMENTED | [tmg_app_shell.dart](../../lib/core/navigation/tmg_app_shell.dart) has an expanded/collapsed sidebar with tooltips, a visible scrollbar, and lazy rows for the full filtered destination list. Collapse state is local and is not persisted per user/device. `desktop sidebar scrolls all destinations beyond the first five` in [tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart) scrolls through 20 test destinations at 1440×900. |
+| Tablet rail | IMPLEMENTED | Icon rail is used at 768px; labels remain accessible and appear as tooltips. Verified at Arabic RTL and 200% text scale by `shell responds at tablet size with Arabic and 200% text` in [tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart). |
+| Mobile bottom navigation | IMPLEMENTED | Bar is capped at five destinations; verified at 375×812 and 200% text scale. A separate More destination/drawer for future destination sets over five has not been implemented. |
+| Top bar and destination search | PARTIAL | Breadcrumb/title, business context, notification center, AI entry, language, theme and profile/sync actions are wired. The desktop search entry now visibly shows icon, localized label and `Ctrl+K` hint with `ColorScheme` surface/foreground roles; light/dark and English/Arabic rendering and button-to-palette behavior are covered by [tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart). Ctrl/Cmd+K opens a role-filtered **destination-only** palette. It is not global search across orders, customers, inventory or documents; no unread notification count or indexed entity search is claimed. |
+| Business and branch context | PARTIAL | Business switching uses existing `ConversationAuthorizationService` and `TmgStore.switchActiveBusiness`. Branch identity is shown from store state but is read-only; there is no safe branch-switch API in the store. |
+| Role/capability navigation | PARTIAL | The shell calls `TmgStore.canShowRouteInNavigation` to apply the existing worker/supplier restrictions without writing audit events just for rendering. Legacy role-string destination arrays remain in `main.dart`; this is neither a complete capability matrix nor server-side authorization. |
+| Route, back and deep-link lifecycle | NOT IMPLEMENTED IN PHASE 0 | Existing root route handlers and home behavior were kept. Shell selection is local widget state; typed routes, deep-link/refresh, browser history, native-back and per-actor direct-access tests remain open. |
+| Localization and responsive/RTL | PARTIAL | Arabic directionality and 200% text scaling are tested at 375×812, 768×1024 and 1440×900. Shell keys are translated in English and Arabic; Luganda/Swahili generated shell strings remain English fallbacks. This does not certify every route or screen at these sizes. |
+
 ### Navigation rules to preserve while migrating
 
 1. A route is never an authorization boundary. Hide destinations for discoverability, then enforce permission and tenant/branch scope in domain/service and Firebase rules.
@@ -47,6 +62,23 @@ Use a persistent 248 px expanded sidebar; collapsed width 72 px, with visible to
 
 `Approvals` badge is count of actionable, permission-filtered work—not all notifications. Avoid showing plan upsell as a core navigation destination for staff. Sector nav is generated from tenant configuration, not all available industries.
 
+### Proposed grouped sidebar for product-owner approval — draft only
+
+This eight-group proposal responds to the owner-reviewed Zoho Books benchmark. It is not implemented and is not an approved information architecture. Destination membership and visibility must come from the authoritative capability registry; do not infer access from role-name strings. Hide groups that have no destinations for the current actor/workspace.
+
+| Order | Proposed group | Candidate destinations (capability-filtered) |
+|---:|---|---|
+| 1 | Workspace | Overview, My work, Approvals |
+| 2 | Sales | Point of sale, Orders & receipts, Customers, Returns |
+| 3 | Inventory & procurement | Catalog, Stock counts, Transfers, Suppliers, Purchase orders |
+| 4 | Operations | Enabled sector workspaces, Team & shifts, branch operations |
+| 5 | Finance | Ledger, Payments & payouts, Reconciliation, Reports & tax |
+| 6 | Commerce & partners | Marketplace, Customer channels, Partner network, Delivery |
+| 7 | Insights & AI | Reports/forecasts, Executive cockpit, AI center, Documents, Automations |
+| 8 | Governance & settings | Audit history, Roles & access, Devices & security, Business/branches/staff, Billing, Integrations, Help |
+
+**Decision required:** approve, rename, combine, or split these groups during the capability-registry design. Until then, retain the current role destination arrays and the existing Phase 0 shell behavior.
+
 ### Top bar
 
 **Left:** menu/collapse control; page title plus breadcrumbs. **Context controls:** business switcher (only if multiple memberships) and branch selector (All/authorized branches; always visible in data-sensitive screens). **Center:** global search field; Ctrl/Cmd+K command palette. **Right:** sync health with queued count and last-success time; notification center with unread count; help; locale; theme; profile menu. Avoid duplicating account actions in two top-level locations.
@@ -62,7 +94,7 @@ Search result groups: screens/actions, customers, orders/receipts, catalog/SKUs,
 | Desktop 1440 px (large `>=1200`) | 248 px collapsible sidebar + page region; list-detail panes allowed for lists; max content width 1440 px; a third inspector pane only on very wide monitor and only for an active workflow. |
 | Large/ultrawide >=1600 | Keep content max width and use spare width for inspector/preview, not longer text lines or more dashboard cards. |
 
-The breakpoint values align with the app's `TmgWindowClass` values in [core/tmg_breakpoints.dart](../../lib/core/tmg_breakpoints.dart#L1), but that type must become the single definition; a second `TmgBreakpoints` exists in [core/theme/tmg_breakpoints.dart](../../lib/core/theme/tmg_breakpoints.dart#L1).
+**Phase 0 breakpoint status:** [core/theme/tmg_breakpoints.dart](../../lib/core/theme/tmg_breakpoints.dart) is now the sole source; the duplicate `core/tmg_breakpoints.dart` was removed. The shell uses the rail from 600px to 1199px and the desktop sidebar from 1200px, so widths 840–1199 currently remain rail layouts rather than adopting the target desktop shell.
 
 ### Role-to-home and permitted navigation
 

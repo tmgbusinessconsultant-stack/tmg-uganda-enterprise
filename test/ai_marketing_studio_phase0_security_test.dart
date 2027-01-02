@@ -99,16 +99,8 @@ void main() {
 
   test('P0-01: firestore.rules enforces tenant membership & approval hash for marketing collections', () {
     final rules = File('firestore.rules').readAsStringSync();
-    expect(
-      rules,
-      contains('match /marketing_brands/{brandId}'),
-    );
-    expect(
-      rules,
-      contains(
-        'match /marketing_campaigns/{campaignId}',
-      ),
-    );
+    expect(rules, contains('match /marketing_brands/{brandId}'));
+    expect(rules, contains('match /marketing_campaigns/{campaignId}'));
     expect(
       rules,
       contains('request.resource.data.approvedContentHash is string'),

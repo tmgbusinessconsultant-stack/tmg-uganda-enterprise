@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 
-import '../../../services/hr/enterprise_hr_workforce_engine.dart';
-
 import '../../../core/theme/app_theme.dart';
+import '../../../models/business_model.dart';
+import '../../../services/hr/enterprise_hr_workforce_engine.dart';
+import '../../../services/offline/tmg_store.dart';
+import '../../../services/security/enterprise_rbac_engine.dart';
+import '../../../services/security/enterprise_role_lifecycle_service.dart';
 
 class EnterpriseHrWorkforceCard extends StatefulWidget {
   final String businessId;
   final String bossName;
+  final TmgStore? store;
+  final String actorRole;
 
   const EnterpriseHrWorkforceCard({
     super.key,
     required this.businessId,
     required this.bossName,
+    this.store,
+    this.actorRole = 'HR_MANAGER',
   });
 
   @override
@@ -21,6 +28,17 @@ class EnterpriseHrWorkforceCard extends StatefulWidget {
 
 class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
   String? _statusMsg;
+  String? _selectedWorkerId;
+
+  List<WorkerModel> _resolveTenantWorkers() {
+    final store = widget.store;
+    if (store == null) return const <WorkerModel>[];
+    final matchingBiz = store.businesses.where(
+      (b) => b.id.trim() == widget.businessId.trim(),
+    );
+    if (matchingBiz.isEmpty) return const <WorkerModel>[];
+    return matchingBiz.first.branches.expand((br) => br.workers).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +46,16 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
     final pendingLeaves = EnterpriseHrWorkforceEngine.leavesFor(
       widget.businessId,
     ).where((l) => l.status == 'PENDING').toList();
+
+    final workers = _resolveTenantWorkers();
+    final activeWorker = workers.isEmpty
+        ? null
+        : workers.firstWhere(
+            (w) => w.id == _selectedWorkerId,
+            orElse: () => workers.first,
+          );
+    final targetWorkerId = activeWorker?.id ?? 'W-STAFF-01';
+    final targetWorkerName = activeWorker?.name ?? 'Branch Staff';
 
     return Container(
       key: const Key('enterprise_hr_workforce_card'),
@@ -52,7 +80,7 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Advanced HR: Attendance, Overtime, Leave & Performance',
+                  'HR Operations: Staff Directory, Attendance, Leave & Training',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -75,6 +103,12 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
             spacing: 8,
             runSpacing: 6,
             children: [
+              if (workers.isNotEmpty)
+                _chip(
+                  'Active Staff',
+                  workers.length.toString(),
+                  TmgColors.primaryNavy,
+                ),
               _chip(
                 'Shifts',
                 summary.attendanceLogsCount.toString(),
@@ -97,6 +131,33 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
               ),
             ],
           ),
+          if (workers.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              key: const Key('hr_selected_employee_dropdown'),
+              isExpanded: true,
+              initialValue: activeWorker!.id,
+              decoration: const InputDecoration(
+                labelText: 'Select Employee for Shift / Training Action',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: workers
+                  .map(
+                    (w) => DropdownMenuItem(
+                      value: w.id,
+                      child: Text(
+                        '${w.name} (${EnterpriseRole.fromCode(w.role).label})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _selectedWorkerId = v);
+              },
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -114,8 +175,9 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
                   );
                   final att = await EnterpriseHrWorkforceEngine.clockIn(
                     businessId: widget.businessId,
-                    workerId: 'W-SHIFT-01',
-                    workerName: 'Senior Cashier',
+                    branchId: activeWorker?.branchId ?? 'MAIN',
+                    workerId: targetWorkerId,
+                    workerName: targetWorkerName,
                     atUtc: start,
                   );
                   await EnterpriseHrWorkforceEngine.clockOut(
@@ -125,31 +187,38 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
                   if (!mounted) return;
                   setState(() {
                     _statusMsg =
-                        'Logged 9.5h shift (1.5h Overtime) for Senior Cashier.';
+                        'Logged 9.5h shift (1.5h Overtime) for $targetWorkerName.';
                   });
                 },
                 icon: const Icon(Icons.access_time, size: 16),
-                label: const Text(
-                  'Log Shift & Overtime',
-                  style: TextStyle(fontSize: 12),
+                label: Text(
+                  'Log Shift ($targetWorkerName)',
+                  style: const TextStyle(fontSize: 12),
                 ),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('certify_staff_training_btn'),
                 onPressed: () async {
-                  await EnterpriseHrWorkforceEngine.recordWorkforceEvent(
-                    businessId: widget.businessId,
-                    workerId: 'W-SHIFT-01',
-                    workerName: 'Senior Cashier',
-                    recordType: 'TRAINING_CERT',
-                    title: 'POS PIN Security & Multilingual Receipt SOP',
-                    ratingOutOfFive: 5.0,
-                  );
-                  if (!mounted) return;
-                  setState(() {
-                    _statusMsg =
-                        'Recorded Staff Compliance Training Certification.';
-                  });
+                  try {
+                    await EnterpriseHrWorkforceEngine.recordWorkforceEvent(
+                      businessId: widget.businessId,
+                      workerId: targetWorkerId,
+                      workerName: targetWorkerName,
+                      recordType: 'TRAINING_CERT',
+                      title: 'SOP & Operational Compliance Certification',
+                      ratingOutOfFive: 5.0,
+                      actorName: widget.bossName,
+                      actorRole: widget.actorRole,
+                    );
+                    if (!mounted) return;
+                    setState(() {
+                      _statusMsg =
+                          'Recorded Training Certification for $targetWorkerName.';
+                    });
+                  } on RbacAccessDeniedException catch (e) {
+                    if (!mounted) return;
+                    setState(() => _statusMsg = e.message);
+                  }
                 },
                 icon: const Icon(Icons.workspace_premium_outlined, size: 16),
                 label: const Text(
@@ -159,6 +228,61 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
               ),
             ],
           ),
+          if (workers.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'DEPARTMENT & ROLE ROSTER',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF64748B),
+              ),
+            ),
+            const SizedBox(height: 4),
+            ...workers.take(6).map((w) {
+              final role = EnterpriseRole.fromCode(w.role);
+              final dept =
+                  EnterpriseRoleLifecycleService.recordForWorker(
+                    businessId: widget.businessId,
+                    workerId: w.id,
+                  )?.department ??
+                  EnterpriseRoleLifecycleService.defaultDepartmentForRole(role);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        w.name,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F294A),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$dept \u2022 ${role.label}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: TmgColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
           if (pendingLeaves.isNotEmpty) ...[
             const SizedBox(height: 10),
             const Text(
@@ -187,7 +311,7 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${lv.workerName} — ${lv.leaveType} (${lv.daysRequested}d)',
+                        '${lv.workerName} \u2014 ${lv.leaveType} (${lv.daysRequested}d)',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -198,17 +322,23 @@ class _EnterpriseHrWorkforceCardState extends State<EnterpriseHrWorkforceCard> {
                     TextButton(
                       key: ValueKey('approve_leave_btn_${lv.id}'),
                       onPressed: () async {
-                        await EnterpriseHrWorkforceEngine.decideLeaveRequest(
-                          businessId: widget.businessId,
-                          leaveId: lv.id,
-                          approve: true,
-                          decidedBy: widget.bossName,
-                        );
-                        if (!mounted) return;
-                        setState(
-                          () => _statusMsg =
-                              'Approved ${lv.daysRequested}d ${lv.leaveType} leave for ${lv.workerName}.',
-                        );
+                        try {
+                          await EnterpriseHrWorkforceEngine.decideLeaveRequest(
+                            businessId: widget.businessId,
+                            leaveId: lv.id,
+                            approve: true,
+                            decidedBy: widget.bossName,
+                            actorRole: widget.actorRole,
+                          );
+                          if (!mounted) return;
+                          setState(
+                            () => _statusMsg =
+                                'Approved ${lv.daysRequested}d ${lv.leaveType} leave for ${lv.workerName}.',
+                          );
+                        } on RbacAccessDeniedException catch (e) {
+                          if (!mounted) return;
+                          setState(() => _statusMsg = e.message);
+                        }
                       },
                       child: const Text(
                         'Approve',

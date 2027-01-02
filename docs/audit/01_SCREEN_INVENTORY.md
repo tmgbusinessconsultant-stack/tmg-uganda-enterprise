@@ -8,6 +8,17 @@ Static inspection found **90 named widget declarations** whose class names end i
 
 Common shell/navigation evidence: role arrays are in [main.dart](../../lib/main.dart#L673), bottom navigation in [main.dart](../../lib/main.dart#L1321); named route handling is limited to developer/partner/supplier guards in [main.dart](../../lib/main.dart#L386).
 
+## Phase 0 shell/navigation update — 2027-01-01
+
+The original inventory count of 90 named UI candidates is retained as the audit baseline; these subsequently added shared components are recorded here rather than silently changing the count. No module-screen status is changed by this update.
+
+| Component | Inventory treatment | Current status | Evidence |
+|---|---|---|---|
+| Responsive app shell | Shared shell, not a new business-module screen | IMPLEMENTED: desktop collapsible sidebar with visible scrolling, tablet rail, and mobile navigation capped at five destinations. The desktop search entry shows its localized label and `Ctrl+K` hint in light/dark and English/Arabic. Authorization is still partial. | [tmg_app_shell.dart](../../lib/core/navigation/tmg_app_shell.dart); `desktop sidebar scrolls all destinations beyond the first five`, `mobile bottom navigation remains capped at five destinations`, and the search visibility/contrast test in [tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart) (light/dark × English/Arabic); 12 baseline and 12 after widget goldens in [phase0 screenshots](./screenshots/phase0/). |
+| Destination palette | Shared navigation utility, not a resource-search screen | IMPLEMENTED: Ctrl/Cmd+K filters only currently visible destination labels; no global business-resource search is claimed. | [tmg_app_shell.dart](../../lib/core/navigation/tmg_app_shell.dart); `Ctrl+K opens the role-filtered destination palette` in [tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart). |
+| Loading, empty, retryable error, offline and permission-denied widgets | Reusable state components, not five additional routes | IMPLEMENTED as components; module-by-module use and every module's state coverage remain unverified. | [tmg_state_views.dart](../../lib/core/widgets/tmg_state_views.dart); `empty and retryable error states render accessibly` and `offline banner follows the store connection state` in [tmg_app_shell_test.dart](../../test/tmg_app_shell_test.dart). |
+| Business/branch context, notification entry and profile actions | Shared shell controls | PARTIAL: business switching uses existing authorization; branch context is read-only; notification entry opens the existing alert center, not a new inbox route. | [tmg_app_shell.dart](../../lib/core/navigation/tmg_app_shell.dart), [tmg_store.dart](../../lib/services/offline/tmg_store.dart), [tmg_notification_center.dart](../../lib/widgets/tmg_notification_center.dart). |
+
 ## Landing / Marketing — 3
 
 | # | Screen/component | File / class evidence | Route | Who uses it | Purpose | Status | Loading/empty/error/offline | Responsive | Tests |
@@ -163,8 +174,8 @@ The invocation-site index below makes every matched dialog/sheet call auditable;
 - Customer self-service account/order/receipt/support portal (customer-facing accounts in current scan appear as internal receipt/customer UI).
 - Dedicated team directory, staff invitation, access/branch assignment and shift roster workspace (some of these are cards or embedded business operations).
 - Dedicated first-class orders, returns, payment/reconciliation, payouts, procurement/receiving, payroll, support/help and saved reports surfaces; related services/cards/models exist, but no named cohesive surface is in this inventory.
-- A consistent business/branch switcher, global search/command palette and notification inbox route.
-- Explicit no-results/permission-denied/offline recovery pages as reusable state surfaces; do not treat a snackbar as a screen state.
+- **Partially implemented by Phase 0:** a business switcher, navigation-only command palette and notification-center entry now exist; safe branch switching, global resource search and a dedicated notification inbox route remain missing.
+- **Partially addressed by Phase 0:** reusable empty, permission-denied and offline recovery states exist in the shared shell; module-specific states and screen integration are not yet certified.
 
 ### Consolidation candidates
 

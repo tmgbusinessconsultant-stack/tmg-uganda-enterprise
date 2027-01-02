@@ -9,5 +9,87 @@
   "totalPaidLabel": "الإجمالي المدفوع",
   "paymentMethodLabel": "طريقة الدفع",
   "refundPolicyVerified": "يُقبل الاسترجاع أو الاستبدال خلال 7 أيام من تاريخ الشراء بشرط إحضار الإيصال الأصلي وبحالة سليمة.",
-  "paymentReminderVerified": "تذكير ودي بسداد الرصيد المستحق على الفاتورة عبر قنوات الدفع المعتمدة لدى الشركة."
+  "paymentReminderVerified": "تذكير ودي بسداد الرصيد المستحق على الفاتورة عبر قنوات الدفع المعتمدة لدى الشركة.",
+  "shellNavHome": "الرئيسية",
+  "shellNavStock": "المخزون",
+  "shellNavAiCenter": "مركز الذكاء الاصطناعي",
+  "shellNavMarket": "السوق",
+  "shellNavPointOfSale": "نقطة البيع",
+  "shellNavAdmin": "الإدارة",
+  "shellNavClients": "العملاء",
+  "shellNavOperations": "العمليات",
+  "shellNavAiStudio": "استوديو الذكاء الاصطناعي",
+  "shellNavLedgerTax": "دفتر الأستاذ والضرائب",
+  "shellNavReports": "التقارير",
+  "shellNavDocuments": "المستندات",
+  "shellNavMyDocs": "مستنداتي",
+  "shellNavTeamChat": "دردشة الفريق",
+  "posNoAssignedBranch": "لا يوجد فرع مصرح به لهذه الجلسة. يرجى التواصل مع المشرف.",
+  "posActionUnavailable": "هذا الإجراء غير متاح في {terminal}.",
+  "posShowPin": "إظهار الرقم السري",
+  "posHidePin": "إخفاء الرقم السري",
+  "posClearSearch": "مسح البحث",
+  "posDeleteHeldOrder": "حذف الطلب المحفوظ",
+  "posDecreaseQuantity": "تقليل الكمية",
+  "posIncreaseQuantity": "زيادة الكمية",
+  "@posActionUnavailable": {
+    "placeholders": {
+      "terminal": {
+        "type": "String"
+      }
+    }
+  },
+  "shellWorkspace": "مساحة العمل",
+  "shellSearch": "بحث",
+  "shellSearchShortcut": "Ctrl+K",
+  "shellSearchTitle": "البحث عن وجهة",
+  "shellSearchHint": "اكتب اسم الوجهة",
+  "shellNoSearchResults": "لا توجد وجهات مطابقة",
+  "shellNoAccessibleDestinations": "لا توجد وجهات متاحة",
+  "shellPermissionRequired": "لا تسمح صلاحياتك الحالية بالتنقل في مساحة العمل.",
+  "shellBusiness": "النشاط التجاري",
+  "shellSelectBusiness": "تبديل النشاط التجاري",
+  "shellNoBusiness": "لم يتم اختيار نشاط تجاري",
+  "shellBranchContext": "الفرع الحالي",
+  "shellAllBranches": "كل الفروع",
+  "shellBranchSwitchUnavailable": "تبديل الفرع غير متاح هنا.",
+  "shellNotifications": "الإشعارات",
+  "shellNotificationsCount": "الإشعارات ({count})",
+  "@shellNotificationsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellAiCopilot": "مساعد الذكاء الاصطناعي",
+  "shellAccountStatus": "حالة الحساب: {status}",
+  "@shellAccountStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "shellProfile": "الملف الشخصي",
+  "shellSettings": "الإعدادات",
+  "shellLogout": "تسجيل الخروج",
+  "shellTheme": "السمة",
+  "shellSwitchToLightMode": "التبديل إلى الوضع الفاتح",
+  "shellSwitchToDarkMode": "التبديل إلى الوضع الداكن",
+  "shellExpandSidebar": "توسيع الشريط الجانبي",
+  "shellCollapseSidebar": "طي الشريط الجانبي",
+  "shellSync": "مزامنة",
+  "shellSyncing": "جارٍ المزامنة",
+  "shellSynced": "اكتملت المزامنة السحابية",
+  "shellSyncFailed": "تعذرت المزامنة. تم حفظ التغييرات محليًا.",
+  "shellOfflineQueued": "غير متصل · {count} في قائمة الانتظار",
+  "shellOfflineNoQueue": "غير متصل · تبقى التغييرات محفوظة محليًا",
+  "@shellOfflineQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

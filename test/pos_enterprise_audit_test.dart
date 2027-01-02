@@ -165,11 +165,11 @@ void main() {
         await tester.drag(find.byType(ListView).first, const Offset(0, -250));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('pos_unlock_button')), findsOneWidget);
-        expect(find.textContaining('CURRENT POS CART'), findsNothing);
+        expect(find.textContaining('POS TERMINAL CART'), findsNothing);
 
         // Wrong PIN stays locked
         await tester.enterText(
-          find.widgetWithText(TextField, 'Worker 4-Digit PIN'),
+          find.byKey(const Key('pos_unlock_pin_field')),
           '0000',
         );
         await tester.tap(find.byKey(const Key('pos_unlock_button')));
@@ -178,13 +178,13 @@ void main() {
 
         // Valid PIN unlocks terminal
         await tester.enterText(
-          find.widgetWithText(TextField, 'Worker 4-Digit PIN'),
+          find.byKey(const Key('pos_unlock_pin_field')),
           '4829',
         );
         await tester.tap(find.byKey(const Key('pos_unlock_button')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('pos_unlock_button')), findsNothing);
-        expect(find.textContaining('CURRENT POS CART'), findsOneWidget);
+        expect(find.textContaining('POS TERMINAL CART'), findsOneWidget);
       },
     );
 
@@ -205,7 +205,7 @@ void main() {
 
         // Unlock POS
         await tester.enterText(
-          find.widgetWithText(TextField, 'Worker 4-Digit PIN'),
+          find.byKey(const Key('pos_unlock_pin_field')),
           '4829',
         );
         await tester.tap(find.byKey(const Key('pos_unlock_button')));

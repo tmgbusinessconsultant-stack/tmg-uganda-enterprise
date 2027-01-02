@@ -2,9 +2,45 @@
 
 ## Basis and evidence
 
-The app already defines executive colors, type and spacing in [app_theme.dart](../../lib/core/theme/app_theme.dart#L7), a material light/dark theme helper in the same file, a separate `ThemeData` in [main.dart](../../lib/main.dart#L187), and two competing breakpoint classes in [core/tmg_breakpoints.dart](../../lib/core/tmg_breakpoints.dart#L1) and [core/theme/tmg_breakpoints.dart](../../lib/core/theme/tmg_breakpoints.dart#L1). Keep the named token vocabulary and M3 direction; remove parallel sources only as a planned migration, not in this audit.
+The original audit found executive colors, type and spacing in [app_theme.dart](../../lib/core/theme/app_theme.dart), an independent root `ThemeData` in `main.dart`, and two competing breakpoint classes. Phase 0 has since wired the root to the shared light/dark theme and retained one canonical breakpoint source. The status below distinguishes implemented foundation work from the broader design-system certification still required.
 
 Recommendations are grounded in current Material 3, Flutter adaptive/accessibility/performance/internationalization guidance and WCAG 2.2 [S1–S6](./06_SOURCES.md). Exact values below are proposed TMG product tokens, not claims that the sources prescribe those exact values.
+
+## Phase 0 implementation status — 2027-01-01
+
+| Design-system section | Status | Implemented | Remaining |
+|---|---|---|---|
+| Color, typography, spacing, radius and elevation tokens | IMPLEMENTED AS A SINGLE SOURCE | [app_theme.dart](../../lib/core/theme/app_theme.dart) owns the shared token vocabulary and light/dark `ThemeData`; `main.dart` now supplies `TmgTheme.light()` and `TmgTheme.dark()` to `MaterialApp`. The app shell overrides the generic brand-colored `AppBarTheme` locally with `ColorScheme.surface` / `onSurface`, so legacy non-shell pages are not restyled in Phase 0. | Contrast pairs, locale-specific fallback and all existing ad-hoc component values have not been comprehensively audited or migrated. |
+| Control size and text scaling | PARTIAL | Medium control height/minimum button height is 48dp; caption/KPI labels were raised to 12sp. `test/tmg_app_shell_test.dart` verifies shell layout at 200% text scale. | No automated assertion covers every rendered target or every screen at 200%; full-page truncation/overflow audit remains. |
+| Shared states and navigation components | PARTIAL | Semantic loading, empty, retryable error, offline and permission-denied widgets are available in [tmg_state_views.dart](../../lib/core/widgets/tmg_state_views.dart); shell-level cases are tested. | Existing module screens have not all adopted these components or passed state/accessibility certification. |
+| Responsive shell | PARTIAL | Desktop collapsible sidebar with visible scrollbar, tablet rail and mobile navigation capped at five destinations are implemented. Shell tests cover 375×812, 768×1024 and 1440×900; a long desktop list scrolls through 20 destinations. | Tablet rail currently remains through 1199px; widths 840–1199, ultrawide behavior and per-screen layouts are not fully certified against the specification. A `More` affordance for future mobile lists longer than five remains unimplemented. |
+| RTL / localization | PARTIAL | Arabic shell layout is tested at all three checkpoints and 200% text scale. | Luganda/Swahili shell entries remain English fallback; module-specific RTL and long-translation behavior are not verified. |
+| Accessibility release checklist | PARTIAL | Shell/state semantics and a keyboard shortcut are tested. | Manual TalkBack/VoiceOver/web screen-reader review, focus-order review, contrast measurements, full hit-target audit and all-menu keyboard tests remain open. |
+
+## Reference principles
+
+**Reference:** the owner-reviewed Zoho Books demo supplied on 2027-01-01. This is a product-owner visual benchmark, not a request to reproduce Zoho's brand or screen layout literally; no public demo URL was supplied.
+
+| Principle | TMG application | Phase / status |
+|---|---|---|
+| Group navigation into at most about eight top-level groups, with expandable/flyout sub-destinations. | Treat the eight-group proposal in [02_NAVIGATION_ARCHITECTURE.md](./02_NAVIGATION_ARCHITECTURE.md) as a discussion draft. Resolve destination membership through the capability registry and obtain product-owner approval before implementation. | Phase 0 capability-registry starting point; **PROPOSED, NOT APPROVED OR IMPLEMENTED**. |
+| Each dashboard card answers one operator question with a title, one primary number, one visual, and a period/filter; use generous whitespace and do not duplicate shell controls inside the page. | Apply to the owner dashboard; remove/reconcile in-page duplicate controls only after the shell/global-search contract is accepted. | Phase 2; **NOT IMPLEMENTED**. |
+| Use one primary action color; reserve semantic colors for success, danger, and warning. Charts use consistent series colors with a legend and values. | Apply when redesigning dashboard cards/charts; audit existing hardcoded colors rather than copying the reference palette. | Phase 2; **NOT IMPLEMENTED**. |
+| Use tabular numbers, right-align numeric list values, format currency consistently, and make values drill down to supporting detail. | Apply to owner dashboard KPIs, tables, and reports with currency- and locale-aware formatting. | Phase 2; **NOT IMPLEMENTED**. |
+
+## Phase 0 visual QA findings and Phase 2 debt — 2027-01-01
+
+The app shell was rendered in widget goldens at 375×812, 768×1024 and 1440×900, in light/dark and English/Arabic. Baseline and after captures are under [screenshots/phase0](./screenshots/phase0/). The search control is now visible in both themes and both locales; its foreground colors are asserted against `ColorScheme.onSurface` and `onSurfaceVariant`, with the primary label checked for at least 4.5:1 contrast. The shell top bar and sidebar use theme surface roles. The generic `appBarTheme` in [app_theme.dart](../../lib/core/theme/app_theme.dart) intentionally remains primary/on-primary for legacy module routes; only the common shell is changed.
+
+The dashboard still has known dark-mode color debt, deliberately deferred to Phase 2:
+
+- [`ExecutiveQuickHubCard._QuickTile`](../../lib/features/platform_v2/presentation/executive_quick_hub_card.dart#L392) uses `TmgColors.onBrand` (white) as the tile fill (`:411`), while its title at `:431` inherits the dark theme's light foreground. In the after desktop-dark capture this title is nearly invisible on the white tile.
+- [`BossDashboardScreen`](../../lib/features/dashboard/boss_dashboard_screen.dart#L1334) hardcodes `TmgColors.deepNavy` on “BUSINESS PERFORMANCE & ANALYTICS”; that is difficult to read on the dark dashboard canvas.
+- [`BossDashboardScreen`](../../lib/features/dashboard/boss_dashboard_screen.dart#L144) has a hardcoded white header and fixed light colors. Its top row also includes business/currency context, page entity search (`:313`), AI Layout & Effectiveness (`:365`), and notification actions (`:422`). [`ExecutiveQuickHubCard`](../../lib/features/platform_v2/presentation/executive_quick_hub_card.dart#L282) has its own branch and currency controls when shown.
+- [`boss_dashboard_sections.dart`](../../lib/features/dashboard/boss_dashboard_sections.dart#L485) implements the page-level business-record search; `:634` opens a local notification outbox. These actions overlap visually with shell controls but do not have identical scope: shell search is destination navigation, shell notifications use `TmgNotificationCenter`, and shell AI opens the copilot. Reconcile or remove page controls only when Phase 2 defines the canonical behavior; do not remove them in Phase 0.
+- The reported yellow-on-card text issue was not reproduced in this BOSS golden set. The currently visible gold announcement title in [boss_dashboard_screen.dart](../../lib/features/dashboard/boss_dashboard_screen.dart#L587) sits on a navy card and appears readable; verify the owner's exact card in Phase 2 rather than claiming it fixed.
+
+These are observations from opened test captures, not a manual Chrome/device inspection. The web-server page remained at an app-lock entry and live shell control interaction is still unverified.
 
 ## Foundation tokens
 
@@ -106,17 +142,17 @@ These are content-width classes, not device labels. Respect split-screen, browse
 
 ## Keep / fix / replace map
 
-| Existing TMG item | Decision |
+| Existing TMG item / original audit baseline | Phase 0 status and remaining work |
 |---|---|
-| `TmgColors` brand navy and semantic token names | **Keep**, validate all foreground/background pairs and move usages to `ColorScheme`. |
-| `TmgDarkColors`, `TmgTheme.light/dark` | **Keep concept; wire into root**. Currently `main.dart` defines an independent light theme; theme dark is not visibly passed into root. |
-| `TmgSpacing` values | **Keep** 4/8/12/16/24/32/40/48; replace inconsistent ad hoc padding gradually. |
-| `TmgType.caption=11`, `body=14`, `bodyLg=16` | **Fix**: body 16 as default for forms/accessibility; 11 only secondary; scale text adaptively. |
-| `TmgControlTokens.controlHeightMd=44` | **Replace with 48 minimum** and ensure enclosing icon buttons/hit boxes meet 48×48. |
-| Two `TmgBreakpoints` definitions | **Replace with one canonical width-class contract** and test at 375/600/768/840/1200/1440/1600. |
-| Root inline `ThemeData` in `main.dart` | **Replace progressively** with `TmgTheme.light/dark` and semantic component themes, no divergent colors. |
-| Existing 224 px sidebar threshold at 600 | **Fix** to compact/nav bar, tablet rail, desktop expanded/collapsible sidebar. |
-| Locale conversion `lg -> en` in main shell | **Fix P1** before claiming Luganda support. |
+| `TmgColors` brand navy and semantic token names | **KEEP / PARTIAL:** retained in the central theme source; validate every foreground/background contrast pair and migrate remaining raw component colors. |
+| `TmgDarkColors`, `TmgTheme.light/dark` | **IMPLEMENTED:** both light and dark themes are wired from `main.dart`; contrast and runtime theme-persistence certification remain. |
+| `TmgSpacing`, radius and elevation values | **IMPLEMENTED AS TOKENS / PARTIAL MIGRATION:** tokens are in `app_theme.dart`; remaining component-specific spacing/elevation must be migrated incrementally. |
+| Original `TmgType.caption=11`, `body=14`, `bodyLg=16` | **PARTIAL:** caption and KPI labels were raised to 12sp; body remains 14sp and bodyLg 16sp. Shell was checked at 200% scale, but all screens and financial/legal text still need review. |
+| Original `TmgControlTokens.controlHeightMd=44` | **FIXED IN SHARED TOKENS:** medium control and button minimums are now 48dp. A full rendered-hit-target audit remains. |
+| Two `TmgBreakpoints` definitions | **FIXED:** one canonical source remains at `lib/core/theme/tmg_breakpoints.dart`; shell tests cover 375, 768 and 1440 widths. Other breakpoints and screen-specific layouts remain unverified. |
+| Root inline `ThemeData` in `main.dart` | **FIXED:** root supplies `TmgTheme.light/dark`; wider component migration and contrast review remain. |
+| Original 224px sidebar threshold at 600 | **FIXED FOR SHELL:** mobile bar, tablet rail and collapsible desktop sidebar are in place. The rail currently extends through 1199px; desktop starts at 1200px, and collapse persistence is not implemented. |
+| Original locale conversion `lg -> en` | **FIXED (coercion only):** selected `lg` is no longer rewritten to English. New shell strings in Luganda/Swahili still use English generated fallbacks and need translation. |
 
 ## Source mapping
 
