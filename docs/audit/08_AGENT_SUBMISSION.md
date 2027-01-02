@@ -262,3 +262,5 @@ The sector action evidence is real but not evidence of role assignment: SACCO me
 5. **HR Workforce Hive Hydration:** Verified EnterpriseHrWorkforceEngine.hydrateFromDisk() restores attendance, leave, and training records on startup.
 6. **Two-Way Power BI Slicer (DAY / WEEK / MONTH / YEAR):** Verified BossDashboardScreen and PowerBiSuite share identical timeframe keys with zero dropdown mismatch.
 7. **Global Language Switcher & Persistence:** Verified TmgLanguageSwitcherButton on both AuthGateScreen and TmgAppShell immediately updates MaterialApp(locale: ...) and persists preferred_language_code in Hive.
+## Document Control & Records Governance Verification (	est/phase2b_document_control_governance_test.dart)
+- Verified DOCUMENT_CONTROLLER, COMPLIANCE_OFFICER, and AUDITOR permissions, controlled register numbers (SOP-QA-2027-001), Draft -> In Review -> Approved -> Published transitions, separation-of-duties self-approval block, formal transmittal & recipient acknowledgment receipts, and persistent Legal Hold locks blocking edits and deletions across Hive restarts.

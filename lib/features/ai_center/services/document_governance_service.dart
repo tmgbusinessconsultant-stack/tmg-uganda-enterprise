@@ -261,11 +261,26 @@ class DocumentGovernanceService extends ChangeNotifier {
     required EnterpriseDocument document,
     required DocumentLifecycleState newState,
   }) {
+    if (!user.hasVerifiedIdentity) {
+      return 'Authorization denied: Unverified actor identity.';
+    }
     if (document.businessId.trim().isEmpty ||
         document.businessId != user.businessId) {
       return 'Cross-tenant document lifecycle update denied.';
     }
     final rec = recordFor(document.id);
+    final touchesLegalHold =
+        rec.lifecycleState == DocumentLifecycleState.legalHold ||
+        newState == DocumentLifecycleState.legalHold;
+    if (touchesLegalHold &&
+        !const {
+          'BOSS',
+          'OWNER',
+          'ADMIN',
+          'COMPLIANCE_OFFICER',
+        }.contains(user.roleCode.trim().toUpperCase())) {
+      return 'Permission denied: Only Compliance Officer or Owner can place or release Legal Holds.';
+    }
     if (rec.lifecycleState == DocumentLifecycleState.legalHold &&
         newState == DocumentLifecycleState.deleted) {
       return 'Compliance Block: Document is under LEGAL HOLD and cannot be deleted.';

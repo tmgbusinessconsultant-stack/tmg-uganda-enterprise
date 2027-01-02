@@ -9,7 +9,11 @@ import '../../../firebase_options.dart';
 import '../../../services/firebase/firebase_auth_guard.dart';
 import '../domain/document_permissions.dart';
 import '../domain/enterprise_document.dart';
+import '../../../services/compliance/enterprise_retention_legal_hold_engine.dart';
+import '../../../services/security/audit_log_service.dart';
+import '../../platform_v2/domain/platform_v2_models.dart';
 import 'document_audit_service.dart';
+import 'document_governance_service.dart';
 
 enum PersistenceOutcome { committed, queuedOffline, failed }
 
@@ -412,6 +416,7 @@ class DocumentRepository extends ChangeNotifier {
     required TmgUserContext user,
     required String title,
     required String category,
+    String? documentNumber,
     String? contentDeltaJson,
     String? contentPlainText,
     String? content,
@@ -474,6 +479,7 @@ class DocumentRepository extends ChangeNotifier {
         : user.branchId!.trim();
     final doc = EnterpriseDocument(
       id: 'doc_${user.businessId}_${nowUtc.microsecondsSinceEpoch}_${++_idSeq}',
+      documentNumber: documentNumber,
       title: title.trim(),
       category: category.trim().isEmpty ? 'General' : category.trim(),
       documentType: documentType ?? category,
@@ -541,6 +547,24 @@ class DocumentRepository extends ChangeNotifier {
     }
     final doc = findByIdForTenant(user.businessId, documentId);
     if (doc == null) return 'Document not found.';
+    final govState = DocumentGovernanceService.instance
+        .recordFor(doc.id)
+        .lifecycleState;
+    if (govState == DocumentLifecycleState.legalHold ||
+        EnterpriseRetentionLegalHoldEngine.isRecordUnderHold(
+          user.businessId,
+          doc.id,
+        ) ||
+        EnterpriseRetentionLegalHoldEngine.isRecordUnderHold(
+          user.businessId,
+          doc.documentNumber,
+        )) {
+      return 'Compliance Block: Document is under LEGAL HOLD and cannot be modified.';
+    }
+    if (doc.documentStatus == DocumentWorkflowStatus.published ||
+        doc.documentStatus == DocumentWorkflowStatus.superseded) {
+      return 'Lifecycle Lock: ${doc.documentStatus.label} records are immutable; create a new controlled revision instead.';
+    }
     if (doc.isLockedByOther(user.userId)) {
       return 'Document is currently locked for editing by another user.';
     }
@@ -625,6 +649,13 @@ class DocumentRepository extends ChangeNotifier {
     final doc = findByIdForTenant(user.businessId, documentId);
     if (doc == null) return;
     doc.isStarred = !doc.isStarred;
+    DocumentAuditService.instance.record(
+      user: user,
+      document: doc,
+      action: doc.isStarred ? 'Starred' : 'Unstarred',
+      details:
+          '${doc.isStarred ? "Starred" : "Unstarred"} ${doc.documentNumber}',
+    );
     saveAndSync(doc);
   }
 
@@ -632,6 +663,12 @@ class DocumentRepository extends ChangeNotifier {
     final doc = findByIdForTenant(user.businessId, documentId);
     if (doc == null) return;
     doc.isPinned = !doc.isPinned;
+    DocumentAuditService.instance.record(
+      user: user,
+      document: doc,
+      action: doc.isPinned ? 'Pinned' : 'Unpinned',
+      details: '${doc.isPinned ? "Pinned" : "Unpinned"} ${doc.documentNumber}',
+    );
     saveAndSync(doc);
   }
 
@@ -642,18 +679,43 @@ class DocumentRepository extends ChangeNotifier {
     if (!user.hasVerifiedIdentity) {
       return 'Authorization denied: Unverified actor identity.';
     }
+    final doc = findByIdForTenant(user.businessId, documentId);
+    if (doc == null) return 'Document not found.';
+    final govState = DocumentGovernanceService.instance
+        .recordFor(doc.id)
+        .lifecycleState;
+    if (govState == DocumentLifecycleState.legalHold ||
+        EnterpriseRetentionLegalHoldEngine.isRecordUnderHold(
+          user.businessId,
+          doc.id,
+        ) ||
+        EnterpriseRetentionLegalHoldEngine.isRecordUnderHold(
+          user.businessId,
+          doc.documentNumber,
+        )) {
+      return 'Compliance Block: Document is under LEGAL HOLD and cannot be deleted.';
+    }
     if (!user.hasPermission(DocumentPermission.deleteDocuments)) {
       return 'Permission denied: ${user.roleCode} cannot delete documents.';
     }
-    final doc = findByIdForTenant(user.businessId, documentId);
-    if (doc == null) return 'Document not found.';
+    if (doc.documentStatus == DocumentWorkflowStatus.published) {
+      return 'Compliance Block: Published controlled records must be archived or superseded rather than deleted.';
+    }
     doc.isDeleted = true;
     doc.deletedAtUtc = DateTime.now().toUtc();
     DocumentAuditService.instance.record(
       user: user,
       document: doc,
       action: 'SoftDeleted',
-      details: 'Moved ${doc.title} (${doc.version}) to Recycle Bin',
+      details:
+          'Moved ${doc.documentNumber} ${doc.title} (${doc.version}) to Recycle Bin',
+    );
+    AuditLogService.record(
+      businessId: user.businessId,
+      actorName: user.userName,
+      actorRole: user.roleCode,
+      action: 'DOCUMENT_SOFT_DELETED',
+      details: 'Moved ${doc.documentNumber} (${doc.id}) to Recycle Bin',
     );
     saveAndSync(doc);
     return null;

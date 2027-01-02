@@ -568,6 +568,14 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
             currentUser: TmgUserContext.fromStore(_store),
           ),
         ),
+        if (role == 'DOCUMENT_CONTROLLER' || role == 'COMPLIANCE_OFFICER')
+          TmgShellDestination(
+            id: 'controlled-vault',
+            routePath: '/documents',
+            label: l10n.shellNavDocuments,
+            icon: Icons.folder_shared,
+            page: TmgAiCenterScreen(store: _store),
+          ),
         TmgShellDestination(
           id: 'communications',
           routePath: '/communications',
