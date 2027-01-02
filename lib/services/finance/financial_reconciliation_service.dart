@@ -1,6 +1,7 @@
 import '../../models/catalog_item_model.dart';
 import '../../models/daily_record_model.dart';
 import '../../models/expense_model.dart';
+import '../../models/inventory_v2_model.dart';
 import '../../models/pos_receipt_model.dart';
 
 class ReconciledFinancialSummary {
@@ -50,6 +51,7 @@ class FinancialReconciliationService {
     required List<ExpenseModel> expenses,
     required List<PosReceiptModel> receipts,
     required List<CatalogItemModel> items,
+    List<SaleReturnModel> saleReturns = const [],
     DateTime? from,
     DateTime? to,
   }) {
@@ -139,12 +141,26 @@ class FinancialReconciliationService {
         continue;
       }
       hasValidReceipts = true;
-      final sign = rec.status == ReceiptStatus.refunded ? -1.0 : 1.0;
-      posReceiptsNetSales += sign * rec.finalTotalUGX;
+      if (rec.status == ReceiptStatus.refunded) {
+        // Fully refunded receipt nets to 0.0 (matching +sale and -refund daily records)
+        continue;
+      }
+      final partialRefund = saleReturns
+          .where((sr) => sr.businessId == businessId && sr.receiptId == rec.id)
+          .fold<double>(0.0, (s, sr) => s + sr.refundAmountUGX)
+          .clamp(0.0, rec.finalTotalUGX);
+      final netReceiptTotal = (rec.finalTotalUGX - partialRefund).clamp(
+        0.0,
+        double.infinity,
+      );
+      final netRatio = rec.finalTotalUGX > 0
+          ? (netReceiptTotal / rec.finalTotalUGX)
+          : 1.0;
+      posReceiptsNetSales += netReceiptTotal;
       for (final line in rec.items) {
         final catItem = itemById[line.itemId];
         if (catItem != null && catItem.costPriceUGX > 0) {
-          cogs += sign * (catItem.costPriceUGX * line.quantity);
+          cogs += netRatio * (catItem.costPriceUGX * line.quantity);
         }
       }
     }

@@ -41,6 +41,7 @@ class EnterpriseFinancialOrchestrator {
     required String accountId,
     required String receiptId,
     required double grossAmountMajor,
+    double taxAmountMajor = 0.0,
     required String currencyCode,
     required bool isCashPayment,
     required String actorUid,
@@ -71,7 +72,13 @@ class EnterpriseFinancialOrchestrator {
       );
     }
 
+    final taxMinor = taxAmountMajor > 0
+        ? currency.toMinorUnits(taxAmountMajor).clamp(0, amountMinor)
+        : 0;
+    final netRevenueMinor = amountMinor - taxMinor;
     final majorForGl = currency.fromMinorUnits(amountMinor);
+    final netRevenueMajor = currency.fromMinorUnits(netRevenueMinor);
+    final taxMajor = currency.fromMinorUnits(taxMinor);
     await EnterpriseAccountingEngine.postJournalEntry(
       businessId: tenantId,
       reference: receiptId,
@@ -86,11 +93,18 @@ class EnterpriseFinancialOrchestrator {
           debit: majorForGl,
           memo: isCashPayment ? 'POS Cash Drawer' : 'Digital Clearing',
         ),
-        JournalLine(
-          accountCode: '4000',
-          credit: majorForGl,
-          memo: 'POS Sales Revenue',
-        ),
+        if (netRevenueMinor > 0)
+          JournalLine(
+            accountCode: '4000',
+            credit: netRevenueMajor,
+            memo: 'POS Net Sales Revenue',
+          ),
+        if (taxMinor > 0)
+          JournalLine(
+            accountCode: '2100',
+            credit: taxMajor,
+            memo: 'Sales Tax / VAT Payable',
+          ),
       ],
     );
   }
@@ -188,13 +202,12 @@ class EnterpriseFinancialOrchestrator {
     );
     final discrepancy = externalConfirmedMinor - expectedMinor;
     if (discrepancy != 0) {
-      // Flag discrepancy in reconciliationException bucket via public collection/exception flow
-      await EnterpriseAccountLedgerService.recordPendingCollection(
+      await EnterpriseAccountLedgerService.recordReconciliationException(
         idempotencyKey: '${idempotencyKey}_recon_hold',
         tenantId: tenantId,
         accountId: accountId,
-        amountMinor: discrepancy.abs(),
-        referenceId: 'RECON-EXCEPTION:$statementReference',
+        discrepancyMinor: discrepancy.abs(),
+        statementReference: 'RECON-EXCEPTION:$statementReference',
         actorUid: actorUid,
       );
     }

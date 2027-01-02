@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:hive/hive.dart';
 
 import '../security/audit_log_service.dart';
+import '../security/enterprise_rbac_engine.dart';
 
 enum AccountCategory {
   asset('ASSET', true),
@@ -250,6 +251,13 @@ class AccountingBalanceException implements Exception {
   String toString() => 'AccountingBalanceException: $message';
 }
 
+class AccountingPeriodClosedException implements Exception {
+  final String message;
+  const AccountingPeriodClosedException(this.message);
+  @override
+  String toString() => 'AccountingPeriodClosedException: $message';
+}
+
 /// Phase 10.3 (v3.73.0): Double-Entry General Ledger, Trial Balance, Financial Statements & Fiscal Closing
 class EnterpriseAccountingEngine {
   static const String _boxName = 'enterprise_gl_journals_v1';
@@ -383,11 +391,32 @@ class EnterpriseAccountingEngine {
     return restoredCount;
   }
 
+  static final Set<String> _closedFiscalPeriods = <String>{};
+
+  static void markFiscalPeriodClosed(String businessId, String yyyyMm) {
+    final cleanBiz = businessId.trim();
+    final cleanPeriod = yyyyMm.trim();
+    if (cleanBiz.isNotEmpty && cleanPeriod.isNotEmpty) {
+      _closedFiscalPeriods.add('${cleanBiz}_$cleanPeriod');
+    }
+  }
+
+  static bool isFiscalPeriodClosed(
+    String businessId,
+    DateTime effectiveDateUtc,
+  ) {
+    final key =
+        '${businessId.trim()}_${effectiveDateUtc.year}-${effectiveDateUtc.month.toString().padLeft(2, '0')}';
+    return _closedFiscalPeriods.contains(key);
+  }
+
   static Future<JournalEntry> postJournalEntry({
     required String businessId,
     required String reference,
     required String description,
     required String postedBy,
+    String? actorRole,
+    DateTime? effectiveDateUtc,
     required List<JournalLine> lines,
     bool isClosingEntry = false,
     String? idempotencyKey,
@@ -398,6 +427,25 @@ class EnterpriseAccountingEngine {
         businessId,
         'businessId',
         'Journal entry requires a non-empty tenant businessId.',
+      );
+    }
+    if (actorRole != null && actorRole.trim().isNotEmpty) {
+      await EnterpriseRbacEngine.enforceOrThrow(
+        businessId: cleanBiz,
+        actorName: postedBy,
+        role: EnterpriseRole.fromCode(actorRole),
+        module: EnterpriseModule.accountingGl,
+        action: isClosingEntry
+            ? PermissionAction.approve
+            : PermissionAction.create,
+      );
+    }
+    final postingDate = (effectiveDateUtc ?? DateTime.now()).toUtc();
+    if (!isClosingEntry && isFiscalPeriodClosed(cleanBiz, postingDate)) {
+      final yyyyMm =
+          '${postingDate.year}-${postingDate.month.toString().padLeft(2, '0')}';
+      throw AccountingPeriodClosedException(
+        'Fiscal period $yyyyMm is CLOSED; post an adjusting journal in an open period.',
       );
     }
     final cleanIdem = idempotencyKey?.trim() ?? '';
@@ -436,7 +484,7 @@ class EnterpriseAccountingEngine {
       businessId: cleanBiz,
       reference: reference.trim(),
       description: description.trim(),
-      postedAtUtc: now,
+      postedAtUtc: postingDate,
       postedBy: postedBy.trim(),
       isClosingEntry: isClosingEntry,
       idempotencyKey: cleanIdem.isEmpty ? null : cleanIdem,
@@ -449,11 +497,18 @@ class EnterpriseAccountingEngine {
     ];
     await _persistEntries(cleanBiz, candidateEntries);
     _entries.insert(0, entry);
+    if (isClosingEntry) {
+      final yyyyMm =
+          '${postingDate.year}-${postingDate.month.toString().padLeft(2, '0')}';
+      markFiscalPeriodClosed(cleanBiz, yyyyMm);
+    }
 
     await AuditLogService.record(
       businessId: cleanBiz,
       actorName: postedBy,
-      actorRole: 'ACCOUNTANT',
+      actorRole: (actorRole != null && actorRole.trim().isNotEmpty)
+          ? EnterpriseRole.fromCode(actorRole).code
+          : 'ACCOUNTING_MANAGER',
       action: isClosingEntry ? 'FISCAL_PERIOD_CLOSED' : 'JOURNAL_ENTRY_POSTED',
       details:
           '${entry.reference}: ${entry.description} (DR ${debits.toStringAsFixed(2)})',

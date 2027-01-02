@@ -393,6 +393,26 @@ class EnterpriseAccountLedgerService {
     );
   }
 
+  static Future<AccountLedgerMovement> recordReconciliationException({
+    required String idempotencyKey,
+    required String tenantId,
+    required String accountId,
+    required int discrepancyMinor,
+    required String statementReference,
+    required String actorUid,
+  }) async {
+    return _appendMovement(
+      idempotencyKey: idempotencyKey,
+      tenantId: tenantId,
+      accountId: accountId,
+      bucket: AccountLedgerStateBucket.reconciliationException,
+      deltaMinor: discrepancyMinor.abs(),
+      movementType: 'RECONCILIATION_EXCEPTION',
+      referenceId: statementReference,
+      actorUid: actorUid,
+    );
+  }
+
   static Future<AccountLedgerMovement> _appendMovement({
     required String idempotencyKey,
     required String tenantId,

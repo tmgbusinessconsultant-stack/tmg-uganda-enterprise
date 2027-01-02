@@ -2257,6 +2257,7 @@ class TmgStore extends ChangeNotifier {
     final compositeKey = '${activeBusinessId}_$yyyyMm';
     if (lockedFinancialPeriods.contains(compositeKey)) return;
     lockedFinancialPeriods.add(compositeKey);
+    EnterpriseAccountingEngine.markFiscalPeriodClosed(activeBusinessId, yyyyMm);
     pendingSyncCount++;
     await _saveToDisk();
     notifyListeners();
