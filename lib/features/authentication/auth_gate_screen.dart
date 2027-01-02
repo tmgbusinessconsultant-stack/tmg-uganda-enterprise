@@ -31,6 +31,7 @@ import 'package:flutter/material.dart';
 import '../../core/config/market_config.dart';
 import '../../core/constants/business_types.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/tmg_language_switcher_button.dart';
 import '../../models/business_model.dart';
 import '../../services/offline/tmg_store.dart';
 
@@ -1884,12 +1885,19 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
                                   worker,
                                 ) {
                                   final role = worker.role.toUpperCase();
-                                  return _loginRole == 'SUPERVISOR'
-                                      ? const {
-                                          'SUPERVISOR',
-                                          'MANAGER',
-                                        }.contains(role)
-                                      : role == 'WORKER';
+                                  if (_loginRole == 'SUPERVISOR') {
+                                    return const {
+                                      'SUPERVISOR',
+                                      'MANAGER',
+                                      'HR_MANAGER',
+                                      'DOCUMENT_CONTROLLER',
+                                      'ACCOUNTING_MANAGER',
+                                      'PROCUREMENT_MANAGER',
+                                      'COMPLIANCE_OFFICER',
+                                      'AUDITOR',
+                                    }.contains(role);
+                                  }
+                                  return role != 'BOSS';
                                 }).toList();
                                 if (eligibleWorkers.isEmpty) {
                                   setModalState(
@@ -3604,6 +3612,18 @@ class _TmgAuthGateScreenState extends State<TmgAuthGateScreen> {
             onTapSignIn: () => _openAuthModal(initialMode: 0),
             onTapStartFree: () =>
                 _openAuthModal(initialMode: 1, preselectedPlanKey: 'FREE'),
+          ),
+          Container(
+            width: double.infinity,
+            color: TmgColors.onBrand,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TmgLanguageSwitcherButton(
+                store: widget.store,
+                foregroundColor: TmgColors.deepNavy,
+              ),
+            ),
           ),
           Expanded(
             child: SingleChildScrollView(

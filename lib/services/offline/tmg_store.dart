@@ -73,6 +73,10 @@ import '../../features/platform_v2/domain/platform_v2_models.dart';
 import '../../features/platform_v2/services/tmg_platform_v2_service.dart';
 import '../../models/business_model.dart';
 import '../payments/payment_verification_service.dart';
+import '../security/enterprise_membership_service.dart';
+import '../security/enterprise_rbac_engine.dart';
+import '../security/enterprise_role_lifecycle_service.dart';
+import '../hr/enterprise_hr_workforce_engine.dart';
 import '../security/pin_security_service.dart';
 import '../../models/cart_item_model.dart';
 import '../../models/catalog_item_model.dart';
@@ -548,6 +552,9 @@ class TmgStore extends ChangeNotifier {
   String preferredLanguageCode = '';
   void setPreferredLanguageCode(String code) {
     preferredLanguageCode = code.trim().toLowerCase();
+    if (_box != null) {
+      unawaited(_box!.put('preferred_language_code', preferredLanguageCode));
+    }
     _saveToDisk();
     notifyListeners();
   }
@@ -2642,12 +2649,31 @@ class TmgStore extends ChangeNotifier {
     for (final w in branch.workers) {
       if (workerId != null && w.id != workerId) continue;
       if (w.verifyPin(cleanPin)) {
+        if (EnterpriseMembershipService.isMemberRevoked(biz.id, w.id)) {
+          _registerFailedAttempt();
+          return false;
+        }
+        final lifecycleRec = EnterpriseRoleLifecycleService.recordForWorker(
+          businessId: biz.id,
+          workerId: w.id,
+        );
+        if (lifecycleRec != null && lifecycleRec.status == 'REVOKED') {
+          _registerFailedAttempt();
+          return false;
+        }
         _clearFailedAttempts();
         stopRealtimeCloudSync();
         activeBusinessId = biz.id;
-        currentUserRole = const {'MANAGER', 'SUPERVISOR'}.contains(w.role)
-            ? w.role
-            : 'WORKER';
+        final rawUpper = w.role.trim().toUpperCase();
+        if (lifecycleRec == null && rawUpper == 'MANAGER') {
+          currentUserRole = 'MANAGER';
+        } else {
+          final resolvedRole =
+              lifecycleRec?.enterpriseRole ?? EnterpriseRole.fromCode(w.role);
+          currentUserRole = resolvedRole == EnterpriseRole.bossOwner
+              ? 'WORKER'
+              : resolvedRole.code;
+        }
         activeWorkerId = w.id;
         loggedInUserName = w.name;
         loggedInBranchId = branch.id;
@@ -2669,7 +2695,11 @@ class TmgStore extends ChangeNotifier {
     required String displayName,
   }) {
     final normalizedRole = role.trim().toUpperCase();
-    if (!const {'WORKER', 'SUPERVISOR', 'MANAGER'}.contains(normalizedRole)) {
+    final validStaffRoles = EnterpriseRole.values
+        .where((r) => r != EnterpriseRole.bossOwner)
+        .map((r) => r.code)
+        .toSet();
+    if (!validStaffRoles.contains(normalizedRole)) {
       throw ArgumentError.value(
         role,
         'role',
@@ -6636,8 +6666,17 @@ class TmgStore extends ChangeNotifier {
     _box = await Hive.openBox(_boxName);
     await Hive.openBox('tmg_pos_held_orders');
     _loadFromDisk();
+    final savedLang = (_box?.get('preferred_language_code') as String?)
+        ?.trim()
+        .toLowerCase();
+    if (savedLang != null && savedLang.isNotEmpty) {
+      preferredLanguageCode = savedLang;
+    }
     DeviceIntelligencePersistence.initializeAndHydrate();
     await EnterprisePersistenceService.initializeAndHydrate();
+    await EnterpriseMembershipService.hydrateFromDisk();
+    await EnterpriseRoleLifecycleService.hydrateFromDisk();
+    await EnterpriseHrWorkforceEngine.hydrateFromDisk();
     await EnterpriseAccountLedgerService.hydrateFromDisk();
     for (final b in businesses) {
       await EnterpriseAccountingEngine.hydrateFromDisk(businessId: b.id);
@@ -10518,12 +10557,20 @@ class TmgStore extends ChangeNotifier {
       return;
     }
     final branch = activeBusiness.branches.firstWhere((b) => b.id == branchId);
+    final upperRole = role.trim().toUpperCase();
+    final resolvedRole = EnterpriseRole.fromCode(role);
+    final safeRoleCode = upperRole == 'MANAGER'
+        ? 'MANAGER'
+        : (resolvedRole == EnterpriseRole.bossOwner
+              ? 'WORKER'
+              : resolvedRole.code);
     branch.workers.add(
-      WorkerModel(
+      WorkerModel.withSaltedPin(
         id: 'w_${DateTime.now().microsecondsSinceEpoch}',
         name: workerName,
         branchId: branchId,
-        pin: pin,
+        plainPin: pin,
+        role: safeRoleCode,
       ),
     );
     pendingSyncCount++;

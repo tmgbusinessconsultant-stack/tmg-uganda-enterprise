@@ -771,14 +771,14 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           (_, name) => name,
                                         );
                               final periodDays = switch (_executiveTimeframe) {
-                                'TODAY' => 1,
+                                'DAY' => 1,
                                 'WEEK' => 7,
                                 'YEAR' => 365,
                                 _ => 30,
                               };
                               final periodShortLabel =
                                   switch (_executiveTimeframe) {
-                                    'TODAY' => 'Today',
+                                    'DAY' => 'Today',
                                     'WEEK' => '7D',
                                     'YEAR' => '1Y',
                                     _ => '30D',
@@ -1259,7 +1259,7 @@ class _BossDashboardScreenState extends State<BossDashboardScreen> {
                                           runSpacing: 4,
                                           children:
                                               const [
-                                                ('TODAY', 'Today'),
+                                                ('DAY', 'Today'),
                                                 ('WEEK', '7D'),
                                                 ('MONTH', '30D'),
                                                 ('YEAR', '1Y'),

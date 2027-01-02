@@ -214,9 +214,13 @@ class _RoleTailoredWorkspaceScreenState
       rawRoleCode: actor.roleCode,
     );
     final resolvedRole = dest.resolvedRole;
-    final department = EnterpriseRoleLifecycleService.defaultDepartmentForRole(
-      resolvedRole,
+    final assignedRecord = EnterpriseRoleLifecycleService.recordForWorker(
+      businessId: cleanBizId,
+      workerId: actor.userId,
     );
+    final department =
+        assignedRecord?.department ??
+        EnterpriseRoleLifecycleService.defaultDepartmentForRole(resolvedRole);
     final workplaceTitle = _workspaceTitleForRole(
       resolvedRole,
       dest.destinationRoute,

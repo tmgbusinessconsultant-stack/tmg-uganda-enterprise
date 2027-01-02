@@ -47,6 +47,23 @@ class AttendanceLogEntry {
     'clockOutUtc': clockOutUtc?.toIso8601String(),
     'standardShiftHours': standardShiftHours,
   };
+
+  factory AttendanceLogEntry.fromMap(Map<String, dynamic> m) =>
+      AttendanceLogEntry(
+        id: (m['id'] ?? '').toString(),
+        businessId: (m['businessId'] ?? '').toString(),
+        branchId: (m['branchId'] ?? 'MAIN').toString(),
+        workerId: (m['workerId'] ?? '').toString(),
+        workerName: (m['workerName'] ?? '').toString(),
+        clockInUtc:
+            DateTime.tryParse((m['clockInUtc'] ?? '').toString()) ??
+            DateTime.now().toUtc(),
+        clockOutUtc: m['clockOutUtc'] == null
+            ? null
+            : DateTime.tryParse(m['clockOutUtc'].toString()),
+        standardShiftHours:
+            (m['standardShiftHours'] as num?)?.toDouble() ?? 8.0,
+      );
 }
 
 class EmployeeLeaveRequest {
@@ -86,6 +103,22 @@ class EmployeeLeaveRequest {
     'decidedBy': decidedBy,
     'createdAtUtc': createdAtUtc.toIso8601String(),
   };
+
+  factory EmployeeLeaveRequest.fromMap(Map<String, dynamic> m) =>
+      EmployeeLeaveRequest(
+        id: (m['id'] ?? '').toString(),
+        businessId: (m['businessId'] ?? '').toString(),
+        workerId: (m['workerId'] ?? '').toString(),
+        workerName: (m['workerName'] ?? '').toString(),
+        leaveType: (m['leaveType'] ?? 'ANNUAL').toString(),
+        daysRequested: (m['daysRequested'] as num?)?.toInt() ?? 1,
+        reason: (m['reason'] ?? '').toString(),
+        status: (m['status'] ?? 'PENDING').toString(),
+        decidedBy: m['decidedBy']?.toString(),
+        createdAtUtc:
+            DateTime.tryParse((m['createdAtUtc'] ?? '').toString()) ??
+            DateTime.now().toUtc(),
+      );
 }
 
 class WorkforceComplianceRecord {
@@ -122,6 +155,21 @@ class WorkforceComplianceRecord {
     'notes': notes,
     'recordedAtUtc': recordedAtUtc.toIso8601String(),
   };
+
+  factory WorkforceComplianceRecord.fromMap(Map<String, dynamic> m) =>
+      WorkforceComplianceRecord(
+        id: (m['id'] ?? '').toString(),
+        businessId: (m['businessId'] ?? '').toString(),
+        workerId: (m['workerId'] ?? '').toString(),
+        workerName: (m['workerName'] ?? '').toString(),
+        recordType: (m['recordType'] ?? 'TRAINING_CERT').toString(),
+        title: (m['title'] ?? '').toString(),
+        ratingOutOfFive: (m['ratingOutOfFive'] as num?)?.toDouble() ?? 5.0,
+        notes: (m['notes'] ?? '').toString(),
+        recordedAtUtc:
+            DateTime.tryParse((m['recordedAtUtc'] ?? '').toString()) ??
+            DateTime.now().toUtc(),
+      );
 }
 
 class EnterpriseHrSummary {
@@ -156,6 +204,43 @@ class EnterpriseHrWorkforceEngine {
 
   static List<WorkforceComplianceRecord> recordsFor(String businessId) =>
       _records.where((r) => r.businessId == businessId.trim()).toList();
+
+  static Future<void> hydrateFromDisk() async {
+    try {
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
+      _attendance.clear();
+      _leaves.clear();
+      _records.clear();
+      for (final raw in box.values) {
+        if (raw.trim().isEmpty) continue;
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        for (final item
+            in (decoded['attendance'] as List<dynamic>? ?? const [])) {
+          _attendance.add(
+            AttendanceLogEntry.fromMap(Map<String, dynamic>.from(item as Map)),
+          );
+        }
+        for (final item in (decoded['leaves'] as List<dynamic>? ?? const [])) {
+          _leaves.add(
+            EmployeeLeaveRequest.fromMap(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          );
+        }
+        for (final item in (decoded['records'] as List<dynamic>? ?? const [])) {
+          _records.add(
+            WorkforceComplianceRecord.fromMap(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      // Safe offline fallback
+    }
+  }
 
   static Future<void> _persist(String businessId) async {
     try {
