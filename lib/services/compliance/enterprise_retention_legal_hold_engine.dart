@@ -1,3 +1,5 @@
+import 'package:hive/hive.dart';
+
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -33,6 +35,7 @@ class LegalHoldOrder {
   final String holdId;
   final String businessId;
   final String caseReference;
+  final String? recordReference;
   final String reason;
   final String placedBy;
   final DateTime placedAtUtc;
@@ -44,6 +47,7 @@ class LegalHoldOrder {
     required this.holdId,
     required this.businessId,
     required this.caseReference,
+    this.recordReference,
     required this.reason,
     required this.placedBy,
     required this.placedAtUtc,
@@ -51,6 +55,36 @@ class LegalHoldOrder {
     this.releasedBy,
     this.releasedAtUtc,
   });
+
+  Map<String, dynamic> toJson() => {
+    'holdId': holdId,
+    'businessId': businessId,
+    'caseReference': caseReference,
+    'recordReference': recordReference,
+    'reason': reason,
+    'placedBy': placedBy,
+    'placedAtUtc': placedAtUtc.toIso8601String(),
+    'active': active,
+    'releasedBy': releasedBy,
+    'releasedAtUtc': releasedAtUtc?.toIso8601String(),
+  };
+
+  factory LegalHoldOrder.fromJson(Map<String, dynamic> m) => LegalHoldOrder(
+    holdId: (m['holdId'] ?? '').toString(),
+    businessId: (m['businessId'] ?? '').toString(),
+    caseReference: (m['caseReference'] ?? '').toString(),
+    recordReference: m['recordReference']?.toString(),
+    reason: (m['reason'] ?? '').toString(),
+    placedBy: (m['placedBy'] ?? '').toString(),
+    placedAtUtc:
+        DateTime.tryParse((m['placedAtUtc'] ?? '').toString()) ??
+        DateTime.now().toUtc(),
+    active: m['active'] != false,
+    releasedBy: m['releasedBy']?.toString(),
+    releasedAtUtc: m['releasedAtUtc'] == null
+        ? null
+        : DateTime.tryParse(m['releasedAtUtc'].toString()),
+  );
 }
 
 class DestructionCertificateRecord {
@@ -82,11 +116,55 @@ class RetentionComplianceException implements Exception {
 
 /// Phase 11.6 (v3.86.0): Data Retention Schedules, Legal Hold & SHA-256 Destruction Certificates
 class EnterpriseRetentionLegalHoldEngine {
+  static const String _boxName = 'enterprise_retention_holds_v1';
   static final Map<String, Map<RetentionDomain, int>> _customDays =
       <String, Map<RetentionDomain, int>>{};
   static final List<LegalHoldOrder> _holds = <LegalHoldOrder>[];
   static final List<DestructionCertificateRecord> _certificates =
       <DestructionCertificateRecord>[];
+
+  static bool isRecordUnderHold(String businessId, String recordRef) {
+    final cleanBiz = businessId.trim();
+    final cleanRef = recordRef.trim();
+    if (cleanBiz.isEmpty || cleanRef.isEmpty) return false;
+    return _holds.any(
+      (h) =>
+          h.businessId == cleanBiz &&
+          h.active &&
+          h.recordReference != null &&
+          h.recordReference!.trim() == cleanRef,
+    );
+  }
+
+  static Future<void> hydrateFromDisk() async {
+    try {
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
+      final raw = box.get('state');
+      if (raw == null || raw.trim().isEmpty) return;
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _holds
+        ..clear()
+        ..addAll(
+          (decoded['holds'] as List? ?? []).whereType<Map>().map(
+            (e) => LegalHoldOrder.fromJson(Map<String, dynamic>.from(e)),
+          ),
+        );
+    } catch (_) {}
+  }
+
+  static Future<void> _persist() async {
+    try {
+      final box = Hive.isBoxOpen(_boxName)
+          ? Hive.box<String>(_boxName)
+          : await Hive.openBox<String>(_boxName);
+      await box.put(
+        'state',
+        jsonEncode({'holds': _holds.map((h) => h.toJson()).toList()}),
+      );
+    } catch (_) {}
+  }
 
   static int retentionDaysFor(String businessId, RetentionDomain domain) {
     return _customDays[businessId.trim()]?[domain] ??
@@ -115,6 +193,7 @@ class EnterpriseRetentionLegalHoldEngine {
   static Future<LegalHoldOrder> placeLegalHold({
     required String businessId,
     required String caseReference,
+    String? recordReference,
     required String reason,
     required String placedBy,
   }) async {
@@ -123,11 +202,13 @@ class EnterpriseRetentionLegalHoldEngine {
       holdId: 'HOLD-${now.microsecondsSinceEpoch}',
       businessId: businessId.trim(),
       caseReference: caseReference.trim(),
+      recordReference: recordReference?.trim(),
       reason: reason.trim(),
       placedBy: placedBy.trim(),
       placedAtUtc: now,
     );
     _holds.insert(0, hold);
+    await _persist();
     await AuditLogService.record(
       businessId: businessId,
       actorName: placedBy,
@@ -149,6 +230,7 @@ class EnterpriseRetentionLegalHoldEngine {
         h.active = false;
         h.releasedBy = releasedBy;
         h.releasedAtUtc = DateTime.now().toUtc();
+        await _persist();
         await AuditLogService.record(
           businessId: businessId,
           actorName: releasedBy,

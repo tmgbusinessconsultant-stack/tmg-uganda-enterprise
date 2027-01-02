@@ -4,6 +4,8 @@ enum DocumentWorkflowStatus {
   draft('Draft'),
   inReview('In Review'),
   approved('Approved'),
+  published('Published'),
+  superseded('Superseded'),
   rejected('Rejected'),
   archived('Archived'),
   expired('Expired');
@@ -370,6 +372,9 @@ class DocumentAuditEvent {
 
 class EnterpriseDocument {
   final String id;
+  String documentNumber;
+  String? supersededByDocumentId;
+  final List<Map<String, dynamic>> transmittals;
   final String title;
   final String category;
   final String description;
@@ -410,6 +415,9 @@ class EnterpriseDocument {
   final List tasks;
   EnterpriseDocument({
     required this.id,
+    String? documentNumber,
+    this.supersededByDocumentId,
+    List<Map<String, dynamic>>? transmittals,
     required this.title,
     required this.category,
     this.description = '',
@@ -470,6 +478,11 @@ class EnterpriseDocument {
        createdAtUtc = (createdAtUtc ?? createdAt ?? DateTime.now()).toUtc(),
        updatedAtUtc = (updatedAtUtc ?? updatedAt ?? DateTime.now()).toUtc(),
        deletedAtUtc = (deletedAtUtc ?? deletedAt)?.toUtc(),
+       documentNumber =
+           (documentNumber != null && documentNumber.trim().isNotEmpty)
+           ? documentNumber.trim()
+           : 'DOC-${DateTime.now().toUtc().year}-${id.hashCode.abs().toString().padLeft(4, '0').substring(0, 4)}',
+       transmittals = transmittals ?? <Map<String, dynamic>>[],
        tags = tags ?? [],
        versions = versions ?? [],
        shares = shares ?? [],
@@ -499,6 +512,9 @@ class EnterpriseDocument {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'documentNumber': documentNumber,
+    'supersededByDocumentId': supersededByDocumentId,
+    'transmittals': transmittals,
     'title': title,
     'category': category,
     'description': description,
@@ -551,6 +567,12 @@ class EnterpriseDocument {
         : DocumentMigrationEngine.deltaJsonToPlainText(migratedDelta);
     return EnterpriseDocument(
       id: (map['id'] ?? '').toString(),
+      documentNumber: map['documentNumber']?.toString(),
+      supersededByDocumentId: map['supersededByDocumentId']?.toString(),
+      transmittals: (map['transmittals'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
       title: (map['title'] ?? '').toString(),
       category: (map['category'] ?? 'Operations').toString(),
       description: (map['description'] ?? '').toString(),

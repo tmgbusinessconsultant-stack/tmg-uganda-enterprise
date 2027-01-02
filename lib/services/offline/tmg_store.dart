@@ -76,6 +76,7 @@ import '../payments/payment_verification_service.dart';
 import '../security/enterprise_membership_service.dart';
 import '../security/enterprise_rbac_engine.dart';
 import '../security/enterprise_role_lifecycle_service.dart';
+import '../compliance/enterprise_retention_legal_hold_engine.dart';
 import '../hr/enterprise_hr_workforce_engine.dart';
 import '../security/pin_security_service.dart';
 import '../../models/cart_item_model.dart';
@@ -6677,6 +6678,7 @@ class TmgStore extends ChangeNotifier {
     await EnterpriseMembershipService.hydrateFromDisk();
     await EnterpriseRoleLifecycleService.hydrateFromDisk();
     await EnterpriseHrWorkforceEngine.hydrateFromDisk();
+    await EnterpriseRetentionLegalHoldEngine.hydrateFromDisk();
     await EnterpriseAccountLedgerService.hydrateFromDisk();
     for (final b in businesses) {
       await EnterpriseAccountingEngine.hydrateFromDisk(businessId: b.id);
