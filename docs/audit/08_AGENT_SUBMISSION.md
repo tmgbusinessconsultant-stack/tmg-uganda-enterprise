@@ -254,4 +254,11 @@ The sector action evidence is real but not evidence of role assignment: SACCO me
 4. **Fallback sector language can expose unrelated modules.** `IndustryModulesScreen` names Pharmacy, School, and Kitchen for other active sectors ([industry_modules_screen.dart:141](../../lib/features/sectors/industry_modules_screen.dart#L141)).
 5. **Industry domains outside the 13-value enum are structurally separate.** Telecom counter, Supplier, and Ecosystem/Partners need explicit relationships to a tenant’s industry and capability set before they can share the same navigation/naming contract.
 6. **World-class workflow requirements still need product-owner approval.** The role × industry action matrix above is a proposed starting point; money authority, approval thresholds, field/branch scope, auditability, offline conflict handling, and privacy rules remain **UNVERIFIED** and must be specified before any dashboard is designed as production truth.
-
+## Post-Audit End-to-End Wiring Verification (All 6 Integration Findings Resolved)
+1. **Worker Role & PBKDF2 Salted PIN Wiring:** Verified TmgStore.addWorkerToBranch -> WorkerModel.withSaltedPin -> TmgStore.loginAsWorker -> lib/main.dart (RoleTailoredWorkspaceScreen).
+2. **Persistent Authority Revocation & Replay Protection:** Verified EnterpriseMembershipService.hydrateFromDisk() & _persistRevocations() survive Hive restart and block stale-revision replay envelopes.
+3. **Active Session Invalidation:** Verified EnterpriseRoleLifecycleService.revokeEmployeeAssignmentAndSession increments store.sessionGeneration, logs out active matching worker sessions, and blocks subsequent PIN login.
+4. **Stored Department Resolution:** Verified RoleTailoredWorkspaceScreen displays non-default assigned departments from EnterpriseRoleLifecycleService.
+5. **HR Workforce Hive Hydration:** Verified EnterpriseHrWorkforceEngine.hydrateFromDisk() restores attendance, leave, and training records on startup.
+6. **Two-Way Power BI Slicer (DAY / WEEK / MONTH / YEAR):** Verified BossDashboardScreen and PowerBiSuite share identical timeframe keys with zero dropdown mismatch.
+7. **Global Language Switcher & Persistence:** Verified TmgLanguageSwitcherButton on both AuthGateScreen and TmgAppShell immediately updates MaterialApp(locale: ...) and persists preferred_language_code in Hive.

@@ -1,3 +1,5 @@
+import 'features/enterprise/role_tailored_workspace_screen.dart';
+
 import 'package:media_kit/media_kit.dart';
 
 import 'core/localization/language_governance_engine.dart';
@@ -528,7 +530,18 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     final isAdmin = role == 'ADMIN';
     final isWorker = role == 'WORKER';
     final isSupervisor = role == 'SUPERVISOR';
-    final isAccountant = role == 'ACCOUNTANT' || role == 'FINANCE';
+    final isDepartmentalEnterpriseRole = const {
+      'HR_MANAGER',
+      'DOCUMENT_CONTROLLER',
+      'ACCOUNTING_MANAGER',
+      'PROCUREMENT_MANAGER',
+      'COMPLIANCE_OFFICER',
+      'AUDITOR',
+    }.contains(role);
+    final isAccountant =
+        role == 'ACCOUNTANT' ||
+        role == 'FINANCE' ||
+        role == 'ACCOUNTING_MANAGER';
     final marketTab = P3MarketplaceGrowthTab(
       store: _store,
       user: TmgUserContext.fromStore(_store),
@@ -537,7 +550,33 @@ class _TmgEnterpriseAppState extends State<TmgEnterpriseApp> {
     );
 
     final List<TmgShellDestination> destinations;
-    if (isWorker) {
+    if (isDepartmentalEnterpriseRole) {
+      destinations = [
+        TmgShellDestination(
+          id: 'departmental-workplace',
+          routePath: '/workplace',
+          label: 'Department Workplace',
+          icon: Icons.work_outline,
+          page: RoleTailoredWorkspaceScreen(
+            businessId: _store.activeBusiness.id,
+            actorName: _store.loggedInUserName.isEmpty
+                ? 'Enterprise Staff'
+                : _store.loggedInUserName,
+            roleCode: role,
+            currencyCode: _store.currencyCode,
+            store: _store,
+            currentUser: TmgUserContext.fromStore(_store),
+          ),
+        ),
+        TmgShellDestination(
+          id: 'communications',
+          routePath: '/communications',
+          label: l10n.shellNavTeamChat,
+          icon: Icons.forum_outlined,
+          page: CommunicationsHubScreen(store: _store),
+        ),
+      ];
+    } else if (isWorker) {
       final activeSectorCfg =
           BusinessTypeConfig.configs[_store.activeBusiness.businessType];
       destinations = [

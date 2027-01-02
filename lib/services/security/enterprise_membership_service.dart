@@ -91,6 +91,8 @@ class RoleGrantValidationResult {
 /// Verifies server-issued enterprise membership & role authority envelopes,
 /// resolves scoped multi-role permissions, and enforces revocation boundaries.
 class EnterpriseMembershipService {
+  static const String _revocationBoxName =
+      'enterprise_membership_revocations_v1';
   static TrustedMembershipRepository _repository =
       HiveCachedMembershipRepository();
 
@@ -101,6 +103,58 @@ class EnterpriseMembershipService {
 
   static String _memberKey(String businessId, String userId) =>
       '${businessId.trim()}::${userId.trim()}';
+
+  static bool isMemberRevoked(String businessId, String userId) =>
+      _revokedMemberKeys.contains(_memberKey(businessId, userId));
+
+  static Future<void> hydrateFromDisk() async {
+    try {
+      final box = Hive.isBoxOpen(_revocationBoxName)
+          ? Hive.box<String>(_revocationBoxName)
+          : await Hive.openBox<String>(_revocationBoxName);
+      final raw = box.get('state');
+      if (raw == null || raw.trim().isEmpty) return;
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final revs = decoded['revisions'] as Map<String, dynamic>? ?? const {};
+      _highestRevisionByMember
+        ..clear()
+        ..addAll(revs.map((k, v) => MapEntry(k, (v as num).toInt())));
+      _revokedEnvelopeIds
+        ..clear()
+        ..addAll(
+          (decoded['revokedEnvelopeIds'] as List<dynamic>? ?? const []).map(
+            (e) => e.toString(),
+          ),
+        );
+      _revokedMemberKeys
+        ..clear()
+        ..addAll(
+          (decoded['revokedMemberKeys'] as List<dynamic>? ?? const []).map(
+            (e) => e.toString(),
+          ),
+        );
+    } catch (_) {
+      // Safe offline fallback
+    }
+  }
+
+  static Future<void> _persistRevocations() async {
+    try {
+      final box = Hive.isBoxOpen(_revocationBoxName)
+          ? Hive.box<String>(_revocationBoxName)
+          : await Hive.openBox<String>(_revocationBoxName);
+      await box.put(
+        'state',
+        jsonEncode({
+          'revisions': _highestRevisionByMember,
+          'revokedEnvelopeIds': _revokedEnvelopeIds.toList(),
+          'revokedMemberKeys': _revokedMemberKeys.toList(),
+        }),
+      );
+    } catch (_) {
+      // Safe offline fallback
+    }
+  }
 
   static void configureRepositoryForTesting(
     TrustedMembershipRepository repository,
@@ -186,12 +240,17 @@ class EnterpriseMembershipService {
 
     final mKey = _memberKey(envelope.businessId, envelope.userId);
     final knownRev = _highestRevisionByMember[mKey] ?? 0;
+    if (_revokedMemberKeys.contains(mKey) &&
+        envelope.authorityRevision <= knownRev) {
+      return false;
+    }
     if (envelope.authorityRevision < knownRev) {
       return false;
     }
 
     _revokedMemberKeys.remove(mKey);
     _highestRevisionByMember[mKey] = envelope.authorityRevision;
+    await _persistRevocations();
     await _repository.cacheSignedEnvelope(envelope);
     return true;
   }
@@ -452,6 +511,7 @@ class EnterpriseMembershipService {
       _revokedEnvelopeIds.add(revokedEnvelopeId.trim());
     }
 
+    await _persistRevocations();
     await _repository.evictCachedEnvelope(
       businessId: cleanBiz,
       userId: cleanUser,

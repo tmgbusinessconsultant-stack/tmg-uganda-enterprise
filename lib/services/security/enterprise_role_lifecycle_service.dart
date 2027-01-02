@@ -121,6 +121,23 @@ class EnterpriseRoleLifecycleService {
     _memory.clear();
   }
 
+  static Future<void> hydrateFromDisk() async {
+    final box = await _openBox();
+    if (box == null) return;
+    _memory.clear();
+    for (final key in box.keys) {
+      final raw = box.get(key);
+      if (raw == null || raw.trim().isEmpty) continue;
+      try {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        final rec = EnterpriseEmployeeAssignmentRecord.fromJson(decoded);
+        if (rec != null) {
+          _memory[key.toString()] = rec;
+        }
+      } catch (_) {}
+    }
+  }
+
   static Future<Box<String>?> _openBox() async {
     try {
       if (Hive.isBoxOpen(_boxName)) return Hive.box<String>(_boxName);
@@ -302,13 +319,19 @@ class EnterpriseRoleLifecycleService {
     await EnterpriseMembershipService.applyServerRevocationEvent(
       businessId: cleanBiz,
       targetUserId: workerId.trim(),
-      newAuthorityRevision: 999999,
+      newAuthorityRevision: 0,
       revokedByUserId: store.loggedInUserName.trim().isEmpty
           ? 'Business Owner'
           : store.loggedInUserName.trim(),
       revokedByRoleCode: 'BOSS',
       reason: 'Employee access revoked by Business Owner',
     );
+
+    // Bump session generation & terminate active local session if targeted worker is signed in
+    store.sessionGeneration++;
+    if (store.activeWorkerId == workerId.trim()) {
+      store.logout();
+    }
 
     // Remove local PIN access immediately
     store.removeWorkerByBoss(branchId: branchId, workerId: workerId);
