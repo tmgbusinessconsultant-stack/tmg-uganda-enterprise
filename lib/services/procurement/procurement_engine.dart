@@ -190,8 +190,12 @@ class ProcurementEngine {
     if (req.stage != ProcurementStage.pendingApproval) {
       return 'Only a pending purchase request can be approved.';
     }
-    if (!store.isOwnerRole && !store.isSupervisorRole) {
-      return 'Only Boss or Supervisor can approve procurement requests.';
+    final canProcure =
+        store.isOwnerRole ||
+        store.isSupervisorRole ||
+        store.currentUserRole == 'PROCUREMENT_MANAGER';
+    if (!canProcure) {
+      return 'Only Owner, Supervisor, or Procurement Manager can approve procurement requests.';
     }
     req.stage = ProcurementStage.approved;
     req.approvedBy = store.loggedInUserName.isNotEmpty
@@ -212,7 +216,11 @@ class ProcurementEngine {
     if (idx == -1) return null;
     final req = _requisitions[idx];
     if (req.businessId != store.activeBusinessId) return null;
-    if (!store.isOwnerRole && !store.isSupervisorRole) return null;
+    final canProcure =
+        store.isOwnerRole ||
+        store.isSupervisorRole ||
+        store.currentUserRole == 'PROCUREMENT_MANAGER';
+    if (!canProcure) return null;
     if (req.stage != ProcurementStage.approved) return null;
 
     final biz = store.activeBusiness;
@@ -283,8 +291,15 @@ class ProcurementEngine {
     if (req.businessId != store.activeBusinessId) {
       return 'Purchase request not found in active company.';
     }
-    if (!store.isOwnerRole && !store.isSupervisorRole && !store.isWorkerRole) {
-      return 'Only staff can receive deliveries.';
+    final canReceiveGrn =
+        store.isOwnerRole ||
+        store.isSupervisorRole ||
+        store.currentUserRole == 'PROCUREMENT_MANAGER';
+    if (!canReceiveGrn) {
+      return 'Supervisor, Procurement Manager, or Owner authorization required to confirm GRN receipt.';
+    }
+    if (supplierInvoiceRef.trim().isEmpty) {
+      return 'Supplier invoice or delivery note reference is required for three-way GRN matching.';
     }
     if (req.stage != ProcurementStage.poIssued) {
       return 'Purchase order must be issued before receiving delivery.';

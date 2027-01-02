@@ -4312,6 +4312,17 @@ class TmgStore extends ChangeNotifier {
     String? receiptNote,
     List<String> confirmationPhotos = const [],
   }) {
+    final roleUpper = (currentUserRole ?? 'BOSS').trim().toUpperCase();
+    if (!const {
+      'BOSS',
+      'OWNER',
+      'ADMIN',
+      'PROCUREMENT_MANAGER',
+      'MANAGER',
+      'SUPERVISOR',
+    }.contains(roleUpper)) {
+      return 'Supervisor, Procurement Manager, or Owner authorization required to confirm supplier receipt.';
+    }
     final idx = allSupplierOrders.indexWhere((o) => o.id == orderId);
     if (idx == -1) return 'Order not found.';
     final current = allSupplierOrders[idx];
@@ -4405,7 +4416,20 @@ class TmgStore extends ChangeNotifier {
     required String supplierId,
     double newPurchaseUGX = 0,
     double paymentMadeUGX = 0,
+    String reference = '',
   }) {
+    final roleUpper = (currentUserRole ?? 'BOSS').trim().toUpperCase();
+    if (!const {
+      'BOSS',
+      'OWNER',
+      'ADMIN',
+      'PROCUREMENT_MANAGER',
+      'ACCOUNTING_MANAGER',
+      'MANAGER',
+      'SUPERVISOR',
+    }.contains(roleUpper)) {
+      return;
+    }
     if (newPurchaseUGX < 0 || paymentMadeUGX < 0) return;
     final idx = allSuppliers.indexWhere(
       (s) => s.id == supplierId && s.businessId == activeBusinessId,
@@ -4417,6 +4441,16 @@ class TmgStore extends ChangeNotifier {
     }
     allSuppliers[idx].totalPurchasedUGX += newPurchaseUGX;
     allSuppliers[idx].totalPaidUGX += paymentMadeUGX;
+    AuditLogService.record(
+      actorRole: roleUpper,
+      actorName: loggedInUserName.isEmpty
+          ? activeBusiness.bossName
+          : loggedInUserName,
+      businessId: activeBusinessId,
+      action: 'SUPPLIER_BALANCE_UPDATED',
+      details:
+          'Supplier ${allSuppliers[idx].name} (${allSuppliers[idx].id}) | Purchase +${formatMoney(newPurchaseUGX)} | Payment -${formatMoney(paymentMadeUGX)}${reference.trim().isNotEmpty ? " | Ref: ${reference.trim()}" : ""}',
+    );
     pendingSyncCount++;
     _saveToDisk();
     notifyListeners();
@@ -4625,14 +4659,13 @@ class TmgStore extends ChangeNotifier {
     }
 
     final biz = activeBusiness;
-    final fromBranch = biz.branches.firstWhere(
-      (b) => b.id == fromBranchId,
-      orElse: () => biz.branches.first,
-    );
-    final toBranch = biz.branches.firstWhere(
-      (b) => b.id == toBranchId,
-      orElse: () => biz.branches.first,
-    );
+    final fromMatches = biz.branches.where((b) => b.id == fromBranchId);
+    final toMatches = biz.branches.where((b) => b.id == toBranchId);
+    if (fromMatches.isEmpty || toMatches.isEmpty) {
+      return 'Source or destination branch does not exist in active company.';
+    }
+    final fromBranch = fromMatches.first;
+    final toBranch = toMatches.first;
 
     // Deduct from source branch
     if (srcItem.trackStock) {
@@ -5423,9 +5456,7 @@ class TmgStore extends ChangeNotifier {
       final item = allCatalogItems
           .where((i) => i.id == line.catalogItemId)
           .firstOrNull;
-      if (item != null &&
-          item.expiryDate != null &&
-          item.expiryDate!.isBefore(DateTime.now())) {
+      if (item != null && item.expiryStatus == ExpiryStatus.expired) {
         return 'BLOCKED: ${item.name} batch ${item.batchNumber ?? ''} is expired.';
       }
       if (item != null && item.trackStock && item.stockQty < e.value) {
@@ -9453,6 +9484,10 @@ class TmgStore extends ChangeNotifier {
 
   String? addCatalogItem(CatalogItemModel item) {
     guardBusinessOnly('Inventory & Product Catalog');
+    final roleUpper = (currentUserRole ?? 'BOSS').trim().toUpperCase();
+    if (roleUpper == 'WORKER' || roleUpper == 'AUDITOR') {
+      return 'Supervisor, Procurement Manager, or Owner authorization required to add catalog items.';
+    }
     final cleanBarcode = (item.barcode ?? '').trim();
     if (cleanBarcode.isNotEmpty) {
       final dup = allCatalogItems.where(
@@ -10083,10 +10118,21 @@ class TmgStore extends ChangeNotifier {
           : 'Workspace cannot create transactions right now.';
       return null;
     }
+    final requestedByItemId = <String, int>{};
     for (final ci in cart) {
-      if (!ci.item.canFulfill(ci.quantity)) {
+      if (ci.item.expiryStatus == ExpiryStatus.expired) {
         lastCheckoutError =
-            'Insufficient stock for ${ci.item.name}: requested ${ci.quantity}, available ${ci.item.stockQty}.';
+            'BLOCKED: ${ci.item.name} is expired and cannot be sold.';
+        return null;
+      }
+      requestedByItemId[ci.item.id] =
+          (requestedByItemId[ci.item.id] ?? 0) + ci.quantity;
+    }
+    for (final entry in requestedByItemId.entries) {
+      final sampleItem = cart.firstWhere((ci) => ci.item.id == entry.key).item;
+      if (!sampleItem.canFulfill(entry.value)) {
+        lastCheckoutError =
+            'Insufficient stock for ${sampleItem.name}: requested ${entry.value}, available ${sampleItem.stockQty}.';
         return null;
       }
     }
