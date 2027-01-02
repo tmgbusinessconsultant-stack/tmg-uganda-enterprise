@@ -1,0 +1,147 @@
+﻿TMG ENTERPRISE AUDIT 10
+WORKPLACE SECURITY AND AUTHORIZATION TRACE
+READ ONLY
+
+
+====================================
+PATTERN: RoleTailoredWorkspaceScreen(
+====================================
+MATCHES: 2
+lib\features\authentication\auth_gate_screen.dart:852: builder: (_) => RoleTailoredWorkspaceScreen(
+lib\features\enterprise\role_tailored_workspace_screen.dart:25: const RoleTailoredWorkspaceScreen({
+
+====================================
+PATTERN: TmgUserContext(
+====================================
+MATCHES: 8
+lib\features\ai_center\domain\document_permissions.dart:137: TmgUserContext({
+lib\features\ai_center\domain\document_permissions.dart:240: return TmgUserContext(
+lib\features\ai_center\domain\document_permissions.dart:258: return TmgUserContext(
+lib\features\ai_center\domain\document_permissions.dart:307: return TmgUserContext(
+lib\features\ai_center\domain\document_permissions.dart:343: return TmgUserContext(
+lib\features\enterprise\role_tailored_workspace_screen.dart:64: return TmgUserContext(
+lib\services\governance\enterprise_task_approval_engine.dart:94: final ctx = TmgUserContext(
+lib\services\platform_core\international_demo_seeder.dart:105: final user = TmgUserContext(
+
+====================================
+PATTERN: TmgUserContext.fromStore
+====================================
+MATCHES: 13
+lib\main.dart:534: user: TmgUserContext.fromStore(_store),
+lib\core\capabilities\capability_trusted_evidence_provider.dart:86: actor = TmgUserContext.fromStore(store);
+lib\features\ai_center\domain\document_permissions.dart:270: factory TmgUserContext.fromStore(TmgStore store) {
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:44: final user = TmgUserContext.fromStore(widget.store);
+lib\features\ai_center\presentation\tmg_ai_center_screen.dart:277: final user = TmgUserContext.fromStore(widget.store);
+lib\features\authentication\app_lock_entry_screen.dart:890: user: TmgUserContext.fromStore(widget.store),
+lib\features\authentication\auth_gate_screen.dart:440: user: TmgUserContext.fromStore(widget.store),
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:43: return TmgUserContext.fromStore(widget.store!);
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:139: final actor = TmgUserContext.fromStore(widget.store);
+lib\features\enterprise\executive_governance_center_screen.dart:85: final actor = TmgUserContext.fromStore(widget.store);
+lib\features\enterprise\role_tailored_workspace_screen.dart:61: return TmgUserContext.fromStore(widget.store!);
+lib\services\governance\approval_workflow_engine.dart:220: final actor = TmgUserContext.fromStore(store);
+lib\services\governance\enterprise_task_approval_engine.dart:81: final ctx = TmgUserContext.fromStore(store);
+
+====================================
+PATTERN: permissionsForRole
+====================================
+MATCHES: 6
+lib\features\ai_center\domain\document_permissions.dart:148: ? permissionsForRole(roleCode)
+lib\features\ai_center\domain\document_permissions.dart:149: : permissions.intersection(permissionsForRole(roleCode)),
+lib\features\ai_center\domain\document_permissions.dart:190: static Set<DocumentPermission> permissionsForRole(String roleCode) {
+lib\features\ai_center\domain\document_permissions.dart:315: permissions: permissionsForRole(rawRole),
+lib\features\ai_center\domain\document_permissions.dart:353: permissions: permissionsForRole(role),
+lib\features\enterprise\role_tailored_workspace_screen.dart:72: permissions: TmgUserContext.permissionsForRole(normalizedRole),
+
+====================================
+PATTERN: EnterpriseHrWorkforceEngine.clockIn
+====================================
+MATCHES: 3
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:115: final att = await EnterpriseHrWorkforceEngine.clockIn(
+lib\services\field_ops\mobile_field_workforce_engine.dart:87: return EnterpriseHrWorkforceEngine.clockIn(
+lib\services\platform_core\international_demo_seeder.dart:64: await EnterpriseHrWorkforceEngine.clockIn(
+
+====================================
+PATTERN: EnterpriseHrWorkforceEngine.clockOut
+====================================
+MATCHES: 1
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:121: await EnterpriseHrWorkforceEngine.clockOut(
+
+====================================
+PATTERN: EnterpriseHrWorkforceEngine.decideLeaveRequest
+====================================
+MATCHES: 1
+lib\features\dashboard\widgets\enterprise_hr_workforce_card.dart:201: await EnterpriseHrWorkforceEngine.decideLeaveRequest(
+
+====================================
+PATTERN: EnterpriseDocumentCenterCard(
+====================================
+MATCHES: 4
+lib\features\dashboard\widgets\enterprise_document_center_card.dart:18: const EnterpriseDocumentCenterCard({
+lib\features\enterprise\executive_governance_center_screen.dart:350: EnterpriseDocumentCenterCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:143: EnterpriseDocumentCenterCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:274: EnterpriseDocumentCenterCard(
+
+====================================
+PATTERN: EnterpriseRetentionLegalHoldCard(
+====================================
+MATCHES: 4
+lib\features\dashboard\widgets\enterprise_retention_legal_hold_card.dart:11: const EnterpriseRetentionLegalHoldCard({
+lib\features\enterprise\executive_governance_center_screen.dart:426: EnterpriseRetentionLegalHoldCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:150: EnterpriseRetentionLegalHoldCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:281: EnterpriseRetentionLegalHoldCard(
+
+====================================
+PATTERN: EnterpriseRbacEngine.canPerform
+====================================
+MATCHES: 4
+lib\core\capabilities\capability_rbac_adapter.dart:93: final allowed = EnterpriseRbacEngine.canPerform(
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:336: final canApprove = EnterpriseRbacEngine.canPerform(
+lib\features\ai_marketing_studio\data\services\marketing_publishing_service.dart:136: final canPublish = EnterpriseRbacEngine.canPerform(
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:129: final allowed = EnterpriseRbacEngine.canPerform(
+
+====================================
+PATTERN: EnterpriseRbacEngine.enforceOrThrow
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: CapabilityPermissionPolicy
+====================================
+MATCHES: 1
+lib\core\capabilities\capability_permission_policy.dart:63: abstract final class CapabilityPermissionPolicy {
+
+====================================
+PATTERN: currentUser:
+====================================
+MATCHES: 3
+lib\features\enterprise\executive_governance_center_screen.dart:353: currentUser: actor,
+lib\features\enterprise\role_tailored_workspace_screen.dart:146: currentUser: actor,
+lib\features\enterprise\role_tailored_workspace_screen.dart:277: currentUser: actor,
+
+====================================
+PATTERN: roleCode:
+====================================
+MATCHES: 23
+lib\byok_main.dart:238: roleCode: claimRole,
+lib\byok_main.dart:493: userRoleCode: session.roleCode,
+lib\core\capabilities\capability_trusted_evidence_provider.dart:64: roleCode: role,
+lib\features\ai_center\domain\document_permissions.dart:67: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:76: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:117: roleCode: roleCode,
+lib\features\ai_center\domain\document_permissions.dart:182: expectedRoleCode: roleCode,
+lib\features\ai_center\domain\document_permissions.dart:236: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:243: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:261: roleCode: 'WORKER',
+lib\features\ai_center\domain\document_permissions.dart:304: roleCode: rawRole,
+lib\features\ai_center\domain\document_permissions.dart:310: roleCode: rawRole,
+lib\features\ai_center\domain\document_permissions.dart:341: roleCode: role,
+lib\features\ai_center\domain\document_permissions.dart:348: roleCode: role,
+lib\features\authentication\auth_gate_screen.dart:855: roleCode: 'ACCOUNTING_MANAGER',
+lib\features\enterprise\role_tailored_workspace_screen.dart:70: roleCode: normalizedRole.isEmpty ? 'WORKER' : normalizedRole,
+lib\features\enterprise\role_tailored_workspace_screen.dart:100: rawRoleCode: actor.roleCode,
+lib\services\governance\enterprise_task_approval_engine.dart:74: roleCode: cleanRole,
+lib\services\governance\enterprise_task_approval_engine.dart:97: roleCode: normalizedRole,
+lib\services\governance\enterprise_task_approval_engine.dart:130: roleCode: 'SYSTEM_AUTOMATION',
+lib\services\governance\enterprise_workflow_automation_engine.dart:165: roleCode: 'SUPERVISOR',
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:450: roleCode: 'SUPERVISOR',
+lib\services\platform_core\international_demo_seeder.dart:108: roleCode: 'BOSS',
