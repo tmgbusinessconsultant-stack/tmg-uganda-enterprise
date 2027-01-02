@@ -1,0 +1,540 @@
+﻿TMG ENTERPRISE AUDIT 11
+AUTHENTICATION AND HR AUTHORIZATION
+READ ONLY
+
+
+====================================
+FILE: lib/features/authentication/auth_gate_screen.dart
+====================================
+  790:             const Text(
+  791:               '\u2022 Frontline POS & Barcode Checkout (Physical Stock + Services)',
+  792:               style: TextStyle(fontSize: 12),
+  793:             ),
+  794:             const Text(
+  795:               '\u2022 Double-Entry General Ledger, P&L, Balance Sheet & Financial Ratios',
+  796:               style: TextStyle(fontSize: 12),
+  797:             ),
+  798:             const Text(
+  799:               '\u2022 Procurement GRN 3-Way Match, HR Geofenced Attendance & Fixed Assets',
+  800:               style: TextStyle(fontSize: 12),
+  801:             ),
+  802:             const Text(
+  803:               '\u2022 Executive 360\u00B0 CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp',
+  804:               style: TextStyle(fontSize: 12),
+  805:             ),
+  806:             const SizedBox(height: 10),
+  807:             const Text(
+  808:               'Choose which role workspace to preview immediately (no registration required):',
+  809:               style: TextStyle(fontSize: 12, color: TmgColors.textSecondary),
+  810:             ),
+  811:           ],
+  812:         ),
+  813:         actions: [
+  814:           SizedBox(
+  815:             width: double.infinity,
+  816:             child: Column(
+  817:               crossAxisAlignment: CrossAxisAlignment.stretch,
+  818:               children: [
+  819:                 OutlinedButton.icon(
+  820:                   style: OutlinedButton.styleFrom(
+  821:                     padding: const EdgeInsets.symmetric(vertical: 11),
+  822:                   ),
+  823:                   onPressed: () {
+  824:                     Navigator.pop(ctx);
+  825:                     widget.store.enterDemoWorkspace(
+  826:                       market: widget.marketConfig.market,
+  827:                       role: 'WORKER',
+  828:                     );
+  829:                     InternationalDemoSeeder.ensureSeeded(
+  830:                       businessId: widget.store.activeBusiness.id,
+  831:                       businessName: widget.store.activeBusiness.businessName,
+  832:                       currencyCode: widget.store.currencyCode,
+  833:                     );
+  834:                   },
+  835:                   icon: const Icon(Icons.point_of_sale, size: 16),
+  836:                   label: const Text('Cashier POS Terminal'),
+  837:                 ),
+  838:                 const SizedBox(height: 8),
+  839:                 OutlinedButton.icon(
+  840:                   style: OutlinedButton.styleFrom(
+  841:                     padding: const EdgeInsets.symmetric(vertical: 11),
+  842:                   ),
+  843:                   onPressed: () {
+  844:                     Navigator.pop(ctx);
+  845:                     InternationalDemoSeeder.ensureSeeded(
+  846:                       businessId: widget.store.activeBusiness.id,
+  847:                       businessName: widget.store.activeBusiness.businessName,
+  848:                       currencyCode: widget.store.currencyCode,
+  849:                     );
+  850:                     Navigator.of(context).push(
+  851:                       MaterialPageRoute(
+  852:                         builder: (_) => RoleTailoredWorkspaceScreen(
+  853:                           businessId: widget.store.activeBusiness.id,
+  854:                           actorName: 'Demo Financial Controller',
+  855:                           roleCode: 'ACCOUNTING_MANAGER',
+  856:                           currencyCode: widget.store.currencyCode,
+  857:                         ),
+  858:                       ),
+  859:                     );
+  860:                   },
+  861:                   icon: const Icon(Icons.account_balance, size: 16),
+  862:                   label: const Text('Accountant GL Workspace'),
+  863:                 ),
+  864:                 const SizedBox(height: 8),
+  865:                 ElevatedButton.icon(
+  866:                   style: ElevatedButton.styleFrom(
+  867:                     backgroundColor: TmgColors.primaryNavy,
+  868:                     foregroundColor: TmgColors.onBrand,
+  869:                     padding: const EdgeInsets.symmetric(vertical: 12),
+  870:                   ),
+  871:                   onPressed: () {
+  872:                     Navigator.pop(ctx);
+  873:                     widget.store.enterDemoWorkspace(
+  874:                       market: widget.marketConfig.market,
+  875:                       role: 'BOSS',
+
+====================================
+FILE: lib/services/hr/enterprise_hr_workforce_engine.dart
+====================================
+  130:   final int certifiedTrainingsCount;
+  131:   final double averagePerformanceRating;
+  132: 
+  133:   const EnterpriseHrSummary({
+  134:     required this.attendanceLogsCount,
+  135:     required this.totalOvertimeHours,
+  136:     required this.pendingLeavesCount,
+  137:     required this.certifiedTrainingsCount,
+  138:     required this.averagePerformanceRating,
+  139:   });
+  140: }
+  141: 
+  142: /// Phase 10.5 (v3.75.0): Advanced HR Suite (Attendance, Overtime, Leave Approvals, Performance & Training)
+  143: class EnterpriseHrWorkforceEngine {
+  144:   static const String _boxName = 'enterprise_hr_workforce_v1';
+  145:   static final List<AttendanceLogEntry> _attendance = <AttendanceLogEntry>[];
+  146:   static final List<EmployeeLeaveRequest> _leaves = <EmployeeLeaveRequest>[];
+  147:   static final List<WorkforceComplianceRecord> _records =
+  148:       <WorkforceComplianceRecord>[];
+  149: 
+  150:   static List<AttendanceLogEntry> attendanceFor(String businessId) =>
+  151:       _attendance.where((a) => a.businessId == businessId.trim()).toList();
+  152: 
+  153:   static List<EmployeeLeaveRequest> leavesFor(String businessId) =>
+  154:       _leaves.where((l) => l.businessId == businessId.trim()).toList();
+  155: 
+  156:   static List<WorkforceComplianceRecord> recordsFor(String businessId) =>
+  157:       _records.where((r) => r.businessId == businessId.trim()).toList();
+  158: 
+  159:   static Future<void> _persist(String businessId) async {
+  160:     try {
+  161:       final box = Hive.isBoxOpen(_boxName)
+  162:           ? Hive.box<String>(_boxName)
+  163:           : await Hive.openBox<String>(_boxName);
+  164:       final clean = businessId.trim();
+  165:       await box.put(
+  166:         clean,
+  167:         jsonEncode({
+  168:           'attendance': attendanceFor(clean).map((a) => a.toMap()).toList(),
+  169:           'leaves': leavesFor(clean).map((l) => l.toMap()).toList(),
+  170:           'records': recordsFor(clean).map((r) => r.toMap()).toList(),
+  171:         }),
+  172:       );
+  173:     } catch (e) {
+  174:       // Safe offline/test fallback
+  175:     }
+  176:   }
+  177: 
+  178:   static Future<AttendanceLogEntry> clockIn({
+  179:     required String businessId,
+  180:     String branchId = 'MAIN',
+  181:     required String workerId,
+  182:     required String workerName,
+  183:     DateTime? atUtc,
+  184:   }) async {
+  185:     final now = (atUtc ?? DateTime.now()).toUtc();
+  186:     final entry = AttendanceLogEntry(
+  187:       id: 'ATT-${now.microsecondsSinceEpoch}',
+  188:       businessId: businessId.trim(),
+  189:       branchId: branchId.trim(),
+  190:       workerId: workerId.trim(),
+  191:       workerName: workerName.trim(),
+  192:       clockInUtc: now,
+  193:     );
+  194:     _attendance.insert(0, entry);
+  195:     await _persist(businessId);
+  196:     return entry;
+  197:   }
+  198: 
+  199:   static Future<AttendanceLogEntry?> clockOut({
+  200:     required String businessId,
+  201:     required String attendanceId,
+  202:     DateTime? atUtc,
+  203:   }) async {
+  204:     final idx = _attendance.indexWhere(
+  205:       (a) => a.businessId == businessId.trim() && a.id == attendanceId,
+  206:     );
+  207:     if (idx < 0) return null;
+  208:     final entry = _attendance[idx];
+  209:     entry.clockOutUtc = (atUtc ?? DateTime.now()).toUtc();
+  210:     await AuditLogService.record(
+  211:       businessId: businessId,
+  212:       actorName: entry.workerName,
+  213:       actorRole: 'WORKER',
+  214:       action: 'SHIFT_CLOCK_OUT',
+  215:       details:
+  216:           '${entry.workerName} worked ${entry.workedHours}h (OT: ${entry.overtimeHours}h)',
+  217:     );
+  218:     await _persist(businessId);
+  219:     return entry;
+  220:   }
+  221: 
+  222:   static Future<EmployeeLeaveRequest> submitLeaveRequest({
+  223:     required String businessId,
+  224:     required String workerId,
+  225:     required String workerName,
+  226:     required String leaveType,
+  227:     required int daysRequested,
+  228:     String reason = '',
+  229:   }) async {
+  230:     final now = DateTime.now().toUtc();
+  231:     final req = EmployeeLeaveRequest(
+  232:       id: 'LV-${now.microsecondsSinceEpoch}',
+  233:       businessId: businessId.trim(),
+  234:       workerId: workerId.trim(),
+  235:       workerName: workerName.trim(),
+  236:       leaveType: leaveType.trim().toUpperCase(),
+  237:       daysRequested: daysRequested,
+  238:       reason: reason.trim(),
+  239:       createdAtUtc: now,
+  240:     );
+  241:     _leaves.insert(0, req);
+  242:     await _persist(businessId);
+  243:     return req;
+  244:   }
+  245: 
+  246:   static Future<bool> decideLeaveRequest({
+  247:     required String businessId,
+  248:     required String leaveId,
+  249:     required bool approve,
+  250:     required String decidedBy,
+  251:   }) async {
+  252:     final idx = _leaves.indexWhere(
+  253:       (l) => l.businessId == businessId.trim() && l.id == leaveId,
+  254:     );
+  255:     if (idx < 0) return false;
+  256:     final req = _leaves[idx];
+  257:     req.status = approve ? 'APPROVED' : 'REJECTED';
+  258:     req.decidedBy = decidedBy;
+  259:     await AuditLogService.record(
+  260:       businessId: businessId,
+  261:       actorName: decidedBy,
+  262:       actorRole: 'BOSS',
+  263:       action: approve ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
+  264:       details:
+  265:           '${req.workerName} (${req.leaveType} ${req.daysRequested}d) -> ${req.status}',
+  266:     );
+  267:     await _persist(businessId);
+  268:     return true;
+  269:   }
+  270: 
+  271:   static Future<WorkforceComplianceRecord> recordWorkforceEvent({
+  272:     required String businessId,
+  273:     required String workerId,
+  274:     required String workerName,
+  275:     required String recordType,
+  276:     required String title,
+  277:     double ratingOutOfFive = 5.0,
+  278:     String notes = '',
+  279:   }) async {
+  280:     final now = DateTime.now().toUtc();
+  281:     final rec = WorkforceComplianceRecord(
+  282:       id: 'HR-${now.microsecondsSinceEpoch}',
+  283:       businessId: businessId.trim(),
+  284:       workerId: workerId.trim(),
+  285:       workerName: workerName.trim(),
+  286:       recordType: recordType.trim().toUpperCase(),
+  287:       title: title.trim(),
+  288:       ratingOutOfFive: ratingOutOfFive.clamp(1.0, 5.0),
+  289:       notes: notes.trim(),
+  290:       recordedAtUtc: now,
+  291:     );
+  292:     _records.insert(0, rec);
+  293:     await AuditLogService.record(
+  294:       businessId: businessId,
+  295:       actorName: 'HR Management',
+  296:       actorRole: 'BOSS',
+  297:       action: 'HR_${rec.recordType}',
+  298:       details: '${rec.workerName}: ${rec.title} (${rec.ratingOutOfFive}/5.0)',
+  299:     );
+  300:     await _persist(businessId);
+  301:     return rec;
+  302:   }
+  303: 
+  304:   static EnterpriseHrSummary summarize(String businessId) {
+  305:     final att = attendanceFor(businessId);
+  306:     final lvs = leavesFor(businessId);
+  307:     final recs = recordsFor(businessId);
+  308: 
+  309:     final totalOt = att.fold<double>(0.0, (s, a) => s + a.overtimeHours);
+  310:     final pendingLeaves = lvs.where((l) => l.status == 'PENDING').length;
+  311:     final trainings = recs.where((r) => r.recordType == 'TRAINING_CERT').length;
+  312:     final reviews = recs
+  313:         .where((r) => r.recordType == 'PERFORMANCE_REVIEW')
+  314:         .toList();
+  315:     final avgRating = reviews.isEmpty
+  316:         ? 5.0
+  317:         : double.parse(
+  318:             (reviews.fold(0.0, (s, r) => s + r.ratingOutOfFive) /
+  319:                     reviews.length)
+  320:                 .toStringAsFixed(1),
+  321:           );
+  322:     return EnterpriseHrSummary(
+  323:       attendanceLogsCount: att.length,
+  324:       totalOvertimeHours: double.parse(totalOt.toStringAsFixed(2)),
+  325:       pendingLeavesCount: pendingLeaves,
+  326:       certifiedTrainingsCount: trainings,
+  327:       averagePerformanceRating: avgRating,
+  328:     );
+  329:   }
+  330: 
+  331:   static void resetForTesting() {
+  332:     _attendance.clear();
+  333:     _leaves.clear();
+  334:     _records.clear();
+  335:   }
+  336: }
+
+====================================
+FILE: lib/core/capabilities/capability_rbac_adapter.dart
+====================================
+    1: import '../../features/ai_center/domain/document_permissions.dart';
+    2: import '../../services/security/enterprise_rbac_engine.dart';
+    3: 
+    4: import 'capability_permission_policy.dart';
+    5: 
+    6: class CapabilityRbacMapping {
+    7:   final EnterpriseModule module;
+    8:   final PermissionAction action;
+    9: 
+   10:   const CapabilityRbacMapping({required this.module, required this.action});
+   11: }
+   12: 
+   13: /// Conservative capability-to-enterprise-RBAC adapter.
+   14: ///
+   15: /// This is a provisional UI availability policy, not a replacement
+   16: /// for domain authorization, tenant security rules, or backend checks.
+   17: abstract final class CapabilityRbacAdapter {
+   18:   static const Map<CapabilityPermission, CapabilityRbacMapping> mappings = {
+   19:     CapabilityPermission.salesRead: CapabilityRbacMapping(
+   20:       module: EnterpriseModule.posCommerce,
+   21:       action: PermissionAction.view,
+   22:     ),
+   23:     CapabilityPermission.salesWrite: CapabilityRbacMapping(
+   24:       module: EnterpriseModule.posCommerce,
+   25:       action: PermissionAction.create,
+   26:     ),
+   27:     CapabilityPermission.crmWrite: CapabilityRbacMapping(
+   28:       module: EnterpriseModule.crmPipeline,
+   29:       action: PermissionAction.create,
+   30:     ),
+   31:     CapabilityPermission.financeRead: CapabilityRbacMapping(
+   32:       module: EnterpriseModule.accountingGl,
+   33:       action: PermissionAction.view,
+   34:     ),
+   35:     CapabilityPermission.documentsRead: CapabilityRbacMapping(
+   36:       module: EnterpriseModule.documentCenter,
+   37:       action: PermissionAction.view,
+   38:     ),
+   39:   };
+   40: 
+   41:   static EnterpriseRole? resolveRole(String raw) {
+   42:     final normalized = raw.trim().toUpperCase();
+   43: 
+   44:     for (final role in EnterpriseRole.values) {
+   45:       if (role.code == normalized) {
+   46:         return role;
+   47:       }
+   48:     }
+   49: 
+   50:     return null;
+   51:   }
+   52: 
+   53:   static CapabilityPermissionResult evaluate({
+   54:     required CapabilityPermission permission,
+   55:     required TmgUserContext actor,
+   56:     required String businessId,
+   57:   }) {
+   58:     final expectedBusinessId = businessId.trim();
+   59: 
+   60:     if (expectedBusinessId.isEmpty ||
+   61:         actor.businessId.trim() != expectedBusinessId) {
+   62:       return const CapabilityPermissionResult(
+   63:         decision: CapabilityPermissionDecision.denied,
+   64:         explanation: 'Business scope mismatch.',
+   65:       );
+   66:     }
+   67: 
+   68:     if (!actor.hasVerifiedIdentity) {
+   69:       return const CapabilityPermissionResult(
+   70:         decision: CapabilityPermissionDecision.denied,
+   71:         explanation: 'Verified actor identity required.',
+   72:       );
+   73:     }
+   74: 
+   75:     final role = resolveRole(actor.roleCode);
+   76: 
+   77:     if (role == null) {
+   78:       return const CapabilityPermissionResult(
+   79:         decision: CapabilityPermissionDecision.denied,
+   80:         explanation: 'Unsupported enterprise role.',
+   81:       );
+   82:     }
+   83: 
+   84:     final mapping = mappings[permission];
+   85: 
+   86:     if (mapping == null) {
+   87:       return CapabilityPermissionResult(
+   88:         decision: CapabilityPermissionDecision.unsupported,
+   89:         explanation: 'No approved RBAC mapping for ${permission.code}.',
+   90:       );
+   91:     }
+   92: 
+   93:     final allowed = EnterpriseRbacEngine.canPerform(
+   94:       businessId: expectedBusinessId,
+   95:       role: role,
+   96:       module: mapping.module,
+   97:       action: mapping.action,
+   98:     );
+   99: 
+  100:     if (!allowed) {
+  101:       return CapabilityPermissionResult(
+  102:         decision: CapabilityPermissionDecision.denied,
+  103:         explanation: 'Enterprise RBAC denied ${permission.code}.',
+  104:       );
+  105:     }
+  106: 
+  107:     return CapabilityPermissionResult(
+  108:       decision: CapabilityPermissionDecision.allowed,
+  109:       explanation: 'Enterprise RBAC permits ${permission.code}.',
+  110:     );
+  111:   }
+  112: 
+  113:   static CapabilityPermissionResult evaluateAll({
+  114:     required Set<String> requiredPermissions,
+  115:     required TmgUserContext actor,
+  116:     required String businessId,
+  117:   }) {
+  118:     if (requiredPermissions.isEmpty) {
+  119:       return const CapabilityPermissionResult(
+  120:         decision: CapabilityPermissionDecision.denied,
+  121:         explanation: 'No explicit capability permission requirements supplied.',
+  122:       );
+  123:     }
+  124: 
+  125:     for (final code in requiredPermissions) {
+  126:       final permission = CapabilityPermission.fromCode(code);
+  127: 
+  128:       if (permission == null) {
+  129:         return CapabilityPermissionResult(
+  130:           decision: CapabilityPermissionDecision.unsupported,
+  131:           explanation: 'Unknown capability permission: $code.',
+  132:         );
+  133:       }
+  134: 
+  135:       final result = evaluate(
+  136:         permission: permission,
+  137:         actor: actor,
+  138:         businessId: businessId,
+  139:       );
+  140: 
+  141:       if (!result.allowed) {
+  142:         return result;
+  143:       }
+  144:     }
+  145: 
+  146:     return const CapabilityPermissionResult(
+  147:       decision: CapabilityPermissionDecision.allowed,
+  148:       explanation: 'All mapped capability permissions authorized.',
+  149:     );
+  150:   }
+  151: }
+
+====================================
+FILE: lib/services/security/enterprise_rbac_engine.dart
+====================================
+  185:         return const <PermissionAction>{};
+  186:     }
+  187:   }
+  188: 
+  189:   static bool canPerform({
+  190:     required String businessId,
+  191:     required EnterpriseRole role,
+  192:     required EnterpriseModule module,
+  193:     required PermissionAction action,
+  194:   }) {
+  195:     final bizOverrides = _overridesByBusiness[businessId.trim()];
+  196:     final overrideVal = bizOverrides?[_key(role, module, action)];
+  197:     if (overrideVal != null) return overrideVal;
+  198:     return defaultPermissionsFor(role, module).contains(action);
+  199:   }
+  200: 
+  201:   static Future<void> enforceOrThrow({
+  202:     required String businessId,
+  203:     required String actorName,
+  204:     required EnterpriseRole role,
+  205:     required EnterpriseModule module,
+  206:     required PermissionAction action,
+  207:   }) async {
+  208:     final allowed = canPerform(
+  209:       businessId: businessId,
+  210:       role: role,
+  211:       module: module,
+  212:       action: action,
+  213:     );
+  214:     if (!allowed) {
+  215:       await AuditLogService.record(
+  216:         businessId: businessId,
+  217:         actorName: actorName,
+  218:         actorRole: role.code,
+  219:         action: 'RBAC_ACCESS_DENIED',
+  220:         details: '${role.label} denied ${action.label} on ${module.label}',
+  221:       );
+  222:       throw RbacAccessDeniedException(
+  223:         'Access denied: ${role.label} lacks ${action.label} permission on ${module.label}.',
+  224:       );
+  225:     }
+  226:   }
+  227: 
+  228:   static Future<void> setCustomOverride({
+  229:     required String businessId,
+  230:     required EnterpriseRole role,
+  231:     required EnterpriseModule module,
+  232:     required PermissionAction action,
+  233:     required bool allowed,
+  234:     required String updatedBy,
+  235:   }) async {
+  236:     final clean = businessId.trim();
+  237:     final map = _overridesByBusiness.putIfAbsent(clean, () => <String, bool>{});
+  238:     map[_key(role, module, action)] = allowed;
+  239: 
+  240:     try {
+  241:       final box = Hive.isBoxOpen(_boxName)
+  242:           ? Hive.box<String>(_boxName)
+  243:           : await Hive.openBox<String>(_boxName);
+  244:       await box.put(clean, jsonEncode(map));
+  245:     } catch (e) {
+  246:       // Safe offline/test fallback
+  247:     }
+  248: 
+  249:     await AuditLogService.record(
+  250:       businessId: clean,
+  251:       actorName: updatedBy,
+  252:       actorRole: 'BOSS',
+  253:       action: 'RBAC_OVERRIDE_UPDATED',
+  254:       details: '${role.label} -> ${module.label}.${action.name} = $allowed',
+  255:     );
+  256:   }
+  257: 
+  258:   static int grantedPermissionsCount(String businessId, EnterpriseRole role) {
+  259:     int count = 0;
+  260:     for (final m in EnterpriseModule.values) {

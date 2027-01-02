@@ -1,0 +1,1110 @@
+﻿TMG ENTERPRISE AUDIT 19
+ACCOUNT AND MEMBERSHIP ARCHITECTURE
+READ ONLY
+
+
+====================================
+PATTERN: class .*Account
+====================================
+MATCHES: 9
+lib\models\customer_marketplace_models.dart:11: class CustomerMarketplaceAccount {
+lib\models\delivery_company_models.dart:185: class CompanyDriverAccount {
+lib\models\supplier_model.dart:1: class SupplierAccountStatus {
+lib\services\accounts\enterprise_account_cloud_bridge.dart:9: class CloudEnterpriseAccountResponse {
+lib\services\accounts\enterprise_account_cloud_bridge.dart:27: abstract final class EnterpriseAccountCloudBridge {
+lib\services\accounts\enterprise_account_ledger_service.dart:31: class EnterpriseAccount {
+lib\services\accounts\enterprise_account_ledger_service.dart:106: class AccountLedgerMovement {
+lib\services\accounts\enterprise_account_ledger_service.dart:177: class EnterpriseAccountBalanceProjection {
+lib\services\accounts\enterprise_account_ledger_service.dart:205: class EnterpriseAccountLedgerService {
+
+====================================
+PATTERN: class .*Workspace
+====================================
+MATCHES: 7
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:21: class BosEnterpriseWorkspaceScreen extends StatefulWidget {
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:50: class _BosEnterpriseWorkspaceScreenState
+lib\features\enterprise\role_tailored_workspace_screen.dart:17: class RoleTailoredWorkspaceScreen extends StatefulWidget {
+lib\features\enterprise\role_tailored_workspace_screen.dart:40: class _RoleTailoredWorkspaceScreenState
+lib\services\security\tmg_workspace_authorization_service.dart:20: class SignedWorkspaceLicense {
+lib\services\security\tmg_workspace_authorization_service.dart:79: class WorkspaceEntitlementDecision {
+lib\services\security\tmg_workspace_authorization_service.dart:97: class TmgWorkspaceAuthorizationService {
+
+====================================
+PATTERN: class .*Identity
+====================================
+MATCHES: 3
+lib\features\authentication\verified_email_identity_dialog.dart:22: class _VerifiedEmailIdentityDialog extends StatefulWidget {
+lib\features\authentication\verified_email_identity_dialog.dart:30: class _VerifiedEmailIdentityDialogState
+lib\models\developer\developer_identity_model.dart:1: class DeveloperIdentity {
+
+====================================
+PATTERN: class .*Member
+====================================
+MATCHES: 2
+lib\models\developer\developer_identity_model.dart:64: class DeveloperMember {
+lib\models\sacco_model.dart:1: class SaccoMemberModel {
+
+====================================
+PATTERN: class .*Invitation
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: class .*Employee
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: class .*Staff
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: tenantId
+====================================
+MATCHES: 102
+lib\features\enterprise\enterprise_sso_screen.dart:61: tenantId: tenant,
+lib\features\enterprise\enterprise_sso_screen.dart:337: 'Tenant: ${p.tenantId} • Default Role: ${p.defaultRole} • MFA Required: ${p.requireMfa}',
+lib\features\enterprise\executive_governance_center_screen.dart:284: tenantId: biz.id,
+lib\features\enterprise\role_tailored_workspace_screen.dart:115: tenantId: cleanBizId,
+lib\models\auth_session_context.dart:9: final String tenantId;
+lib\models\auth_session_context.dart:20: required this.tenantId,
+lib\models\auth_session_context.dart:30: tenantId.trim().isNotEmpty,
+lib\models\auth_session_context.dart:31: 'AuthSessionContext.tenantId cannot be empty',
+lib\models\auth_session_context.dart:57: final tenantId =
+lib\models\auth_session_context.dart:58: (claims['tenantId'] as String?)?.trim() ??
+lib\models\auth_session_context.dart:87: tenantId: tenantId,
+lib\models\auth_session_context.dart:99: 'tenantId': tenantId,
+lib\models\enterprise_workspace_models.dart:7: final String tenantId;
+lib\models\enterprise_workspace_models.dart:16: required this.tenantId,
+lib\models\enterprise_workspace_models.dart:36: tenantId: tenantId,
+lib\models\enterprise_workspace_models.dart:47: 'tenantId': tenantId,
+lib\models\personal_finance_models.dart:316: final String? tenantId;
+lib\models\personal_finance_models.dart:338: this.tenantId,
+lib\models\personal_finance_models.dart:360: String? tenantId,
+lib\models\personal_finance_models.dart:381: tenantId: tenantId ?? this.tenantId,
+lib\models\personal_finance_models.dart:405: 'tenantId': tenantId,
+lib\models\personal_finance_models.dart:428: tenantId: m['tenantId'] as String?,
+lib\services\accounts\enterprise_account_ledger_service.dart:33: final String tenantId;
+lib\services\accounts\enterprise_account_ledger_service.dart:47: required this.tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:65: 'tenantId': tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:81: tenantId: (m['tenantId'] ?? '').toString(),
+lib\services\accounts\enterprise_account_ledger_service.dart:109: final String tenantId;
+lib\services\accounts\enterprise_account_ledger_service.dart:124: required this.tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:140: 'tenantId': tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:157: tenantId: (m['tenantId'] ?? '').toString(),
+lib\services\accounts\enterprise_account_ledger_service.dart:179: final String tenantId;
+lib\services\accounts\enterprise_account_ledger_service.dart:192: required this.tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:272: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:296: tenantId: tenantId.trim(),
+lib\services\accounts\enterprise_account_ledger_service.dart:318: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:324: m.tenantId == tenantId.trim() && m.accountId == accountId.trim(),
+lib\services\accounts\enterprise_account_ledger_service.dart:331: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:335: if (acc == null || acc.tenantId != tenantId.trim()) {
+lib\services\accounts\enterprise_account_ledger_service.dart:348: if (m.tenantId != acc.tenantId || m.accountId != acc.accountId) continue;
+lib\services\accounts\enterprise_account_ledger_service.dart:383: tenantId: acc.tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:398: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:415: (m) => m.tenantId == tenantId.trim() && m.idempotencyKey == cleanIdem,
+lib\services\accounts\enterprise_account_ledger_service.dart:422: if (acc == null || acc.tenantId != tenantId.trim()) {
+lib\services\accounts\enterprise_account_ledger_service.dart:439: tenantId: acc.tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:455: businessId: acc.tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:467: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:478: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:490: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:499: final proj = projectBalance(tenantId: tenantId, accountId: accountId);
+lib\services\accounts\enterprise_account_ledger_service.dart:507: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:517: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:529: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:539: final proj = projectBalance(tenantId: tenantId, accountId: accountId);
+lib\services\accounts\enterprise_account_ledger_service.dart:547: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:560: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:572: final proj = projectBalance(tenantId: tenantId, accountId: accountId);
+lib\services\accounts\enterprise_account_ledger_service.dart:578: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:589: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:604: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:628: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:640: tenantId: tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:653: required String tenantId,
+lib\services\accounts\enterprise_account_ledger_service.dart:664: tenantId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:12: final String tenantId;
+lib\services\accounts\enterprise_financial_orchestrator.dart:22: required this.tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:40: required String tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:57: tenantId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:66: tenantId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:76: businessId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:101: required String tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:122: if (acc == null || acc.tenantId != tenantId.trim()) {
+lib\services\accounts\enterprise_financial_orchestrator.dart:129: tenantId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:139: tenantId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:155: businessId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:178: required String tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:186: tenantId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:194: tenantId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:202: tenantId: tenantId,
+lib\services\security\enterprise_sso_engine.dart:23: final String tenantId;
+lib\services\security\enterprise_sso_engine.dart:34: required this.tenantId,
+lib\services\security\enterprise_sso_engine.dart:81: required String tenantId,
+lib\services\security\enterprise_sso_engine.dart:93: tenantId: tenantId.trim(),
+lib\services\security\enterprise_sso_engine.dart:111: 'Provider: ${provider.label} • Tenant: ${policy.tenantId} • Default Role: ${policy.defaultRole}',
+lib\services\security\tmg_workspace_authorization_service.dart:22: final String tenantId;
+lib\services\security\tmg_workspace_authorization_service.dart:33: required this.tenantId,
+lib\services\security\tmg_workspace_authorization_service.dart:44: '$licenseId|$tenantId|$uid|${planId.toLowerCase()}|${issuedAtUtc.toUtc().toIso8601String()}|${expiresAtUtc.toUtc().toIso8601String()}|$offlineGraceDays|$maxMonthlyReceipts';
+lib\services\security\tmg_workspace_authorization_service.dart:48: 'tenantId': tenantId,
+lib\services\security\tmg_workspace_authorization_service.dart:62: tenantId: (map['tenantId'] ?? '').toString(),
+lib\services\security\tmg_workspace_authorization_service.dart:136: license.tenantId.trim().isEmpty) {
+lib\services\security\tmg_workspace_authorization_service.dart:165: final cleanTenant = license.tenantId.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:189: static SignedWorkspaceLicense? getStoredLicense(String tenantId) {
+lib\services\security\tmg_workspace_authorization_service.dart:190: final cleanTenant = tenantId.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:212: String tenantId,
+lib\services\security\tmg_workspace_authorization_service.dart:214: final inMem = getStoredLicense(tenantId);
+lib\services\security\tmg_workspace_authorization_service.dart:218: final raw = box.get(tenantId.trim());
+lib\services\security\tmg_workspace_authorization_service.dart:224: _memoryLicenses[tenantId.trim()] = parsed;
+lib\services\security\tmg_workspace_authorization_service.dart:231: static bool _detectTenantClockRollback(String tenantId, DateTime nowUtc) {
+lib\services\security\tmg_workspace_authorization_service.dart:232: final cleanTenant = tenantId.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:261: final tenantId = business.id.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:286: if (_detectTenantClockRollback(tenantId, now)) {
+lib\services\security\tmg_workspace_authorization_service.dart:296: final license = getStoredLicense(tenantId);
+lib\services\security\tmg_workspace_authorization_service.dart:307: if (license.tenantId.trim() != tenantId ||
+
+====================================
+PATTERN: businessId
+====================================
+MATCHES: 379
+lib\features\authentication\app_lock_entry_screen.dart:91: String? _createdBusinessId;
+lib\features\authentication\app_lock_entry_screen.dart:455: businessId: target.id,
+lib\features\authentication\app_lock_entry_screen.dart:600: businessId: matchedBiz.id,
+lib\features\authentication\app_lock_entry_screen.dart:724: _createdBusinessId = widget.store.businesses.first.id;
+lib\features\authentication\app_lock_entry_screen.dart:744: final businessId = _createdBusinessId;
+lib\features\authentication\app_lock_entry_screen.dart:745: if (businessId == null) {
+lib\features\authentication\app_lock_entry_screen.dart:775: (candidate) => candidate.id == businessId,
+lib\features\authentication\app_lock_entry_screen.dart:778: businessId: business.id,
+lib\features\authentication\auth_gate_screen.dart:445: initialBusinessId: MarketConfig.initialStoreBusinessId,
+lib\features\authentication\auth_gate_screen.dart:830: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:846: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:853: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:878: businessId: widget.store.activeBusiness.id,
+lib\features\authentication\auth_gate_screen.dart:1774: businessId: biz.id,
+lib\features\authentication\auth_gate_screen.dart:1780: businessId: biz.id,
+lib\features\authentication\auth_gate_screen.dart:1828: businessId: biz.id,
+lib\features\authentication\auth_gate_screen.dart:1911: businessId: matchedBiz.id,
+lib\features\authentication\auth_gate_screen.dart:1917: businessId: matchedBiz.id,
+lib\features\authentication\auth_gate_screen.dart:1931: businessId: matchedBiz.id,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:35: businessId: widget.store.activeBusiness.id,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:42: businessId: widget.store.activeBusiness.id,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:64: void _showEventDetailDialog(AuditLogEntry entry, String businessId) {
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:88: _detailRow('Business Scope', businessId),
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:238: businessId: biz.id,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:263: businessId: biz.id,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:287: businessId: biz.id,
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:705: widget.store.allSuppliers.where((s) => s.businessId == biz.id).toList();
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:869: businessId: biz.id,
+lib\features\enterprise\enterprise_reporting_hub_screen.dart:335: 'TMG${doc.pack.name}${doc.businessId}.csv',
+lib\features\enterprise\enterprise_reporting_hub_screen.dart:359: 'TMG${doc.pack.name}${doc.businessId}.json',
+lib\features\enterprise\enterprise_reporting_hub_screen.dart:385: 'TMG${doc.pack.name}_${doc.businessId}.doc',
+lib\features\enterprise\executive_governance_center_screen.dart:247: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:254: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:259: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:265: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:271: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:290: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:300: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:304: .where((r) => r.businessId == biz.id)
+lib\features\enterprise\executive_governance_center_screen.dart:307: .where((r) => r.businessId == biz.id)
+lib\features\enterprise\executive_governance_center_screen.dart:313: .where((r) => r.businessId == biz.id)
+lib\features\enterprise\executive_governance_center_screen.dart:318: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:324: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:329: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:334: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:340: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:346: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:351: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:384: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:392: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:400: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:405: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:410: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:414: EnterpriseNotificationCenterCard(businessId: biz.id),
+lib\features\enterprise\executive_governance_center_screen.dart:417: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:422: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:427: businessId: biz.id,
+lib\features\enterprise\executive_governance_center_screen.dart:432: businessId: biz.id,
+lib\features\enterprise\multi_branch_command_center_screen.dart:246: .where((i) => i.businessId == biz.id && i.branchId == fromId)
+lib\features\enterprise\role_tailored_workspace_screen.dart:18: final String businessId;
+lib\features\enterprise\role_tailored_workspace_screen.dart:27: required this.businessId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:66: '${widget.businessId}_${normalizedRole}_${widget.actorName.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
+lib\features\enterprise\role_tailored_workspace_screen.dart:71: businessId: widget.businessId.trim(),
+lib\features\enterprise\role_tailored_workspace_screen.dart:78: final cleanBizId = widget.businessId.trim();
+lib\features\enterprise\role_tailored_workspace_screen.dart:80: if (cleanBizId.isEmpty || actor.businessId.trim() != cleanBizId) {
+lib\features\enterprise\role_tailored_workspace_screen.dart:121: businessId: cleanBizId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:132: businessId: cleanBizId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:136: businessId: cleanBizId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:144: businessId: cleanBizId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:151: businessId: cleanBizId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:157: businessId: cleanBizId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:275: businessId: cleanBizId,
+lib\features\enterprise\role_tailored_workspace_screen.dart:282: businessId: cleanBizId,
+lib\features\enterprise\widgets\executive_governance_overview.dart:385: businessId: biz.id,
+lib\models\auth_session_context.dart:59: (claims['businessId'] as String?)?.trim() ??
+lib\models\business_audit_log.dart:18: final String businessId;
+lib\models\business_audit_log.dart:28: required this.businessId,
+lib\models\business_audit_log.dart:39: 'businessId': businessId,
+lib\models\business_audit_log.dart:52: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\business_model.dart:212: final String? parentBusinessId;
+lib\models\business_model.dart:266: this.parentBusinessId,
+lib\models\business_model.dart:420: bool get isSubsidiary => (parentBusinessId ?? '').trim().isNotEmpty;
+lib\models\business_model.dart:535: if (parentBusinessId != null) 'parentBusinessId': parentBusinessId,
+lib\models\business_model.dart:762: parentBusinessId: (json['parentBusinessId'] as String?)?.trim(),
+lib\models\business_model.dart:885: parentBusinessId: parentBusinessId ?? parentBusinessId,
+lib\models\business_website.dart:3: final String businessId;
+lib\models\business_website.dart:19: required this.businessId,
+lib\models\business_website.dart:44: 'businessId': businessId,
+lib\models\business_website.dart:63: businessId: (map['businessId'] ?? '').toString(),
+lib\models\catalog_item_model.dart:12: final String businessId;
+lib\models\catalog_item_model.dart:34: this.businessId = 'biz_001',
+lib\models\catalog_item_model.dart:122: 'businessId': businessId,
+lib\models\catalog_item_model.dart:146: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\customer_marketplace_models.dart:114: final String businessId;
+lib\models\customer_marketplace_models.dart:124: required this.businessId,
+lib\models\customer_marketplace_models.dart:138: businessId: businessId,
+lib\models\customer_marketplace_models.dart:191: final String businessId;
+lib\models\customer_marketplace_models.dart:211: required this.businessId,
+lib\models\customer_marketplace_models.dart:237: businessId: businessId,
+lib\models\daily_record_model.dart:5: final String businessId;
+lib\models\daily_record_model.dart:18: this.businessId = 'biz_001',
+lib\models\daily_record_model.dart:47: 'businessId': businessId,
+lib\models\daily_record_model.dart:61: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\domain_event_model.dart:48: final String businessId;
+lib\models\domain_event_model.dart:63: required this.businessId,
+lib\models\domain_event_model.dart:91: 'businessId': businessId,
+lib\models\domain_event_model.dart:107: businessId: json['businessId']?.toString() ?? '',
+lib\models\expense_model.dart:3: final String businessId;
+lib\models\expense_model.dart:16: this.businessId = 'biz_001',
+lib\models\expense_model.dart:30: 'businessId': businessId,
+lib\models\expense_model.dart:44: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\inventory_v2_model.dart:3: final String businessId;
+lib\models\inventory_v2_model.dart:17: this.businessId = 'biz_001',
+lib\models\inventory_v2_model.dart:32: 'businessId': businessId,
+lib\models\inventory_v2_model.dart:48: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\inventory_v2_model.dart:66: final String businessId;
+lib\models\inventory_v2_model.dart:84: this.businessId = 'biz_001',
+lib\models\inventory_v2_model.dart:103: 'businessId': businessId,
+lib\models\inventory_v2_model.dart:122: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\message_model.dart:9: final String businessId;
+lib\models\message_model.dart:28: this.businessId = 'biz_001',
+lib\models\message_model.dart:55: businessId: businessId,
+lib\models\partners\partner_dispute.dart:38: final String businessId;
+lib\models\partners\partner_dispute.dart:52: required this.businessId,
+lib\models\partners\partner_dispute.dart:78: businessId: businessId,
+lib\models\partners\partner_dispute.dart:94: 'businessId': businessId,
+lib\models\partners\partner_dispute.dart:115: businessId: (json['businessId'] ?? '').toString(),
+lib\models\partners\partner_job.dart:29: final String businessId;
+lib\models\partners\partner_job.dart:59: required this.businessId,
+lib\models\partners\partner_job.dart:122: businessId: businessId,
+lib\models\partners\partner_job.dart:154: 'businessId': businessId,
+lib\models\partners\partner_job.dart:188: businessId: (json['businessId'] ?? '').toString(),
+lib\models\partners\partner_job_message.dart:4: final String businessId;
+lib\models\partners\partner_job_message.dart:15: required this.businessId,
+lib\models\partners\partner_job_message.dart:27: 'businessId': businessId,
+lib\models\partners\partner_job_message.dart:40: businessId: (json['businessId'] ?? '').toString(),
+lib\models\partners\partner_review.dart:5: final String businessId;
+lib\models\partners\partner_review.dart:15: required this.businessId,
+lib\models\partners\partner_review.dart:26: 'businessId': businessId,
+lib\models\partners\partner_review.dart:37: businessId: (json['businessId'] ?? '').toString(),
+lib\models\payroll_model.dart:3: final String businessId;
+lib\models\payroll_model.dart:12: this.businessId = 'biz_001',
+lib\models\payroll_model.dart:27: 'businessId': businessId,
+lib\models\payroll_model.dart:38: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\payroll_model.dart:53: final String businessId;
+lib\models\payroll_model.dart:68: this.businessId = 'biz_001',
+lib\models\payroll_model.dart:88: 'businessId': businessId,
+lib\models\payroll_model.dart:104: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\personal_finance_models.dart:314: ownerId; // userId for personal scope, businessId for business scope
+lib\models\pos_receipt_model.dart:126: final String businessId;
+lib\models\pos_receipt_model.dart:158: this.businessId = 'biz_001',
+lib\models\pos_receipt_model.dart:227: businessId: businessId,
+lib\models\pos_receipt_model.dart:260: 'businessId': businessId,
+lib\models\pos_receipt_model.dart:326: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\pos_receipt_model.dart:383: final String businessId;
+lib\models\pos_receipt_model.dart:394: this.businessId = 'biz_001',
+lib\models\pos_receipt_model.dart:417: 'businessId': businessId,
+lib\models\pos_receipt_model.dart:431: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\rental_model.dart:3: final String businessId;
+lib\models\rental_model.dart:16: this.businessId = 'biz_001',
+lib\models\rental_model.dart:37: 'businessId': businessId,
+lib\models\rental_model.dart:51: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\rental_model.dart:68: final String businessId;
+lib\models\rental_model.dart:80: this.businessId = 'biz_001',
+lib\models\rental_model.dart:93: 'businessId': businessId,
+lib\models\rental_model.dart:106: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\sacco_model.dart:3: final String businessId;
+lib\models\sacco_model.dart:15: this.businessId = 'biz_001',
+lib\models\sacco_model.dart:28: 'businessId': businessId,
+lib\models\sacco_model.dart:41: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\sacco_model.dart:57: final String businessId;
+lib\models\sacco_model.dart:70: this.businessId = 'biz_001',
+lib\models\sacco_model.dart:93: 'businessId': businessId,
+lib\models\sacco_model.dart:107: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\service_request_model.dart:31: final String businessId;
+lib\models\service_request_model.dart:47: required this.businessId,
+lib\models\service_request_model.dart:71: businessId: businessId,
+lib\models\service_request_model.dart:89: 'businessId': businessId,
+lib\models\service_request_model.dart:112: businessId: (json['businessId'] as String?) ?? 'public',
+lib\models\supplier_model.dart:12: final String businessId;
+lib\models\supplier_model.dart:33: this.businessId = 'biz_001',
+lib\models\supplier_model.dart:74: businessId: businessId,
+lib\models\supplier_model.dart:95: 'businessId': businessId,
+lib\models\supplier_model.dart:115: businessId: (m['businessId'] as String?) ?? 'biz_001',
+lib\models\v4_sectors_model.dart:55: static String requireBusinessId(String businessId, String modelName) {
+lib\models\v4_sectors_model.dart:56: final clean = businessId.trim();
+lib\models\v4_sectors_model.dart:59: businessId,
+lib\models\v4_sectors_model.dart:60: 'businessId',
+lib\models\v4_sectors_model.dart:61: '$modelName requires an explicit non-empty tenant businessId.',
+lib\models\v4_sectors_model.dart:67: static String resolveBusinessId(
+lib\models\v4_sectors_model.dart:68: dynamic rawBusinessId, {
+lib\models\v4_sectors_model.dart:69: String? fallbackBusinessId,
+lib\models\v4_sectors_model.dart:72: final explicit = (rawBusinessId as String?)?.trim() ?? '';
+lib\models\v4_sectors_model.dart:74: final fallback = (fallbackBusinessId ?? '').trim();
+lib\models\v4_sectors_model.dart:77: '$modelName missing required tenant businessId during deserialization.',
+lib\models\v4_sectors_model.dart:107: final String businessId;
+lib\models\v4_sectors_model.dart:144: required String businessId,
+lib\models\v4_sectors_model.dart:169: }) : businessId = SectorTenantValidator.requireBusinessId(
+lib\models\v4_sectors_model.dart:170: businessId,
+lib\models\v4_sectors_model.dart:178: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:207: String? fallbackBusinessId,
+lib\models\v4_sectors_model.dart:211: businessId: SectorTenantValidator.resolveBusinessId(
+lib\models\v4_sectors_model.dart:212: m['businessId'],
+lib\models\v4_sectors_model.dart:213: fallbackBusinessId: fallbackBusinessId,
+lib\models\v4_sectors_model.dart:312: final String businessId;
+lib\models\v4_sectors_model.dart:337: required String businessId,
+lib\models\v4_sectors_model.dart:354: }) : businessId = SectorTenantValidator.requireBusinessId(
+lib\models\v4_sectors_model.dart:355: businessId,
+lib\models\v4_sectors_model.dart:368: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:389: String? fallbackBusinessId,
+lib\models\v4_sectors_model.dart:393: businessId: SectorTenantValidator.resolveBusinessId(
+lib\models\v4_sectors_model.dart:394: m['businessId'],
+lib\models\v4_sectors_model.dart:395: fallbackBusinessId: fallbackBusinessId,
+lib\models\v4_sectors_model.dart:489: final String businessId;
+lib\models\v4_sectors_model.dart:522: required String businessId,
+lib\models\v4_sectors_model.dart:541: }) : businessId = SectorTenantValidator.requireBusinessId(
+lib\models\v4_sectors_model.dart:542: businessId,
+lib\models\v4_sectors_model.dart:550: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:573: String? fallbackBusinessId,
+lib\models\v4_sectors_model.dart:577: businessId: SectorTenantValidator.resolveBusinessId(
+lib\models\v4_sectors_model.dart:578: m['businessId'],
+lib\models\v4_sectors_model.dart:579: fallbackBusinessId: fallbackBusinessId,
+lib\models\v4_sectors_model.dart:615: final String businessId;
+lib\models\v4_sectors_model.dart:624: this.businessId = '',
+lib\models\v4_sectors_model.dart:637: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:647: businessId: m['businessId']?.toString() ?? '',
+lib\models\v4_sectors_model.dart:659: final String businessId;
+lib\models\v4_sectors_model.dart:673: this.businessId = '',
+lib\models\v4_sectors_model.dart:694: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:709: businessId: m['businessId']?.toString() ?? '',
+lib\models\v4_sectors_model.dart:726: final String businessId;
+lib\models\v4_sectors_model.dart:734: this.businessId = '',
+lib\models\v4_sectors_model.dart:743: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:752: businessId: m['businessId']?.toString() ?? '',
+lib\models\v4_sectors_model.dart:763: final String businessId;
+lib\models\v4_sectors_model.dart:773: this.businessId = '',
+lib\models\v4_sectors_model.dart:785: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:796: businessId: m['businessId']?.toString() ?? '',
+lib\models\v4_sectors_model.dart:809: final String businessId;
+lib\models\v4_sectors_model.dart:816: this.businessId = '',
+lib\models\v4_sectors_model.dart:824: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:833: businessId: m['businessId']?.toString() ?? '',
+lib\models\v4_sectors_model.dart:843: final String businessId;
+lib\models\v4_sectors_model.dart:859: this.businessId = '',
+lib\models\v4_sectors_model.dart:879: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:896: businessId: m['businessId']?.toString() ?? '',
+lib\models\v4_sectors_model.dart:915: final String businessId;
+lib\models\v4_sectors_model.dart:930: this.businessId = '',
+lib\models\v4_sectors_model.dart:948: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:964: businessId: m['businessId']?.toString() ?? '',
+lib\models\v4_sectors_model.dart:982: final String businessId;
+lib\models\v4_sectors_model.dart:994: this.businessId = '',
+lib\models\v4_sectors_model.dart:1009: 'businessId': businessId,
+lib\models\v4_sectors_model.dart:1022: businessId: m['businessId']?.toString() ?? '',
+lib\models\water_billing_models.dart:432: final String businessId;
+lib\models\water_billing_models.dart:439: this.businessId = '',
+lib\models\water_billing_models.dart:447: 'businessId': businessId,
+lib\models\water_billing_models.dart:456: businessId: m['businessId']?.toString() ?? '',
+lib\services\accounts\enterprise_account_cloud_bridge.dart:50: required String businessId,
+lib\services\accounts\enterprise_account_cloud_bridge.dart:74: 'businessId': businessId.trim(),
+lib\services\accounts\enterprise_account_cloud_bridge.dart:94: required String businessId,
+lib\services\accounts\enterprise_account_cloud_bridge.dart:119: 'businessId': businessId.trim(),
+lib\services\accounts\enterprise_account_cloud_bridge.dart:141: required String businessId,
+lib\services\accounts\enterprise_account_cloud_bridge.dart:155: '$_baseUrl/api/accounts/${Uri.encodeComponent(businessId.trim())}/${Uri.encodeComponent(accountId.trim())}/balance',
+lib\services\accounts\enterprise_account_ledger_service.dart:455: businessId: acc.tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:76: businessId: tenantId,
+lib\services\accounts\enterprise_financial_orchestrator.dart:155: businessId: tenantId,
+lib\services\auth\supplier_auth_service.dart:12: final String businessId;
+lib\services\auth\supplier_auth_service.dart:22: required this.businessId,
+lib\services\auth\supplier_auth_service.dart:276: businessId: cleaned.businessId,
+lib\services\security\audit_compliance_engine.dart:209: 'businessId': business.id,
+lib\services\security\audit_log_service.dart:70: final String businessId;
+lib\services\security\audit_log_service.dart:81: required this.businessId,
+lib\services\security\audit_log_service.dart:93: 'businessId': businessId,
+lib\services\security\audit_log_service.dart:107: businessId: (map['businessId'] ?? 'GLOBAL').toString(),
+lib\services\security\audit_log_service.dart:136: required String businessId,
+lib\services\security\audit_log_service.dart:142: '$id|${timestamp.toUtc().toIso8601String()}|$actorRole|$actorName|$businessId|$action|$details|$prevHash';
+lib\services\security\audit_log_service.dart:146: static Future<bool> verifyChainIntegrity({String? businessId}) async {
+lib\services\security\audit_log_service.dart:147: final entries = await all(businessId: businessId);
+lib\services\security\audit_log_service.dart:158: businessId: e.businessId,
+lib\services\security\audit_log_service.dart:174: required String businessId,
+lib\services\security\audit_log_service.dart:189: businessId: businessId,
+lib\services\security\audit_log_service.dart:199: businessId: businessId,
+lib\services\security\audit_log_service.dart:209: final existing = await _readAllInternal(businessId: businessId);
+lib\services\security\audit_log_service.dart:221: businessId: businessId,
+lib\services\security\audit_log_service.dart:231: businessId: businessId,
+lib\services\security\audit_log_service.dart:249: static Future<List<AuditLogEntry>> all({String? businessId}) async {
+lib\services\security\audit_log_service.dart:250: return _readAllInternal(businessId: businessId);
+lib\services\security\audit_log_service.dart:254: String? businessId,
+lib\services\security\audit_log_service.dart:273: if (businessId != null && businessId.isNotEmpty) {
+lib\services\security\audit_log_service.dart:274: return items.where((e) => e.businessId == businessId).toList();
+lib\services\security\audit_log_service.dart:279: static Future<String> exportAuditJson({String? businessId}) async {
+lib\services\security\audit_log_service.dart:280: final list = await all(businessId: businessId);
+lib\services\security\audit_log_service.dart:285: static Future<String> exportLogsJson({String? businessId}) =>
+lib\services\security\audit_log_service.dart:286: exportAuditJson(businessId: businessId);
+lib\services\security\audit_log_service.dart:290: String? businessId,
+lib\services\security\audit_log_service.dart:310: final scoped = (businessId != null && businessId.isNotEmpty)
+lib\services\security\audit_log_service.dart:311: ? sorted.where((e) => e.businessId == businessId).toList()
+lib\services\security\device_session_service.dart:205: String businessId,
+lib\services\security\device_session_service.dart:207: final cleanBiz = businessId.trim();
+lib\services\security\device_session_service.dart:299: required String businessId,
+lib\services\security\device_session_service.dart:304: if (businessId.isEmpty) {
+lib\services\security\device_session_service.dart:305: throw ArgumentError.value(businessId, 'businessId', 'Must not be empty.');
+lib\services\security\device_session_service.dart:319: 'businessId': businessId,
+lib\services\security\device_session_service.dart:337: claims?.claims?['businessId'] != businessId ||
+lib\services\security\device_session_service.dart:355: required String businessId,
+lib\services\security\device_session_service.dart:360: 'businessId': businessId,
+lib\services\security\device_session_service.dart:367: required String businessId,
+lib\services\security\device_session_service.dart:377: claims['businessId'] != businessId ||
+lib\services\security\device_session_service.dart:378: businessId.isEmpty ||
+lib\services\security\device_session_service.dart:388: 'businessId': businessId,
+lib\services\security\device_session_service.dart:394: required String businessId,
+lib\services\security\device_session_service.dart:403: claims['businessId'] != businessId ||
+lib\services\security\device_session_service.dart:404: businessId.isEmpty) {
+lib\services\security\device_session_service.dart:412: await _postFunction('revokeAllTenantDevices', {'businessId': businessId});
+lib\services\security\device_session_service.dart:465: required String businessId,
+lib\services\security\device_session_service.dart:468: if (Firebase.apps.isEmpty || businessId.isEmpty || deviceId.isEmpty) {
+lib\services\security\device_session_service.dart:473: .doc(businessId)
+lib\services\security\enterprise_rbac_engine.dart:190: required String businessId,
+lib\services\security\enterprise_rbac_engine.dart:195: final bizOverrides = _overridesByBusiness[businessId.trim()];
+lib\services\security\enterprise_rbac_engine.dart:202: required String businessId,
+lib\services\security\enterprise_rbac_engine.dart:209: businessId: businessId,
+lib\services\security\enterprise_rbac_engine.dart:216: businessId: businessId,
+lib\services\security\enterprise_rbac_engine.dart:229: required String businessId,
+lib\services\security\enterprise_rbac_engine.dart:236: final clean = businessId.trim();
+lib\services\security\enterprise_rbac_engine.dart:250: businessId: clean,
+lib\services\security\enterprise_rbac_engine.dart:258: static int grantedPermissionsCount(String businessId, EnterpriseRole role) {
+lib\services\security\enterprise_rbac_engine.dart:263: businessId: businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:26: final String businessId;
+lib\services\security\enterprise_security_mfa_engine.dart:35: required this.businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:74: static SecurityPolicyConfig policyFor(String businessId) =>
+lib\services\security\enterprise_security_mfa_engine.dart:75: _policies[businessId.trim()] ?? const SecurityPolicyConfig();
+lib\services\security\enterprise_security_mfa_engine.dart:77: static void updatePolicy(String businessId, SecurityPolicyConfig config) {
+lib\services\security\enterprise_security_mfa_engine.dart:78: _policies[businessId.trim()] = config;
+lib\services\security\enterprise_security_mfa_engine.dart:109: required String actorBusinessId,
+lib\services\security\enterprise_security_mfa_engine.dart:110: required String targetBusinessId,
+lib\services\security\enterprise_security_mfa_engine.dart:118: businessId: targetBusinessId,
+lib\services\security\enterprise_security_mfa_engine.dart:130: actorBusinessId.trim() != targetBusinessId.trim()) {
+lib\services\security\enterprise_security_mfa_engine.dart:132: businessId: targetBusinessId,
+lib\services\security\enterprise_security_mfa_engine.dart:137: 'Blocked cross-tenant access from ${actorBusinessId.trim()} to ${targetBusinessId.trim()}',
+lib\services\security\enterprise_security_mfa_engine.dart:140: 'Multi-Tenant Violation: Actor belongs to $actorBusinessId and cannot access $targetBusinessId.',
+lib\services\security\enterprise_security_mfa_engine.dart:145: static bool requiresMfa(String businessId, String rawRole) {
+lib\services\security\enterprise_security_mfa_engine.dart:146: final pol = policyFor(businessId);
+lib\services\security\enterprise_security_mfa_engine.dart:154: required String businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:161: '${businessId.trim()}|${userId.trim()}|${secretCode.trim()}',
+lib\services\security\enterprise_security_mfa_engine.dart:165: _mfaSecretsByUser['${businessId.trim()}:${userId.trim()}'] = hash;
+lib\services\security\enterprise_security_mfa_engine.dart:169: static bool isMfaEnrolled(String businessId, String userId) =>
+lib\services\security\enterprise_security_mfa_engine.dart:170: _mfaSecretsByUser.containsKey('${businessId.trim()}:${userId.trim()}');
+lib\services\security\enterprise_security_mfa_engine.dart:173: required String businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:177: final stored = _mfaSecretsByUser['${businessId.trim()}:${userId.trim()}'];
+lib\services\security\enterprise_security_mfa_engine.dart:182: '${businessId.trim()}|${userId.trim()}|${candidateCode.trim()}',
+lib\services\security\enterprise_security_mfa_engine.dart:190: required String businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:199: '$businessId|$userId|$deviceLabel|${now.microsecondsSinceEpoch}',
+lib\services\security\enterprise_security_mfa_engine.dart:205: businessId: businessId.trim(),
+lib\services\security\enterprise_security_mfa_engine.dart:213: businessId: businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:223: static List<TrustedDeviceRecord> trustedDevicesFor(String businessId) =>
+lib\services\security\enterprise_security_mfa_engine.dart:225: .where((d) => d.businessId == businessId.trim() && !d.revoked)
+lib\services\security\enterprise_security_mfa_engine.dart:229: required String businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:232: final key = '${businessId.trim()}:${userId.trim()}';
+lib\services\security\enterprise_security_mfa_engine.dart:235: final locked = count >= policyFor(businessId).maxFailedLoginAttempts;
+lib\services\security\enterprise_security_mfa_engine.dart:238: businessId: businessId,
+lib\services\security\enterprise_security_mfa_engine.dart:249: static bool isAccountLocked(String businessId, String userId) =>
+lib\services\security\enterprise_security_mfa_engine.dart:250: (_failedLogins['${businessId.trim()}:${userId.trim()}'] ?? 0) >=
+lib\services\security\enterprise_security_mfa_engine.dart:251: policyFor(businessId).maxFailedLoginAttempts;
+lib\services\security\enterprise_sso_engine.dart:20: final String businessId;
+lib\services\security\enterprise_sso_engine.dart:31: required this.businessId,
+lib\services\security\enterprise_sso_engine.dart:66: static List<CorporateDomainPolicy> policiesForBusiness(String businessId) =>
+lib\services\security\enterprise_sso_engine.dart:67: _policies.where((p) => p.businessId == businessId).toList();
+lib\services\security\enterprise_sso_engine.dart:90: businessId: biz.id,
+lib\services\security\enterprise_sso_engine.dart:99: (p) => p.businessId == biz.id && p.domain == cleanDomain,
+lib\services\security\enterprise_sso_engine.dart:108: businessId: biz.id,
+lib\services\security\enterprise_sso_engine.dart:155: .where((p) => p.businessId == biz.id && p.isActive)
+lib\services\security\enterprise_sso_engine.dart:177: businessId: biz.id,
+lib\services\security\enterprise_sso_engine.dart:218: businessId: biz.id,
+lib\services\security\enterprise_sso_service.dart:97: businessId: 'ADMIN_GLOBAL',
+lib\services\security\enterprise_sso_service.dart:123: businessId: b.id,
+lib\services\security\enterprise_sso_service.dart:128: businessId: b.id,
+lib\services\security\enterprise_sso_service.dart:162: businessId: b.id,
+lib\services\security\enterprise_sso_service.dart:169: businessId: b.id,
+
+====================================
+PATTERN: userId
+====================================
+MATCHES: 53
+lib\features\enterprise\role_tailored_workspace_screen.dart:65: userId:
+lib\models\business_model.dart:342: userId: (workspaceOwnerId != null && workspaceOwnerId.isNotEmpty)
+lib\models\developer\developer_identity_model.dart:5: final String ownerUserId;
+lib\models\developer\developer_identity_model.dart:18: required this.ownerUserId,
+lib\models\developer\developer_identity_model.dart:34: 'ownerUserId': ownerUserId,
+lib\models\developer\developer_identity_model.dart:49: ownerUserId: (map['ownerUserId'] ?? '').toString(),
+lib\models\developer\developer_identity_model.dart:84: final String ownerUserId;
+lib\models\developer\developer_identity_model.dart:92: required this.ownerUserId,
+lib\models\enterprise_collaboration_models.dart:45: final String recipientId; // userId or external email
+lib\models\personal_finance_models.dart:3: final String userId;
+lib\models\personal_finance_models.dart:19: required this.userId,
+lib\models\personal_finance_models.dart:78: userId: userId,
+lib\models\personal_finance_models.dart:96: 'userId': userId,
+lib\models\personal_finance_models.dart:113: userId: (m['userId'] as String?) ?? 'local_user',
+lib\models\personal_finance_models.dart:133: final String userId;
+lib\models\personal_finance_models.dart:144: required this.userId,
+lib\models\personal_finance_models.dart:156: 'userId': userId,
+lib\models\personal_finance_models.dart:169: userId: (m['userId'] as String?) ?? 'local_user',
+lib\models\personal_finance_models.dart:184: final String userId;
+lib\models\personal_finance_models.dart:193: required this.userId,
+lib\models\personal_finance_models.dart:213: userId: userId,
+lib\models\personal_finance_models.dart:224: 'userId': userId,
+lib\models\personal_finance_models.dart:234: userId: (m['userId'] as String?) ?? 'local_user',
+lib\models\personal_finance_models.dart:247: final String userId;
+lib\models\personal_finance_models.dart:257: required this.userId,
+lib\models\personal_finance_models.dart:276: userId: userId,
+lib\models\personal_finance_models.dart:288: 'userId': userId,
+lib\models\personal_finance_models.dart:299: userId: (m['userId'] as String?) ?? 'local_user',
+lib\models\personal_finance_models.dart:314: ownerId; // userId for personal scope, businessId for business scope
+lib\models\pos_receipt_model.dart:131: final String? cashierUserId;
+lib\models\pos_receipt_model.dart:163: this.cashierUserId,
+lib\models\pos_receipt_model.dart:232: cashierUserId: cashierUserId,
+lib\models\pos_receipt_model.dart:265: 'cashierUserId': cashierUserId,
+lib\models\pos_receipt_model.dart:331: cashierUserId: m['cashierUserId'] as String?,
+lib\services\security\enterprise_security_mfa_engine.dart:27: final String userId;
+lib\services\security\enterprise_security_mfa_engine.dart:36: required this.userId,
+lib\services\security\enterprise_security_mfa_engine.dart:155: required String userId,
+lib\services\security\enterprise_security_mfa_engine.dart:161: '${businessId.trim()}|${userId.trim()}|${secretCode.trim()}',
+lib\services\security\enterprise_security_mfa_engine.dart:165: _mfaSecretsByUser['${businessId.trim()}:${userId.trim()}'] = hash;
+lib\services\security\enterprise_security_mfa_engine.dart:169: static bool isMfaEnrolled(String businessId, String userId) =>
+lib\services\security\enterprise_security_mfa_engine.dart:170: _mfaSecretsByUser.containsKey('${businessId.trim()}:${userId.trim()}');
+lib\services\security\enterprise_security_mfa_engine.dart:174: required String userId,
+lib\services\security\enterprise_security_mfa_engine.dart:177: final stored = _mfaSecretsByUser['${businessId.trim()}:${userId.trim()}'];
+lib\services\security\enterprise_security_mfa_engine.dart:182: '${businessId.trim()}|${userId.trim()}|${candidateCode.trim()}',
+lib\services\security\enterprise_security_mfa_engine.dart:191: required String userId,
+lib\services\security\enterprise_security_mfa_engine.dart:199: '$businessId|$userId|$deviceLabel|${now.microsecondsSinceEpoch}',
+lib\services\security\enterprise_security_mfa_engine.dart:206: userId: userId.trim(),
+lib\services\security\enterprise_security_mfa_engine.dart:230: required String userId,
+lib\services\security\enterprise_security_mfa_engine.dart:232: final key = '${businessId.trim()}:${userId.trim()}';
+lib\services\security\enterprise_security_mfa_engine.dart:239: actorName: userId,
+lib\services\security\enterprise_security_mfa_engine.dart:243: 'Account $userId locked after $count consecutive failed attempts.',
+lib\services\security\enterprise_security_mfa_engine.dart:249: static bool isAccountLocked(String businessId, String userId) =>
+lib\services\security\enterprise_security_mfa_engine.dart:250: (_failedLogins['${businessId.trim()}:${userId.trim()}'] ?? 0) >=
+
+====================================
+PATTERN: memberId
+====================================
+MATCHES: 7
+lib\models\business_model.dart:341: memberId: 'mem_owner_$id',
+lib\models\developer\developer_identity_model.dart:65: final String memberId;
+lib\models\developer\developer_identity_model.dart:73: required this.memberId,
+lib\models\sacco_model.dart:58: final String memberId;
+lib\models\sacco_model.dart:71: required this.memberId,
+lib\models\sacco_model.dart:94: 'memberId': memberId,
+lib\models\sacco_model.dart:108: memberId: (m['memberId'] as String?) ?? '',
+
+====================================
+PATTERN: invite
+====================================
+MATCHES: 2
+lib\models\enterprise_collaboration_models.dart:112: class ExternalReviewerInviteResult {
+lib\models\enterprise_collaboration_models.dart:116: const ExternalReviewerInviteResult({
+
+====================================
+PATTERN: joinWorkspace
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: assign
+====================================
+MATCHES: 55
+lib\features\authentication\auth_gate_screen.dart:613: ? 'Operator Terminal PINs are controlled by your Business Owner / Manager. Please ask your Business Owner / Manager to open Executive Dashboard \u2192 Branches & Team \u2192 "Change PIN / Replace" to assign you a new 4-digit PIN immediately.'
+lib\features\authentication\auth_gate_screen.dart:1512: 'Enter employer phone ($_regDialCode...) to load assigned branches.',
+lib\features\authentication\auth_gate_screen.dart:1527: labelText: 'Assigned Branch *',
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:229: 'Active Branch': _hasValidBranch ? _resolvedBranchId : 'Unassigned',
+lib\models\delivery_company_models.dart:5: driverAssigned,
+lib\models\delivery_company_models.dart:193: final String? assignedVehicleId;
+lib\models\delivery_company_models.dart:208: this.assignedVehicleId,
+lib\models\delivery_company_models.dart:217: String? assignedVehicleId,
+lib\models\delivery_company_models.dart:231: assignedVehicleId: assignedVehicleId ?? this.assignedVehicleId,
+lib\models\delivery_company_models.dart:247: 'assignedVehicleId': ?assignedVehicleId,
+lib\models\delivery_company_models.dart:264: assignedVehicleId: m['assignedVehicleId']?.toString(),
+lib\models\delivery_company_models.dart:273: class CompanyDispatchAssignment {
+lib\models\delivery_company_models.dart:278: final String? assignedDriverId;
+lib\models\delivery_company_models.dart:297: const CompanyDispatchAssignment({
+lib\models\delivery_company_models.dart:302: this.assignedDriverId,
+lib\models\delivery_company_models.dart:322: CompanyDispatchAssignment copyWith({
+lib\models\delivery_company_models.dart:323: String? assignedDriverId,
+lib\models\delivery_company_models.dart:338: }) => CompanyDispatchAssignment(
+lib\models\delivery_company_models.dart:343: assignedDriverId: assignedDriverId ?? this.assignedDriverId,
+lib\models\delivery_company_models.dart:368: 'assignedDriverId': ?assignedDriverId,
+lib\models\delivery_company_models.dart:388: factory CompanyDispatchAssignment.fromJson(Map<String, dynamic> m) {
+lib\models\delivery_company_models.dart:394: return CompanyDispatchAssignment(
+lib\models\delivery_company_models.dart:399: assignedDriverId: m['assignedDriverId']?.toString(),
+lib\models\partners\partner_dispute.dart:43: final String? assignedTo;
+lib\models\partners\partner_dispute.dart:57: this.assignedTo,
+lib\models\partners\partner_dispute.dart:69: String? assignedTo,
+lib\models\partners\partner_dispute.dart:83: assignedTo: assignedTo ?? this.assignedTo,
+lib\models\partners\partner_dispute.dart:99: 'assignedTo': assignedTo,
+lib\models\partners\partner_dispute.dart:128: assignedTo: json['assignedTo']?.toString(),
+lib\models\partners\partner_job.dart:15: assigned,
+lib\models\partners\partner_job.dart:45: final String? assignedPartnerId;
+lib\models\partners\partner_job.dart:75: this.assignedPartnerId,
+lib\models\partners\partner_job.dart:109: String? assignedPartnerId,
+lib\models\partners\partner_job.dart:138: assignedPartnerId: assignedPartnerId ?? this.assignedPartnerId,
+lib\models\partners\partner_job.dart:172: 'assignedPartnerId': assignedPartnerId,
+lib\models\partners\partner_job.dart:214: assignedPartnerId: json['assignedPartnerId']?.toString(),
+lib\models\partners\partner_profile.dart:178: final int totalAssignedJobs;
+lib\models\partners\partner_profile.dart:227: this.totalAssignedJobs = 0,
+lib\models\partners\partner_profile.dart:318: int? totalAssignedJobs,
+lib\models\partners\partner_profile.dart:367: totalAssignedJobs: totalAssignedJobs ?? this.totalAssignedJobs,
+lib\models\partners\partner_profile.dart:418: 'totalAssignedJobs': totalAssignedJobs,
+lib\models\partners\partner_profile.dart:503: totalAssignedJobs: (json['totalAssignedJobs'] as num?)?.toInt() ?? 0,
+lib\models\service_request_model.dart:3: assigned,
+lib\models\service_request_model.dart:15: case ServiceRequestStatus.assigned:
+lib\models\service_request_model.dart:16: return 'Assigned';
+lib\models\water_repair_ticket.dart:29: enum WaterRepairStatus { open, assigned, inProgress, resolved, closed }
+lib\models\water_repair_ticket.dart:36: case WaterRepairStatus.assigned:
+lib\models\water_repair_ticket.dart:37: return 'Assigned';
+lib\models\water_repair_ticket.dart:59: final String assignedTechnician;
+lib\models\water_repair_ticket.dart:78: this.assignedTechnician = '',
+lib\models\water_repair_ticket.dart:88: String? assignedTechnician,
+lib\models\water_repair_ticket.dart:105: assignedTechnician: assignedTechnician ?? this.assignedTechnician,
+lib\models\water_repair_ticket.dart:126: 'assignedTechnician': assignedTechnician,
+lib\models\water_repair_ticket.dart:150: assignedTechnician: (m['assignedTechnician'] as String?) ?? '',
+lib\services\security\enterprise_sso_service.dart:144: // 3. Verified Staff / Supervisor / Manager match -> route to assigned branch terminal
+
+====================================
+PATTERN: membership
+====================================
+MATCHES: 4
+lib\features\authentication\app_lock_entry_screen.dart:787: _cloudProvisioningMessage = 'Verified identity and server-managed owner membership are ready.';
+lib\features\authentication\app_lock_entry_screen.dart:1426: ? 'Cloud Owner Membership Provisioned'
+lib\features\authentication\app_lock_entry_screen.dart:1492: _cloudProvisioningMessage ?? 'Local/offline use is available now. Cloud access requires a verified email and server-created membership.',
+lib\models\personal_profile.dart:2: /// under users/{uid}; business/supplier/driver memberships stay in their
+
+====================================
+PATTERN: role
+====================================
+MATCHES: 403
+lib\features\authentication\app_lock_entry_screen.dart:67: String _role = 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:195: _role = isPersonal ? 'PERSONAL' : 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:292: _role = (saved['role'] ?? 'BOSS').toString();
+lib\features\authentication\app_lock_entry_screen.dart:309: 'role': _rememberMe ? _role : '',
+lib\features\authentication\app_lock_entry_screen.dart:513: if (_role != 'ADMIN' &&
+lib\features\authentication\app_lock_entry_screen.dart:514: _role != 'WORKER' &&
+lib\features\authentication\app_lock_entry_screen.dart:515: _role != 'SUPERVISOR' &&
+lib\features\authentication\app_lock_entry_screen.dart:520: if (_role == 'ADMIN') {
+lib\features\authentication\app_lock_entry_screen.dart:526: if (_role == 'SUPPLIER') {
+lib\features\authentication\app_lock_entry_screen.dart:543: if (_role == 'PARTNER') {
+lib\features\authentication\app_lock_entry_screen.dart:561: if (_role == 'BOSS' || _role == 'PERSONAL') {
+lib\features\authentication\app_lock_entry_screen.dart:870: setState(() => _role = 'BOSS');
+lib\features\authentication\app_lock_entry_screen.dart:979: if (_role == 'BOSS')
+lib\features\authentication\app_lock_entry_screen.dart:1039: role: 'BOSS',
+lib\features\authentication\app_lock_entry_screen.dart:1071: if (_role != 'BOSS' && _role != 'PERSONAL') {
+lib\features\authentication\app_lock_entry_screen.dart:1827: if (!_showSuperAdminChip && _role == 'ADMIN') {
+lib\features\authentication\app_lock_entry_screen.dart:1828: _role = 'BOSS';
+lib\features\authentication\app_lock_entry_screen.dart:2255: final roles =
+lib\features\authentication\app_lock_entry_screen.dart:2288: _role == 'ADMIN')
+lib\features\authentication\app_lock_entry_screen.dart:2336: for (final r in roles)
+lib\features\authentication\app_lock_entry_screen.dart:2356: trailing: _role == r.$1
+lib\features\authentication\app_lock_entry_screen.dart:2379: _role = picked;
+lib\features\authentication\app_lock_entry_screen.dart:2413: switch (_role) {
+lib\features\authentication\app_lock_entry_screen.dart:2423: _ => _role,
+lib\features\authentication\app_lock_entry_screen.dart:2442: if (_role != 'ADMIN') ...[
+lib\features\authentication\app_lock_entry_screen.dart:2446: labelText: _role == 'SUPPLIER'
+lib\features\authentication\app_lock_entry_screen.dart:2448: : (_role == 'PARTNER'
+lib\features\authentication\app_lock_entry_screen.dart:2458: if ((_role == 'WORKER' ||
+lib\features\authentication\app_lock_entry_screen.dart:2459: _role == 'SUPERVISOR') &&
+lib\features\authentication\app_lock_entry_screen.dart:2591: label: _role == 'ADMIN'
+lib\features\authentication\app_lock_entry_screen.dart:2593: : (_role == 'SUPPLIER'
+lib\features\authentication\app_lock_entry_screen.dart:2626: _role == 'SUPPLIER' ||
+lib\features\authentication\app_lock_entry_screen.dart:2627: _role == 'ADMIN'
+lib\features\authentication\app_lock_entry_screen.dart:2680: if (_role == 'ADMIN') ...[
+lib\features\authentication\app_lock_entry_screen.dart:2773: _role == 'BOSS' &&
+lib\features\authentication\app_lock_entry_screen.dart:3528: : '3. Role Security PINs (Owner & Cashier)',
+lib\features\authentication\auth_gate_screen.dart:9: import '../enterprise/role_tailored_workspace_screen.dart';
+lib\features\authentication\auth_gate_screen.dart:491: "1. Authorized Workspaces: Business Owners, Personal Users, Suppliers, and Service Partners agree to register accurate account details and safeguard staff PINs and device sessions.\n\n2. Multi-Role Accountability: Owners control branch permissions, approvals, and device revocation. Staff actions are logged in the immutable audit trail.\n\n3. Tax & Regulatory Compliance: TMG provides configurable VAT/tax calculators, receipt numbering, and financial exports; each organization remains responsible for filing local statutory returns.\n\n4. Service Uptime: Core POS, Inventory, and Personal Wallet features operate 100% offline even during internet outages and sync automatically once reconnected.",
+lib\features\authentication\auth_gate_screen.dart:543: String _loginRole = 'BOSS';
+lib\features\authentication\auth_gate_screen.dart:803: '\u2022 Executive 360\u00B0 CEO Command, 12-Role RBAC, Legal Hold & Paymob/Flutterwave/WhatsApp',
+lib\features\authentication\auth_gate_screen.dart:808: 'Choose which role workspace to preview immediately (no registration required):',
+lib\features\authentication\auth_gate_screen.dart:827: role: 'WORKER',
+lib\features\authentication\auth_gate_screen.dart:852: builder: (_) => RoleTailoredWorkspaceScreen(
+lib\features\authentication\auth_gate_screen.dart:855: roleCode: 'ACCOUNTING_MANAGER',
+lib\features\authentication\auth_gate_screen.dart:875: role: 'BOSS',
+lib\features\authentication\auth_gate_screen.dart:1006: if (widget.store.currentUserRole != null) {
+lib\features\authentication\auth_gate_screen.dart:1278: // TAB 0: SIGN-IN (3 FIELDS, ROLE-REACTIVE)
+lib\features\authentication\auth_gate_screen.dart:1319: '${saved.displayName} (${saved.role})',
+lib\features\authentication\auth_gate_screen.dart:1349: _loginRole = saved.role;
+lib\features\authentication\auth_gate_screen.dart:1350: if (saved.role == 'WORKER' ||
+lib\features\authentication\auth_gate_screen.dart:1351: saved.role == 'SUPERVISOR') {
+lib\features\authentication\auth_gate_screen.dart:1391: 'SELECT YOUR ROLE',
+lib\features\authentication\auth_gate_screen.dart:1404: for (final roleEntry in const [
+lib\features\authentication\auth_gate_screen.dart:1425: roleEntry.$3,
+lib\features\authentication\auth_gate_screen.dart:1427: color: _loginRole == roleEntry.$1
+lib\features\authentication\auth_gate_screen.dart:1432: roleEntry.$2,
+lib\features\authentication\auth_gate_screen.dart:1436: color: _loginRole == roleEntry.$1
+lib\features\authentication\auth_gate_screen.dart:1441: selected: _loginRole == roleEntry.$1,
+lib\features\authentication\auth_gate_screen.dart:1446: _loginRole = roleEntry.$1;
+lib\features\authentication\auth_gate_screen.dart:1463: if (_loginRole == 'SUPPLIER')
+lib\features\authentication\auth_gate_screen.dart:1471: (_loginRole == 'BOSS' || _loginRole == 'PERSONAL')
+lib\features\authentication\auth_gate_screen.dart:1480: labelText: _loginRole == 'PERSONAL'
+lib\features\authentication\auth_gate_screen.dart:1482: : (_loginRole == 'BOSS'
+lib\features\authentication\auth_gate_screen.dart:1486: if (_loginRole == 'WORKER' ||
+lib\features\authentication\auth_gate_screen.dart:1487: _loginRole == 'SUPERVISOR') ...[
+lib\features\authentication\auth_gate_screen.dart:1580: final role = worker.role.toUpperCase();
+lib\features\authentication\auth_gate_screen.dart:1581: return _loginRole == 'SUPERVISOR'
+lib\features\authentication\auth_gate_screen.dart:1582: ? const {'SUPERVISOR', 'MANAGER'}.contains(role)
+lib\features\authentication\auth_gate_screen.dart:1583: : role == 'WORKER';
+lib\features\authentication\auth_gate_screen.dart:1589: 'No staff accounts are available for this role and branch.',
+lib\features\authentication\auth_gate_screen.dart:1629: maxLength: _loginRole == 'SUPPLIER' ? 6 : 4,
+lib\features\authentication\auth_gate_screen.dart:1632: labelText: _loginRole == 'SUPPLIER'
+lib\features\authentication\auth_gate_screen.dart:1634: : (_loginRole == 'PERSONAL'
+lib\features\authentication\auth_gate_screen.dart:1636: : (_loginRole == 'BOSS'
+lib\features\authentication\auth_gate_screen.dart:1659: if (_loginRole == 'SUPPLIER') {
+lib\features\authentication\auth_gate_screen.dart:1683: isWorker: _loginRole == 'WORKER',
+lib\features\authentication\auth_gate_screen.dart:1689: _loginRole == 'SUPPLIER'
+lib\features\authentication\auth_gate_screen.dart:1691: : (_loginRole == 'BOSS'
+lib\features\authentication\auth_gate_screen.dart:1716: if (_loginRole == 'SUPPLIER') {
+lib\features\authentication\auth_gate_screen.dart:1745: if (_loginRole == 'BOSS' ||
+lib\features\authentication\auth_gate_screen.dart:1746: _loginRole == 'PERSONAL') {
+lib\features\authentication\auth_gate_screen.dart:1772: final serverRole =
+lib\features\authentication\auth_gate_screen.dart:1790: 'role': worker.role,
+lib\features\authentication\auth_gate_screen.dart:1798: widget.store.applyServerActorRole(
+lib\features\authentication\auth_gate_screen.dart:1799: serverRole,
+lib\features\authentication\auth_gate_screen.dart:1817: role: biz.isPersonal
+lib\features\authentication\auth_gate_screen.dart:1886: final role = worker.role.toUpperCase();
+lib\features\authentication\auth_gate_screen.dart:1887: return _loginRole == 'SUPERVISOR'
+lib\features\authentication\auth_gate_screen.dart:1891: }.contains(role)
+lib\features\authentication\auth_gate_screen.dart:1892: : role == 'WORKER';
+lib\features\authentication\auth_gate_screen.dart:1896: () => _inlineAuthError = 'No staff accounts are available for this role and branch.',
+lib\features\authentication\auth_gate_screen.dart:1909: final serverRole =
+lib\features\authentication\auth_gate_screen.dart:1920: role: serverRole,
+lib\features\authentication\auth_gate_screen.dart:1942: role: _loginRole,
+lib\features\authentication\auth_gate_screen.dart:1975: _loginRole == 'SUPPLIER'
+lib\features\authentication\auth_gate_screen.dart:1977: : (_loginRole == 'BOSS'
+lib\features\authentication\auth_gate_screen.dart:1982: _loginRole == 'SUPPLIER'
+lib\features\authentication\auth_gate_screen.dart:1984: : (_loginRole == 'BOSS'
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:29: String _roleFilter = 'ALL';
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:50: _roleFilter = 'ALL';
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:59: _roleFilter != 'ALL' ||
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:81: label: entry.actorRole,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:87: _detailRow('Actor', '${entry.actorName} (${entry.actorRole})'),
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:148: }.contains(actor.roleCode.trim().toUpperCase());
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:191: roleFilter: _roleFilter,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:215: 'Immutable Audit Trail • Actor: ${actor.userName} (${actor.roleCode})',
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:240: actorRole: actor.roleCode,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:265: actorRole: actor.roleCode,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:289: actorRole: actor.roleCode,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:391: 'Role: $r',
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:394: selected: _roleFilter == r,
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:396: _roleFilter = r;
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:474: title: '${e.action} • ${e.actorName} (${e.actorRole})',
+lib\features\enterprise\audit_compliance_dashboard_screen.dart:478: label: e.actorRole,
+lib\features\enterprise\bos_enterprise_workspace_screen.dart:218: 'Required Role': a.requiredRole,
+lib\features\enterprise\developer_portal_screen.dart:332: 'Role: TMG_DEVELOPER • ${dev.country} • Tax ID: ${dev.taxId} • Status: ${dev.status}',
+lib\features\enterprise\enterprise_sso_screen.dart:22: String _defaultRole = 'WORKER';
+lib\features\enterprise\enterprise_sso_screen.dart:62: defaultRole: _defaultRole,
+lib\features\enterprise\enterprise_sso_screen.dart:216: initialValue: _defaultRole,
+lib\features\enterprise\enterprise_sso_screen.dart:218: labelText: 'Default Provisioned Role',
+lib\features\enterprise\enterprise_sso_screen.dart:246: if (v != null) setState(() => _defaultRole = v);
+lib\features\enterprise\enterprise_sso_screen.dart:277: 'TEST CORPORATE SSO & AUTO ROLE PROVISIONING',
+lib\features\enterprise\enterprise_sso_screen.dart:337: 'Tenant: ${p.tenantId} • Default Role: ${p.defaultRole} • MFA Required: ${p.requireMfa}',
+lib\features\enterprise\enterprise_sso_screen.dart:356: '${s.email} -> ${s.provisionedRole}',
+lib\features\enterprise\executive_governance_center_screen.dart:86: final role = actor.roleCode.trim().toUpperCase();
+lib\features\enterprise\executive_governance_center_screen.dart:93: }.contains(role);
+lib\features\enterprise\executive_governance_center_screen.dart:184: 'Executive Command Center • Role: ${actor.roleCode} • Currency: ${widget.store.currencyCode}',
+lib\features\enterprise\executive_governance_center_screen.dart:295: widget.store.isOwnerRole ||
+lib\features\enterprise\executive_governance_center_screen.dart:296: widget.store.isSupervisorRole,
+lib\features\enterprise\release_packaging_screen.dart:22: final activeRole = widget.store.currentUserRole;
+lib\features\enterprise\release_packaging_screen.dart:23: if (activeRole != null && activeRole != 'ADMIN') {
+lib\features\enterprise\role_delegation_screen.dart:6: import '../../services/governance/role_delegation_engine.dart';
+lib\features\enterprise\role_delegation_screen.dart:9: class RoleDelegationScreen extends StatefulWidget {
+lib\features\enterprise\role_delegation_screen.dart:12: const RoleDelegationScreen({super.key, required this.store});
+lib\features\enterprise\role_delegation_screen.dart:15: State<RoleDelegationScreen> createState() => _RoleDelegationScreenState();
+lib\features\enterprise\role_delegation_screen.dart:18: class _RoleDelegationScreenState extends State<RoleDelegationScreen> {
+lib\features\enterprise\role_delegation_screen.dart:44: await RoleDelegationEngine.createDelegation(
+lib\features\enterprise\role_delegation_screen.dart:66: final grants = RoleDelegationEngine.grantsForBusiness(bizId);
+lib\features\enterprise\role_delegation_screen.dart:74: 'Advanced Role Delegation & RBAC',
+lib\features\enterprise\role_delegation_screen.dart:267: 'No active or historical role delegations recorded yet.',
+lib\features\enterprise\role_delegation_screen.dart:292: await RoleDelegationEngine.revokeDelegation(
+lib\features\enterprise\role_tailored_workspace_screen.dart:17: class RoleTailoredWorkspaceScreen extends StatefulWidget {
+lib\features\enterprise\role_tailored_workspace_screen.dart:20: final String roleCode;
+lib\features\enterprise\role_tailored_workspace_screen.dart:25: const RoleTailoredWorkspaceScreen({
+lib\features\enterprise\role_tailored_workspace_screen.dart:29: required this.roleCode,
+lib\features\enterprise\role_tailored_workspace_screen.dart:36: State<RoleTailoredWorkspaceScreen> createState() =>
+lib\features\enterprise\role_tailored_workspace_screen.dart:37: _RoleTailoredWorkspaceScreenState();
+lib\features\enterprise\role_tailored_workspace_screen.dart:40: class _RoleTailoredWorkspaceScreenState
+lib\features\enterprise\role_tailored_workspace_screen.dart:41: extends State<RoleTailoredWorkspaceScreen> {
+lib\features\enterprise\role_tailored_workspace_screen.dart:63: final normalizedRole = widget.roleCode.trim().toUpperCase();
+lib\features\enterprise\role_tailored_workspace_screen.dart:66: '${widget.businessId}_${normalizedRole}_${widget.actorName.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}',
+lib\features\enterprise\role_tailored_workspace_screen.dart:70: roleCode: normalizedRole.isEmpty ? 'WORKER' : normalizedRole,
+lib\features\enterprise\role_tailored_workspace_screen.dart:72: permissions: TmgUserContext.permissionsForRole(normalizedRole),
+lib\features\enterprise\role_tailored_workspace_screen.dart:82: key: const Key('role_tailored_workspace_screen'),
+lib\features\enterprise\role_tailored_workspace_screen.dart:86: title: const Text('Role Workspace'),
+lib\features\enterprise\role_tailored_workspace_screen.dart:99: final dest = RoleBasedLoginRouter.resolveForLogin(
+lib\features\enterprise\role_tailored_workspace_screen.dart:100: rawRoleCode: actor.roleCode,
+lib\features\enterprise\role_tailored_workspace_screen.dart:110: final primaryRoleModule = switch (dest.destinationRoute) {
+lib\features\enterprise\role_tailored_workspace_screen.dart:111: RoleWorkspaceRoute.financialController => Column(
+lib\features\enterprise\role_tailored_workspace_screen.dart:126: (widget.store?.isOwnerRole ?? false) ||
+lib\features\enterprise\role_tailored_workspace_screen.dart:127: (widget.store?.isSupervisorRole ?? false),
+lib\features\enterprise\role_tailored_workspace_screen.dart:131: RoleWorkspaceRoute.hrWorkforce => EnterpriseHrWorkforceCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:135: RoleWorkspaceRoute.procurementHub => EnterpriseProcurementGrnCard(
+lib\features\enterprise\role_tailored_workspace_screen.dart:140: RoleWorkspaceRoute.complianceGovernance ||
+lib\features\enterprise\role_tailored_workspace_screen.dart:141: RoleWorkspaceRoute.auditorEvidence => Column(
+lib\features\enterprise\role_tailored_workspace_screen.dart:167: '${dest.workspaceConfig.workspaceTitle} (${dest.resolvedRole.label})',
+lib\features\enterprise\role_tailored_workspace_screen.dart:187: key: const Key('role_tailored_workspace_screen'),
+lib\features\enterprise\role_tailored_workspace_screen.dart:198: 'Actor: ${actor.userName} (${actor.roleCode}) • Currency: $currency',
+lib\features\enterprise\role_tailored_workspace_screen.dart:210: label: dest.resolvedRole.label,
+lib\features\enterprise\role_tailored_workspace_screen.dart:261: : 'Active role scope',
+lib\features\enterprise\role_tailored_workspace_screen.dart:272: primaryRoleModule
+lib\features\enterprise\widgets\bos_module_views.dart:520: 'Required Role: ${a.requiredRole}',
+lib\features\enterprise\widgets\executive_governance_overview.dart:434: '[${DateFormat('HH:mm').format(e.timestamp)}] ${e.actorName} (${e.actorRole}) • ${e.action}: ${e.details}',
+lib\models\auth_session_context.dart:5: /// Single source of truth for authenticated identity, tenant boundary, roles, and executive titles.
+lib\models\auth_session_context.dart:12: final Set<String> roles;
+lib\models\auth_session_context.dart:23: Set<String> roles = const {},
+lib\models\auth_session_context.dart:33: roles = Set.unmodifiable(roles.map((r) => r.trim().toLowerCase())),
+lib\models\auth_session_context.dart:37: bool hasRole(String role) => roles.contains(role.trim().toLowerCase());
+lib\models\auth_session_context.dart:40: WorkflowRole toWorkflowRole() {
+lib\models\auth_session_context.dart:41: if (hasRole('administrator') || hasRole('admin') || hasRole('owner')) {
+lib\models\auth_session_context.dart:42: return WorkflowRole.administrator;
+lib\models\auth_session_context.dart:44: if (hasRole('approver')) return WorkflowRole.approver;
+lib\models\auth_session_context.dart:45: if (hasRole('reviewer')) return WorkflowRole.reviewer;
+lib\models\auth_session_context.dart:46: return WorkflowRole.initiator;
+lib\models\auth_session_context.dart:62: final rawRoles = claims['roles'];
+lib\models\auth_session_context.dart:63: final parsedRoles = <String>{};
+lib\models\auth_session_context.dart:64: if (rawRoles is List) {
+lib\models\auth_session_context.dart:65: for (final r in rawRoles) {
+lib\models\auth_session_context.dart:66: parsedRoles.add(r.toString());
+lib\models\auth_session_context.dart:68: } else if (claims['role'] is String) {
+lib\models\auth_session_context.dart:69: parsedRoles.add(claims['role'] as String);
+lib\models\auth_session_context.dart:72: parsedRoles.add('administrator');
+lib\models\auth_session_context.dart:90: roles: parsedRoles,
+lib\models\auth_session_context.dart:102: 'roles': roles.toList(),
+lib\models\business_model.dart:37: final String role;
+lib\models\business_model.dart:48: this.role = 'WORKER',
+lib\models\business_model.dart:73: String role = 'WORKER',
+lib\models\business_model.dart:89: role: role,
+lib\models\business_model.dart:346: role: WorkspaceMemberRole.owner,
+lib\models\business_model.dart:562: 'role': w.role,
+lib\models\business_model.dart:648: role: (wm['role'] ?? 'WORKER').toString(),
+lib\models\developer\developer_identity_model.dart:62: enum DeveloperOrgRole { owner, admin, engineer, finance, support, auditor }
+lib\models\developer\developer_identity_model.dart:69: final DeveloperOrgRole role;
+lib\models\developer\developer_identity_model.dart:77: required this.role,
+lib\models\document_governance_models.dart:150: enum WorkflowRole { initiator, reviewer, approver, administrator }
+lib\models\domain_event_model.dart:51: final String actorRole;
+lib\models\domain_event_model.dart:66: required this.actorRole,
+lib\models\domain_event_model.dart:94: 'actorRole': actorRole,
+lib\models\domain_event_model.dart:110: actorRole: json['actorRole']?.toString() ?? 'CASHIER',
+lib\models\enterprise_collaboration_models.dart:12: final String source; // 'owner', 'administrator_role', 'share_grant', 'external_magic_link', 'none'
+lib\models\enterprise_workspace_models.dart:3: enum SpaceMemberRole { reader, contributor, spaceAdmin }
+lib\models\enterprise_workspace_models.dart:11: final Map<String, SpaceMemberRole> memberRoles;
+lib\models\enterprise_workspace_models.dart:20: Map<String, SpaceMemberRole>? memberRoles,
+lib\models\enterprise_workspace_models.dart:25: memberRoles = Map.unmodifiable(memberRoles ?? const {}),
+lib\models\enterprise_workspace_models.dart:32: Map<String, SpaceMemberRole>? memberRoles,
+lib\models\enterprise_workspace_models.dart:40: memberRoles: memberRoles ?? this.memberRoles,
+lib\models\enterprise_workspace_models.dart:51: 'memberRoles': memberRoles.map((k, v) => MapEntry(k, v.name)),
+lib\models\enterprise_workspace_models.dart:198: 'Role-Based Access Control & Segregation of Duties',
+lib\models\message_model.dart:13: final String senderRole;
+lib\models\message_model.dart:32: required this.senderRole,
+lib\models\message_model.dart:59: senderRole: senderRole,
+lib\models\partners\partner_job_message.dart:6: final String senderRole; // 'PARTNER' | 'BUSINESS' | 'ADMIN'
+lib\models\partners\partner_job_message.dart:17: required this.senderRole,
+lib\models\partners\partner_job_message.dart:29: 'senderRole': senderRole,
+lib\models\partners\partner_job_message.dart:42: senderRole: (json['senderRole'] ?? 'PARTNER').toString(),
+lib\models\partners\partner_notification.dart:4: final String recipientRole; // 'PARTNER' | 'BUSINESS' | 'ADMIN'
+lib\models\partners\partner_notification.dart:15: required this.recipientRole,
+lib\models\partners\partner_notification.dart:28: recipientRole: recipientRole,
+lib\models\partners\partner_notification.dart:41: 'recipientRole': recipientRole,
+lib\models\partners\partner_notification.dart:54: recipientRole: (json['recipientRole'] ?? 'PARTNER').toString(),
+lib\services\accounts\enterprise_account_ledger_service.dart:457: actorRole: 'FINANCE_LEDGER',
+lib\services\security\audit_compliance_engine.dart:43: final String roleFilter;
+lib\services\security\audit_compliance_engine.dart:49: this.roleFilter = 'ALL',
+lib\services\security\audit_compliance_engine.dart:109: if (criteria.roleFilter != 'ALL' &&
+lib\services\security\audit_compliance_engine.dart:110: e.actorRole.toUpperCase() != criteria.roleFilter.toUpperCase()) {
+lib\services\security\audit_compliance_engine.dart:129: final hay = '${e.actorName} ${e.actorRole} ${e.action} ${e.details}'
+lib\services\security\audit_compliance_engine.dart:185: buf.writeln('Timestamp,Actor,Role,Module,Action,Details');
+lib\services\security\audit_compliance_engine.dart:192: _csvEscape(e.actorRole),
+lib\services\security\audit_compliance_engine.dart:337: '[${fmt.format(e.timestamp)}] ${e.actorName} (${e.actorRole}) [${tr(classifyModule(e).label)}] ${e.action}: ${e.details}',
+lib\services\security\audit_log_service.dart:16: static const String roleChange = 'ROLE_CHANGE';
+lib\services\security\audit_log_service.dart:68: final String actorRole;
+lib\services\security\audit_log_service.dart:79: required this.actorRole,
+lib\services\security\audit_log_service.dart:91: 'actorRole': actorRole,
+lib\services\security\audit_log_service.dart:105: actorRole: (map['actorRole'] ?? 'SYSTEM').toString(),
+lib\services\security\audit_log_service.dart:134: required String actorRole,
+lib\services\security\audit_log_service.dart:142: '$id|${timestamp.toUtc().toIso8601String()}|$actorRole|$actorName|$businessId|$action|$details|$prevHash';
+lib\services\security\audit_log_service.dart:156: actorRole: e.actorRole,
+lib\services\security\audit_log_service.dart:172: required String actorRole,
+lib\services\security\audit_log_service.dart:187: actorRole: actorRole,
+lib\services\security\audit_log_service.dart:197: actorRole: actorRole,
+lib\services\security\audit_log_service.dart:219: actorRole: actorRole,
+lib\services\security\audit_log_service.dart:229: actorRole: actorRole,
+lib\services\security\biometric_auth_service.dart:10: required this.role,
+lib\services\security\biometric_auth_service.dart:18: final String role;
+lib\services\security\biometric_auth_service.dart:28: 'role': role,
+lib\services\security\biometric_auth_service.dart:38: role: (m['role'] ?? 'BOSS').toString(),
+lib\services\security\biometric_auth_service.dart:82: role: profile.role,
+lib\services\security\device_session_service.dart:19: final String actorRole;
+lib\services\security\device_session_service.dart:29: required this.actorRole,
+lib\services\security\device_session_service.dart:41: actorRole: map['actorRole']?.toString() ?? 'CASHIER',
+lib\services\security\device_session_service.dart:344: final role = claims?.claims?['role'];
+lib\services\security\device_session_service.dart:345: if (role is! String || role.isEmpty) {
+lib\services\security\device_session_service.dart:348: 'The issued cloud session has no server-authorized role.',
+lib\services\security\device_session_service.dart:351: return role;
+lib\services\security\enterprise_rbac_engine.dart:7: enum EnterpriseRole {
+lib\services\security\enterprise_rbac_engine.dart:23: const EnterpriseRole(this.code, this.label);
+lib\services\security\enterprise_rbac_engine.dart:25: static EnterpriseRole fromCode(String raw) {
+lib\services\security\enterprise_rbac_engine.dart:27: return EnterpriseRole.values.firstWhere(
+lib\services\security\enterprise_rbac_engine.dart:29: orElse: () => EnterpriseRole.workerCashier,
+lib\services\security\enterprise_rbac_engine.dart:67: /// Phase 11.1 (v3.81.0): Enterprise Role-Based Access Control (RBAC) & Permission Matrix Engine
+lib\services\security\enterprise_rbac_engine.dart:74: EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:77: ) => '${role.code}:${mod.name}:${act.name}';
+lib\services\security\enterprise_rbac_engine.dart:80: EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:83: switch (role) {
+lib\services\security\enterprise_rbac_engine.dart:84: case EnterpriseRole.systemAdmin:
+lib\services\security\enterprise_rbac_engine.dart:85: case EnterpriseRole.bossOwner:
+lib\services\security\enterprise_rbac_engine.dart:88: case EnterpriseRole.auditorReadOnly:
+lib\services\security\enterprise_rbac_engine.dart:91: case EnterpriseRole.branchManager:
+lib\services\security\enterprise_rbac_engine.dart:102: case EnterpriseRole.accountingManager:
+lib\services\security\enterprise_rbac_engine.dart:113: case EnterpriseRole.procurementManager:
+lib\services\security\enterprise_rbac_engine.dart:125: case EnterpriseRole.hrManager:
+lib\services\security\enterprise_rbac_engine.dart:136: case EnterpriseRole.complianceOfficer:
+lib\services\security\enterprise_rbac_engine.dart:148: case EnterpriseRole.documentController:
+lib\services\security\enterprise_rbac_engine.dart:158: case EnterpriseRole.supervisor:
+lib\services\security\enterprise_rbac_engine.dart:170: case EnterpriseRole.workerCashier:
+lib\services\security\enterprise_rbac_engine.dart:181: case EnterpriseRole.externalPartner:
+lib\services\security\enterprise_rbac_engine.dart:191: required EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:196: final overrideVal = bizOverrides?[_key(role, module, action)];
+lib\services\security\enterprise_rbac_engine.dart:198: return defaultPermissionsFor(role, module).contains(action);
+lib\services\security\enterprise_rbac_engine.dart:204: required EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:210: role: role,
+lib\services\security\enterprise_rbac_engine.dart:218: actorRole: role.code,
+lib\services\security\enterprise_rbac_engine.dart:220: details: '${role.label} denied ${action.label} on ${module.label}',
+lib\services\security\enterprise_rbac_engine.dart:223: 'Access denied: ${role.label} lacks ${action.label} permission on ${module.label}.',
+lib\services\security\enterprise_rbac_engine.dart:230: required EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:238: map[_key(role, module, action)] = allowed;
+lib\services\security\enterprise_rbac_engine.dart:252: actorRole: 'BOSS',
+lib\services\security\enterprise_rbac_engine.dart:254: details: '${role.label} -> ${module.label}.${action.name} = $allowed',
+lib\services\security\enterprise_rbac_engine.dart:258: static int grantedPermissionsCount(String businessId, EnterpriseRole role) {
+lib\services\security\enterprise_rbac_engine.dart:264: role: role,
+lib\services\security\enterprise_security_mfa_engine.dart:8: enum EnterpriseRoleTier {
+lib\services\security\enterprise_security_mfa_engine.dart:21: const EnterpriseRoleTier(this.code, this.label);
+lib\services\security\enterprise_security_mfa_engine.dart:65: /// Phase 11.4 (v3.84.0): Enterprise Security, MFA, Trusted Devices & Zero-Trust Role-Tier Isolation
+lib\services\security\enterprise_security_mfa_engine.dart:81: /// Classifies any role string into its strict architectural tier so Platform Admin & Tenant Owner are never mixed.
+lib\services\security\enterprise_security_mfa_engine.dart:82: static EnterpriseRoleTier classifyRoleTier(String rawRole) {
+lib\services\security\enterprise_security_mfa_engine.dart:83: final norm = rawRole.trim().toUpperCase();
+lib\services\security\enterprise_security_mfa_engine.dart:85: return EnterpriseRoleTier.platformSuperAdmin;
+lib\services\security\enterprise_security_mfa_engine.dart:87: final role = EnterpriseRole.fromCode(norm);
+lib\services\security\enterprise_security_mfa_engine.dart:88: switch (role) {
+lib\services\security\enterprise_security_mfa_engine.dart:89: case EnterpriseRole.systemAdmin:
+lib\services\security\enterprise_security_mfa_engine.dart:90: case EnterpriseRole.bossOwner:
+lib\services\security\enterprise_security_mfa_engine.dart:91: case EnterpriseRole.branchManager:
+lib\services\security\enterprise_security_mfa_engine.dart:92: case EnterpriseRole.accountingManager:
+lib\services\security\enterprise_security_mfa_engine.dart:93: case EnterpriseRole.procurementManager:
+lib\services\security\enterprise_security_mfa_engine.dart:94: case EnterpriseRole.hrManager:
+lib\services\security\enterprise_security_mfa_engine.dart:95: case EnterpriseRole.complianceOfficer:
+lib\services\security\enterprise_security_mfa_engine.dart:96: case EnterpriseRole.documentController:
+lib\services\security\enterprise_security_mfa_engine.dart:97: return EnterpriseRoleTier.tenantExecutive;
+lib\services\security\enterprise_security_mfa_engine.dart:98: case EnterpriseRole.supervisor:
+lib\services\security\enterprise_security_mfa_engine.dart:99: case EnterpriseRole.workerCashier:
+lib\services\security\enterprise_security_mfa_engine.dart:100: case EnterpriseRole.auditorReadOnly:
+lib\services\security\enterprise_security_mfa_engine.dart:101: case EnterpriseRole.externalPartner:
+lib\services\security\enterprise_security_mfa_engine.dart:102: return EnterpriseRoleTier.frontlineAndExternal;
+lib\services\security\enterprise_security_mfa_engine.dart:108: required String actorRole,
+lib\services\security\enterprise_security_mfa_engine.dart:114: final tier = classifyRoleTier(actorRole);
+lib\services\security\enterprise_security_mfa_engine.dart:115: if (tier == EnterpriseRoleTier.platformSuperAdmin &&
+lib\services\security\enterprise_security_mfa_engine.dart:120: actorRole: actorRole,
+lib\services\security\enterprise_security_mfa_engine.dart:129: if (tier != EnterpriseRoleTier.platformSuperAdmin &&
+lib\services\security\enterprise_security_mfa_engine.dart:134: actorRole: actorRole,
+lib\services\security\enterprise_security_mfa_engine.dart:145: static bool requiresMfa(String businessId, String rawRole) {
+lib\services\security\enterprise_security_mfa_engine.dart:148: final tier = classifyRoleTier(rawRole);
+lib\services\security\enterprise_security_mfa_engine.dart:149: return tier == EnterpriseRoleTier.platformSuperAdmin ||
+lib\services\security\enterprise_security_mfa_engine.dart:150: tier == EnterpriseRoleTier.tenantExecutive;
+lib\services\security\enterprise_security_mfa_engine.dart:215: actorRole: 'SECURITY',
+lib\services\security\enterprise_security_mfa_engine.dart:240: actorRole: 'SECURITY',
+lib\services\security\enterprise_sso_engine.dart:24: final String defaultRole;
+lib\services\security\enterprise_sso_engine.dart:35: this.defaultRole = 'WORKER',
+lib\services\security\enterprise_sso_engine.dart:47: final String provisionedRole;
+lib\services\security\enterprise_sso_engine.dart:56: required this.provisionedRole,
+lib\services\security\enterprise_sso_engine.dart:82: String defaultRole = 'WORKER',
+lib\services\security\enterprise_sso_engine.dart:94: defaultRole: defaultRole.toUpperCase(),
+lib\services\security\enterprise_sso_engine.dart:104: actorRole: store.currentUserRole ?? 'BOSS',
+lib\services\security\enterprise_sso_engine.dart:111: 'Provider: ${provider.label} • Tenant: ${policy.tenantId} • Default Role: ${policy.defaultRole}',
+lib\services\security\enterprise_sso_engine.dart:116: static String _resolveProvisionedRole(String localPart, String fallbackRole) {
+lib\services\security\enterprise_sso_engine.dart:130: return fallbackRole;
+lib\services\security\enterprise_sso_engine.dart:146: provisionedRole: 'NONE',
+lib\services\security\enterprise_sso_engine.dart:167: provisionedRole: 'NONE',
+lib\services\security\enterprise_sso_engine.dart:175: actorRole: 'SSO_GATEWAY',
+lib\services\security\enterprise_sso_engine.dart:190: provisionedRole: 'NONE',
+lib\services\security\enterprise_sso_engine.dart:199: final provisionedRole = _resolveProvisionedRole(
+lib\services\security\enterprise_sso_engine.dart:201: matched.defaultRole,
+lib\services\security\enterprise_sso_engine.dart:208: provisionedRole: provisionedRole,
+lib\services\security\enterprise_sso_engine.dart:211: 'Authenticated via ${matched.provider.label} (@${matched.domain}) • Auto-provisioned role: $provisionedRole.',
+lib\services\security\enterprise_sso_engine.dart:216: actorRole: provisionedRole,
+lib\services\security\enterprise_sso_service.dart:82: final rawRoles = claims['roles'];
+lib\services\security\enterprise_sso_service.dart:83: final claimRoles = <String>{
+lib\services\security\enterprise_sso_service.dart:84: if (rawRoles is List)
+lib\services\security\enterprise_sso_service.dart:85: ...rawRoles.map((r) => r.toString().toLowerCase()),
+lib\services\security\enterprise_sso_service.dart:86: if (claims['role'] is String) (claims['role'] as String).toLowerCase(),
+lib\services\security\enterprise_sso_service.dart:90: claimRoles.contains('admin') ||
+lib\services\security\enterprise_sso_service.dart:91: claimRoles.contains('super_admin');
+lib\services\security\enterprise_sso_service.dart:99: actorRole: 'ADMIN',
+lib\services\security\enterprise_sso_service.dart:130: actorRole: 'BOSS',
+lib\services\security\enterprise_sso_service.dart:153: final staffRole =
+lib\services\security\enterprise_sso_service.dart:158: }.contains(w.role.trim().toUpperCase())
+lib\services\security\enterprise_sso_service.dart:159: ? w.role.trim().toUpperCase()
+lib\services\security\enterprise_sso_service.dart:165: role: staffRole,
+lib\services\security\enterprise_sso_service.dart:171: actorRole: staffRole,
+lib\services\security\enterprise_sso_service.dart:174: 'Staff ($staffRole) signed in via $label ($email) at ${br.name}',
+lib\services\security\permission_service.dart:1: enum TmgAppRole { boss, manager, cashier, accountant, admin }
+lib\services\security\permission_service.dart:4: static TmgAppRole parseRole(String? raw) {
+lib\services\security\permission_service.dart:7: return TmgAppRole.admin;
+lib\services\security\permission_service.dart:9: return TmgAppRole.boss;
+lib\services\security\permission_service.dart:11: return TmgAppRole.manager;
+lib\services\security\permission_service.dart:13: return TmgAppRole.accountant;
+lib\services\security\permission_service.dart:17: return TmgAppRole.cashier;
+lib\services\security\permission_service.dart:21: static bool canManageBackups(String? role) {
+lib\services\security\permission_service.dart:22: final r = parseRole(role);
+lib\services\security\permission_service.dart:23: return r == TmgAppRole.boss || r == TmgAppRole.admin;
+lib\services\security\permission_service.dart:26: static bool canViewAuditLogs(String? role) {
+lib\services\security\permission_service.dart:27: final r = parseRole(role);
+lib\services\security\permission_service.dart:28: return r == TmgAppRole.boss ||
+lib\services\security\permission_service.dart:29: r == TmgAppRole.accountant ||
+lib\services\security\permission_service.dart:30: r == TmgAppRole.admin;
+lib\services\security\permission_service.dart:33: static bool canEditInventoryCost(String? role) {
+lib\services\security\permission_service.dart:34: final r = parseRole(role);
+lib\services\security\permission_service.dart:35: return r == TmgAppRole.boss ||
+lib\services\security\permission_service.dart:36: r == TmgAppRole.manager ||
+lib\services\security\permission_service.dart:37: r == TmgAppRole.admin;
+lib\services\security\permission_service.dart:40: static bool canApproveRefunds(String? role) {
+lib\services\security\permission_service.dart:41: final r = parseRole(role);
+lib\services\security\permission_service.dart:42: return r == TmgAppRole.boss ||
+lib\services\security\permission_service.dart:43: r == TmgAppRole.manager ||
+lib\services\security\permission_service.dart:44: r == TmgAppRole.admin;
+lib\services\security\permission_service.dart:47: static bool canAccessSuperAdmin(String? role) {
+lib\services\security\permission_service.dart:48: return parseRole(role) == TmgAppRole.admin;
+lib\services\security\pin_policy_service.dart:63: static String? validatePin(String rawPin, {String roleLabel = 'PIN'}) {
+lib\services\security\pin_policy_service.dart:66: return '$roleLabel must be exactly 4 digits (0-9).';
+lib\services\security\pin_policy_service.dart:69: return '$roleLabel "$pin" is blocked for security. Choose a non-sequential, non-repeated 4-digit PIN.';
+lib\services\security\pin_policy_service.dart:72: return '$roleLabel cannot repeat the same digit four times.';
+lib\services\security\pin_policy_service.dart:78: return '$roleLabel cannot be a sequential number like $pin.';
+lib\services\security\pin_policy_service.dart:87: final bossErr = validatePin(bossPin, roleLabel: 'Owner PIN');
+lib\services\security\pin_policy_service.dart:89: final workerErr = validatePin(workerPin, roleLabel: 'Worker PIN');

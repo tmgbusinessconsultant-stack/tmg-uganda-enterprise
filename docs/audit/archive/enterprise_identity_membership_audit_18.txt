@@ -1,0 +1,234 @@
+﻿TMG ENTERPRISE AUDIT 18
+IDENTITY, MEMBERSHIP AND ROLE ASSIGNMENT
+READ ONLY
+
+
+====================================
+PATTERN: class .*Employee
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: class .*Membership
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: class .*TenantMember
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: class .*UserIdentity
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: class .*RoleAssignment
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: class .*Department
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: tenantId
+====================================
+MATCHES: 46
+lib\features\enterprise\enterprise_sso_screen.dart:61: tenantId: tenant,
+lib\features\enterprise\enterprise_sso_screen.dart:337: 'Tenant: ${p.tenantId} • Default Role: ${p.defaultRole} • MFA Required: ${p.requireMfa}',
+lib\features\enterprise\executive_governance_center_screen.dart:284: tenantId: biz.id,
+lib\features\enterprise\role_tailored_workspace_screen.dart:115: tenantId: cleanBizId,
+lib\models\auth_session_context.dart:9: final String tenantId;
+lib\models\auth_session_context.dart:20: required this.tenantId,
+lib\models\auth_session_context.dart:30: tenantId.trim().isNotEmpty,
+lib\models\auth_session_context.dart:31: 'AuthSessionContext.tenantId cannot be empty',
+lib\models\auth_session_context.dart:57: final tenantId =
+lib\models\auth_session_context.dart:58: (claims['tenantId'] as String?)?.trim() ??
+lib\models\auth_session_context.dart:87: tenantId: tenantId,
+lib\models\auth_session_context.dart:99: 'tenantId': tenantId,
+lib\models\enterprise_workspace_models.dart:7: final String tenantId;
+lib\models\enterprise_workspace_models.dart:16: required this.tenantId,
+lib\models\enterprise_workspace_models.dart:36: tenantId: tenantId,
+lib\models\enterprise_workspace_models.dart:47: 'tenantId': tenantId,
+lib\models\personal_finance_models.dart:316: final String? tenantId;
+lib\models\personal_finance_models.dart:338: this.tenantId,
+lib\models\personal_finance_models.dart:360: String? tenantId,
+lib\models\personal_finance_models.dart:381: tenantId: tenantId ?? this.tenantId,
+lib\models\personal_finance_models.dart:405: 'tenantId': tenantId,
+lib\models\personal_finance_models.dart:428: tenantId: m['tenantId'] as String?,
+lib\services\security\enterprise_sso_engine.dart:23: final String tenantId;
+lib\services\security\enterprise_sso_engine.dart:34: required this.tenantId,
+lib\services\security\enterprise_sso_engine.dart:81: required String tenantId,
+lib\services\security\enterprise_sso_engine.dart:93: tenantId: tenantId.trim(),
+lib\services\security\enterprise_sso_engine.dart:111: 'Provider: ${provider.label} • Tenant: ${policy.tenantId} • Default Role: ${policy.defaultRole}',
+lib\services\security\tmg_workspace_authorization_service.dart:22: final String tenantId;
+lib\services\security\tmg_workspace_authorization_service.dart:33: required this.tenantId,
+lib\services\security\tmg_workspace_authorization_service.dart:44: '$licenseId|$tenantId|$uid|${planId.toLowerCase()}|${issuedAtUtc.toUtc().toIso8601String()}|${expiresAtUtc.toUtc().toIso8601String()}|$offlineGraceDays|$maxMonthlyReceipts';
+lib\services\security\tmg_workspace_authorization_service.dart:48: 'tenantId': tenantId,
+lib\services\security\tmg_workspace_authorization_service.dart:62: tenantId: (map['tenantId'] ?? '').toString(),
+lib\services\security\tmg_workspace_authorization_service.dart:136: license.tenantId.trim().isEmpty) {
+lib\services\security\tmg_workspace_authorization_service.dart:165: final cleanTenant = license.tenantId.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:189: static SignedWorkspaceLicense? getStoredLicense(String tenantId) {
+lib\services\security\tmg_workspace_authorization_service.dart:190: final cleanTenant = tenantId.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:212: String tenantId,
+lib\services\security\tmg_workspace_authorization_service.dart:214: final inMem = getStoredLicense(tenantId);
+lib\services\security\tmg_workspace_authorization_service.dart:218: final raw = box.get(tenantId.trim());
+lib\services\security\tmg_workspace_authorization_service.dart:224: _memoryLicenses[tenantId.trim()] = parsed;
+lib\services\security\tmg_workspace_authorization_service.dart:231: static bool _detectTenantClockRollback(String tenantId, DateTime nowUtc) {
+lib\services\security\tmg_workspace_authorization_service.dart:232: final cleanTenant = tenantId.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:261: final tenantId = business.id.trim();
+lib\services\security\tmg_workspace_authorization_service.dart:286: if (_detectTenantClockRollback(tenantId, now)) {
+lib\services\security\tmg_workspace_authorization_service.dart:296: final license = getStoredLicense(tenantId);
+lib\services\security\tmg_workspace_authorization_service.dart:307: if (license.tenantId.trim() != tenantId ||
+
+====================================
+PATTERN: employeeId
+====================================
+MATCHES: 5
+lib\models\pos_receipt_model.dart:132: final String? cashierEmployeeId;
+lib\models\pos_receipt_model.dart:164: this.cashierEmployeeId,
+lib\models\pos_receipt_model.dart:233: cashierEmployeeId: cashierEmployeeId,
+lib\models\pos_receipt_model.dart:266: 'cashierEmployeeId': cashierEmployeeId,
+lib\models\pos_receipt_model.dart:332: cashierEmployeeId: m['cashierEmployeeId'] as String?,
+
+====================================
+PATTERN: membershipId
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: assignedRoles
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: enterpriseRole
+====================================
+MATCHES: 80
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:666: final EnterpriseRole role;
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:680: static RoleHomeWorkspaceConfig homeForRole(EnterpriseRole role) {
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:682: case EnterpriseRole.bossOwner:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:683: case EnterpriseRole.systemAdmin:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:700: case EnterpriseRole.accountingManager:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:702: role: EnterpriseRole.accountingManager,
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:717: case EnterpriseRole.procurementManager:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:719: role: EnterpriseRole.procurementManager,
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:732: case EnterpriseRole.hrManager:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:734: role: EnterpriseRole.hrManager,
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:748: case EnterpriseRole.complianceOfficer:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:749: case EnterpriseRole.documentController:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:764: case EnterpriseRole.auditorReadOnly:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:766: role: EnterpriseRole.auditorReadOnly,
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:779: case EnterpriseRole.branchManager:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:780: case EnterpriseRole.supervisor:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:781: case EnterpriseRole.workerCashier:
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:782: case EnterpriseRole.externalPartner:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:191: final EnterpriseRole resolvedRole;
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:206: final role = EnterpriseRole.fromCode(rawRoleCode);
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:211: case EnterpriseRole.bossOwner:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:212: case EnterpriseRole.systemAdmin:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:215: case EnterpriseRole.accountingManager:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:218: case EnterpriseRole.hrManager:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:221: case EnterpriseRole.procurementManager:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:224: case EnterpriseRole.complianceOfficer:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:225: case EnterpriseRole.documentController:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:228: case EnterpriseRole.auditorReadOnly:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:231: case EnterpriseRole.branchManager:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:232: case EnterpriseRole.supervisor:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:233: case EnterpriseRole.workerCashier:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:234: case EnterpriseRole.externalPartner:
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:244: role == EnterpriseRole.bossOwner ||
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:245: role == EnterpriseRole.systemAdmin,
+lib\services\security\enterprise_rbac_engine.dart:7: enum EnterpriseRole {
+lib\services\security\enterprise_rbac_engine.dart:23: const EnterpriseRole(this.code, this.label);
+lib\services\security\enterprise_rbac_engine.dart:25: static EnterpriseRole fromCode(String raw) {
+lib\services\security\enterprise_rbac_engine.dart:27: return EnterpriseRole.values.firstWhere(
+lib\services\security\enterprise_rbac_engine.dart:29: orElse: () => EnterpriseRole.workerCashier,
+lib\services\security\enterprise_rbac_engine.dart:74: EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:80: EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:84: case EnterpriseRole.systemAdmin:
+lib\services\security\enterprise_rbac_engine.dart:85: case EnterpriseRole.bossOwner:
+lib\services\security\enterprise_rbac_engine.dart:88: case EnterpriseRole.auditorReadOnly:
+lib\services\security\enterprise_rbac_engine.dart:91: case EnterpriseRole.branchManager:
+lib\services\security\enterprise_rbac_engine.dart:102: case EnterpriseRole.accountingManager:
+lib\services\security\enterprise_rbac_engine.dart:113: case EnterpriseRole.procurementManager:
+lib\services\security\enterprise_rbac_engine.dart:125: case EnterpriseRole.hrManager:
+lib\services\security\enterprise_rbac_engine.dart:136: case EnterpriseRole.complianceOfficer:
+lib\services\security\enterprise_rbac_engine.dart:148: case EnterpriseRole.documentController:
+lib\services\security\enterprise_rbac_engine.dart:158: case EnterpriseRole.supervisor:
+lib\services\security\enterprise_rbac_engine.dart:170: case EnterpriseRole.workerCashier:
+lib\services\security\enterprise_rbac_engine.dart:181: case EnterpriseRole.externalPartner:
+lib\services\security\enterprise_rbac_engine.dart:191: required EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:204: required EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:230: required EnterpriseRole role,
+lib\services\security\enterprise_rbac_engine.dart:258: static int grantedPermissionsCount(String businessId, EnterpriseRole role) {
+lib\services\security\enterprise_security_mfa_engine.dart:8: enum EnterpriseRoleTier {
+lib\services\security\enterprise_security_mfa_engine.dart:21: const EnterpriseRoleTier(this.code, this.label);
+lib\services\security\enterprise_security_mfa_engine.dart:82: static EnterpriseRoleTier classifyRoleTier(String rawRole) {
+lib\services\security\enterprise_security_mfa_engine.dart:85: return EnterpriseRoleTier.platformSuperAdmin;
+lib\services\security\enterprise_security_mfa_engine.dart:87: final role = EnterpriseRole.fromCode(norm);
+lib\services\security\enterprise_security_mfa_engine.dart:89: case EnterpriseRole.systemAdmin:
+lib\services\security\enterprise_security_mfa_engine.dart:90: case EnterpriseRole.bossOwner:
+lib\services\security\enterprise_security_mfa_engine.dart:91: case EnterpriseRole.branchManager:
+lib\services\security\enterprise_security_mfa_engine.dart:92: case EnterpriseRole.accountingManager:
+lib\services\security\enterprise_security_mfa_engine.dart:93: case EnterpriseRole.procurementManager:
+lib\services\security\enterprise_security_mfa_engine.dart:94: case EnterpriseRole.hrManager:
+lib\services\security\enterprise_security_mfa_engine.dart:95: case EnterpriseRole.complianceOfficer:
+lib\services\security\enterprise_security_mfa_engine.dart:96: case EnterpriseRole.documentController:
+lib\services\security\enterprise_security_mfa_engine.dart:97: return EnterpriseRoleTier.tenantExecutive;
+lib\services\security\enterprise_security_mfa_engine.dart:98: case EnterpriseRole.supervisor:
+lib\services\security\enterprise_security_mfa_engine.dart:99: case EnterpriseRole.workerCashier:
+lib\services\security\enterprise_security_mfa_engine.dart:100: case EnterpriseRole.auditorReadOnly:
+lib\services\security\enterprise_security_mfa_engine.dart:101: case EnterpriseRole.externalPartner:
+lib\services\security\enterprise_security_mfa_engine.dart:102: return EnterpriseRoleTier.frontlineAndExternal;
+lib\services\security\enterprise_security_mfa_engine.dart:115: if (tier == EnterpriseRoleTier.platformSuperAdmin &&
+lib\services\security\enterprise_security_mfa_engine.dart:129: if (tier != EnterpriseRoleTier.platformSuperAdmin &&
+lib\services\security\enterprise_security_mfa_engine.dart:149: return tier == EnterpriseRoleTier.platformSuperAdmin ||
+lib\services\security\enterprise_security_mfa_engine.dart:150: tier == EnterpriseRoleTier.tenantExecutive;
+
+====================================
+PATTERN: roleAssignments
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: authenticatedUser
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: currentUser
+====================================
+MATCHES: 15
+lib\features\authentication\auth_gate_screen.dart:1006: if (widget.store.currentUserRole != null) {
+lib\features\enterprise\executive_governance_center_screen.dart:353: currentUser: actor,
+lib\features\enterprise\release_packaging_screen.dart:22: final activeRole = widget.store.currentUserRole;
+lib\features\enterprise\role_tailored_workspace_screen.dart:23: final TmgUserContext? currentUser;
+lib\features\enterprise\role_tailored_workspace_screen.dart:32: this.currentUser,
+lib\features\enterprise\role_tailored_workspace_screen.dart:57: if (widget.currentUser != null) {
+lib\features\enterprise\role_tailored_workspace_screen.dart:58: return widget.currentUser!;
+lib\features\enterprise\role_tailored_workspace_screen.dart:146: currentUser: actor,
+lib\features\enterprise\role_tailored_workspace_screen.dart:277: currentUser: actor,
+lib\services\security\device_session_service.dart:311: if (FirebaseAuthGuard.currentUser == null ||
+lib\services\security\device_session_service.dart:312: FirebaseAuthGuard.currentUser!.isAnonymous) {
+lib\services\security\device_session_service.dart:371: final user = FirebaseAuthGuard.currentUser;
+lib\services\security\device_session_service.dart:397: final user = FirebaseAuthGuard.currentUser;
+lib\services\security\device_session_service.dart:429: final user = FirebaseAuthGuard.currentUser;
+lib\services\security\enterprise_sso_engine.dart:104: actorRole: store.currentUserRole ?? 'BOSS',
+
+====================================
+PATTERN: EnterpriseSsoService
+====================================
+MATCHES: 2
+lib\features\authentication\app_lock_entry_screen.dart:401: final res = await EnterpriseSsoService.signInWithSso(
+lib\services\security\enterprise_sso_service.dart:26: class EnterpriseSsoService {
+
+====================================
+PATTERN: RoleBasedLoginRouter
+====================================
+MATCHES: 2
+lib\features\enterprise\role_tailored_workspace_screen.dart:99: final dest = RoleBasedLoginRouter.resolveForLogin(
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:204: class RoleBasedLoginRouter {

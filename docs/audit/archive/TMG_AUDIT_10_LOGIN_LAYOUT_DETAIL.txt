@@ -1,0 +1,625 @@
+﻿
+========================================
+FILE: lib\features\authentication\app_lock_entry_screen.dart
+LINES: 1410-1510
+========================================
+1410:     }
+1411:     final isPersonalReg = _regAccountType == TmgAccountType.personal;
+1412:     final regCountry = CountryDialService.byIso(_regCountryIso);
+1413:     final availablePlans = _plansForSelectedType();
+1414:     if (!availablePlans.any((p) => p.planId == _selectedPlanId)) {
+1415:       _selectedPlanId = availablePlans.first.planId;
+1416:     }
+1417:     final selectedPlan = _activeSelectedPlan;
+1418:     final selectedPlanFee = _planPriceInSelectedCurrency(selectedPlan);
+1419:     final selectedPlanPriceText = CurrencyService.format(
+1420:       selectedPlanFee,
+1421:       _regCurrency,
+1422:     );
+1423:     final gatewayOptions = PaymentProviderRouter.optionsForCurrency(
+1424:       _regCurrency,
+1425:     );
+1426:     return Scaffold(
+1427:       backgroundColor: TmgColors.primaryNavy,
+1428:       body: SafeArea(
+1429:         child: Center(
+1430:           child: SingleChildScrollView(
+1431:             padding: const EdgeInsets.all(16),
+1432:             child: ConstrainedBox(
+1433:               constraints: BoxConstraints(maxWidth: _tab == 0 ? 430 : 540),
+1434:               child: Card(
+1435:                 shape: RoundedRectangleBorder(
+1436:                   borderRadius: BorderRadius.circular(20),
+1437:                 ),
+1438:                 elevation: 10,
+1439:                 child: Padding(
+1440:                   padding: const EdgeInsets.all(18),
+1441:                   child: Column(
+1442:                     crossAxisAlignment: CrossAxisAlignment.stretch,
+1443:                     children: [
+1444:                       GestureDetector(
+1445:                         onLongPress: () => setState(() {
+1446:                           _showSuperAdminChip = !_showSuperAdminChip;
+1447:                           if (!_showSuperAdminChip && _role == 'ADMIN') {
+1448:                             _role = 'BOSS';
+1449:                           }
+1450:                         }),
+1451:                         child: Column(
+1452:                           children: [
+1453:                             const Center(
+1454:                               child: TmgBrandLogo(
+1455:                                 variant: TmgBrandVariant.consultingLight,
+1456:                                 size: 38,
+1457:                                 subtitle: 'Finance. Commerce. Growth.',
+1458:                                 wordmarkFontSize: 15,
+1459:                               ),
+1460:                             ),
+1461:                             const SizedBox(height: 6),
+1462:                             Text(
+1463:                               _tab == 0
+1464:                                   ? 'Welcome back. Sign in to your workspace.'
+1465:                                   : 'Create your global TMG Enterprise workspace.',
+1466:                               textAlign: TextAlign.center,
+1467:                               style: const TextStyle(
+1468:                                 fontSize: 12,
+1469:                                 color: Color(0xFF475569),
+1470:                                 fontWeight: FontWeight.w500,
+1471:                               ),
+1472:                             ),
+1473:                           ],
+1474:                         ),
+1475:                       ),
+1476:                       if (_tab == 1) ...[
+1477:                         const SizedBox(height: 10),
+1478:                         Container(
+1479:                           padding: const EdgeInsets.symmetric(
+1480:                             horizontal: 12,
+1481:                             vertical: 7,
+1482:                           ),
+1483:                           decoration: BoxDecoration(
+1484:                             color: const Color(0xFF0A192F),
+1485:                             borderRadius: BorderRadius.circular(12),
+1486:                             border: Border.all(
+1487:                               color: TmgColors.accentGold,
+1488:                               width: 1.1,
+1489:                             ),
+1490:                           ),
+1491:                           child: const Row(
+1492:                             children: [
+1493:                               Icon(
+1494:                                 Icons.public,
+1495:                                 color: TmgColors.accentGold,
+1496:                                 size: 16,
+1497:                               ),
+1498:                               SizedBox(width: 8),
+1499:                               Expanded(
+1500:                                 child: Text(
+1501:                                   'Worldwide Edition \u2022 Multi-Currency & All Countries',
+1502:                                   style: TextStyle(
+1503:                                     color: TmgColors.onBrand,
+1504:                                     fontWeight: FontWeight.w700,
+1505:                                     fontSize: 12,
+1506:                                   ),
+1507:                                 ),
+1508:                               ),
+1509:                               Icon(
+1510:                                 Icons.verified_user,
+
+========================================
+FILE: lib\features\authentication\app_lock_entry_screen.dart
+LINES: 1780-2020
+========================================
+1780:                                                         onTap: () =>
+1781:                                                             _forgetQuickAccount(
+1782:                                                               biz,
+1783:                                                             ),
+1784:                                                         child: const Padding(
+1785:                                                           padding:
+1786:                                                               EdgeInsets.all(3),
+1787:                                                           child: Icon(
+1788:                                                             Icons.close_rounded,
+1789:                                                             size: 14,
+1790:                                                             color: Color(
+1791:                                                               0xFF64748B,
+1792:                                                             ),
+1793:                                                           ),
+1794:                                                         ),
+1795:                                                       ),
+1796:                                                     ),
+1797:                                                   ],
+1798:                                                 ),
+1799:                                               ),
+1800:                                             ),
+1801:                                           ),
+1802:                                       ],
+1803:                                     ),
+1804:                                   ),
+1805:                                 ],
+1806:                               ),
+1807:                             ),
+1808:                             const SizedBox(height: 10),
+1809:                           ],
+1810:                           Container(
+1811:                             padding: const EdgeInsets.all(6),
+1812:                             decoration: BoxDecoration(
+1813:                               color: TmgColors.background,
+1814:                               borderRadius: BorderRadius.circular(12),
+1815:                               border: Border.all(
+1816:                                 color: const Color(0xFFE2E8F0),
+1817:                               ),
+1818:                             ),
+1819:                             child: DropdownButtonFormField<String>(
+1820:                               key: const Key('login_account_type_dropdown'),
+1821:                               isExpanded: true,
+1822:                               initialValue: _role,
+1823:                               decoration: const InputDecoration(
+1824:                                 labelText: 'Account Type',
+1825:                                 border: InputBorder.none,
+1826:                                 contentPadding: EdgeInsets.symmetric(
+1827:                                   horizontal: 6,
+1828:                                   vertical: 2,
+1829:                                 ),
+1830:                                 isDense: true,
+1831:                               ),
+1832:                               items: [
+1833:                                 for (final r in [
+1834:                                   ('BOSS', 'Owner', Icons.business_center),
+1835:                                   (
+1836:                                     'PERSONAL',
+1837:                                     'Personal',
+1838:                                     Icons.account_balance_wallet,
+1839:                                   ),
+1840:                                   (
+1841:                                     'SUPERVISOR',
+1842:                                     'Supervisor',
+1843:                                     Icons.verified_user,
+1844:                                   ),
+1845:                                   (
+1846:                                     'WORKER',
+1847:                                     'Cashier POS',
+1848:                                     Icons.point_of_sale,
+1849:                                   ),
+1850:                                   (
+1851:                                     'SUPPLIER',
+1852:                                     'Supplier',
+1853:                                     Icons.local_shipping,
+1854:                                   ),
+1855:                                   (
+1856:                                     'PARTNER',
+1857:                                     'Network Partner',
+1858:                                     Icons.handshake,
+1859:                                   ),
+1860:                                   if (_showSuperAdminChip || _role == 'ADMIN')
+1861:                                     (
+1862:                                       'ADMIN',
+1863:                                       'Super Admin',
+1864:                                       Icons.admin_panel_settings,
+1865:                                     ),
+1866:                                 ])
+1867:                                   DropdownMenuItem<String>(
+1868:                                     value: r.$1,
+1869:                                     child: Row(
+1870:                                       children: [
+1871:                                         Icon(
+1872:                                           r.$3,
+1873:                                           size: 16,
+1874:                                           color: TmgColors.primaryNavy,
+1875:                                         ),
+1876:                                         const SizedBox(width: 8),
+1877:                                         Text(
+1878:                                           r.$2,
+1879:                                           style: const TextStyle(
+1880:                                             fontWeight: FontWeight.w700,
+1881:                                             fontSize: 13,
+1882:                                             color: TmgColors.primaryNavy,
+1883:                                           ),
+1884:                                         ),
+1885:                                       ],
+1886:                                     ),
+1887:                                   ),
+1888:                               ],
+1889:                               onChanged: (val) {
+1890:                                 if (val == null) return;
+1891:                                 setState(() {
+1892:                                   _role = val;
+1893:                                   _errorMsg = null;
+1894:                                 });
+1895:                               },
+1896:                             ),
+1897:                           ),
+1898:                           const SizedBox(height: 12),
+1899:                           if (_role != 'ADMIN') ...[
+1900:                             CountryPhoneField(
+1901:                               controller: _phoneCtrl,
+1902:                               marketConfig: _marketCfg,
+1903:                               labelText: _role == 'SUPPLIER'
+1904:                                   ? 'Supplier Phone or ID *'
+1905:                                   : (_role == 'PARTNER'
+1906:                                         ? 'Partner Phone or ID *'
+1907:                                         : 'Registered Phone *'),
+1908:                               onChanged: (val) =>
+1909:                                   setState(() => _fullSignInPhone = val),
+1910:                             ),
+1911:                             const SizedBox(height: 10),
+1912:                           ],
+1913:                           if ((_role == 'WORKER' || _role == 'SUPERVISOR') &&
+1914:                               activeBiz != null &&
+1915:                               activeBiz.branches.isNotEmpty) ...[
+1916:                             Builder(
+1917:                               builder: (_) {
+1918:                                 final typed =
+1919:                                     (_fullSignInPhone.trim().isNotEmpty
+1920:                                             ? _fullSignInPhone.trim()
+1921:                                             : _phoneCtrl.text.trim())
+1922:                                         .toLowerCase()
+1923:                                         .replaceAll(' ', '');
+1924:                                 final ownerPhone = activeBiz.phone
+1925:                                     .toLowerCase()
+1926:                                     .replaceAll(' ', '');
+1927:                                 final phoneMatches =
+1928:                                     typed.length >= 6 &&
+1929:                                     (ownerPhone == typed ||
+1930:                                         ownerPhone.endsWith(typed));
+1931:                                 if (!phoneMatches) {
+1932:                                   return const Padding(
+1933:                                     padding: EdgeInsets.only(bottom: 10),
+1934:                                     child: Text(
+1935:                                       'Enter the registered Owner phone above to load workspace branches.',
+1936:                                       style: TextStyle(
+1937:                                         fontSize: 12,
+1938:                                         color: TmgColors.textSecondary,
+1939:                                       ),
+1940:                                     ),
+1941:                                   );
+1942:                                 }
+1943:                                 return Padding(
+1944:                                   padding: const EdgeInsets.only(bottom: 10),
+1945:                                   child: DropdownButtonFormField(
+1946:                                     isExpanded: true,
+1947:                                     initialValue:
+1948:                                         _selectedBranchId ??
+1949:                                         activeBiz.branches.first.id,
+1950:                                     decoration: const InputDecoration(
+1951:                                       labelText: 'Select Branch',
+1952:                                       border: OutlineInputBorder(),
+1953:                                       isDense: true,
+1954:                                     ),
+1955:                                     items: activeBiz.branches
+1956:                                         .map(
+1957:                                           (br) => DropdownMenuItem(
+1958:                                             value: br.id,
+1959:                                             child: Text(
+1960:                                               br.name,
+1961:                                               overflow: TextOverflow.ellipsis,
+1962:                                             ),
+1963:                                           ),
+1964:                                         )
+1965:                                         .toList(),
+1966:                                     onChanged: (v) =>
+1967:                                         setState(() => _selectedBranchId = v),
+1968:                                   ),
+1969:                                 );
+1970:                               },
+1971:                             ),
+1972:                           ],
+1973:                           TextField(
+1974:                             controller: _pinCtrl,
+1975:                             maxLength: _role == 'SUPPLIER' || _role == 'ADMIN'
+1976:                                 ? 6
+1977:                                 : 4,
+1978:                             keyboardType: TextInputType.number,
+1979:                             textInputAction: TextInputAction.done,
+1980:                             inputFormatters: [
+1981:                               FilteringTextInputFormatter.digitsOnly,
+1982:                             ],
+1983:                             obscureText: _obscureSignInPin,
+1984:                             onSubmitted: (_) => _handleSignIn(),
+1985:                             decoration: InputDecoration(
+1986:                               labelText: _role == 'ADMIN'
+1987:                                   ? 'Super Admin Master PIN (6-Digit) *'
+1988:                                   : (_role == 'SUPPLIER'
+1989:                                         ? 'Secret 6-Digit Supplier PIN *'
+1990:                                         : 'Secret 4-Digit PIN *'),
+1991:                               prefixIcon: const Icon(
+1992:                                 Icons.lock_outline_rounded,
+1993:                                 size: 20,
+1994:                               ),
+1995:                               suffixIcon: IconButton(
+1996:                                 icon: Icon(
+1997:                                   _obscureSignInPin
+1998:                                       ? Icons.visibility_outlined
+1999:                                       : Icons.visibility_off_outlined,
+2000:                                   size: 20,
+2001:                                 ),
+2002:                                 tooltip: _obscureSignInPin
+2003:                                     ? 'Show PIN'
+2004:                                     : 'Hide PIN',
+2005:                                 onPressed: () => setState(
+2006:                                   () => _obscureSignInPin = !_obscureSignInPin,
+2007:                                 ),
+2008:                               ),
+2009:                               border: OutlineInputBorder(
+2010:                                 borderRadius: BorderRadius.circular(12),
+2011:                               ),
+2012:                               isDense: true,
+2013:                               contentPadding: const EdgeInsets.symmetric(
+2014:                                 horizontal: 12,
+2015:                                 vertical: 13,
+2016:                               ),
+2017:                             ),
+2018:                           ),
+2019:                           if (_role == 'ADMIN') ...[
+2020:                             const SizedBox(height: 6),
+
+========================================
+FILE: lib\features\authentication\app_lock_entry_screen.dart
+LINES: 2250-2380
+========================================
+2250:                                           icon: const Icon(
+2251:                                             Icons.window_rounded,
+2252:                                             size: 16,
+2253:                                             color: Color(0xFF00A4EF),
+2254:                                           ),
+2255:                                           label: const Text(
+2256:                                             'Microsoft SSO',
+2257:                                             style: TextStyle(
+2258:                                               fontWeight: FontWeight.w700,
+2259:                                               fontSize: 12,
+2260:                                             ),
+2261:                                           ),
+2262:                                         ),
+2263:                                       ),
+2264:                                     ],
+2265:                                   ),
+2266:                                   const SizedBox(height: 8),
+2267:                                   OutlinedButton.icon(
+2268:                                     style: OutlinedButton.styleFrom(
+2269:                                       foregroundColor: TmgColors.primaryNavy,
+2270:                                       backgroundColor: TmgColors.surface,
+2271:                                       side: BorderSide(
+2272:                                         color: TmgColors.primaryNavy.withValues(
+2273:                                           alpha: 0.25,
+2274:                                         ),
+2275:                                       ),
+2276:                                       padding: const EdgeInsets.symmetric(
+2277:                                         vertical: 10,
+2278:                                       ),
+2279:                                       shape: RoundedRectangleBorder(
+2280:                                         borderRadius: BorderRadius.circular(12),
+2281:                                       ),
+2282:                                     ),
+2283:                                     onPressed: () async {
+2284:                                       PartnerProfile? registered;
+2285:                                       await showModalBottomSheet<
+2286:                                         PartnerProfile
+2287:                                       >(
+2288:                                         context: context,
+2289:                                         isScrollControlled: true,
+2290:                                         shape: const RoundedRectangleBorder(
+2291:                                           borderRadius: BorderRadius.vertical(
+2292:                                             top: Radius.circular(22),
+2293:                                           ),
+2294:                                         ),
+2295:                                         builder: (_) => PartnerOnboardingSheet(
+2296:                                           onSubmitted: (draft) {
+2297:                                             registered = widget.store
+2298:                                                 .registerPartnerProfile(draft);
+2299:                                           },
+2300:                                         ),
+2301:                                       );
+2302:                                       if (registered == null ||
+2303:                                           !context.mounted) {
+2304:                                         return;
+2305:                                       }
+2306:                                       Navigator.of(context).push(
+2307:                                         MaterialPageRoute(
+2308:                                           builder: (_) => PartnerHubScreen(
+2309:                                             store: widget.store,
+2310:                                             partner: registered!,
+2311:                                             onSignOut: () =>
+2312:                                                 Navigator.of(context).pop(),
+2313:                                           ),
+2314:                                         ),
+2315:                                       );
+2316:                                     },
+2317:                                     icon: const Icon(
+2318:                                       Icons.handshake_outlined,
+2319:                                       size: 16,
+2320:                                     ),
+2321:                                     label: const Text(
+2322:                                       'Join TMG Partner Network',
+2323:                                       style: TextStyle(
+2324:                                         fontWeight: FontWeight.w700,
+2325:                                         fontSize: 12,
+2326:                                       ),
+2327:                                     ),
+2328:                                   ),
+2329:                                   const SizedBox(height: 6),
+2330:                                   OutlinedButton.icon(
+2331:                                     style: OutlinedButton.styleFrom(
+2332:                                       foregroundColor: TmgColors.primaryNavy,
+2333:                                       backgroundColor: TmgColors.surface,
+2334:                                       side: BorderSide(
+2335:                                         color: TmgColors.primaryNavy.withValues(
+2336:                                           alpha: 0.25,
+2337:                                         ),
+2338:                                       ),
+2339:                                       padding: const EdgeInsets.symmetric(
+2340:                                         vertical: 10,
+2341:                                       ),
+2342:                                       shape: RoundedRectangleBorder(
+2343:                                         borderRadius: BorderRadius.circular(12),
+2344:                                       ),
+2345:                                     ),
+2346:                                     onPressed: () {
+2347:                                       Navigator.of(context).push(
+2348:                                         MaterialPageRoute(
+2349:                                           builder: (_) =>
+2350:                                               DeliveryCompanyFleetScreen(
+2351:                                                 store: widget.store,
+2352:                                               ),
+2353:                                         ),
+2354:                                       );
+2355:                                     },
+2356:                                     icon: const Icon(
+2357:                                       Icons.local_shipping_outlined,
+2358:                                       size: 16,
+2359:                                     ),
+2360:                                     label: const Text(
+2361:                                       '3PL Delivery Company Fleet Portal',
+2362:                                       style: TextStyle(
+2363:                                         fontWeight: FontWeight.w700,
+2364:                                         fontSize: 12,
+2365:                                       ),
+2366:                                     ),
+2367:                                   ),
+2368:                                   const SizedBox(height: 6),
+2369:                                   OutlinedButton.icon(
+2370:                                     style: OutlinedButton.styleFrom(
+2371:                                       foregroundColor: TmgColors.primaryNavy,
+2372:                                       backgroundColor: TmgColors.surface,
+2373:                                       side: BorderSide(
+2374:                                         color: TmgColors.primaryNavy.withValues(
+2375:                                           alpha: 0.25,
+2376:                                         ),
+2377:                                       ),
+2378:                                       padding: const EdgeInsets.symmetric(
+2379:                                         vertical: 10,
+2380:                                       ),
+
+========================================
+FILE: test\auth_account_continuity_regression_test.dart
+LINES: 285-330
+========================================
+285:         );
+286:         expect(aiReply.isLiveOnline, isFalse);
+287:         expect(aiReply.text, contains('Offline Sector Coach Active'));
+288:       } finally {
+289:         TmgLiveAiService.forceOfflineMode = false;
+290:       }
+291:     });
+292: testWidgets('Phase 11 & 12: Compact Login uses single Account Type selector & consolidated More Sign-In Options', (tester) async {
+293:       await tester.binding.setSurfaceSize(const Size(390, 844));
+294:       addTearDown(() => tester.binding.setSurfaceSize(null));
+295: 
+296:       final store = TmgStore();
+297:       await tester.pumpWidget(
+298:         MaterialApp(
+299:           home: TmgAppLockEntryScreen(store: store, initialMarketConfig: MarketConfig.globalConfig),
+300:         ),
+301:       );
+302:       await tester.pumpAndSettle();
+303: 
+304:       // Compact default view: single Account Type selector, collapsed More Sign-In Options
+305:       expect(find.byKey(const Key('login_account_type_dropdown')), findsOneWidget);
+306:       expect(find.byKey(const Key('more_sign_in_options_toggle')), findsOneWidget);
+307:       expect(find.text('Google SSO'), findsNothing);
+308:       expect(find.text('Join TMG Partner Network'), findsNothing);
+309: 
+310:       // Expand More Sign-In Options reveals Google SSO, Microsoft SSO, Partner Network & Cloud Account & Recovery
+311:       await tester.ensureVisible(find.byKey(const Key('more_sign_in_options_toggle')));
+312:       await tester.tap(find.byKey(const Key('more_sign_in_options_toggle')));
+313:       await tester.pumpAndSettle();
+314: 
+315:       expect(find.text('Google SSO'), findsOneWidget);
+316:       expect(find.text('Microsoft SSO'), findsOneWidget);
+317:       expect(find.text('Join TMG Partner Network'), findsOneWidget);
+318:       expect(find.text('Cloud Account & Recovery'), findsOneWidget);
+319: 
+320:       // Compact Account Type dropdown switches roles cleanly
+321:       await tester.ensureVisible(find.byKey(const Key('login_account_type_dropdown')));
+322:       await tester.tap(find.byKey(const Key('login_account_type_dropdown')));
+323:       await tester.pumpAndSettle();
+324:       await tester.tap(find.text('Network Partner').last);
+325:       await tester.pumpAndSettle();
+326:       expect(find.text('Partner Phone or ID *'), findsOneWidget);
+327:     });
+328: 
+329:     testWidgets('Phase 14: PlatformV2AdminTab renders Account Management & Tenant Oversight Center', (tester) async {
+330:       final store = TmgStore();
+
+========================================
+FILE: test\auth_fresh_device_accounts_test.dart
+LINES: 20-100
+========================================
+20:     SharedPreferences.setMockInitialValues(<String, Object>{});
+21:   });
+22: 
+23:   testWidgets(
+24:     'Fresh install hides seeded demo accounts from device quick-login while keeping standard demo option',
+25:     (tester) async {
+26:       final store = TmgStore();
+27:       expect(store.businesses.any((b) => b.id == 'biz_002'), isFalse);
+28:       expect(
+29:         store.businesses.any((b) => b.bossName.contains('Namukasa')),
+30:         isFalse,
+31:       );
+32: 
+33:       await tester.pumpWidget(
+34:         MaterialApp(
+35:           home: TmgAppLockEntryScreen(
+36:             store: store,
+37:             initialMarketConfig: MarketConfig.globalConfig,
+38:           ),
+39:         ),
+40:       );
+41:       await tester.pumpAndSettle();
+42: 
+43:       // Phantom seeded accounts must NOT appear on a fresh client device
+44:       expect(find.textContaining('Dr. Namukasa Grace'), findsNothing);
+45:       expect(find.textContaining('Ntinda LifeCare Pharmacy'), findsNothing);
+46:       expect(find.textContaining('Kato Musa'), findsNothing);
+47:     },
+48:   );
+49: 
+50:   for (final textScale in <double>[1.0, 2.0]) {
+51:     testWidgets(
+52:       'Landing sections render cleanly with zero overflow at 320px and ${(textScale * 100).toInt()}% text scale',
+53:       (tester) async {
+54:         tester.view.physicalSize = const Size(320, 800);
+55:         tester.view.devicePixelRatio = 1.0;
+56:         addTearDown(() {
+57:           tester.view.resetPhysicalSize();
+58:           tester.view.resetDevicePixelRatio();
+59:         });
+60: 
+61:         await tester.pumpWidget(
+62:           MaterialApp(
+63:             builder: (context, child) => MediaQuery(
+64:               data: MediaQuery.of(context)
+65:                   .copyWith(textScaler: TextScaler.linear(textScale)),
+66:               child: child!,
+67:             ),
+68:             home: Scaffold(
+69:               body: SingleChildScrollView(
+70:                 child: Column(
+71:                   children: [
+72:                     UnifiedHeroSection(
+73:                       displayCurrency: 'USD',
+74:                       onStartFreeToday: () {},
+75:                       onTryLiveDemo: () {},
+76:                       onWatchDemo: () {},
+77:                       onDownloadAndroid: () {},
+78:                       onDownloadWindows: () {},
+79:                       previewCard: const SizedBox(height: 120),
+80:                     ),
+81:                     UnifiedOverviewModulesSection(
+82:                       onTryLiveDemo: () {},
+83:                       onOpenAiTools: () {},
+84:                       onBecomePartner: () {},
+85:                       onStartFree: () {},
+86:                       onBookDemo: () {},
+87:                       onOpenPolicy: (_) {},
+88:                     ),
+89:                   ],
+90:                 ),
+91:               ),
+92:             ),
+93:           ),
+94:         );
+95:         await tester.pumpAndSettle();
+96: 
+97:         expect(find.text('Try Live Demo'), findsWidgets);
+98:       },
+99:     );
+100:   }

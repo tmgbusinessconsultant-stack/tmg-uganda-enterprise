@@ -1,0 +1,279 @@
+﻿TMG ENTERPRISE AUDIT 13
+EMPLOYEE ROLE ASSIGNMENT AND REVOCATION
+READ ONLY
+
+
+====================================
+PATTERN: EnterpriseRole.fromCode
+====================================
+MATCHES: 4
+lib\features\ai_marketing_studio\data\repositories\marketing_repository.dart:90: role: EnterpriseRole.fromCode(claimRole),
+lib\services\enterprise\enterprise_organization_hierarchy_service.dart:45: final role = EnterpriseRole.fromCode(roleCode);
+lib\services\platform_core\enterprise_tenant_health_and_routing.dart:206: final role = EnterpriseRole.fromCode(rawRoleCode);
+lib\services\security\enterprise_security_mfa_engine.dart:87: final role = EnterpriseRole.fromCode(norm);
+
+====================================
+PATTERN: EnterpriseRole.values
+====================================
+MATCHES: 2
+lib\core\capabilities\capability_rbac_adapter.dart:44: for (final role in EnterpriseRole.values) {
+lib\services\security\enterprise_rbac_engine.dart:27: return EnterpriseRole.values.firstWhere(
+
+====================================
+PATTERN: setCustomOverride(
+====================================
+MATCHES: 2
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:140: await EnterpriseRbacEngine.setCustomOverride(
+lib\services\security\enterprise_rbac_engine.dart:228: static Future<void> setCustomOverride({
+
+====================================
+PATTERN: updateWorkerCredentialsByBoss
+====================================
+MATCHES: 2
+lib\features\dashboard\boss_dashboard_sections.dart:47: final ok = widget.store.updateWorkerCredentialsByBoss(
+lib\services\offline\tmg_store.dart:2827: bool updateWorkerCredentialsByBoss({
+
+====================================
+PATTERN: addWorker(
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: roleCode:
+====================================
+MATCHES: 23
+lib\byok_main.dart:238: roleCode: claimRole,
+lib\byok_main.dart:493: userRoleCode: session.roleCode,
+lib\core\capabilities\capability_trusted_evidence_provider.dart:64: roleCode: role,
+lib\features\ai_center\domain\document_permissions.dart:67: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:76: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:117: roleCode: roleCode,
+lib\features\ai_center\domain\document_permissions.dart:182: expectedRoleCode: roleCode,
+lib\features\ai_center\domain\document_permissions.dart:236: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:243: roleCode: cleanRole,
+lib\features\ai_center\domain\document_permissions.dart:261: roleCode: 'WORKER',
+lib\features\ai_center\domain\document_permissions.dart:304: roleCode: rawRole,
+lib\features\ai_center\domain\document_permissions.dart:310: roleCode: rawRole,
+lib\features\ai_center\domain\document_permissions.dart:341: roleCode: role,
+lib\features\ai_center\domain\document_permissions.dart:348: roleCode: role,
+lib\features\authentication\auth_gate_screen.dart:855: roleCode: 'ACCOUNTING_MANAGER',
+lib\features\enterprise\role_tailored_workspace_screen.dart:70: roleCode: normalizedRole.isEmpty ? 'WORKER' : normalizedRole,
+lib\features\enterprise\role_tailored_workspace_screen.dart:100: rawRoleCode: actor.roleCode,
+lib\services\governance\enterprise_task_approval_engine.dart:74: roleCode: cleanRole,
+lib\services\governance\enterprise_task_approval_engine.dart:97: roleCode: normalizedRole,
+lib\services\governance\enterprise_task_approval_engine.dart:130: roleCode: 'SYSTEM_AUTOMATION',
+lib\services\governance\enterprise_workflow_automation_engine.dart:165: roleCode: 'SUPERVISOR',
+lib\services\platform_core\enterprise_blueprint_and_editions.dart:450: roleCode: 'SUPERVISOR',
+lib\services\platform_core\international_demo_seeder.dart:108: roleCode: 'BOSS',
+
+====================================
+PATTERN: assignedRole
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: workerRole
+====================================
+MATCHES: 30
+lib\features\inventory\catalog_inventory_screen.dart:35: if (widget.store.isWorkerRole) {
+lib\services\analytics\dashboard_intelligence_engine.dart:64: final double workerRoleWeight;
+lib\services\analytics\dashboard_intelligence_engine.dart:74: this.workerRoleWeight = 1.0,
+lib\services\analytics\dashboard_intelligence_engine.dart:82: return workerRoleWeight;
+lib\services\analytics\dashboard_intelligence_engine.dart:180: workerRoleWeight: 0.80,
+lib\services\analytics\dashboard_intelligence_engine.dart:191: workerRoleWeight: 0.70,
+lib\services\analytics\dashboard_intelligence_engine.dart:202: workerRoleWeight: 0.65,
+lib\services\analytics\dashboard_intelligence_engine.dart:213: workerRoleWeight: 1.60,
+lib\services\analytics\dashboard_intelligence_engine.dart:224: workerRoleWeight: 1.50,
+lib\services\analytics\dashboard_intelligence_engine.dart:235: workerRoleWeight: 1.25,
+lib\services\analytics\dashboard_intelligence_engine.dart:246: workerRoleWeight: 0.60,
+lib\services\analytics\dashboard_intelligence_engine.dart:257: workerRoleWeight: 0.85,
+lib\services\governance\industry_migration_service.dart:96: if (store.isWorkerRole || store.currentUserRole == 'SUPPLIER') return false;
+lib\services\offline\tmg_store.dart:370: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:2096: bool get isWorkerRole => currentUserRole == 'WORKER';
+lib\services\offline\tmg_store.dart:4495: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:4570: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:4753: // if (isWorkerRole && (supervisorPin == null || supervisorPin != activeBusiness.bossPin)) return 'Supervisor PIN approval is required for refunds.';
+lib\services\offline\tmg_store.dart:4962: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:5016: if (isWorkerRole && !supervisorOverride) {
+lib\services\offline\tmg_store.dart:5165: if (addNewMonthBill && isWorkerRole) {
+lib\services\offline\tmg_store.dart:5513: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:7235: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:7321: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:7355: if (isWorkerRole) {
+lib\services\offline\tmg_store.dart:8829: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:8855: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:8898: if (isWorkerRole || currentUserRole == 'SUPPLIER') return;
+lib\services\offline\tmg_store.dart:10608: if (isWorkerRole ||
+lib\services\procurement\procurement_engine.dart:286: if (!store.isOwnerRole && !store.isSupervisorRole && !store.isWorkerRole) {
+
+====================================
+PATTERN: employeeRole
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: staffRole
+====================================
+MATCHES: 4
+lib\services\security\enterprise_sso_service.dart:153: final staffRole =
+lib\services\security\enterprise_sso_service.dart:165: role: staffRole,
+lib\services\security\enterprise_sso_service.dart:171: actorRole: staffRole,
+lib\services\security\enterprise_sso_service.dart:174: 'Staff ($staffRole) signed in via $label ($email) at ${br.name}',
+
+====================================
+PATTERN: revoke
+====================================
+MATCHES: 129
+lib\core\capabilities\capability_actor_trust_policy.dart:15: final bool sessionRevoked;
+lib\core\capabilities\capability_actor_trust_policy.dart:29: this.sessionRevoked = false,
+lib\core\capabilities\capability_actor_trust_policy.dart:77: if (evidence.sessionExpired || evidence.sessionRevoked) {
+lib\core\capabilities\capability_trusted_evidence_provider.dart:76: sessionRevoked:
+lib\core\capabilities\capability_trusted_evidence_provider.dart:94: sessionRevoked:
+lib\features\ai_center\domain\enterprise_document.dart:180: bool revoked;
+lib\features\ai_center\domain\enterprise_document.dart:192: this.revoked = false,
+lib\features\ai_center\domain\enterprise_document.dart:199: !revoked &&
+lib\features\ai_center\domain\enterprise_document.dart:210: 'revoked': revoked,
+lib\features\ai_center\domain\enterprise_document.dart:231: revoked: map['revoked'] == true,
+lib\features\ai_center\services\document_sharing_service.dart:49: String? revokeShare({
+lib\features\ai_center\services\document_sharing_service.dart:55: return 'Permission denied: ${user.roleCode} cannot revoke shares.';
+lib\features\ai_center\services\document_sharing_service.dart:61: s.revoked = true;
+lib\features\ai_center\services\document_sharing_service.dart:65: action: 'ShareRevoked',
+lib\features\ai_center\services\document_sharing_service.dart:66: details: 'Revoked ${s.targetType} access for ${s.targetLabel}',
+lib\features\authentication\auth_gate_screen.dart:499: "1. Strict Tenant Isolation: Server-verified ownership rules ensure one business or personal account can never view or modify another tenant's records.\n\n2. Salted PINs & Hardware Biometrics: Staff and Owner PINs are protected with salted SHA-256 hashing and 5-attempt lockout protection, paired with OS-level Fingerprint & Face ID quick-unlock.\n\n3. Live Device & Location Monitoring: Every signed-in phone, desktop, or browser records its platform, region, and timezone in Active Devices & Security Center so Owners can revoke lost devices in 1 tap.\n\n4. Report a Security Issue: Contact info@tmgbusinessconsulting.com for priority security assistance.",
+lib\features\dashboard\boss_dashboard_screen.dart:2420: 'If a worker leaves or is dismissed, tap "Change PIN / Replace" to assign a new worker & PIN, or tap "Revoke" to remove access immediately.',
+lib\features\dashboard\boss_dashboard_screen.dart:2576: 'Revoke',
+lib\features\dashboard\boss_dashboard_screen.dart:2589: 'Access revoked for ${w.name}. Their old PIN is now invalid.',
+lib\features\dashboard\boss_dashboard_screen.dart:2646: 'Monitor phones & browsers signed into your business. Tap Revoke to immediately lock out a lost or dismissed staff device.',
+lib\features\dashboard\boss_dashboard_screen.dart:2792: color: dev.revoked
+lib\features\dashboard\boss_dashboard_screen.dart:2801: color: dev.revoked
+lib\features\dashboard\boss_dashboard_screen.dart:2812: dev.revoked
+lib\features\dashboard\boss_dashboard_screen.dart:2816: color: dev.revoked
+lib\features\dashboard\boss_dashboard_screen.dart:2843: 'ID: ${dev.deviceId} \u2022 ${dev.revoked ? 'REVOKED' : 'ACTIVE'}',
+lib\features\dashboard\boss_dashboard_screen.dart:2848: dev.revoked
+lib\features\dashboard\boss_dashboard_screen.dart:2861: if (!dev.revoked)
+lib\features\dashboard\boss_dashboard_screen.dart:2865: await DeviceSessionService.revokeDevice(
+lib\features\dashboard\boss_dashboard_screen.dart:2870: revokedBy:
+lib\features\dashboard\boss_dashboard_screen.dart:2883: 'Revoke',
+lib\features\dashboard\widgets\enterprise_api_integration_hub_card.dart:97: keys.where((k) => !k.revoked).length.toString(),
+lib\features\dashboard\widgets\enterprise_rbac_matrix_card.dart:151: '${_selectedRole.label}: ${mod.label} [${act.label}] -> ${!allowed ? "ALLOWED" : "REVOKED"}.';
+lib\features\dashboard\widgets\p3_ai_governance_card.dart:162: : 'Tenant AI consent revoked.',
+lib\features\device_intelligence\domain\device_intelligence_models.dart:31: revoked('Revoked');
+lib\features\device_intelligence\domain\device_intelligence_models.dart:149: status != StationLifecycleStatus.revoked &&
+lib\features\device_intelligence\presentation\device_intelligence_admin_tab.dart:667: command: 'REVOKE',
+lib\features\device_intelligence\presentation\device_intelligence_admin_tab.dart:671: 'Revoke',
+lib\features\device_intelligence\services\device_intelligence_engine.dart:192: if (current.status == StationLifecycleStatus.revoked ||
+lib\features\device_intelligence\services\device_intelligence_engine.dart:242: if ((cmd == 'REVOKE' || cmd == 'TRANSFER') &&
+lib\features\device_intelligence\services\device_intelligence_engine.dart:251: } else if (cmd == 'REVOKE') {
+lib\features\device_intelligence\services\device_intelligence_engine.dart:252: next = cur.copyWith(status: StationLifecycleStatus.revoked);
+lib\features\device_intelligence\services\device_intelligence_engine.dart:300: st.status == StationLifecycleStatus.revoked ||
+lib\features\enterprise\external_api_webhooks_screen.dart:198: () => ExternalApiWebhookEngine.revokeApiKey(
+lib\features\enterprise\external_api_webhooks_screen.dart:203: 'Revoke',
+lib\features\enterprise\external_api_webhooks_screen.dart:211: 'REVOKED',
+lib\features\enterprise\role_delegation_screen.dart:292: await RoleDelegationEngine.revokeDelegation(
+lib\features\enterprise\role_delegation_screen.dart:299: 'Revoked delegation for ${g.delegateeName}.';
+lib\features\enterprise\role_delegation_screen.dart:303: 'Revoke',
+lib\features\enterprise\role_delegation_screen.dart:312: g.revoked ? 'REVOKED' : 'EXPIRED',
+lib\features\vault\widgets\enterprise_document_detail_screen.dart:472: 'Role: ${s.accessLevel.name} | Revoked: ${s.revoked}',
+lib\models\domain_event_model.dart:11: deviceRevoked('DEVICE_REVOKED');
+lib\models\enterprise_collaboration_models.dart:52: final bool revoked;
+lib\models\enterprise_collaboration_models.dart:66: this.revoked = false,
+lib\models\enterprise_collaboration_models.dart:71: if (revoked) return false;
+lib\models\enterprise_collaboration_models.dart:79: bool? revoked,
+lib\models\enterprise_collaboration_models.dart:92: revoked: revoked ?? this.revoked,
+lib\models\enterprise_collaboration_models.dart:107: 'revoked': revoked,
+lib\services\analytics\p3_ai_governance_rag_engine.dart:251: : 'AI_CONSENT_REVOKED',
+lib\services\analytics\tmg_offline_feature_coach.dart:411: '\u2022 Fire / Revoke Access: Tap the red person-remove icon next to a worker to revoke their POS access instantly.\n'
+lib\services\enterprise\enterprise_p2_engine.dart:1969: revokeApiKey(keyId: inst.provisionedApiKeyId, actorName: actorName);
+lib\services\enterprise\enterprise_p2_engine.dart:2061: static void revokeApiKey({required String keyId, required String actorName}) {
+lib\services\enterprise\enterprise_p2_engine.dart:2070: action: 'API_KEY_REVOKED',
+lib\services\enterprise\enterprise_p2_engine.dart:2071: details: 'Revoked API key "${current.label}"',
+lib\services\enterprise\enterprise_p2_engine.dart:2292: static void revokeSession(
+lib\services\enterprise\enterprise_p2_engine.dart:2301: action: AuditEvents.sessionRevoked,
+lib\services\enterprise\enterprise_p2_engine.dart:2302: details: 'Revoked active session $sessionId',
+lib\services\governance\enterprise_collaboration_service.dart:78: reason: 'External reviewer session has expired or been revoked.',
+lib\services\governance\enterprise_collaboration_service.dart:343: GovernanceActionResult<DocumentShareGrant> revokeShareGrant({
+lib\services\governance\enterprise_collaboration_service.dart:346: required String revokedBy,
+lib\services\governance\enterprise_collaboration_service.dart:356: final updated = _grants[idx].copyWith(revoked: true);
+lib\services\governance\enterprise_collaboration_service.dart:362: action: 'DocumentShareRevoked',
+lib\services\governance\enterprise_collaboration_service.dart:363: performedBy: revokedBy,
+lib\services\governance\multi_branch_governance_engine.dart:404: .where((g) => !g.revoked)
+lib\services\governance\role_delegation_engine.dart:69: bool revoked;
+lib\services\governance\role_delegation_engine.dart:82: this.revoked = false,
+lib\services\governance\role_delegation_engine.dart:86: !revoked && !now.isBefore(validFrom) && now.isBefore(validTo);
+lib\services\governance\role_delegation_engine.dart:154: static Future<void> revokeDelegation({
+lib\services\governance\role_delegation_engine.dart:160: _grants[idx].revoked = true;
+lib\services\governance\role_delegation_engine.dart:167: action: 'ROLE_DELEGATION_REVOKED ($grantId)',
+lib\services\governance\role_delegation_engine.dart:168: details: 'Revoked acting authority for ${_grants[idx].delegateeName}.',
+lib\services\governance\scheduled_governance_jobs.dart:41: final int expiredGrantsRevoked;
+lib\services\governance\scheduled_governance_jobs.dart:49: required this.expiredGrantsRevoked,
+lib\services\governance\scheduled_governance_jobs.dart:76: if (!g.revoked && g.expiresAt != null && !now.isBefore(g.expiresAt!)) {
+lib\services\governance\scheduled_governance_jobs.dart:77: mutableGrants[i] = g.copyWith(revoked: true);
+lib\services\governance\scheduled_governance_jobs.dart:88: 'Access for ${g.recipientName} (${g.recipientId}) expired and was revoked.',
+lib\services\governance\scheduled_governance_jobs.dart:158: 'expiredGrantsRevoked': expiredGrants,
+lib\services\governance\scheduled_governance_jobs.dart:167: expiredGrantsRevoked: expiredGrants,
+lib\services\governance\tenant_governance_repository.dart:1076: 'reason': idx == -1 ? 'invalid_token' : 'expired_or_revoked',
+lib\services\governance\tenant_governance_repository.dart:1084: error: 'External magic link is invalid, expired, or revoked.',
+lib\services\governance\tenant_governance_repository.dart:1205: revoked: (m['revoked'] as bool?) ?? false,
+lib\services\integrations\enterprise_api_integration_hub.dart:28: bool revoked;
+lib\services\integrations\enterprise_api_integration_hub.dart:40: this.revoked = false,
+lib\services\integrations\enterprise_api_integration_hub.dart:234: if (k.revoked) return false;
+lib\services\integrations\enterprise_api_integration_hub.dart:244: static Future<void> revokeApiKey({
+lib\services\integrations\enterprise_api_integration_hub.dart:247: required String revokedBy,
+lib\services\integrations\enterprise_api_integration_hub.dart:251: k.revoked = true;
+lib\services\integrations\enterprise_api_integration_hub.dart:254: actorName: revokedBy,
+lib\services\integrations\enterprise_api_integration_hub.dart:256: action: 'API_KEY_REVOKED',
+lib\services\integrations\enterprise_api_integration_hub.dart:257: details: 'Revoked API key ${k.keyId} (${k.label})',
+lib\services\integrations\external_api_webhook_engine.dart:146: static void revokeApiKey(String keyId) {
+lib\services\offline\tmg_store.dart:6306: await DeviceSessionService.revokeAllDevices(
+lib\services\offline\tmg_store.dart:6308: revokedBy: actor,
+lib\services\platform_core\enterprise_architecture_core.dart:615: .where((k) => !k.revoked)
+lib\services\portal\external_partner_portal_engine.dart:22: bool revoked;
+lib\services\portal\external_partner_portal_engine.dart:30: this.revoked = false,
+lib\services\portal\external_partner_portal_engine.dart:35: return !revoked && expiresAtUtc.isAfter(now);
+lib\services\security\audit_log_service.dart:18: static const String sessionRevoked = 'SESSION_REVOKED';
+lib\services\security\device_session_service.dart:22: final bool revoked;
+lib\services\security\device_session_service.dart:32: required this.revoked,
+lib\services\security\device_session_service.dart:46: revoked: map['revoked'] == true,
+lib\services\security\device_session_service.dart:366: static Future<void> revokeDevice({
+lib\services\security\device_session_service.dart:369: required String revokedBy,
+lib\services\security\device_session_service.dart:384: if (revokedBy.trim().isEmpty) {
+lib\services\security\device_session_service.dart:385: throw ArgumentError.value(revokedBy, 'revokedBy', 'Must not be empty.');
+lib\services\security\device_session_service.dart:387: await _postFunction('revokeTenantDevice', {
+lib\services\security\device_session_service.dart:393: static Future<void> revokeAllDevices({
+lib\services\security\device_session_service.dart:395: required String revokedBy,
+lib\services\security\device_session_service.dart:409: if (revokedBy.trim().isEmpty) {
+lib\services\security\device_session_service.dart:410: throw ArgumentError.value(revokedBy, 'revokedBy', 'Must not be empty.');
+lib\services\security\device_session_service.dart:412: await _postFunction('revokeAllTenantDevices', {'businessId': businessId});
+lib\services\security\device_session_service.dart:464: static Stream<bool> watchCurrentDeviceRevoked({
+lib\services\security\device_session_service.dart:477: .map((snap) => snap.exists && (snap.data()?['revoked'] == true));
+lib\services\security\enterprise_security_mfa_engine.dart:31: bool revoked;
+lib\services\security\enterprise_security_mfa_engine.dart:40: this.revoked = false,
+lib\services\security\enterprise_security_mfa_engine.dart:225: .where((d) => d.businessId == businessId.trim() && !d.revoked)
+lib\widgets\admin_audit_health_center.dart:512: EnterpriseP2Engine.revokeSession(s.sessionId);
+lib\widgets\admin_audit_health_center.dart:516: 'Revoke',
+lib\widgets\enterprise_phase6_sheet.dart:523: 'Revoked',
+lib\widgets\tmg_role_settings_sheet.dart:469: 'Update your 4-digit Boss PIN below. To change or revoke a Worker\'s PIN when staff leave, open Dashboard \u2192 Branches & Team.',
+
+====================================
+PATTERN: removeWorker
+====================================
+MATCHES: 2
+lib\features\dashboard\boss_dashboard_screen.dart:2583: .removeWorkerByBoss(
+lib\services\offline\tmg_store.dart:2855: void removeWorkerByBoss({
+
+====================================
+PATTERN: deleteWorker
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: inviteEmployee
+====================================
+MATCHES: 0
+
+====================================
+PATTERN: RoleTailoredWorkspaceScreen(
+====================================
+MATCHES: 2
+lib\features\authentication\auth_gate_screen.dart:852: builder: (_) => RoleTailoredWorkspaceScreen(
+lib\features\enterprise\role_tailored_workspace_screen.dart:25: const RoleTailoredWorkspaceScreen({

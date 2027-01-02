@@ -1,0 +1,245 @@
+﻿TMG EXECUTIVE DASHBOARD VISUAL AUDIT 01
+READ ONLY
+Generated: 2027-01-02T04:13:21.8276342+03:00
+
+
+====================================
+FILE: lib/features/dashboard/boss_dashboard_screen.dart
+====================================
+TOTAL LINES: 3336
+
+
+CATEGORY: Widget _build
+MATCHES: 1
+LINE 3243: Widget _buildSectorPosAndTreasuryPulse(
+
+CATEGORY: Widget build
+MATCHES: 1
+LINE 111: Widget build(BuildContext context) {
+
+CATEGORY: TmgKpiCard
+MATCHES: 16
+LINE 847: TmgKpiCard(
+LINE 863: TmgKpiCard(
+LINE 884: TmgKpiCard(
+LINE 910: return TmgKpiCard(
+LINE 935: return TmgKpiCard(
+LINE 956: return TmgKpiCard(
+LINE 978: return TmgKpiCard(
+LINE 1001: return TmgKpiCard(
+LINE 1021: return TmgKpiCard(
+LINE 1044: return TmgKpiCard(
+LINE 1064: return TmgKpiCard(
+LINE 1089: return TmgKpiCard(
+LINE 1125: return TmgKpiCard(
+LINE 1147: return TmgKpiCard(
+LINE 1172: return TmgKpiCard(
+LINE 1184: TmgKpiCard(
+
+CATEGORY: PowerBiSuite
+MATCHES: 1
+LINE 1363: PowerBiSuite(
+
+CATEGORY: ListView
+MATCHES: 1
+LINE 568: child: ListView(
+
+CATEGORY: DropdownButton
+MATCHES: 3
+LINE 227: child: DropdownButtonHideUnderline(
+LINE 228: child: DropdownButton<String>(
+LINE 3188: DropdownButtonFormField<String>(
+
+CATEGORY: ChoiceChip
+MATCHES: 1
+LINE 527: child: ChoiceChip(
+
+CATEGORY: deltaLabel:
+MATCHES: 16
+LINE 853: deltaLabel: delta(
+LINE 871: deltaLabel: cur.hasCogsData
+LINE 890: deltaLabel: delta(
+LINE 913: deltaLabel:
+LINE 938: deltaLabel:
+LINE 959: deltaLabel:
+LINE 983: deltaLabel:
+LINE 1004: deltaLabel:
+LINE 1024: deltaLabel:
+LINE 1048: deltaLabel:
+LINE 1067: deltaLabel:
+LINE 1092: deltaLabel:
+LINE 1130: deltaLabel:
+LINE 1150: deltaLabel:
+LINE 1175: deltaLabel:
+LINE 1187: deltaLabel:
+
+CATEGORY: sparkValues:
+MATCHES: 2
+LINE 861: sparkValues: dailySpark(true),
+LINE 900: sparkValues: dailySpark(false),
+
+CATEGORY: _selectedBranchId
+MATCHES: 41
+LINE 98: branchId: _selectedBranchId,
+LINE 106: String _selectedBranchId = 'ALL';
+LINE 117: branchId: _selectedBranchId,
+LINE 125: final filteredRecords = _selectedBranchId == 'ALL'
+LINE 128: .where((r) => r.branchId == _selectedBranchId)
+LINE 130: final branchItems = widget.store.itemsForBranch(_selectedBranchId);
+LINE 132: branchId: _selectedBranchId,
+LINE 232: _selectedBranchId == 'ALL' ||
+LINE 236: _selectedBranchId,
+LINE 238: ? _selectedBranchId
+LINE 266: () => _selectedBranchId = v,
+LINE 333: branchId: _selectedBranchId,
+LINE 387: branchId: _selectedBranchId,
+LINE 584: selectedBranchId: _selectedBranchId,
+LINE 586: setState(() => _selectedBranchId = id),
+LINE 744: defaultBranchId: _selectedBranchId,
+LINE 762: _selectedBranchId == 'ALL'
+LINE 765: .where((b) => b.id == _selectedBranchId)
+LINE 779: branchId: _selectedBranchId,
+LINE 784: branchId: _selectedBranchId,
+LINE 828: (_selectedBranchId == 'ALL' ||
+LINE 830: _selectedBranchId) &&
+LINE 926: _selectedBranchId,
+LINE 1037: _selectedBranchId,
+LINE 1081: _selectedBranchId,
+LINE 1107: .receiptsForBranch(_selectedBranchId)
+LINE 1324: selectedBranchId: _selectedBranchId,
+LINE 1326: setState(() => _selectedBranchId = id),
+LINE 1365: branchId: _selectedBranchId,
+LINE 1504: _selectedBranchId,
+LINE 1534: _selectedBranchId,
+LINE 1564: _selectedBranchId,
+LINE 1593: _selectedBranchId,
+LINE 1915: '${widget.store.receiptsForBranch(_selectedBranchId).length} receipts',
+LINE 1923: branchId: _selectedBranchId,
+LINE 1940: branchId: _selectedBranchId,
+LINE 2007: branchId: _selectedBranchId,
+LINE 2026: branchId: _selectedBranchId,
+LINE 2219: _selectedBranchId == 'ALL'
+LINE 2221: : _selectedBranchId,
+LINE 3252: (_selectedBranchId == 'ALL' || r.branchId == _selectedBranchId),
+
+CATEGORY: reconciledFinancials
+MATCHES: 3
+LINE 131: final financials = widget.store.reconciledFinancials(
+LINE 778: final cur = widget.store.reconciledFinancials(
+LINE 783: final prev = widget.store.reconciledFinancials(
+
+CATEGORY: projectBalance
+MATCHES: 1
+LINE 3260: : EnterpriseAccountLedgerService.projectBalance(
+
+====================================
+FILE: lib/features/dashboard/boss_dashboard_sections.dart
+====================================
+TOTAL LINES: 1395
+
+
+CATEGORY: Widget _build
+MATCHES: 1
+LINE 1089: Widget _buildPersonalWorkspaceHub(
+
+CATEGORY: ListView
+MATCHES: 2
+LINE 589: : ListView.separated(
+LINE 691: : ListView.separated(
+
+CATEGORY: DropdownButton
+MATCHES: 4
+LINE 154: DropdownButtonFormField<String>(
+LINE 381: DropdownButtonFormField<String>(
+LINE 419: DropdownButtonFormField<String>(
+LINE 1322: DropdownButtonFormField(
+
+CATEGORY: ChoiceChip
+MATCHES: 1
+LINE 567: child: ChoiceChip(
+
+CATEGORY: _selectedBranchId
+MATCHES: 1
+LINE 901: branchId: _selectedBranchId,
+
+====================================
+FILE: lib/widgets/power_bi_chart.dart
+====================================
+TOTAL LINES: 2576
+
+
+CATEGORY: Widget _build
+MATCHES: 13
+LINE 566: Widget _buildExecutiveTabBar(
+LINE 677: Widget _buildExecutiveKpiStrip(
+LINE 961: Widget _buildForecastAndRootCauseView(
+LINE 1294: Widget _buildRiskHeatMapGrid(List findings) {
+LINE 1428: Widget _buildTrendView(List records) {
+LINE 1748: Widget _buildPnlWaterfallChart(AiBusinessReport report) {
+LINE 1841: Widget _buildCategoriesAndPnlView(
+LINE 2005: Widget _buildStaffAndPeakHoursView(AiBusinessReport report) {
+LINE 2144: Widget _buildPaymentMixView(List receipts) {
+LINE 2211: Widget _buildBranchRankingView(BusinessModel biz, List allBizRecords) {
+LINE 2324: Widget _buildTopItemsView(BusinessTypeConfig config, List items) {
+LINE 2363: Widget _buildAiAdvisorView(AiBusinessReport report) {
+LINE 2475: Widget _buildSupplyAndWaterBiView(BusinessTypeConfig config) {
+
+CATEGORY: Widget build
+MATCHES: 1
+LINE 255: Widget build(BuildContext context) {
+
+CATEGORY: PowerBiSuite
+MATCHES: 5
+LINE 23: class PowerBiSuite extends StatefulWidget {
+LINE 29: const PowerBiSuite({
+LINE 38: State<PowerBiSuite> createState() => _PowerBiSuiteState();
+LINE 41: class _PowerBiSuiteState extends State<PowerBiSuite>
+LINE 316: debugPrint('PowerBiSuite graph build warning: $e\n$st');
+
+CATEGORY: LineChart
+MATCHES: 13
+LINE 929: child: LineChart(
+LINE 930: LineChartData(
+LINE 936: LineChartBarData(
+LINE 1057: child: LineChart(
+LINE 1058: LineChartData(
+LINE 1119: LineChartBarData(
+LINE 1127: LineChartBarData(
+LINE 1134: LineChartBarData(
+LINE 1142: LineChartBarData(
+LINE 1564: ? LineChart(
+LINE 1565: LineChartData(
+LINE 1580: LineChartBarData(
+LINE 1614: LineChartBarData(
+
+CATEGORY: BarChart
+MATCHES: 9
+LINE 1628: : BarChart(
+LINE 1629: BarChartData(
+LINE 1645: (index) => BarChartGroupData(
+LINE 1649: BarChartRodData(
+LINE 1659: BarChartRodData(
+LINE 1774: child: BarChart(
+LINE 1775: BarChartData(
+LINE 1823: (i) => BarChartGroupData(
+LINE 1826: BarChartRodData(
+
+CATEGORY: TabBar
+MATCHES: 3
+LINE 541: _buildExecutiveTabBar(config, aiReport),
+LINE 566: Widget _buildExecutiveTabBar(
+LINE 622: child: TabBar(
+
+CATEGORY: DropdownButton
+MATCHES: 1
+LINE 1531: DropdownButton(
+
+CATEGORY: SegmentedButton
+MATCHES: 1
+LINE 1511: SegmentedButton(
+
+CATEGORY: initialTimeframe
+MATCHES: 3
+LINE 26: final String initialTimeframe;
+LINE 33: this.initialTimeframe = 'WEEK',
+LINE 58: late String _timeframe = widget.initialTimeframe;

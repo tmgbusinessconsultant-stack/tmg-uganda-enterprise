@@ -1,0 +1,792 @@
+﻿TMG ENTERPRISE AUDIT 14
+STAFF ROLE LIFECYCLE AND RBAC INTEGRATION
+READ ONLY
+
+
+====================================
+FILE: lib/services/offline/tmg_store.dart
+====================================
+ 2730: 
+ 2731:     final idx = businesses.indexWhere((b) {
+ 2732:       final bPhone = b.phone.toLowerCase().replaceAll(' ', '');
+ 2733:       final matchesPhone = bPhone == cleanPhone || bPhone.endsWith(cleanPhone);
+ 2734:       final matchesBranch = b.isPersonal
+ 2735:           ? (cleanBranch == 'my wallet' ||
+ 2736:                 cleanBranch == 'personal' ||
+ 2737:                 cleanBranch.isEmpty)
+ 2738:           : b.branches.any((br) => br.name.trim().toLowerCase() == cleanBranch);
+ 2739:       return matchesPhone && matchesBranch;
+ 2740:     });
+ 2741: 
+ 2742:     if (idx == -1) {
+ 2743:       return 'Phone number and Branch Name did not match any registered workspace.';
+ 2744:     }
+ 2745: 
+ 2746:     final b = businesses[idx];
+ 2747:     final registeredEmail = b.email.trim().toLowerCase();
+ 2748:     if (registeredEmail.isNotEmpty) {
+ 2749:       final liveEmail = (FirebaseAuthGuard.currentEmail ?? '')
+ 2750:           .trim()
+ 2751:           .toLowerCase();
+ 2752:       final emailMatches =
+ 2753:           (liveEmail.isNotEmpty && liveEmail == registeredEmail) ||
+ 2754:           (cleanEmail.isNotEmpty && cleanEmail == registeredEmail);
+ 2755:       if (!emailMatches) {
+ 2756:         return 'Enter the registered owner email address (or sign in to your cloud account) to reset this workspace PIN.';
+ 2757:       }
+ 2758:     }
+ 2759: 
+ 2760:     final newCred = PinSecurityService.createCredential(cleanNewPin);
+ 2761:     businesses[idx] = b.copyWith(
+ 2762:       bossPinHash: newCred.hash,
+ 2763:       bossPinSalt: newCred.salt,
+ 2764:       bossPinIterations: newCred.iterations,
+ 2765:       bossPinAlgorithm: newCred.algorithm,
+ 2766:     );
+ 2767: 
+ 2768:     _clearFailedAttempts();
+ 2769:     AuditLogService.record(
+ 2770:       actorRole: b.isPersonal ? 'PERSONAL' : 'BOSS',
+ 2771:       actorName: b.bossName,
+ 2772:       businessId: b.id,
+ 2773:       action: 'OWNER_PIN_RESET',
+ 2774:       details: 'Owner PIN reset after verified workspace identity check',
+ 2775:     );
+ 2776:     _postSystemNotification(
+ 2777:       businessId: b.id,
+ 2778:       channel: MessageChannel.adminToBoss,
+ 2779:       text: 'SECURITY NOTICE: Boss PIN was reset via verified owner identity recovery.',
+ 2780:     );
+ 2781:     pendingSyncCount++;
+ 2782:     _saveToDisk();
+ 2783:     notifyListeners();
+ 2784:     return null; // success
+ 2785:   }
+ 2786: 
+ 2787:   /// Stealth HQ Master Admin PIN Recovery
+ 2788:   bool recoverAdminPinWithHqCode({
+ 2789:     required String recoveryCode,
+ 2790:     required String newPin,
+ 2791:   }) {
+ 2792:     return false;
+ 2793:   }
+ 2794: 
+ 2795:   void dismissUnlockNotice(String businessId) {
+ 2796:     recentlyUnlockedBusinessIds.remove(businessId);
+ 2797:     notifyListeners();
+ 2798:   }
+ 2799: 
+ 2800:   void updatePosPreferences({bool? autoReceipt, bool? thermal80mm}) {
+ 2801:     if (autoReceipt != null) autoShowReceiptAfterSale = autoReceipt;
+ 2802:     if (thermal80mm != null) thermal80mmDefault = thermal80mm;
+ 2803:     _saveToDisk();
+ 2804:     notifyListeners();
+ 2805:   }
+ 2806: 
+ 2807:   bool updateBossPin(String newPin) {
+ 2808:     final clean = newPin.trim();
+ 2809:     if (!isStrongPin(clean)) return false;
+ 2810: 
+ 2811:     final idx = businesses.indexWhere((b) => b.id == activeBusiness.id);
+ 2812:     if (idx == -1) return false;
+ 2813:     final b = businesses[idx];
+ 2814:     final newCred = PinSecurityService.createCredential(clean);
+ 2815:     businesses[idx] = b.copyWith(
+ 2816:       bossPinHash: newCred.hash,
+ 2817:       bossPinSalt: newCred.salt,
+ 2818:       bossPinIterations: newCred.iterations,
+ 2819:       bossPinAlgorithm: newCred.algorithm,
+ 2820:     );
+ 2821:     pendingSyncCount++;
+ 2822:     _saveToDisk();
+ 2823:     notifyListeners();
+ 2824:     return true;
+ 2825:   }
+ 2826: 
+ 2827:   bool updateWorkerCredentialsByBoss({
+ 2828:     required String branchId,
+ 2829:     required String workerId,
+ 2830:     required String newWorkerName,
+ 2831:     required String newPin,
+ 2832:   }) {
+ 2833:     final cleanPin = newPin.trim();
+ 2834:     final cleanName = newWorkerName.trim();
+ 2835:     if (!isStrongPin(cleanPin) || cleanName.isEmpty) return false;
+ 2836: 
+ 2837:     final bIdx = activeBusiness.branches.indexWhere((br) => br.id == branchId);
+ 2838:     if (bIdx == -1) return false;
+ 2839:     final branch = activeBusiness.branches[bIdx];
+ 2840:     final wIdx = branch.workers.indexWhere((w) => w.id == workerId);
+ 2841:     if (wIdx == -1) return false;
+ 2842: 
+ 2843:     branch.workers[wIdx] = WorkerModel(
+ 2844:       id: workerId,
+ 2845:       name: cleanName,
+ 2846:       branchId: branchId,
+ 2847:       pin: cleanPin,
+ 2848:     );
+ 2849:     pendingSyncCount++;
+ 2850:     _saveToDisk();
+ 2851:     notifyListeners();
+ 2852:     return true;
+ 2853:   }
+ 2854: 
+ 2855:   void removeWorkerByBoss({
+ 2856:     required String branchId,
+ 2857:     required String workerId,
+ 2858:   }) {
+ 2859:     final bIdx = activeBusiness.branches.indexWhere((br) => br.id == branchId);
+ 2860:     if (bIdx == -1) return;
+ 2861:     activeBusiness.branches[bIdx].workers.removeWhere((w) => w.id == workerId);
+ 2862:     pendingSyncCount++;
+ 2863:     _saveToDisk();
+ 2864:     notifyListeners();
+ 2865:   }
+ 2866: 
+ 2867:   void updateDefaultTrialDays(int days) {
+ 2868:     defaultTrialDays = days.clamp(1, 60);
+ 2869:     _saveToDisk();
+ 2870:     notifyListeners();
+ 2871:   }
+ 2872: 
+ 2873:   bool shouldShowBroadcastAdFor(String businessId) {
+ 2874:     if (clientBroadcastAd.trim().isEmpty) return false;
+ 2875:     if (dismissedAdForBusinessIds.contains(businessId)) return false;
+ 2876:     if (clientBroadcastAdExpiresAt != null &&
+ 2877:         DateTime.now().isAfter(clientBroadcastAdExpiresAt!)) {
+ 2878:       return false;
+ 2879:     }
+ 2880:     return true;
+ 2881:   }
+ 2882: 
+ 2883:   void dismissBroadcastAdFor(String businessId) {
+ 2884:     dismissedAdForBusinessIds.add(businessId);
+ 2885:     notifyListeners();
+ 2886:   }
+ 2887: 
+ 2888:   void updateAdminCommercialConfig({
+ 2889:     required String headline,
+ 2890:     required String subheadline,
+ 2891:     required String promoBanner,
+ 2892:     required String broadcastAd,
+ 2893:     int adDurationDays = 7,
+ 2894:     required double starterFee,
+ 2895:     required double growthFee,
+ 2896:     required double bossFee,
+ 2897:     required double enterpriseFee,
+ 2898:   }) {
+ 2899:     if (broadcastAd.trim() != clientBroadcastAd) {
+ 2900:       dismissedAdForBusinessIds.clear();
+
+====================================
+FILE: lib/features/dashboard/boss_dashboard_screen.dart
+====================================
+ 2390:                                     size: 20,
+ 2391:                                   ),
+ 2392:                                   label: Text('+ Add ${config.branchLabel}'),
+ 2393:                                 ),
+ 2394:                               ),
+ 2395:                               const SizedBox(width: 8),
+ 2396:                               Expanded(
+ 2397:                                 child: ElevatedButton.icon(
+ 2398:                                   style: ElevatedButton.styleFrom(
+ 2399:                                     backgroundColor: TmgColors.statusGreen,
+ 2400:                                     foregroundColor: TmgColors.onBrand,
+ 2401:                                   ),
+ 2402:                                   onPressed: () =>
+ 2403:                                       _showAddWorkerDialog(context, biz),
+ 2404:                                   icon: const Icon(Icons.person_add, size: 20),
+ 2405:                                   label: Text('+ Add ${config.staffLabel}'),
+ 2406:                                 ),
+ 2407:                               ),
+ 2408:                             ],
+ 2409:                           ),
+ 2410:                           const SizedBox(height: 10),
+ 2411:                           const Text(
+ 2412:                             'STAFF ACCESS & PIN SECURITY (BOSS CONTROLLED)',
+ 2413:                             style: TextStyle(
+ 2414:                               fontWeight: FontWeight.w700,
+ 2415:                               fontSize: 12,
+ 2416:                               color: TmgColors.textSecondary,
+ 2417:                             ),
+ 2418:                           ),
+ 2419:                           const Text(
+ 2420:                             'If a worker leaves or is dismissed, tap "Change PIN / Replace" to assign a new worker & PIN, or tap "Revoke" to remove access immediately.',
+ 2421:                             style: TextStyle(
+ 2422:                               fontSize: 11,
+ 2423:                               color: TmgColors.textSecondary,
+ 2424:                             ),
+ 2425:                           ),
+ 2426:                           const SizedBox(height: 8),
+ 2427:                           ...biz.branches.map(
+ 2428:                             (branch) => Card(
+ 2429:                               margin: const EdgeInsets.only(bottom: 10),
+ 2430:                               child: Padding(
+ 2431:                                 padding: const EdgeInsets.all(12),
+ 2432:                                 child: Column(
+ 2433:                                   crossAxisAlignment: CrossAxisAlignment.start,
+ 2434:                                   children: [
+ 2435:                                     Row(
+ 2436:                                       mainAxisAlignment:
+ 2437:                                           MainAxisAlignment.spaceBetween,
+ 2438:                                       children: [
+ 2439:                                         Expanded(
+ 2440:                                           child: Text(
+ 2441:                                             branch.name,
+ 2442:                                             overflow: TextOverflow.ellipsis,
+ 2443:                                             style: const TextStyle(
+ 2444:                                               fontWeight: FontWeight.w700,
+ 2445:                                               fontSize: 14,
+ 2446:                                             ),
+ 2447:                                           ),
+ 2448:                                         ),
+ 2449:                                         Chip(
+ 2450:                                           label: Text(
+ 2451:                                             '${branch.openTime} - ${branch.closeTime}',
+ 2452:                                             style: const TextStyle(
+ 2453:                                               fontSize: 11,
+ 2454:                                             ),
+ 2455:                                           ),
+ 2456:                                           visualDensity: VisualDensity.compact,
+ 2457:                                         ),
+ 2458:                                       ],
+ 2459:                                     ),
+ 2460:                                     const Divider(),
+ 2461:                                     if (branch.workers.isEmpty)
+ 2462:                                       Text(
+ 2463:                                         'No ${config.staffLabel.toLowerCase()}s assigned yet. Tap "+ Add ${config.staffLabel}" above.',
+ 2464:                                         style: TextStyle(
+ 2465:                                           fontSize: 12,
+ 2466:                                           color: TmgColors.textMuted,
+ 2467:                                         ),
+ 2468:                                       )
+ 2469:                                     else
+ 2470:                                       ...branch.workers.map(
+ 2471:                                         (w) => Container(
+ 2472:                                           margin: const EdgeInsets.only(
+ 2473:                                             bottom: 8,
+ 2474:                                           ),
+ 2475:                                           padding: const EdgeInsets.all(10),
+ 2476:                                           decoration: BoxDecoration(
+ 2477:                                             color: TmgColors.bgLight,
+ 2478:                                             borderRadius: BorderRadius.circular(
+ 2479:                                               10,
+ 2480:                                             ),
+ 2481:                                             border: Border.all(
+ 2482:                                               color: TmgColors.border,
+ 2483:                                             ),
+ 2484:                                           ),
+ 2485:                                           child: Column(
+ 2486:                                             crossAxisAlignment:
+ 2487:                                                 CrossAxisAlignment.start,
+ 2488:                                             children: [
+ 2489:                                               Row(
+ 2490:                                                 children: [
+ 2491:                                                   CircleAvatar(
+ 2492:                                                     radius: 15,
+ 2493:                                                     backgroundColor:
+ 2494:                                                         w.role == 'SUPERVISOR'
+ 2495:                                                         ? TmgColors
+ 2496:                                                               .executiveGold
+ 2497:                                                         : TmgColors.primaryNavy,
+ 2498:                                                     child: Icon(
+ 2499:                                                       w.role == 'SUPERVISOR'
+ 2500:                                                           ? Icons.verified_user
+ 2501:                                                           : Icons.person,
+ 2502:                                                       color: TmgColors.onBrand,
+ 2503:                                                       size: 16,
+ 2504:                                                     ),
+ 2505:                                                   ),
+ 2506:                                                   const SizedBox(width: 10),
+ 2507:                                                   Expanded(
+ 2508:                                                     child: Column(
+ 2509:                                                       crossAxisAlignment:
+ 2510:                                                           CrossAxisAlignment
+ 2511:                                                               .start,
+ 2512:                                                       children: [
+ 2513:                                                         Text(
+ 2514:                                                           w.name,
+ 2515:                                                           style:
+ 2516:                                                               const TextStyle(
+ 2517:                                                                 fontWeight:
+ 2518:                                                                     FontWeight
+ 2519:                                                                         .bold,
+ 2520:                                                                 fontSize: 14,
+ 2521:                                                               ),
+ 2522:                                                         ),
+ 2523:                                                         const SizedBox(
+ 2524:                                                           height: 2,
+ 2525:                                                         ),
+ 2526:                                                         Text(
+ 2527:                                                           '${w.role == 'SUPERVISOR' ? 'SUPERVISOR' : 'CASHIER POS'} \u2022 Access: PIN Protected',
+ 2528:                                                           style: const TextStyle(
+ 2529:                                                             fontSize: 12,
+ 2530:                                                             color: TmgColors
+ 2531:                                                                 .statusGreen,
+ 2532:                                                             fontWeight:
+ 2533:                                                                 FontWeight.w700,
+ 2534:                                                           ),
+ 2535:                                                         ),
+ 2536:                                                       ],
+ 2537:                                                     ),
+ 2538:                                                   ),
+ 2539:                                                 ],
+ 2540:                                               ),
+ 2541:                                               const SizedBox(height: 8),
+ 2542:                                               Wrap(
+ 2543:                                                 spacing: 8,
+ 2544:                                                 runSpacing: 6,
+ 2545:                                                 children: [
+ 2546:                                                   OutlinedButton.icon(
+ 2547:                                                     onPressed: () =>
+ 2548:                                                         _showReplaceOrResetWorkerDialog(
+ 2549:                                                           context,
+ 2550:                                                           branch,
+ 2551:                                                           w,
+ 2552:                                                         ),
+ 2553:                                                     icon: const Icon(
+ 2554:                                                       Icons.key,
+ 2555:                                                       size: 14,
+ 2556:                                                     ),
+ 2557:                                                     label: const Text(
+ 2558:                                                       'Change PIN / Replace',
+ 2559:                                                       style: TextStyle(
+ 2560:                                                         fontSize: 12,
+ 2561:                                                       ),
+ 2562:                                                     ),
+ 2563:                                                   ),
+ 2564:                                                   OutlinedButton.icon(
+ 2565:                                                     style:
+ 2566:                                                         OutlinedButton.styleFrom(
+ 2567:                                                           foregroundColor:
+ 2568:                                                               TmgColors
+ 2569:                                                                   .statusRed,
+ 2570:                                                         ),
+ 2571:                                                     icon: const Icon(
+ 2572:                                                       Icons.person_remove,
+ 2573:                                                       size: 14,
+ 2574:                                                     ),
+ 2575:                                                     label: const Text(
+ 2576:                                                       'Revoke',
+ 2577:                                                       style: TextStyle(
+ 2578:                                                         fontSize: 12,
+ 2579:                                                       ),
+ 2580:                                                     ),
+ 2581:                                                     onPressed: () {
+ 2582:                                                       widget.store
+ 2583:                                                           .removeWorkerByBoss(
+ 2584:                                                             branchId: branch.id,
+ 2585:                                                             workerId: w.id,
+ 2586:                                                           );
+ 2587:                                                       TmgMessenger.error(
+ 2588:                                                         context,
+ 2589:                                                         'Access revoked for ${w.name}. Their old PIN is now invalid.',
+ 2590:                                                       );
+ 2591:                                                     },
+ 2592:                                                   ),
+ 2593:                                                 ],
+ 2594:                                               ),
+ 2595:                                             ],
+ 2596:                                           ),
+ 2597:                                         ),
+ 2598:                                       ),
+ 2599:                                   ],
+ 2600:                                 ),
+ 2601:                               ),
+ 2602:                             ),
+ 2603:                           ),
+ 2604:                           const SizedBox(height: 10),
+ 2605:                           Card(
+ 2606:                             child: Padding(
+ 2607:                               padding: const EdgeInsets.all(12),
+ 2608:                               child: Column(
+ 2609:                                 crossAxisAlignment: CrossAxisAlignment.start,
+ 2610:                                 children: [
+
+====================================
+FILE: lib/features/dashboard/boss_dashboard_sections.dart
+====================================
+    1: part of 'boss_dashboard_screen.dart';
+    2: 
+    3: extension _BossSections on _BossDashboardScreenState {
+    4:   void _showReplaceOrResetWorkerDialog(
+    5:     BuildContext context,
+    6:     BranchModel branch,
+    7:     WorkerModel worker,
+    8:   ) {
+    9:     final nameCtrl = TextEditingController(text: worker.name);
+   10:     final pinCtrl = TextEditingController();
+   11:     showDialog(
+   12:       context: context,
+   13:       builder: (ctx) => AlertDialog(
+   14:         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+   15:         title: Text('CHANGE PIN / REPLACE (${branch.name})'),
+   16:         content: Column(
+   17:           mainAxisSize: MainAxisSize.min,
+   18:           children: [
+   19:             const Text(
+   20:               'Enter a new 4-digit PIN (and new worker name if replacing staff). The old PIN stops working immediately.',
+   21:               style: TextStyle(fontSize: 12),
+   22:             ),
+   23:             const SizedBox(height: 10),
+   24:             TextField(
+   25:               controller: nameCtrl,
+   26:               decoration: InputDecoration(labelText: 'Worker Full Name *'),
+   27:             ),
+   28:             const SizedBox(height: 8),
+   29:             TmgPinField(
+   30:               controller: pinCtrl,
+   31:               label: 'New 4-Digit Worker PIN *',
+   32:               maxLength: 4,
+   33:             ),
+   34:           ],
+   35:         ),
+   36:         actions: [
+   37:           TextButton(
+   38:             onPressed: () => Navigator.pop(ctx),
+   39:             child: const Text('Cancel'),
+   40:           ),
+   41:           ElevatedButton(
+   42:             style: ElevatedButton.styleFrom(
+   43:               backgroundColor: TmgColors.primaryNavy,
+   44:               foregroundColor: TmgColors.onBrand,
+   45:             ),
+   46:             onPressed: () {
+   47:               final ok = widget.store.updateWorkerCredentialsByBoss(
+   48:                 branchId: branch.id,
+   49:                 workerId: worker.id,
+   50:                 newWorkerName: nameCtrl.text,
+   51:                 newPin: pinCtrl.text,
+   52:               );
+   53:               if (!ok) return;
+   54:               Navigator.pop(ctx);
+   55:               TmgMessenger.success(
+   56:                 context,
+   57:                 'Updated ${nameCtrl.text.trim()} with new PIN! Old PIN is locked out.',
+   58:               );
+   59:             },
+   60:             child: const Text('Save New PIN'),
+   61:           ),
+   62:         ],
+   63:       ),
+   64:     );
+   65:   }
+   66: 
+   67:   void _showSubmitMoMoDialog(BuildContext context, BusinessModel biz) {
+   68:     final phoneCtrl = TextEditingController(text: biz.phone);
+   69:     String selectedTargetPlan = biz.planName;
+   70:     double selectedTargetFee = biz.monthlyFeeUGX;
+   71:     final amountCtrl = TextEditingController(
+   72:       text: biz.balanceRemainingUGX > 0
+   73:           ? biz.balanceRemainingUGX.toStringAsFixed(0)
+   74:           : biz.monthlyFeeUGX.toStringAsFixed(0),
+   75:     );
+   76:     final refCtrl = TextEditingController();
+   77: 
+   78:     final planOptions = <Map<String, dynamic>>[
+   79:       {
+   80:         'name': 'Starter Plan',
+   81:         'fee': CurrencyService.planFeeForCurrency('starter', biz.currencyCode),
+   82:         'desc': '1 Branch \u2022 1 Worker \u2022 Basic POS',
+   83:       },
+   84:       {
+   85:         'name': 'Business Plan',
+   86:         'fee': CurrencyService.planFeeForCurrency('business', biz.currencyCode),
+   87:         'desc': '3 Branches \u2022 3 Workers \u2022 Power BI + AI',
+   88:       },
+   89:       {
+   90:         'name': 'Enterprise Plan',
+   91:         'fee': CurrencyService.planFeeForCurrency(
+   92:           'enterprise',
+   93:           biz.currencyCode,
+   94:         ),
+   95:         'desc': 'Unlimited Branches & Workers \u2022 Priority Support',
+   96:       },
+   97:     ];
+   98: 
+   99:     if (!planOptions.any((p) => p['name'] == selectedTargetPlan)) {
+  100:       selectedTargetPlan = 'Business Plan';
+  101:       selectedTargetFee = CurrencyService.planFeeForCurrency(
+  102:         'business',
+  103:         biz.currencyCode,
+  104:       );
+  105:     }
+  106: 
+  107:     showDialog(
+  108:       context: context,
+  109:       builder: (ctx) => StatefulBuilder(
+  110:         builder: (ctx, setD) {
+  111:           final currentOpt = planOptions.firstWhere(
+  112:             (p) => p['name'] == selectedTargetPlan,
+  113:           );
+  114:           final isUpgrade = selectedTargetPlan != biz.planName;
+  115:           return AlertDialog(
+
+====================================
+FILE: lib/services/security/enterprise_sso_service.dart
+====================================
+  115:         final bossLower = b.bossName.trim().toLowerCase();
+  116:         final phoneLower = b.phone.trim().toLowerCase();
+  117:         final isBossMatch =
+  118:             (lowerEmail.isNotEmpty &&
+  119:                 (phoneLower == lowerEmail || bossLower == lowerEmail)) ||
+  120:             (lowerName.isNotEmpty && bossLower == lowerName);
+  121:         if (isBossMatch) {
+  122:           final ok = store.loginAsBossWithTrustedAuth(
+  123:             businessId: b.id,
+  124:             authMethod: 'enterprise_sso_${provider.name}',
+  125:           );
+  126:           if (ok) {
+  127:             AuditLogService.record(
+  128:               businessId: b.id,
+  129:               actorName: actorLabel,
+  130:               actorRole: 'BOSS',
+  131:               action: 'ENTERPRISE_SSO_LOGIN',
+  132:               details: 'Owner signed in via $label ($email)',
+  133:             );
+  134:             return EnterpriseSsoResult(
+  135:               success: true,
+  136:               message: 'Signed in via $label as $actorLabel',
+  137:               email: email,
+  138:               displayName: displayName,
+  139:             );
+  140:           }
+  141:         }
+  142:       }
+  143: 
+  144:       // 3. Verified Staff / Supervisor / Manager match -> route to assigned branch terminal
+  145:       for (final b in store.businesses) {
+  146:         for (final br in b.branches) {
+  147:           for (final w in br.workers) {
+  148:             final workerLower = w.name.trim().toLowerCase();
+  149:             final isWorkerMatch =
+  150:                 (lowerName.isNotEmpty && workerLower == lowerName) ||
+  151:                 (lowerEmail.isNotEmpty && workerLower == lowerEmail);
+  152:             if (isWorkerMatch) {
+  153:               final staffRole =
+  154:                   const {
+  155:                     'WORKER',
+  156:                     'SUPERVISOR',
+  157:                     'MANAGER',
+  158:                   }.contains(w.role.trim().toUpperCase())
+  159:                   ? w.role.trim().toUpperCase()
+  160:                   : 'WORKER';
+  161:               store.loginAsServerActor(
+  162:                 businessId: b.id,
+  163:                 branchId: br.id,
+  164:                 workerId: w.id,
+  165:                 role: staffRole,
+  166:                 displayName: w.name,
+  167:               );
+  168:               AuditLogService.record(
+  169:                 businessId: b.id,
+  170:                 actorName: w.name,
+  171:                 actorRole: staffRole,
+  172:                 action: 'ENTERPRISE_SSO_STAFF_LOGIN',
+  173:                 details:
+  174:                     'Staff ($staffRole) signed in via $label ($email) at ${br.name}',
+  175:               );
+  176:               return EnterpriseSsoResult(
+  177:                 success: true,
+  178:                 message: 'Signed in via $label as ${w.name} (${br.name})',
+  179:                 email: email,
+  180:                 displayName: displayName,
+  181:               );
+  182:             }
+  183:           }
+  184:         }
+  185:       }
+  186: 
+  187:       // 4. New user with no linked workspace -> trigger workspace onboarding
+  188:       return EnterpriseSsoResult(
+  189:         success: false,
+  190:         needsOnboarding: true,
+
+====================================
+FILE: lib/services/security/enterprise_rbac_engine.dart
+====================================
+    1: import 'dart:convert';
+    2: 
+    3: import 'package:hive/hive.dart';
+    4: 
+    5: import 'audit_log_service.dart';
+    6: 
+    7: enum EnterpriseRole {
+    8:   systemAdmin('SYSTEM_ADMIN', 'System Administrator'),
+    9:   bossOwner('BOSS', 'Owner / Executive Director'),
+   10:   branchManager('BRANCH_MANAGER', 'Branch Manager'),
+   11:   accountingManager('ACCOUNTING_MANAGER', 'Accounting Manager'),
+   12:   procurementManager('PROCUREMENT_MANAGER', 'Procurement Manager'),
+   13:   hrManager('HR_MANAGER', 'HR Manager'),
+   14:   complianceOfficer('COMPLIANCE_OFFICER', 'Compliance Officer'),
+   15:   documentController('DOCUMENT_CONTROLLER', 'Document Controller'),
+   16:   supervisor('SUPERVISOR', 'Shift Supervisor'),
+   17:   workerCashier('WORKER', 'Frontline Cashier / Staff'),
+   18:   auditorReadOnly('AUDITOR', 'Statutory Auditor (Read-Only)'),
+   19:   externalPartner('EXTERNAL_PARTNER', 'External Client / Supplier');
+   20: 
+   21:   final String code;
+   22:   final String label;
+   23:   const EnterpriseRole(this.code, this.label);
+   24: 
+   25:   static EnterpriseRole fromCode(String raw) {
+   26:     final norm = raw.trim().toUpperCase();
+   27:     return EnterpriseRole.values.firstWhere(
+   28:       (r) => r.code == norm || r.name.toUpperCase() == norm,
+   29:       orElse: () => EnterpriseRole.workerCashier,
+   30:     );
+   31:   }
+   32: }
+   33: 
+   34: enum EnterpriseModule {
+   35:   posCommerce('POS & Commerce'),
+   36:   accountingGl('Accounting & GL'),
+   37:   procurementGrn('Procurement & GRN'),
+   38:   hrWorkforce('HR & Workforce'),
+   39:   documentCenter('Document Center'),
+   40:   crmPipeline('CRM & Sales'),
+   41:   assetManagement('Asset Register'),
+   42:   governanceSecurity('Governance & Security');
+   43: 
+   44:   final String label;
+   45:   const EnterpriseModule(this.label);
+   46: }
+   47: 
+   48: enum PermissionAction {
+   49:   view('View'),
+   50:   create('Create'),
+   51:   approve('Approve'),
+   52:   delete('Delete'),
+   53:   export('Export'),
+   54:   admin('Admin');
+   55: 
+   56:   final String label;
+   57:   const PermissionAction(this.label);
+   58: }
+   59: 
+   60: class RbacAccessDeniedException implements Exception {
+   61:   final String message;
+   62:   const RbacAccessDeniedException(this.message);
+   63:   @override
+   64:   String toString() => 'RbacAccessDeniedException: $message';
+   65: }
+   66: 
+   67: /// Phase 11.1 (v3.81.0): Enterprise Role-Based Access Control (RBAC) & Permission Matrix Engine
+   68: class EnterpriseRbacEngine {
+   69:   static const String _boxName = 'enterprise_rbac_overrides_v1';
+   70:   static final Map<String, Map<String, bool>> _overridesByBusiness =
+   71:       <String, Map<String, bool>>{};
+   72: 
+   73:   static String _key(
+   74:     EnterpriseRole role,
+   75:     EnterpriseModule mod,
+   76:     PermissionAction act,
+   77:   ) => '${role.code}:${mod.name}:${act.name}';
+   78: 
+   79:   static Set<PermissionAction> defaultPermissionsFor(
+   80:     EnterpriseRole role,
+   81:     EnterpriseModule module,
+   82:   ) {
+   83:     switch (role) {
+   84:       case EnterpriseRole.systemAdmin:
+   85:       case EnterpriseRole.bossOwner:
+   86:         return Set<PermissionAction>.from(PermissionAction.values);
+   87: 
+   88:       case EnterpriseRole.auditorReadOnly:
+   89:         return {PermissionAction.view, PermissionAction.export};
+   90: 
+   91:       case EnterpriseRole.branchManager:
+   92:         if (module == EnterpriseModule.governanceSecurity) {
+   93:           return {PermissionAction.view, PermissionAction.export};
+   94:         }
+   95:         return {
+   96:           PermissionAction.view,
+   97:           PermissionAction.create,
+   98:           PermissionAction.approve,
+   99:           PermissionAction.export,
+  100:         };
+  101: 
+  102:       case EnterpriseRole.accountingManager:
+  103:         if (module == EnterpriseModule.accountingGl) {
+  104:           return {
+  105:             PermissionAction.view,
+  106:             PermissionAction.create,
+  107:             PermissionAction.approve,
+  108:             PermissionAction.export,
+  109:           };
+  110:         }
+  111:         return {PermissionAction.view, PermissionAction.export};
+  112: 
+  113:       case EnterpriseRole.procurementManager:
+  114:         if (module == EnterpriseModule.procurementGrn ||
+  115:             module == EnterpriseModule.assetManagement) {
+  116:           return {
+  117:             PermissionAction.view,
+  118:             PermissionAction.create,
+  119:             PermissionAction.approve,
+  120:             PermissionAction.export,
+  121:           };
+  122:         }
+  123:         return {PermissionAction.view};
+  124: 
+  125:       case EnterpriseRole.hrManager:
+  126:         if (module == EnterpriseModule.hrWorkforce) {
+  127:           return {
+  128:             PermissionAction.view,
+  129:             PermissionAction.create,
+  130:             PermissionAction.approve,
+  131:             PermissionAction.export,
+  132:           };
+  133:         }
+  134:         return {PermissionAction.view};
+  135: 
+  136:       case EnterpriseRole.complianceOfficer:
+  137:         if (module == EnterpriseModule.governanceSecurity ||
+  138:             module == EnterpriseModule.documentCenter) {
+  139:           return {
+  140:             PermissionAction.view,
+  141:             PermissionAction.create,
+  142:             PermissionAction.approve,
+  143:             PermissionAction.export,
+  144:           };
+  145:         }
+  146:         return {PermissionAction.view, PermissionAction.export};
+  147: 
+  148:       case EnterpriseRole.documentController:
+  149:         if (module == EnterpriseModule.documentCenter) {
+  150:           return {
+  151:             PermissionAction.view,
+  152:             PermissionAction.create,
+  153:             PermissionAction.export,
+  154:           };
+  155:         }
+  156:         return {PermissionAction.view};
+  157: 
+  158:       case EnterpriseRole.supervisor:
+  159:         if (module == EnterpriseModule.posCommerce ||
+  160:             module == EnterpriseModule.crmPipeline ||
+  161:             module == EnterpriseModule.hrWorkforce) {
+  162:           return {
+  163:             PermissionAction.view,
+  164:             PermissionAction.create,
+  165:             PermissionAction.approve,
+  166:           };
+  167:         }
+  168:         return {PermissionAction.view};
+  169: 
+  170:       case EnterpriseRole.workerCashier:
+  171:         if (module == EnterpriseModule.posCommerce ||
+  172:             module == EnterpriseModule.crmPipeline) {
+  173:           return {PermissionAction.view, PermissionAction.create};
+  174:         }
+  175:         if (module == EnterpriseModule.documentCenter ||
+  176:             module == EnterpriseModule.hrWorkforce) {
+  177:           return {PermissionAction.view};
+  178:         }
+  179:         return const <PermissionAction>{};
+  180: 
+  181:       case EnterpriseRole.externalPartner:
+  182:         if (module == EnterpriseModule.documentCenter) {
+  183:           return {PermissionAction.view, PermissionAction.approve};
+  184:         }
+  185:         return const <PermissionAction>{};

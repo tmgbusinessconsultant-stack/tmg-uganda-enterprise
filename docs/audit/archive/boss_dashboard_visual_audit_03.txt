@@ -1,0 +1,304 @@
+﻿TMG DASHBOARD AUDIT 03
+CHARTS AND ANALYTICS PRESENTATION
+READ ONLY
+
+
+================================
+PATTERN: Chart
+MATCHES: 32
+================================
+LINE 3: import 'package:fl_chart/fl_chart.dart';
+LINE 57: String _trendChartStyle = 'AREA';
+LINE 571: ('TREND', 'Overview \u2022 Sales vs Expenses', Icons.show_chart_rounded),
+LINE 574: ('CATEGORIES', 'Categories & P&L', Icons.waterfall_chart_rounded),
+LINE 929: child: LineChart(
+LINE 930: LineChartData(
+LINE 936: LineChartBarData(
+LINE 1057: child: LineChart(
+LINE 1058: LineChartData(
+LINE 1119: LineChartBarData(
+LINE 1127: LineChartBarData(
+LINE 1134: LineChartBarData(
+LINE 1142: LineChartBarData(
+LINE 1526: selected: {_trendChartStyle},
+LINE 1528: setState(() => _trendChartStyle = s.first),
+LINE 1563: child: _trendChartStyle == 'AREA'
+LINE 1564: ? LineChart(
+LINE 1565: LineChartData(
+LINE 1580: LineChartBarData(
+LINE 1614: LineChartBarData(
+LINE 1628: : BarChart(
+LINE 1629: BarChartData(
+LINE 1645: (index) => BarChartGroupData(
+LINE 1649: BarChartRodData(
+LINE 1659: BarChartRodData(
+LINE 1748: Widget _buildPnlWaterfallChart(AiBusinessReport report) {
+LINE 1774: child: BarChart(
+LINE 1775: BarChartData(
+LINE 1823: (i) => BarChartGroupData(
+LINE 1826: BarChartRodData(
+LINE 1869: _buildPnlWaterfallChart(report),
+LINE 2232: 'TAP A BRANCH TO CROSS-FILTER ALL CHARTS',
+
+================================
+PATTERN: Painter
+MATCHES: 2
+================================
+LINE 1590: getDotPainter: (spot, percent, barData, index) =>
+LINE 1591: FlDotCirclePainter(
+
+================================
+PATTERN: CustomPaint
+MATCHES: 0
+================================
+
+================================
+PATTERN: FlSpot
+MATCHES: 9
+================================
+LINE 939: (i) => FlSpot(i.toDouble(), pts[i]),
+LINE 979: (i) => FlSpot(i.toDouble(), revVals[i] * (1.0 + spreadRatio)),
+LINE 981: final midSpots = List.generate(3, (i) => FlSpot(i.toDouble(), revVals[i]));
+LINE 984: (i) => FlSpot(
+LINE 990: FlSpot(0, f30.projectedNetProfit.amount.clamp(0, double.infinity)),
+LINE 991: FlSpot(1, f90.projectedNetProfit.amount.clamp(0, double.infinity)),
+LINE 992: FlSpot(2, f365.projectedNetProfit.amount.clamp(0, double.infinity)),
+LINE 1583: (i) => FlSpot(i.toDouble(), salesVals[i]),
+LINE 1617: (i) => FlSpot(i.toDouble(), expVals[i]),
+
+================================
+PATTERN: BarChartGroupData
+MATCHES: 2
+================================
+LINE 1645: (index) => BarChartGroupData(
+LINE 1823: (i) => BarChartGroupData(
+
+================================
+PATTERN: PieChartSectionData
+MATCHES: 0
+================================
+
+================================
+PATTERN: LineChartData
+MATCHES: 3
+================================
+LINE 930: LineChartData(
+LINE 1058: LineChartData(
+LINE 1565: LineChartData(
+
+================================
+PATTERN: BarChartData
+MATCHES: 2
+================================
+LINE 1629: BarChartData(
+LINE 1775: BarChartData(
+
+================================
+PATTERN: PieChartData
+MATCHES: 0
+================================
+
+================================
+PATTERN: DataTable
+MATCHES: 0
+================================
+
+================================
+PATTERN: TableRow
+MATCHES: 0
+================================
+
+================================
+PATTERN: ListTile
+MATCHES: 4
+================================
+LINE 1238: child: ListTile(
+LINE 2097: return ListTile(
+LINE 2339: return ListTile(
+LINE 2442: child: ListTile(
+
+================================
+PATTERN: TabBar
+MATCHES: 3
+================================
+LINE 541: _buildExecutiveTabBar(config, aiReport),
+LINE 566: Widget _buildExecutiveTabBar(
+LINE 622: child: TabBar(
+
+================================
+PATTERN: TabController
+MATCHES: 12
+================================
+LINE 60: late final TabController _tabController;
+LINE 68: _tabController = TabController(length: _orderedModes.length, vsync: this);
+LINE 69: _tabController.addListener(_onTabChanged);
+LINE 75: _tabController.removeListener(_onTabChanged);
+LINE 76: _tabController.dispose();
+LINE 83: if (_tabController.indexIsChanging) return;
+LINE 84: final nextMode = _orderedModes[_tabController.index];
+LINE 92: if (idx >= 0 && _tabController.index != idx) {
+LINE 93: _tabController.animateTo(idx);
+LINE 604: final prev = (_tabController.index - 1).clamp(0, tabs.length - 1);
+LINE 623: controller: _tabController,
+LINE 668: final next = (_tabController.index + 1).clamp(0, tabs.length - 1);
+
+================================
+PATTERN: _orderedModes
+MATCHES: 7
+================================
+LINE 43: static const List<String> _orderedModes = [
+LINE 68: _tabController = TabController(length: _orderedModes.length, vsync: this);
+LINE 84: final nextMode = _orderedModes[_tabController.index];
+LINE 91: final idx = _orderedModes.indexOf(mode);
+LINE 605: _selectMode(_orderedModes[prev]);
+LINE 638: onTap: (idx) => _selectMode(_orderedModes[idx]),
+LINE 669: _selectMode(_orderedModes[next]);
+
+================================
+PATTERN: _viewMode
+MATCHES: 12
+================================
+LINE 56: String _viewMode = 'TREND';
+LINE 85: if (_viewMode != nextMode && mounted) {
+LINE 86: setState(() => _viewMode = nextMode);
+LINE 95: setState(() => _viewMode = mode);
+LINE 543: if (_viewMode == 'TREND')
+LINE 545: else if (_viewMode == 'FORECAST_AI2' && graph != null)
+LINE 547: else if (_viewMode == 'CATEGORIES')
+LINE 549: else if (_viewMode == 'STAFF')
+LINE 551: else if (_viewMode == 'PAYMENTS')
+LINE 553: else if (_viewMode == 'BRANCHES')
+LINE 555: else if (_viewMode == 'TOP_ITEMS')
+LINE 557: else if (_viewMode == 'SUPPLY_WATER')
+
+================================
+PATTERN: _timeframe
+MATCHES: 8
+================================
+LINE 58: late String _timeframe = widget.initialTimeframe;
+LINE 1432: return switch (_timeframe) {
+LINE 1439: final labels = switch (_timeframe) {
+LINE 1461: final idx = switch (_timeframe) {
+LINE 1532: value: _timeframe,
+LINE 1553: if (v != null) setState(() => _timeframe = v);
+LINE 1654: width: _timeframe == 'YEAR' ? 8 : 13,
+LINE 1662: width: _timeframe == 'YEAR' ? 6 : 9,
+
+================================
+PATTERN: _filterCtx
+MATCHES: 17
+================================
+LINE 59: final BiFilterContext _filterCtx = BiFilterContext();
+LINE 70: _filterCtx.addListener(_onFilterChanged);
+LINE 77: _filterCtx.removeListener(_onFilterChanged);
+LINE 78: _filterCtx.dispose();
+LINE 212: '${biz.id}|${widget.branchId}|${filteredRecords.length}|${salesSum.toStringAsFixed(2)}|${expSum.toStringAsFixed(2)}|${catExpSum.toStringAsFixed(2)}|${branchItems.length}|${branchReceipts.length}|$latestReceiptIso|${widget.store.customers.length}|${tenantDatasets.length}|${_filterCtx.selectedBranch}|${_filterCtx.selectedCategory}';
+LINE 271: final activeBranchFilterId = _filterCtx.selectedBranch != null
+LINE 272: ? branchIdByName[_filterCtx.selectedBranch!]
+LINE 283: if (_filterCtx.selectedCategory != null &&
+LINE 286: _filterCtx.selectedCategory != null &&
+LINE 288: _filterCtx.selectedCategory!.trim().toLowerCase(),
+LINE 505: if (_filterCtx.hasActiveSlicers) ...[
+LINE 524: 'Cross-Filter Active: ${[if (_filterCtx.selectedBranch != null) 'Branch: ${_filterCtx.selectedBranch}', if (_filterCtx.selectedCategory != null) 'Category: ${_filterCtx.selectedCategory}'].join(" \u2022 ")}',
+LINE 533: onPressed: _filterCtx.clearAllSlicers,
+LINE 1921: final isSelected = _filterCtx.selectedCategory == cat.category;
+LINE 1923: onTap: () => _filterCtx.toggleCategory(cat.category),
+LINE 2245: final isSelected = _filterCtx.selectedBranch == branch.name;
+LINE 2248: onTap: () => _filterCtx.toggleBranch(branch.name),
+
+================================
+PATTERN: onTap
+MATCHES: 3
+================================
+LINE 638: onTap: (idx) => _selectMode(_orderedModes[idx]),
+LINE 1923: onTap: () => _filterCtx.toggleCategory(cat.category),
+LINE 2248: onTap: () => _filterCtx.toggleBranch(branch.name),
+
+================================
+PATTERN: onChanged
+MATCHES: 2
+================================
+LINE 1527: onSelectionChanged: (s) =>
+LINE 1552: onChanged: (v) {
+
+================================
+PATTERN: Tooltip
+MATCHES: 2
+================================
+LINE 594: tooltip: 'Scroll tabs left',
+LINE 658: tooltip: 'Scroll tabs right',
+
+================================
+PATTERN: Semantics
+MATCHES: 0
+================================
+
+================================
+PATTERN: MediaQuery
+MATCHES: 1
+================================
+LINE 786: final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+
+================================
+PATTERN: LayoutBuilder
+MATCHES: 1
+================================
+LINE 735: return LayoutBuilder(
+
+================================
+PATTERN: Forecast
+MATCHES: 14
+================================
+LINE 16: import '../services/analytics/forecast_engine.dart';
+LINE 45: 'FORECAST_AI2',
+LINE 545: else if (_viewMode == 'FORECAST_AI2' && graph != null)
+LINE 546: _buildForecastAndRootCauseView(tenant, graph)
+LINE 572: ('FORECAST_AI2', 'Forecast & Root Cause', Icons.trending_up_rounded),
+LINE 684: ? ForecastEngine.generateForecast(tenant: tenant, graph: graph)
+LINE 727: final forecastSeries = f30 != null
+LINE 763: label: '30-DAY FORECAST',
+LINE 775: sparkline: forecastSeries,
+LINE 961: Widget _buildForecastAndRootCauseView(
+LINE 966: final fc = ForecastEngine.generateForecast(tenant: tenant, graph: graph);
+LINE 996: final maxForecastY = (maxBandVal > 0 ? maxBandVal : 1000.0) * 1.18;
+LINE 1060: maxY: maxForecastY,
+LINE 2423: '30-Day Forecast Run-Rate: ${CurrencyService.format(report.projectedMonthlySalesUGX, currencyCode)} \u2022 Peak: ${report.peakHourLabel}',
+
+================================
+PATTERN: RootCause
+MATCHES: 5
+================================
+LINE 546: _buildForecastAndRootCauseView(tenant, graph)
+LINE 961: Widget _buildForecastAndRootCauseView(
+LINE 965: final rc = RootCauseEngine.analyze(tenant: tenant, graph: graph);
+LINE 1297: String classifyCategory(RootCauseFinding f) {
+LINE 1317: String classifySeverity(int rank, RootCauseFinding f) {
+
+================================
+PATTERN: reconciledFinancials
+MATCHES: 0
+================================
+
+================================
+PATTERN: branchId
+MATCHES: 19
+================================
+LINE 25: final String branchId;
+LINE 32: this.branchId = 'ALL',
+LINE 130: branchScope: widget.branchId,
+LINE 160: 'branchScope': widget.branchId,
+LINE 180: 'Exported Power BI executive summary (${biz.currencyCode}) for branch scope ${widget.branchId} ($receiptCount receipts).',
+LINE 205: final scopedExpenses = widget.branchId == 'ALL'
+LINE 208: .where((e) => e.branchId == widget.branchId)
+LINE 212: '${biz.id}|${widget.branchId}|${filteredRecords.length}|${salesSum.toStringAsFixed(2)}|${expSum.toStringAsFixed(2)}|${catExpSum.toStringAsFixed(2)}|${branchItems.length}|${branchReceipts.length}|$latestReceiptIso|${widget.store.customers.length}|${tenantDatasets.length}|${_filterCtx.selectedBranch}|${_filterCtx.selectedCategory}';
+LINE 262: final baseRecords = widget.branchId == 'ALL'
+LINE 265: .where((r) => r.branchId == widget.branchId)
+LINE 267: final branchItems = widget.store.itemsForBranch(widget.branchId);
+LINE 268: final branchReceipts = widget.store.receiptsForBranch(widget.branchId);
+LINE 270: final branchIdByName = {for (final b in biz.branches) b.name: b.id};
+LINE 272: ? branchIdByName[_filterCtx.selectedBranch!]
+LINE 277: : baseRecords.where((r) => r.branchId == activeBranchFilterId).toList();
+LINE 280: if (activeBranchFilterId != null && r.branchId != activeBranchFilterId) {
+LINE 425: 'TMG EXECUTIVE BI \u2022 ${widget.branchId == 'ALL' ? 'ALL BRANCHES' : widget.branchId.toUpperCase()}',
+LINE 2215: (r) => r.branchId == b.id && !r.isClosedDay,
+LINE 2219: .where((r) => r.branchId == b.id)
